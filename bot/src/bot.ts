@@ -53,6 +53,11 @@ const discordClient = new Client({
 	},
 });
 
+export const discordLoginGuilds = {
+	isReady: () => discordClient.isReady(),
+	name: (guildId: string) => discordClient.guilds.cache.get(guildId)?.name,
+};
+
 discordClient.on(Events.ClientReady, (c) => {
 	log.info({ event: "ready", tag: c.user.tag }, `Logged in as ${c.user.tag}`);
 	attachPresenceClient(c);
