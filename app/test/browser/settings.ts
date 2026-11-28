@@ -8,6 +8,14 @@ const onboarding = new URLSearchParams(location.search).has("onboarding");
 if (!onboarding) localStorage.setItem("onboarding-done", "1");
 if (!localStorage.getItem("lang")) localStorage.setItem("lang", "en");
 const paths = new Map<number, string>();
+const discordAccount = { id: "discord-fixture-account", name: "Example User" };
+const discordGuilds = [
+	{ id: "111111111111111111", name: "Ready Server", status: "ready", canManage: false },
+	{ id: "444444444444444444", name: "Second Ready Server", status: "ready", canManage: false },
+	{ id: "222222222222222222", name: "Manager Server", status: "needs_setup", canManage: true },
+	{ id: "333333333333333333", name: "Member Server", status: "needs_setup", canManage: false },
+];
+let releaseDiscordConnection: (() => void) | undefined;
 const monitor = {
 	name: "Test display",
 	size: { width: 1920, height: 1080 },
@@ -51,6 +59,64 @@ mockIPC(
 			}
 			if (cmd.endsWith("|save") && localStorage.getItem("test-fail-save"))
 				throw new Error("Simulated save failure");
+			return null;
+		}
+		if (cmd === "discord_login_status") {
+			const checks = Number(localStorage.getItem("test-discord-status-checks") ?? "0");
+			localStorage.setItem("test-discord-status-checks", String(checks + 1));
+			const unavailable = localStorage.getItem("test-discord-status-error");
+			if (unavailable) throw unavailable;
+			// Like the official bot, the fixture keeps Discord sign-in off until a test enables it.
+			return localStorage.getItem("test-discord-signed-in")
+				? "signed_in"
+				: (localStorage.getItem("test-discord-status") ?? "disabled");
+		}
+		if (cmd === "discord_login_start") {
+			localStorage.setItem("test-discord-request", String(args.requestId));
+			return null;
+		}
+		if (cmd === "discord_login_cancel") {
+			localStorage.setItem("test-discord-cancelled", String(args.requestId));
+			return null;
+		}
+		if (cmd === "discord_login_commit") {
+			localStorage.setItem("test-discord-signed-in", "1");
+			return discordAccount;
+		}
+		if (cmd === "discord_login_guilds") {
+			const error = localStorage.getItem("test-discord-guilds-error");
+			if (error === "session_expired") localStorage.removeItem("test-discord-signed-in");
+			if (error) throw error;
+			return {
+				account: discordAccount,
+				guilds: localStorage.getItem("test-discord-empty")
+					? []
+					: discordGuilds.filter(
+							(guild) => guild.id !== localStorage.getItem("test-discord-absent"),
+						),
+			};
+		}
+		if (cmd === "discord_login_connect") {
+			localStorage.setItem("test-discord-connect-request", String(args.guildId));
+			const connection = {
+				guildId: args.guildId,
+				wsUrl: DEFAULT_SETTINGS.wsUrl,
+				token: localStorage.getItem("test-discord-guild-token") ?? "first-guild-token",
+			};
+			if (localStorage.getItem("test-discord-defer-connection")) {
+				return new Promise((resolve) => {
+					releaseDiscordConnection = () => resolve(connection);
+				});
+			}
+			return connection;
+		}
+		if (cmd === "discord_login_logout") {
+			localStorage.removeItem("test-discord-signed-in");
+			return null;
+		}
+		if (cmd === "reload_overlay") {
+			const count = Number(localStorage.getItem("test-overlay-reloads") ?? "0");
+			localStorage.setItem("test-overlay-reloads", String(count + 1));
 			return null;
 		}
 		if (cmd === "plugin:opener|open_url") {
@@ -130,6 +196,7 @@ mockIPC(
 // Lets tests simulate native events, such as a click on the tray's "Mute overlay" item.
 Object.assign(window, {
 	testEmit: (event: string, payload?: unknown) => emit(event, payload),
+	testDiscordReleaseConnection: () => releaseDiscordConnection?.(),
 });
 void listen("browser-source-start-failed", () => {
 	localStorage.setItem("test-source-start-failed", "1");

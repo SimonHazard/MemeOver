@@ -20,8 +20,8 @@ that works without streaming.
 
 ## MemeOver at a glance
 
-Connect the app with the setup code from `/memeover setup`, then share memes with
-your connected friends. Streaming is optional.
+Connect the app with a setup code from Discord or choose a server through Discord sign-in on
+the official bot. Then share memes with your connected friends. Streaming is optional.
 
 ```mermaid
 flowchart TD
@@ -84,9 +84,16 @@ MemeOver est une application autonome qui fonctionne sans streamer.
 
 1. Invitez le bot MemeOver sur votre serveur Discord.
 2. Lancez `/memeover setup` pour enregistrer le serveur, ou `/memeover setup #salon` pour surveiller un salon précis.
-3. Copiez le bloc `App setup code` dans l'app desktop.
+3. Dans le **Tableau de bord** ou l’assistant, cliquez sur **Continuer avec Discord** pour le bot officiel, ou collez le code dans **Connexion classique**.
 4. Envoyez un média, un message ou une réaction dans un salon surveillé.
 5. Le contenu apparaît sur les overlays connectés.
+
+Après **Continuer avec Discord**, autorisez l’accès dans votre navigateur puis cliquez sur **Connecter**
+à côté d’un serveur déjà configuré. **Connexion classique** reste disponible sous la liste. Actualisez la liste après la configuration d’un serveur. Reconnectez-vous à Discord pour
+voir un nouveau serveur commun ou de nouveaux droits. L’app garde la session du bot officiel sur
+cet appareil. Elle expire après trente jours d’inactivité. **Se déconnecter** révoque cette session
+et laisse les paramètres déjà enregistrés pour l’overlay. Vous pouvez retirer séparément
+l’autorisation dans les applications autorisées de Discord. [Détails sur les données de session](docs/discord-login.md#confidentialité-de-la-connexion-discord).
 
 Par défaut, l'app utilise le bot hébergé. Pour du self-host, activez le mode expert
 dans l'app et fournissez votre propre URL WebSocket.
@@ -317,9 +324,17 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 
 1. Invite the MemeOver bot to your Discord server.
 2. Run `/memeover setup` to register the server, or `/memeover setup #channel` to watch one channel.
-3. Paste the `App setup code` into the desktop app.
+3. In the **Dashboard** or setup wizard, click **Continue with Discord** for the official bot, or paste the setup code under **Classic connection**.
 4. Send media, text or reactions in a watched Discord channel.
 5. The content appears as an overlay on connected screens.
+
+After **Continue with Discord**, approve access in your browser and click **Connect** next to a
+configured server. **Classic connection** stays available below the list. Refresh
+the list after a server is set up. Sign out and back in to see new mutual servers or changes to
+your permissions. The app keeps the official bot session on this device. It expires after thirty
+days without activity. **Sign out** revokes this session and leaves the overlay’s saved connection
+usable. You can remove the Discord authorization separately in Discord’s Authorized Apps.
+[Details on session data](docs/discord-login.md#discord-sign-in-privacy).
 
 The desktop app uses the hosted bot by default. For self-hosting, enable expert
 mode in the app and provide your own WebSocket URL.

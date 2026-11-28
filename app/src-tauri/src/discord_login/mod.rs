@@ -1,0 +1,297 @@
+mod broker;
+mod local;
+
+use broker::{Account, Broker, Connection, Exchange, Guilds};
+use serde::{Deserialize, Serialize};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+use tauri_plugin_opener::OpenerExt;
+
+use self::local::{Loopback, Session};
+
+const LOGIN_EVENT: &str = "discord-login-progress";
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LoginError {
+    Disabled,
+    InvalidRequest,
+    InvalidReturn,
+    AccessDenied,
+    SessionExpired,
+    NotMember,
+    NeedsSetup,
+    DiscordUnavailable,
+    ServiceUnavailable,
+    RateLimited,
+    Unavailable,
+    Storage,
+    Expired,
+    Cancelled,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LoginStatus {
+    Disabled,
+    Available,
+    SignedIn,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(tag = "stage", rename_all = "snake_case")]
+enum Progress {
+    BrowserOpened,
+    Returned,
+    Failed { error: LoginError },
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct LoginEvent<'a> {
+    request_id: &'a str,
+    #[serde(flatten)]
+    progress: Progress,
+}
+
+struct Pending {
+    id: String,
+    cancelled: Arc<AtomicBool>,
+    exchange: Option<Exchange>,
+}
+
+impl Pending {
+    fn cancel(self) -> Option<Exchange> {
+        self.cancelled.store(true, Ordering::Relaxed);
+        self.exchange
+    }
+}
+
+#[derive(Default)]
+pub struct DiscordLoginState(Mutex<Option<Pending>>);
+
+impl DiscordLoginState {
+    fn lock(&self) -> Result<std::sync::MutexGuard<'_, Option<Pending>>, LoginError> {
+        self.0.lock().map_err(|_| LoginError::Unavailable)
+    }
+}
+
+#[tauri::command]
+pub async fn discord_login_status(app: AppHandle) -> Result<LoginStatus, LoginError> {
+    let broker = Broker::official()?;
+    if Session::load(&app, &broker.origin)?.is_some() {
+        return Ok(LoginStatus::SignedIn);
+    }
+    Ok(if broker.capability().await?.enabled {
+        LoginStatus::Available
+    } else {
+        LoginStatus::Disabled
+    })
+}
+
+#[tauri::command]
+pub fn discord_login_start(
+    window: WebviewWindow,
+    state: State<'_, DiscordLoginState>,
+    request_id: String,
+) -> Result<(), LoginError> {
+    if request_id.len() != 36
+        || !request_id
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() || byte == b'-')
+    {
+        return Err(LoginError::InvalidRequest);
+    }
+    let broker = Broker::official()?;
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let mut attempt = state.lock()?;
+    if Session::load(window.app_handle(), &broker.origin)?.is_some() || attempt.is_some() {
+        return Err(LoginError::InvalidRequest);
+    }
+    *attempt = Some(Pending {
+        id: request_id.clone(),
+        cancelled: cancelled.clone(),
+        exchange: None,
+    });
+    tauri::async_runtime::spawn(login(window, broker, request_id, cancelled));
+    Ok(())
+}
+
+fn progress(window: &WebviewWindow, request_id: &str, progress: Progress) {
+    let _ = window.emit_to(
+        window.label(),
+        LOGIN_EVENT,
+        LoginEvent {
+            request_id,
+            progress,
+        },
+    );
+}
+
+async fn login(
+    window: WebviewWindow,
+    broker: Broker,
+    request_id: String,
+    cancelled: Arc<AtomicBool>,
+) {
+    let mut result = receive_exchange(&window, &broker, &request_id, cancelled).await;
+    let state = window.state::<DiscordLoginState>();
+    // Recheck ownership after network and browser work. A stale return may only be revoked.
+    let event = state.lock().ok().and_then(|mut current| {
+        let pending = current
+            .as_mut()
+            .filter(|pending| pending.id == request_id)?;
+        let event = match &result {
+            Ok(_) => Progress::Returned,
+            Err(error) => Progress::Failed { error: *error },
+        };
+        match std::mem::replace(&mut result, Err(LoginError::Cancelled)) {
+            Ok(exchange) => pending.exchange = Some(exchange),
+            Err(_) => *current = None,
+        }
+        Some(event)
+    });
+    if let Some(event) = event {
+        progress(&window, &request_id, event);
+    } else if let Ok(exchange) = result {
+        let _ = broker.revoke(&exchange.token).await;
+    }
+}
+
+async fn receive_exchange(
+    window: &WebviewWindow,
+    broker: &Broker,
+    request_id: &str,
+    cancelled: Arc<AtomicBool>,
+) -> Result<Exchange, LoginError> {
+    let loopback = Loopback::bind()?;
+    let mut random = [0; 32];
+    getrandom::fill(&mut random).map_err(|_| LoginError::Unavailable)?;
+    let verifier = hex::encode(random);
+    let authorization = broker
+        .authorize(loopback.port, local::challenge(&verifier))
+        .await?;
+    if cancelled.load(Ordering::Relaxed) {
+        return Err(LoginError::Cancelled);
+    }
+    window
+        .opener()
+        .open_url(authorization.to_string(), None::<&str>)
+        .map_err(|_| LoginError::Unavailable)?;
+    progress(window, request_id, Progress::BrowserOpened);
+    let code = tauri::async_runtime::spawn_blocking(move || loopback.receive(&cancelled))
+        .await
+        .map_err(|_| LoginError::Unavailable)??;
+    broker.exchange(code, verifier).await
+}
+
+#[tauri::command]
+pub fn discord_login_commit(
+    app: AppHandle,
+    state: State<'_, DiscordLoginState>,
+    request_id: String,
+) -> Result<Account, LoginError> {
+    let mut current = state.lock()?;
+    let candidate = current
+        .as_ref()
+        .filter(|pending| pending.id == request_id)
+        .and_then(|pending| pending.exchange.as_ref())
+        .ok_or(LoginError::Cancelled)?;
+    let broker = Broker::official()?;
+    let session = Session {
+        origin: broker.origin,
+        request_id,
+        token: candidate.token.clone(),
+    };
+    session.save(&app)?;
+    let account = candidate.account.clone();
+    *current = None;
+    Ok(account)
+}
+
+#[tauri::command]
+pub fn discord_login_cancel(
+    app: AppHandle,
+    state: State<'_, DiscordLoginState>,
+    request_id: String,
+) -> Result<(), LoginError> {
+    let mut current = state.lock()?;
+    let broker = Broker::official()?;
+    let token = match current.as_ref() {
+        Some(pending) if pending.id == request_id => current
+            .take()
+            .and_then(Pending::cancel)
+            .map(|exchange| exchange.token),
+        _ => {
+            // The UI can cancel while the commit reply is in flight.
+            let session = Session::load(&app, &broker.origin)?
+                .filter(|session| session.request_id == request_id);
+            if let Some(session) = session {
+                Session::remove(&app)?;
+                Some(session.token)
+            } else {
+                None
+            }
+        }
+    };
+    if let Some(token) = token {
+        tauri::async_runtime::spawn(async move {
+            let _ = broker.revoke(&token).await;
+        });
+    }
+    Ok(())
+}
+
+fn clear_current(app: &AppHandle, session: &Session) -> Result<(), LoginError> {
+    let state = app.state::<DiscordLoginState>();
+    let _current = state.lock()?;
+    if Session::load(app, &session.origin)?.as_ref() == Some(session) {
+        Session::remove(app)?;
+    }
+    Ok(())
+}
+
+fn use_session<T>(
+    app: &AppHandle,
+    session: &Session,
+    result: Result<T, LoginError>,
+) -> Result<T, LoginError> {
+    if matches!(result, Err(LoginError::SessionExpired)) {
+        clear_current(app, session)?;
+    }
+    result
+}
+
+#[tauri::command]
+pub async fn discord_login_guilds(app: AppHandle) -> Result<Guilds, LoginError> {
+    let broker = Broker::official()?;
+    let session = Session::load(&app, &broker.origin)?.ok_or(LoginError::SessionExpired)?;
+    use_session(&app, &session, broker.guilds(&session.token).await)
+}
+
+#[tauri::command]
+pub async fn discord_login_connect(
+    app: AppHandle,
+    guild_id: String,
+) -> Result<Connection, LoginError> {
+    let broker = Broker::official()?;
+    let session = Session::load(&app, &broker.origin)?.ok_or(LoginError::SessionExpired)?;
+    use_session(
+        &app,
+        &session,
+        broker.connection(guild_id, &session.token).await,
+    )
+}
+
+#[tauri::command]
+pub async fn discord_login_logout(app: AppHandle) -> Result<(), LoginError> {
+    let broker = Broker::official()?;
+    let Some(session) = Session::load(&app, &broker.origin)? else {
+        return Ok(());
+    };
+    broker.revoke(&session.token).await?;
+    clear_current(&app, &session)
+}

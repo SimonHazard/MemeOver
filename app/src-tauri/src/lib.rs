@@ -11,6 +11,7 @@ use tauri_plugin_autostart::ManagerExt as _;
 
 mod auto_update;
 mod browser_source;
+mod discord_login;
 mod server_creator;
 
 const AUTOSTART_ARG: &str = "--autostart";
@@ -658,6 +659,7 @@ pub fn run() {
     builder
         .manage(server_creator::ServerCreatorState::default())
         .manage(auto_update::AutoUpdateState::default())
+        .manage(discord_login::DiscordLoginState::default())
         // The localhost plugin is not in this chain: it starts only once the user
         // enables the browser source (`browser_source::start_browser_source`).
         .manage(browser_source::BrowserSourceState::default())
@@ -695,6 +697,13 @@ pub fn run() {
             server_creator::server_creator_restart,
             server_creator::server_creator_logs,
             server_creator::server_creator_public_ip,
+            discord_login::discord_login_status,
+            discord_login::discord_login_start,
+            discord_login::discord_login_cancel,
+            discord_login::discord_login_commit,
+            discord_login::discord_login_guilds,
+            discord_login::discord_login_connect,
+            discord_login::discord_login_logout,
             auto_update::auto_update_stage,
             auto_update::auto_update_restart_now,
         ])

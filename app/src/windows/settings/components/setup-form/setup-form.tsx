@@ -23,7 +23,13 @@ import { useAppStore } from "@/shared/store";
 import { DEFAULT_WS_URL, type Settings, type WsStatus } from "@/shared/types";
 import { UserCountIndicator } from "@/windows/settings/components/user-count-indicator";
 import { ConnectionCredentialsFields } from "./connection-fields";
+import { ConnectionMethods, useConnectionMethods } from "./connection-methods";
 import type { SetupValues } from "./schema";
+import {
+	connectedWithDiscord,
+	type DiscordConnection,
+	rememberConnectionMethod,
+} from "./use-discord-login";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -62,8 +68,8 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 
 	// ── Mutation ──────────────────────────────────────────────────────────────
 
-	const { mutateAsync: save } = useMutation({
-		mutationFn: async (values: SetupValues) => {
+	const { mutateAsync: save, isPending } = useMutation({
+		mutationFn: async (values: SetupValues | DiscordConnection) => {
 			await patchSettings((s) => ({ ...s, ...values }));
 		},
 		onSuccess: async () => {
@@ -88,7 +94,23 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 			token: initialData.token,
 		} satisfies SetupValues,
 		onSubmit: async ({ value }) => {
+			// A server list answer still in flight must not replace what is being saved here.
+			methods.discord.leave();
 			await save(value);
+			rememberConnectionMethod("classic");
+		},
+	});
+
+	// ── Connection methods ────────────────────────────────────────────────────
+
+	const official = initialData.wsUrl === DEFAULT_WS_URL;
+	const methods = useConnectionMethods({
+		official,
+		// Someone who saved the classic form keeps finding it open, as before.
+		classicInitiallyOpen: Boolean(initialData.token) && !connectedWithDiscord(),
+		onConnect: async (credentials) => {
+			await save(credentials);
+			if (!form.state.isDirty) form.reset({ ...form.state.values, ...credentials });
 		},
 	});
 
@@ -124,49 +146,52 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 
 				{/* ── Connection Card ── */}
 				<NbCard>
-					<form
-						onSubmit={(e) => {
-							e.preventDefault();
-							// Persistence failures are already reported by the mutation toast.
-							void form.handleSubmit().catch(() => {});
-						}}
-					>
-						<div className="space-y-5">
-							<div className="flex items-center justify-between">
-								<h2 className="font-display text-base tracking-wide">{t("connection.title")}</h2>
-								<NbBadge
-									variant={statusVariant(wsStatus)}
-									className="px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out"
-								>
-									<StatusLabel status={wsStatus} label={t(`status.${wsStatus}`)} />
-								</NbBadge>
-							</div>
-
-							<Separator />
-
-							<div className="space-y-4">
-								<ConnectionCredentialsFields
-									form={form}
-									defaultWsUrl={DEFAULT_WS_URL}
-									inputClassName="border-2 border-input focus:border-foreground"
-									showExpertToggle
-								/>
-							</div>
-
-							{/* ── Submit ── */}
-							<form.Subscribe selector={(s) => [s.isSubmitting, s.values] as const}>
-								{([isSubmitting, values]) => (
-									<Button
-										type="submit"
-										disabled={isSubmitting || !values.wsUrl || !values.guildId || !values.token}
-										className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full")}
-									>
-										{isSubmitting ? t("connection.saving") : t("connection.save")}
-									</Button>
-								)}
-							</form.Subscribe>
+					<div className="space-y-5">
+						<div className="flex items-center justify-between">
+							<h2 className="font-display text-base tracking-wide">{t("connection.title")}</h2>
+							<NbBadge
+								variant={statusVariant(wsStatus)}
+								className="px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out"
+							>
+								<StatusLabel status={wsStatus} label={t(`status.${wsStatus}`)} />
+							</NbBadge>
 						</div>
-					</form>
+						<Separator />
+						<ConnectionMethods
+							methods={methods}
+							saving={isPending}
+							savedGuildId={official && initialData.token ? initialData.guildId : undefined}
+						>
+							<form
+								className="space-y-5"
+								onSubmit={(event) => {
+									event.preventDefault();
+									// Persistence failures are already reported by the mutation toast.
+									void form.handleSubmit().catch(() => {});
+								}}
+							>
+								<div className="space-y-4">
+									<ConnectionCredentialsFields
+										form={form}
+										defaultWsUrl={DEFAULT_WS_URL}
+										inputClassName="border-2 border-input focus:border-foreground"
+										showExpertToggle
+									/>
+								</div>
+								<form.Subscribe selector={(s) => [s.isSubmitting, s.values] as const}>
+									{([isSubmitting, values]) => (
+										<Button
+											type="submit"
+											disabled={isSubmitting || !values.wsUrl || !values.guildId || !values.token}
+											className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full")}
+										>
+											{isSubmitting ? t("connection.saving") : t("connection.save")}
+										</Button>
+									)}
+								</form.Subscribe>
+							</form>
+						</ConnectionMethods>
+					</div>
 				</NbCard>
 				{/* ── Autostart Card ── */}
 				{/* Le toggle ne passe pas par le TanStack Form intentionnellement : l'autostart est une action système immédiate (write dans le registre/LaunchAgent), pas une valeur à valider et soumettre en batch avec d'autres champs — d'où le useState + useEffect direct.  */}

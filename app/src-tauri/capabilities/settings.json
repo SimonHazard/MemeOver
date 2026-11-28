@@ -34,6 +34,13 @@
     "allow-server-creator-restart",
     "allow-server-creator-logs",
     "allow-server-creator-public-ip",
+    "allow-discord-login-status",
+    "allow-discord-login-start",
+    "allow-discord-login-cancel",
+    "allow-discord-login-commit",
+    "allow-discord-login-guilds",
+    "allow-discord-login-connect",
+    "allow-discord-login-logout",
     "allow-auto-update-stage",
     "allow-auto-update-restart-now"
   ]

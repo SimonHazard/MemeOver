@@ -1,0 +1,219 @@
+use reqwest::{redirect, Client, Method, RequestBuilder, Response, Url};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use std::time::Duration;
+
+use super::LoginError;
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct OfficialBot {
+    ws_url: String,
+}
+
+#[derive(Deserialize)]
+pub struct Capability {
+    pub enabled: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Authorization {
+    authorization_url: String,
+}
+
+#[derive(Clone, Deserialize, Serialize)]
+pub struct Account {
+    name: String,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Guild {
+    id: String,
+    name: String,
+    status: GuildStatus,
+    can_manage: bool,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum GuildStatus {
+    Ready,
+    NeedsSetup,
+}
+
+#[derive(Deserialize, Serialize)]
+pub struct Guilds {
+    account: Account,
+    guilds: Vec<Guild>,
+}
+
+#[derive(Deserialize)]
+pub struct Exchange {
+    pub token: String,
+    pub account: Account,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Connection {
+    guild_id: String,
+    token: String,
+    ws_url: String,
+}
+
+#[derive(Deserialize)]
+struct BrokerError {
+    error: LoginError,
+}
+
+pub struct Broker {
+    http: Client,
+    pub origin: String,
+    ws: Url,
+}
+
+impl Broker {
+    pub fn official() -> Result<Self, LoginError> {
+        let official: OfficialBot =
+            serde_json::from_str(include_str!("../../../../shared/src/official-bot.json"))
+                .map_err(|_| LoginError::Unavailable)?;
+        let ws = Url::parse(&official.ws_url).map_err(|_| LoginError::Unavailable)?;
+        if ws.scheme() != "wss" || !ws.username().is_empty() || ws.password().is_some() {
+            return Err(LoginError::Unavailable);
+        }
+        let host = ws.host_str().ok_or(LoginError::Unavailable)?;
+        let origin = match ws.port() {
+            Some(port) => format!("https://{host}:{port}"),
+            None => format!("https://{host}"),
+        };
+        let http = Client::builder()
+            .redirect(redirect::Policy::none())
+            .timeout(Duration::from_secs(15))
+            .build()
+            .map_err(|_| LoginError::Unavailable)?;
+        Ok(Self { http, origin, ws })
+    }
+
+    fn request(&self, method: Method, path: &str) -> RequestBuilder {
+        self.http
+            .request(method, format!("{}/v1/discord-login{path}", self.origin))
+    }
+
+    async fn response(request: RequestBuilder) -> Result<Response, LoginError> {
+        let response = request.send().await.map_err(|_| LoginError::Unavailable)?;
+        if !response.status().is_success() {
+            return Err(response
+                .json::<BrokerError>()
+                .await
+                .map(|value| value.error)
+                .unwrap_or(LoginError::Unavailable));
+        }
+        Ok(response)
+    }
+
+    async fn json<T: DeserializeOwned>(request: RequestBuilder) -> Result<T, LoginError> {
+        Self::response(request)
+            .await?
+            .json()
+            .await
+            .map_err(|_| LoginError::Unavailable)
+    }
+
+    pub async fn capability(&self) -> Result<Capability, LoginError> {
+        Self::json(self.request(Method::GET, "/capability")).await
+    }
+
+    pub async fn authorize(&self, port: u16, challenge: String) -> Result<Url, LoginError> {
+        let response: Authorization = Self::json(
+            self.request(Method::POST, "/start")
+                .json(&serde_json::json!({ "port": port, "challenge": challenge })),
+        )
+        .await?;
+        authorization_url(&response.authorization_url)
+    }
+
+    pub async fn exchange(&self, code: String, verifier: String) -> Result<Exchange, LoginError> {
+        let response: Exchange = Self::json(
+            self.request(Method::POST, "/exchange")
+                .json(&serde_json::json!({ "code": code, "verifier": verifier })),
+        )
+        .await?;
+        if !valid_secret(&response.token) {
+            return Err(LoginError::Unavailable);
+        }
+        Ok(response)
+    }
+
+    pub async fn guilds(&self, token: &str) -> Result<Guilds, LoginError> {
+        Self::json(self.request(Method::GET, "/guilds").bearer_auth(token)).await
+    }
+
+    pub async fn connection(
+        &self,
+        guild_id: String,
+        token: &str,
+    ) -> Result<Connection, LoginError> {
+        if !(17..=20).contains(&guild_id.len())
+            || !guild_id.bytes().all(|byte| byte.is_ascii_digit())
+        {
+            return Err(LoginError::InvalidRequest);
+        }
+        let connection: Connection = Self::json(
+            self.request(Method::POST, &format!("/guilds/{guild_id}/connection"))
+                .bearer_auth(token),
+        )
+        .await?;
+        let is_official = Url::parse(&connection.ws_url).ok().as_ref() == Some(&self.ws);
+        if connection.guild_id != guild_id || connection.token.is_empty() || !is_official {
+            return Err(LoginError::Unavailable);
+        }
+        Ok(connection)
+    }
+
+    pub async fn revoke(&self, token: &str) -> Result<(), LoginError> {
+        Self::response(self.request(Method::DELETE, "/session").bearer_auth(token)).await?;
+        Ok(())
+    }
+}
+
+pub fn valid_secret(value: &str) -> bool {
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn authorization_url(value: &str) -> Result<Url, LoginError> {
+    let url = Url::parse(value).map_err(|_| LoginError::Unavailable)?;
+    if url.scheme() == "https"
+        && url.host_str() == Some("discord.com")
+        && url.path() == "/oauth2/authorize"
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.fragment().is_none()
+    {
+        return Ok(url);
+    }
+    Err(LoginError::Unavailable)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_only_the_discord_authorization_endpoint() {
+        assert!(authorization_url("https://discord.com/oauth2/authorize?state=example").is_ok());
+        for input in [
+            "http://discord.com/oauth2/authorize",
+            "https://discord.com:444/oauth2/authorize",
+            "https://discord.com.example/oauth2/authorize",
+            "https://example@discord.com/oauth2/authorize",
+            "https://discord.com/api/oauth2/authorize",
+        ] {
+            assert!(authorization_url(input).is_err());
+        }
+    }
+}
