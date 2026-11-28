@@ -10,10 +10,13 @@ import { CheckCircle, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { reloadOverlay } from "@/shared/overlay-window";
 import { patchSettings } from "@/shared/settings";
 import { DEFAULT_SETTINGS } from "@/shared/types";
 import { ConnectionCredentialsFields } from "@/windows/settings/components/setup-form/connection-fields";
+import { ConnectionMethods, useConnectionMethods } from "./setup-form/connection-methods";
 import type { SetupValues } from "./setup-form/schema";
+import { type DiscordConnection, rememberConnectionMethod } from "./setup-form/use-discord-login";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -78,6 +81,8 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 	}
 
 	function retreat() {
+		// Going back abandons a sign-in still waiting on the browser.
+		methods.discord.leave();
 		setDirection(-1);
 		setStep((s) => s - 1);
 	}
@@ -88,11 +93,12 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 	}
 
 	const { mutateAsync: saveConnection, isPending } = useMutation({
-		mutationFn: async (values: SetupValues) => {
+		mutationFn: async (values: SetupValues | DiscordConnection) => {
 			await patchSettings((s) => ({ ...s, ...values }));
 		},
-		onSuccess: () => {
+		onSuccess: async () => {
 			void queryClient.invalidateQueries({ queryKey: ["settings"] });
+			await reloadOverlay().catch(() => {}); // The overlay may not be open yet.
 			toast.success(t("toast.connectionSaved"));
 			advance();
 		},
@@ -107,8 +113,18 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 			token: "",
 		} satisfies SetupValues,
 		onSubmit: async ({ value }) => {
+			methods.discord.leave();
 			await saveConnection(value);
+			rememberConnectionMethod("classic");
 		},
+	});
+
+	// Mounted with the welcome step, so the availability check has answered by the next one.
+	const methods = useConnectionMethods({
+		official: true,
+		classicInitiallyOpen: false,
+		showWhileChecking: true,
+		onConnect: saveConnection,
 	});
 
 	const progress = ((step + 1) / TOTAL_STEPS) * 100;
@@ -124,6 +140,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 							<button
 								type="button"
 								onClick={dismiss}
+								disabled={isPending}
 								className="font-display text-xs tracking-wide hover:text-foreground transition-colors"
 							>
 								{t("onboarding.skip")}
@@ -148,20 +165,22 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
 						{step === 1 && (
 							<StepConnection reduceMotion={reduceMotion}>
-								<ConnectionCredentialsFields
-									form={form}
-									defaultWsUrl={DEFAULT_SETTINGS.wsUrl}
-									inputClassName="border-2 border-foreground/40 focus:border-foreground focus-visible:ring-2"
-									forceWsUrlVisible
-									renderFieldShell={(children) => (
-										<motion.div
-											className="flex flex-col gap-2"
-											variants={reduceMotion ? reducedFieldVariants : normalFieldVariants}
-										>
-											{children}
-										</motion.div>
-									)}
-								/>
+								<ConnectionMethods methods={methods} saving={isPending}>
+									<ConnectionCredentialsFields
+										form={form}
+										defaultWsUrl={DEFAULT_SETTINGS.wsUrl}
+										inputClassName="border-2 border-foreground/40 focus:border-foreground focus-visible:ring-2"
+										forceWsUrlVisible
+										renderFieldShell={(children) => (
+											<motion.div
+												className="flex flex-col gap-2"
+												variants={reduceMotion ? reducedFieldVariants : normalFieldVariants}
+											>
+												{children}
+											</motion.div>
+										)}
+									/>
+								</ConnectionMethods>
 							</StepConnection>
 						)}
 
@@ -172,7 +191,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 				{/* Navigation */}
 				<div className="flex gap-3">
 					{step === 1 && (
-						<NbButton variant="outline" className="flex-1" onClick={retreat}>
+						<NbButton variant="outline" className="flex-1" onClick={retreat} disabled={isPending}>
 							{t("onboarding.prev")}
 						</NbButton>
 					)}
@@ -183,7 +202,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 						</NbButton>
 					)}
 
-					{step === 1 && (
+					{step === 1 && methods.classicShown && (
 						<form.Subscribe selector={(s) => [s.isSubmitting, s.canSubmit] as const}>
 							{([isSubmitting, canSubmit]) => (
 								<NbButton

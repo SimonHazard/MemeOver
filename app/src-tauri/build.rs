@@ -19,6 +19,13 @@ const COMMANDS: &[&str] = &[
     "server_creator_restart",
     "server_creator_logs",
     "server_creator_public_ip",
+    "discord_login_status",
+    "discord_login_start",
+    "discord_login_cancel",
+    "discord_login_commit",
+    "discord_login_guilds",
+    "discord_login_connect",
+    "discord_login_logout",
     "auto_update_stage",
     "auto_update_restart_now",
 ];

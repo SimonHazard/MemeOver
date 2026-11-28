@@ -1,8 +1,9 @@
 import { z } from "zod";
+import officialBot from "./official-bot.json";
 
 // ─── Shared constants ────────────────────────────────────────────────────────
 
-export const DEFAULT_PUBLIC_WS_URL = "wss://bot-memeover.simonhazard.com/ws";
+export const DEFAULT_PUBLIC_WS_URL = officialBot.wsUrl;
 export const DISCORD_SNOWFLAKE_REGEX = /^\d{17,20}$/;
 export const DISCORD_SNOWFLAKE_SEARCH_REGEX = /\b\d{17,20}\b/;
 

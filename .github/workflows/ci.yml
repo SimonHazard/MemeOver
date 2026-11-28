@@ -52,6 +52,7 @@ jobs:
               - 'app/src-tauri/**'
               - 'app/src/shared/browser-source-contract.ts'
               - 'app/src/shared/stream-controls.ts'
+              - 'shared/src/official-bot.json'
               - 'package.json'
               - 'bunfig.toml'
               - '.github/workflows/ci.yml'
