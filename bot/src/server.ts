@@ -3,6 +3,11 @@ import type { JoinMessage, LeaveMessage, ServerMessage } from "@memeover/shared"
 import { ClientMessageSchema, JOIN_ACK_ERRORS, type SessionRevocationCode } from "@memeover/shared";
 import { Effect, type ManagedRuntime, Redacted } from "effect";
 import { Elysia } from "elysia";
+import {
+	type createDiscordLoginBroker,
+	DISCORD_LOGIN_BASE_PATH,
+	disabledDiscordLogin,
+} from "./discord-login/broker";
 import { BotRuntime } from "./runtime";
 import { Heartbeats } from "./services/heartbeats";
 import { config } from "./utils/config";
@@ -288,10 +293,30 @@ function handleLeave(ws: WSConnection, msg: LeaveMessage): void {
 
 export function createServer(
 	heartbeatRuntime: Pick<ManagedRuntime.ManagedRuntime<Heartbeats, never>, "runSync"> = BotRuntime,
+	discordLogin?: ReturnType<typeof createDiscordLoginBroker>,
 ) {
 	const runHeartbeat = (effect: Effect.Effect<void, never, Heartbeats>) =>
 		heartbeatRuntime.runSync(effect);
+	const login = (
+		route: Parameters<typeof disabledDiscordLogin>[0],
+		request: Request,
+		guildId?: string,
+	) => discordLogin?.handle(route, request, guildId) ?? disabledDiscordLogin(route);
 	return new Elysia()
+		.group(DISCORD_LOGIN_BASE_PATH, (app) =>
+			app
+				.get("/capability", ({ request }) => login("capability", request))
+				.post("/start", ({ request }) => login("start", request), { parse: "none" })
+				.get("/callback", ({ request }) => login("callback", request))
+				.post("/exchange", ({ request }) => login("exchange", request), { parse: "none" })
+				.get("/guilds", ({ request }) => login("guilds", request))
+				.post(
+					"/guilds/:guildId/connection",
+					({ request, params }) => login("connection", request, params.guildId),
+					{ parse: "none" },
+				)
+				.delete("/session", ({ request }) => login("revoke", request), { parse: "none" }),
+		)
 		.get("/health", (ctx) => {
 			const snapshot = stats.snapshot();
 			const discordUsable = isDiscordGatewayUsable();

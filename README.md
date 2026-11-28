@@ -274,6 +274,8 @@ Le bot peut aussi être lancé avec Docker Compose :
 docker compose up -d --build
 ```
 
+La connexion Discord optionnelle du bot officiel dispose d’une [procédure de configuration et de vérification](docs/discord-login.md). Elle est désactivée par défaut.
+
 Le déploiement du bot reste manuel, depuis le projet Compose existant sur `main` :
 vérifiez que l’arbre suivi est propre, puis lancez `git pull --ff-only origin main`
 et confirmez la réussite de la CI pour la révision obtenue avant
@@ -497,6 +499,8 @@ The bot can also run with Docker Compose:
 ```bash
 docker compose up -d --build
 ```
+
+The official bot’s optional Discord sign-in is disabled by default. See the [configuration and verification guide](docs/discord-login.md#discord-sign-in-privacy).
 
 Bot deployment stays manual, from the existing Compose project on `main`: confirm the
 tracked working tree is clean, run `git pull --ff-only origin main`, and verify CI
