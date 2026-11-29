@@ -188,7 +188,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 										<ConnectionCredentialsFields
 											form={form}
 											code={code}
-											disabled={isPending}
+											saving={isPending}
 											defaultWsUrl={DEFAULT_SETTINGS.wsUrl}
 											inputClassName="border-2 border-foreground/40 focus:border-foreground focus-visible:ring-2"
 											renderFieldShell={(children) => (

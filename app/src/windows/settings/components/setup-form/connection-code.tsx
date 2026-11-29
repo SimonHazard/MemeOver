@@ -51,11 +51,11 @@ export function useConnectionCode(savedWsUrl: string) {
 
 interface ConnectionCodeFieldProps {
 	code: ReturnType<typeof useConnectionCode>;
-	disabled: boolean;
+	readOnly: boolean;
 	inputClassName?: string;
 }
 
-export function ConnectionCodeField({ code, disabled, inputClassName }: ConnectionCodeFieldProps) {
+export function ConnectionCodeField({ code, readOnly, inputClassName }: ConnectionCodeFieldProps) {
 	const { t } = useTranslation();
 	const statusId = useId();
 	const { error, host, values } = code;
@@ -69,7 +69,7 @@ export function ConnectionCodeField({ code, disabled, inputClassName }: Connecti
 				id="connection-code"
 				name="connectionCode"
 				value={code.value}
-				disabled={disabled}
+				readOnly={readOnly}
 				autoComplete="off"
 				autoCorrect="off"
 				autoCapitalize="none"

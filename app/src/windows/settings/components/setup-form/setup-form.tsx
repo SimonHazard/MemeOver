@@ -235,7 +235,7 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 										<ConnectionCredentialsFields
 											form={form}
 											code={code}
-											disabled={isPending}
+											saving={isPending}
 											defaultWsUrl={DEFAULT_WS_URL}
 											inputClassName="border-2 border-input focus:border-foreground"
 										/>

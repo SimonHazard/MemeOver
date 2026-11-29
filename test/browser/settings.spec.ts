@@ -897,7 +897,7 @@ test("monitor selection and failed connection saves stay usable", async ({ page 
 	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
 });
 
-test("classic connection inputs unlock and keep their draft after a delayed save fails", async ({
+test("classic connection keeps keyboard focus and the draft after a delayed save fails", async ({
 	page,
 }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
@@ -912,10 +912,13 @@ test("classic connection inputs unlock and keep their draft after a delayed save
 	await expect
 		.poll(() => page.evaluate(() => localStorage.getItem("test-settings-save-pending")))
 		.toBe("1");
-	await expect(code).toBeDisabled();
+	await expect(code).toBeFocused();
+	await expect(code).not.toBeEditable();
+	await page.keyboard.type("x");
+	await expect(code).toHaveValue(draft);
 	await expect(expert).toBeDisabled();
 	for (const field of ["WebSocket server URL", "Server ID", "Token"]) {
-		await expect(page.getByLabel(field, { exact: true })).toBeDisabled();
+		await expect(page.getByLabel(field, { exact: true })).toHaveJSProperty("readOnly", true);
 	}
 	await page.evaluate(() => {
 		localStorage.removeItem("test-defer-settings-save");
@@ -923,7 +926,8 @@ test("classic connection inputs unlock and keep their draft after a delayed save
 		(window as unknown as { testSettingsReleaseSave: () => void }).testSettingsReleaseSave();
 	});
 	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
-	await expect(code).toBeEnabled();
+	await expect(code).toBeFocused();
+	await expect(code).toBeEditable();
 	await expect(expert).toBeEnabled();
 	await expect(code).toHaveValue(draft);
 	await code.fill(draft.replace("test-only-token", "retry-test-token"));

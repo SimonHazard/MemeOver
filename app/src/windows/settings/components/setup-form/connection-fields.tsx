@@ -33,7 +33,8 @@ type FieldName = "wsUrl" | "guildId" | "token";
 interface ConnectionFieldsProps {
 	form: SetupFormApi;
 	code: ReturnType<typeof useConnectionCode>;
-	disabled: boolean;
+	/** Read-only text inputs retain focus if saving fails. */
+	saving: boolean;
 	defaultWsUrl: string;
 	inputClassName: string;
 	wsUrlPlaceholder?: string;
@@ -74,7 +75,7 @@ function validateSetupField(
 export function ConnectionCredentialsFields({
 	form,
 	code,
-	disabled,
+	saving,
 	defaultWsUrl,
 	inputClassName,
 	wsUrlPlaceholder = defaultWsUrl,
@@ -90,11 +91,7 @@ export function ConnectionCredentialsFields({
 				{(expertMode) => (
 					<>
 						<Collapsible keepMounted open={!expertMode}>
-							<ConnectionCodeField
-								inputClassName={inputClassName}
-								code={code}
-								disabled={disabled}
-							/>
+							<ConnectionCodeField inputClassName={inputClassName} code={code} readOnly={saving} />
 						</Collapsible>
 						<Collapsible keepMounted open={expertMode}>
 							<div className="flex flex-col gap-4">
@@ -115,7 +112,7 @@ export function ConnectionCredentialsFields({
 													id={field.name}
 													placeholder={wsUrlPlaceholder}
 													value={field.state.value}
-													disabled={disabled}
+													readOnly={saving}
 													onBlur={field.handleBlur}
 													onChange={(e) => changeAndRevalidate(field, e.target.value)}
 													className={inputClassName}
@@ -144,7 +141,7 @@ export function ConnectionCredentialsFields({
 													id={field.name}
 													placeholder="123456789012345678"
 													value={field.state.value}
-													disabled={disabled}
+													readOnly={saving}
 													onBlur={field.handleBlur}
 													onChange={(e) => changeAndRevalidate(field, e.target.value)}
 													className={inputClassName}
@@ -177,7 +174,7 @@ export function ConnectionCredentialsFields({
 													type="password"
 													placeholder="••••••••••••••••"
 													value={field.state.value}
-													disabled={disabled}
+													readOnly={saving}
 													onBlur={field.handleBlur}
 													onChange={(e) => changeAndRevalidate(field, e.target.value)}
 													className={inputClassName}
@@ -211,7 +208,7 @@ export function ConnectionCredentialsFields({
 						<NbSwitch
 							id={field.name}
 							checked={field.state.value}
-							disabled={disabled}
+							disabled={saving}
 							onCheckedChange={(checked) => field.handleChange(checked)}
 							className="shrink-0"
 						/>
