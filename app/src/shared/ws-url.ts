@@ -4,5 +4,6 @@ import { tryParseUrl } from "@memeover/shared";
 export function isWebSocketUrl(value: string): boolean {
 	const parsed = tryParseUrl(value);
 	if (!parsed) return false;
-	return parsed.protocol === "ws:" || parsed.protocol === "wss:";
+	// URL.hash is empty for a trailing "#", which WebSocket also rejects.
+	return (parsed.protocol === "ws:" || parsed.protocol === "wss:") && !parsed.href.includes("#");
 }

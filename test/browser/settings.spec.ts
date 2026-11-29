@@ -1053,12 +1053,16 @@ for (const [language, change, save, invalidUrl, missingToken] of [
 		await page.getByRole("button", { name: change, exact: true }).click();
 		const submit = page.getByRole("button", { name: save, exact: true });
 		const code = page.locator("#connection-code");
-		await code.fill('{"guildId":"123456789012345679","token":"test-only-token","wsUrl":"ws://"}');
-		await expect(code).toHaveAccessibleDescription(invalidUrl);
-		await expect(code).toHaveAttribute("aria-invalid", "true");
-		await expect(submit).toBeDisabled();
-		await code.press("Enter");
-		expect((await settings(page)).guildId).toBe("123456789012345678");
+		for (const wsUrl of ["ws://", "wss://example.invalid/ws#room"]) {
+			await code.fill(
+				JSON.stringify({ guildId: "123456789012345679", token: "test-only-token", wsUrl }),
+			);
+			await expect(code).toHaveAccessibleDescription(invalidUrl);
+			await expect(code).toHaveAttribute("aria-invalid", "true");
+			await expect(submit).toBeDisabled();
+			await code.press("Enter");
+			expect((await settings(page)).guildId).toBe("123456789012345678");
+		}
 		await code.fill('{"guildId":"123456789012345679","token":"   "}');
 		await expect(code).toHaveAccessibleDescription(missingToken);
 		await expect(submit).toBeDisabled();

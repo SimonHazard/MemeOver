@@ -122,7 +122,14 @@ export function ConnectionMethods({
 						<DiscordPanel discord={methods.discord} savedGuildId={savedGuildId} saving={saving} />
 					</TabsContent>
 					{/* Kept mounted so a half-typed expert form survives a look at the Discord tab. */}
-					<TabsContent value="code" keepMounted>
+					<TabsContent
+						value="code"
+						keepMounted
+						onFocusCapture={() => {
+							// A late availability check must keep the method already in use.
+							if (!methods.showTabs) methods.choose("code");
+						}}
+					>
 						{children}
 					</TabsContent>
 				</AutoHeight>

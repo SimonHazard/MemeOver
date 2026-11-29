@@ -458,6 +458,30 @@ test("the method tabs and card close wait for an already-started Discord setting
 	await expect.poll(async () => (await savedConnection(page)).guildId).toBe(readyGuild);
 });
 
+test("a late Discord availability check keeps the active setup code in onboarding", async ({
+	page,
+}) => {
+	await offerDiscord(page, { "test-discord-defer-status": "1" });
+	await page.goto("/test/browser/settings.html?onboarding");
+	const next = page.getByRole("button", { name: "Next", exact: true });
+	await next.click();
+	const code = page.locator("#connection-code");
+	const draft = setupCode(readyGuild, "fixture-setup-token");
+	await code.fill(draft);
+	await page.evaluate(() =>
+		(window as unknown as { testDiscordReleaseStatus: () => void }).testDiscordReleaseStatus(),
+	);
+	await expect(page.getByRole("tab", { name: "Setup code" })).toHaveAttribute(
+		"aria-selected",
+		"true",
+	);
+	await expect(code).toBeFocused();
+	await expect(code).toHaveValue(draft);
+	await next.click();
+	await expect(page.getByRole("button", { name: "Get started" })).toBeVisible();
+	expect((await savedConnection(page)).guildId).toBe(readyGuild);
+});
+
 test("closing the card while Discord availability is loading keeps the probe", async ({ page }) => {
 	await offerDiscord(page, { "test-discord-defer-status": "1" });
 	await page.goto("/test/browser/settings.html");
