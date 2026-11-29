@@ -473,36 +473,72 @@ test("closing the card while Discord availability is loading keeps the probe", a
 	expect(await local(page, "test-discord-status-checks")).toBe("1");
 });
 
-test("an existing code draft keeps its self-hosted address after a Discord save", async ({
-	page,
-}) => {
-	const selfHosted = "wss://self-hosted.example/ws";
-	await offerDiscord(page, {
-		"test-discord-signed-in": "1",
-		"test-store:settings.json": JSON.stringify({
-			settings: { wsUrl: selfHosted, guildId: fixtureGuild, token: "initial-test-token" },
-		}),
+for (const explicitAddress of [false, true]) {
+	test(`a code ${explicitAddress ? "with" : "without"} an address after a Discord save`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		const selfHosted = "wss://self-hosted.example/ws";
+		const explicit = "wss://another-bot.example:8443/ws";
+		const official = "wss://bot-memeover.simonhazard.com/ws";
+		await offerDiscord(page, {
+			"test-discord-signed-in": "1",
+			"test-store:settings.json": JSON.stringify({
+				settings: { wsUrl: selfHosted, guildId: fixtureGuild, token: "initial-test-token" },
+			}),
+		});
+		await page.goto("/test/browser/settings.html");
+		await openEditor(page);
+		const expert = page.getByRole("switch", { name: "Expert mode", exact: true });
+		await expert.press("Space");
+		await expect(expert).not.toBeChecked();
+		const code = page.locator("#connection-code");
+		const draft = `memeover://setup?guild_id=${fixtureGuild}&token=self-hosted-test-token${explicitAddress ? `&ws_url=${encodeURIComponent(explicit)}` : ""}`;
+		const address = page.getByText(
+			`Bot address: ${explicitAddress ? "another-bot.example:8443" : "self-hosted.example"}`,
+			{ exact: true },
+		);
+		await code.fill(draft);
+		await expect(address).toBeVisible();
+		await page.getByRole("tab", { name: "With Discord" }).click();
+		await page.getByRole("button", { name: "Connect to Ready Server", exact: true }).click();
+		await expect(page.getByText("Server picked with Discord", { exact: true })).toBeVisible();
+		await openEditor(page);
+		await page.getByRole("tab", { name: "Setup code" }).click();
+		await expect(code).toHaveValue(draft);
+		const submit = page.getByRole("button", { name: "Save & connect", exact: true });
+
+		if (explicitAddress) {
+			await expect(address).toBeVisible();
+			await expect(submit).toBeEnabled();
+			await code.press("Enter");
+			await expect.poll(async () => (await savedConnection(page)).wsUrl).toBe(explicit);
+			expect((await savedConnection(page)).token).toBe("self-hosted-test-token");
+		} else {
+			await expect(code).toHaveAccessibleDescription(
+				"The bot address changed. Clear this field, then paste a code for bot-memeover.simonhazard.com.",
+			);
+			await expect(code).toHaveAttribute("aria-invalid", "true");
+			await expect(submit).toBeDisabled();
+			await code.press("Enter");
+			const newCode = `memeover://setup?guild_id=${readyGuild}&token=official-renewed-test-token`;
+			await code.fill(newCode);
+			await expect(submit).toBeDisabled();
+			await code.press("Enter");
+			expect((await savedConnection(page)).token).toBe("first-guild-token");
+			expect((await savedConnection(page)).wsUrl).toBe(official);
+			await code.clear();
+			await code.fill(newCode);
+			await expect(page.getByText("Bot address: bot-memeover.simonhazard.com")).toBeVisible();
+			await expect(submit).toBeEnabled();
+			await code.press("Enter");
+			await expect
+				.poll(async () => (await savedConnection(page)).token)
+				.toBe("official-renewed-test-token");
+			expect((await savedConnection(page)).wsUrl).toBe(official);
+		}
 	});
-	await page.goto("/test/browser/settings.html");
-	await openEditor(page);
-	await page.getByRole("switch", { name: "Expert mode", exact: true }).click();
-	const code = page.locator("#connection-code");
-	const draft = `memeover://setup?guild_id=${fixtureGuild}&token=self-hosted-test-token`;
-	await code.fill(draft);
-	const address = page.getByText("Bot address: self-hosted.example", { exact: true });
-	await expect(address).toBeVisible();
-	await page.getByRole("tab", { name: "With Discord" }).click();
-	await page.getByRole("button", { name: "Connect to Ready Server", exact: true }).click();
-	await expect(page.getByText("Server picked with Discord", { exact: true })).toBeVisible();
-	await openEditor(page);
-	await page.getByRole("tab", { name: "Setup code" }).click();
-	await expect(code).toHaveValue(draft);
-	await code.fill(draft.replace("test-token", "updated-token"));
-	await expect(address).toBeVisible();
-	await code.press("Enter");
-	await expect.poll(async () => (await savedConnection(page)).wsUrl).toBe(selfHosted);
-	expect((await savedConnection(page)).token).toBe("self-hosted-updated-token");
-});
+}
 
 test("leaving the dashboard while a server answer is in flight preserves the saved connection", async ({
 	page,

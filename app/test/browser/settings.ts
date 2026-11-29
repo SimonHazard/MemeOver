@@ -78,13 +78,16 @@ mockIPC(
 				localStorage.setItem(`test-store:${path}`, JSON.stringify(data));
 			}
 			if (cmd.endsWith("|save")) {
-				if (localStorage.getItem("test-fail-save")) throw new Error("Simulated save failure");
+				function finishSave() {
+					if (localStorage.getItem("test-fail-save")) throw new Error("Simulated save failure");
+				}
 				if (path === "settings.json" && localStorage.getItem("test-defer-settings-save")) {
 					return new Promise<void>((resolve) => {
 						releaseSettingsSave = resolve;
 						localStorage.setItem("test-settings-save-pending", "1");
-					});
+					}).then(finishSave);
 				}
+				finishSave();
 			}
 			return null;
 		}

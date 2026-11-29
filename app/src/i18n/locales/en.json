@@ -79,6 +79,7 @@
 		"close": "Close",
 		"quickPaste_ready": "Code recognised for server {{id}}.",
 		"quickPaste_host": "Bot address: {{host}}",
+		"quickPaste_changedDestination": "The bot address changed. Clear this field, then paste a code for {{host}}.",
 		"quickPaste_invalid": "Code not recognised. Copy the whole block from /memeover setup or /memeover token.",
 		"quickPaste_invalidUrl": "The bot address is invalid. Paste a code with a valid ws:// or wss:// address.",
 		"quickPaste_missingToken": "The code is missing a token. Copy a new code from /memeover setup or /memeover token."

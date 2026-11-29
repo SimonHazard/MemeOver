@@ -897,6 +897,41 @@ test("monitor selection and failed connection saves stay usable", async ({ page 
 	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
 });
 
+test("classic connection inputs unlock and keep their draft after a delayed save fails", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Change", exact: true }).click();
+	const code = page.locator("#connection-code");
+	const expert = page.getByRole("switch", { name: "Expert mode", exact: true });
+	const draft = "memeover://setup?guild_id=123456789012345679&token=test-only-token";
+	await code.fill(draft);
+	await page.evaluate(() => localStorage.setItem("test-defer-settings-save", "1"));
+	await code.press("Enter");
+	await expect
+		.poll(() => page.evaluate(() => localStorage.getItem("test-settings-save-pending")))
+		.toBe("1");
+	await expect(code).toBeDisabled();
+	await expect(expert).toBeDisabled();
+	for (const field of ["WebSocket server URL", "Server ID", "Token"]) {
+		await expect(page.getByLabel(field, { exact: true })).toBeDisabled();
+	}
+	await page.evaluate(() => {
+		localStorage.removeItem("test-defer-settings-save");
+		localStorage.setItem("test-fail-save", "1");
+		(window as unknown as { testSettingsReleaseSave: () => void }).testSettingsReleaseSave();
+	});
+	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
+	await expect(code).toBeEnabled();
+	await expect(expert).toBeEnabled();
+	await expect(code).toHaveValue(draft);
+	await code.fill(draft.replace("test-only-token", "retry-test-token"));
+	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
+	await code.press("Enter");
+	await expect.poll(async () => (await settings(page)).token).toBe("retry-test-token");
+});
+
 test("onboarding advances, handles save errors, returns and finishes", async ({ page }) => {
 	await page.goto("/test/browser/settings.html?onboarding");
 	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();

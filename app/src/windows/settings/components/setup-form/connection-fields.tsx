@@ -33,6 +33,7 @@ type FieldName = "wsUrl" | "guildId" | "token";
 interface ConnectionFieldsProps {
 	form: SetupFormApi;
 	code: ReturnType<typeof useConnectionCode>;
+	disabled: boolean;
 	defaultWsUrl: string;
 	inputClassName: string;
 	wsUrlPlaceholder?: string;
@@ -73,6 +74,7 @@ function validateSetupField(
 export function ConnectionCredentialsFields({
 	form,
 	code,
+	disabled,
 	defaultWsUrl,
 	inputClassName,
 	wsUrlPlaceholder = defaultWsUrl,
@@ -88,7 +90,11 @@ export function ConnectionCredentialsFields({
 				{(expertMode) => (
 					<>
 						<Collapsible keepMounted open={!expertMode}>
-							<ConnectionCodeField inputClassName={inputClassName} code={code} />
+							<ConnectionCodeField
+								inputClassName={inputClassName}
+								code={code}
+								disabled={disabled}
+							/>
 						</Collapsible>
 						<Collapsible keepMounted open={expertMode}>
 							<div className="flex flex-col gap-4">
@@ -109,6 +115,7 @@ export function ConnectionCredentialsFields({
 													id={field.name}
 													placeholder={wsUrlPlaceholder}
 													value={field.state.value}
+													disabled={disabled}
 													onBlur={field.handleBlur}
 													onChange={(e) => changeAndRevalidate(field, e.target.value)}
 													className={inputClassName}
@@ -137,6 +144,7 @@ export function ConnectionCredentialsFields({
 													id={field.name}
 													placeholder="123456789012345678"
 													value={field.state.value}
+													disabled={disabled}
 													onBlur={field.handleBlur}
 													onChange={(e) => changeAndRevalidate(field, e.target.value)}
 													className={inputClassName}
@@ -169,6 +177,7 @@ export function ConnectionCredentialsFields({
 													type="password"
 													placeholder="••••••••••••••••"
 													value={field.state.value}
+													disabled={disabled}
 													onBlur={field.handleBlur}
 													onChange={(e) => changeAndRevalidate(field, e.target.value)}
 													className={inputClassName}
@@ -202,6 +211,7 @@ export function ConnectionCredentialsFields({
 						<NbSwitch
 							id={field.name}
 							checked={field.state.value}
+							disabled={disabled}
 							onCheckedChange={(checked) => field.handleChange(checked)}
 							className="shrink-0"
 						/>

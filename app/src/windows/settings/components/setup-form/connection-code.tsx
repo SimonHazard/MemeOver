@@ -7,33 +7,39 @@ import { useTranslation } from "react-i18next";
 import { SetupSchema } from "./schema";
 
 export function useConnectionCode(savedWsUrl: string) {
-	const [draft, setDraft] = useState<{ value: string; fallbackWsUrl: string } | null>(null);
+	const [draft, setDraft] = useState<{ value: string; fallbackWsUrl: string | null } | null>(null);
 	const value = draft?.value ?? "";
 	const parsed = parseConnectionCode(value);
+	const fallbackChanged = draft !== null && draft.fallbackWsUrl !== savedWsUrl;
+	if (fallbackChanged && draft.fallbackWsUrl !== null) {
+		// Keep the implicit destination invalid until the field is cleared, even if the bot changes back.
+		setDraft({ ...draft, fallbackWsUrl: null });
+	}
+	const needsNewCode = fallbackChanged && parsed?.wsUrl === undefined;
 	const result =
-		parsed && draft
+		parsed && !needsNewCode
 			? SetupSchema.safeParse({
 					...parsed,
-					wsUrl: parsed.wsUrl ?? draft.fallbackWsUrl,
+					wsUrl: parsed.wsUrl ?? savedWsUrl,
 					expertMode: false,
 				})
 			: null;
 	const values = result?.success ? result.data : null;
+	const host = tryParseUrl(values?.wsUrl ?? savedWsUrl)?.host;
 	const invalidField = result?.error?.issues[0]?.path[0];
-	const error =
-		!value.trim() || values
-			? null
-			: invalidField === "wsUrl"
-				? "connection.quickPaste_invalidUrl"
-				: invalidField === "token"
-					? "connection.quickPaste_missingToken"
-					: "connection.quickPaste_invalid";
+	let error: string | null = null;
+	if (value.trim() && !values) {
+		if (needsNewCode && host) error = "connection.quickPaste_changedDestination";
+		else if (needsNewCode || invalidField === "wsUrl") error = "connection.quickPaste_invalidUrl";
+		else if (invalidField === "token") error = "connection.quickPaste_missingToken";
+		else error = "connection.quickPaste_invalid";
+	}
 
 	return {
 		value,
 		values,
 		error,
-		// The same draft must still point to the same bot if Discord changes the saved address.
+		host,
 		onChange: (value: string) =>
 			setDraft((previous) => ({
 				value,
@@ -45,14 +51,14 @@ export function useConnectionCode(savedWsUrl: string) {
 
 interface ConnectionCodeFieldProps {
 	code: ReturnType<typeof useConnectionCode>;
+	disabled: boolean;
 	inputClassName?: string;
 }
 
-export function ConnectionCodeField({ code, inputClassName }: ConnectionCodeFieldProps) {
+export function ConnectionCodeField({ code, disabled, inputClassName }: ConnectionCodeFieldProps) {
 	const { t } = useTranslation();
 	const statusId = useId();
-	const { error, values } = code;
-	const host = values ? tryParseUrl(values.wsUrl)?.host : undefined;
+	const { error, host, values } = code;
 
 	return (
 		<div className="flex flex-col gap-2">
@@ -63,6 +69,7 @@ export function ConnectionCodeField({ code, inputClassName }: ConnectionCodeFiel
 				id="connection-code"
 				name="connectionCode"
 				value={code.value}
+				disabled={disabled}
 				autoComplete="off"
 				autoCorrect="off"
 				autoCapitalize="none"
@@ -77,7 +84,7 @@ export function ConnectionCodeField({ code, inputClassName }: ConnectionCodeFiel
 				id={statusId}
 				aria-live="polite"
 				className={cn(
-					"flex min-h-[2lh] items-start gap-1.5 text-xs font-text",
+					"flex min-h-[2lh] items-start gap-1.5 wrap-anywhere text-xs font-text",
 					error ? "text-destructive" : "text-muted-foreground",
 					values && "text-foreground",
 				)}
@@ -93,7 +100,7 @@ export function ConnectionCodeField({ code, inputClassName }: ConnectionCodeFiel
 						</span>
 					</>
 				) : (
-					t(error ?? "connection.quickPaste_hint")
+					t(error ?? "connection.quickPaste_hint", { host })
 				)}
 			</p>
 		</div>

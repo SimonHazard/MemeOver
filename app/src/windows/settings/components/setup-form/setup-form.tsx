@@ -67,10 +67,10 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 	const code = useConnectionCode(initialData.wsUrl);
 
 	const { mutateAsync: save, isPending } = useMutation({
-		mutationFn: async (values: SetupValues | DiscordConnection) => {
-			await patchSettings((s) => ({ ...s, ...values }));
-		},
-		onSuccess: async () => {
+		mutationFn: (values: SetupValues | DiscordConnection) =>
+			patchSettings((s) => ({ ...s, ...values })),
+		onSuccess: async (saved) => {
+			queryClient.setQueryData(["settings"], saved);
 			void queryClient.invalidateQueries({ queryKey: ["settings"] });
 			// A server button disables itself while connecting, which can drop focus to the page first.
 			const active = document.activeElement;
@@ -235,6 +235,7 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 										<ConnectionCredentialsFields
 											form={form}
 											code={code}
+											disabled={isPending}
 											defaultWsUrl={DEFAULT_WS_URL}
 											inputClassName="border-2 border-input focus:border-foreground"
 										/>
