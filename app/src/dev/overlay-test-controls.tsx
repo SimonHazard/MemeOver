@@ -1,12 +1,17 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { Badge } from "@memeover/ui/components/ui/badge";
+import { Separator } from "@memeover/ui/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@memeover/ui/components/ui/toggle-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components/ui/tooltip";
 import { NB_TOGGLE_ITEM } from "@memeover/ui/lib/nb-classes";
+import { cn } from "@memeover/ui/lib/utils";
 import { emit } from "@tauri-apps/api/event";
-import { useEffect, useState } from "react";
+import { EyeOff, Play, Square, UserMinus, UserPlus } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Collapsible } from "@/components/motion/collapsible";
 import { useAppStore } from "@/shared/store";
 import { listenDevEvent } from "./events";
 import {
@@ -16,6 +21,38 @@ import {
 	type OverlaySimulation,
 	type SimulationCommand,
 } from "./overlay-simulation";
+
+function StepButton({
+	label,
+	disabled,
+	onClick,
+	children,
+}: {
+	label: string;
+	disabled: boolean;
+	onClick: () => void;
+	children: ReactNode;
+}) {
+	return (
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<NbButton
+						type="button"
+						size="icon"
+						variant="outline"
+						aria-label={label}
+						disabled={disabled}
+						onClick={onClick}
+					/>
+				}
+			>
+				{children}
+			</TooltipTrigger>
+			<TooltipContent>{label}</TooltipContent>
+		</Tooltip>
+	);
+}
 
 export default function OverlayTestControls() {
 	const { t } = useTranslation();
@@ -38,67 +75,99 @@ export default function OverlayTestControls() {
 		void emit(DEV_OVERLAY_COMMAND, command).catch(() => toast.error(t("devOverlay.error")));
 	}
 	const disabled = !ready || !alive;
+	const running = state.enabled && !disabled;
 	return (
-		<NbCard>
-			<div className="flex flex-col gap-4">
-				<div className="flex flex-wrap items-center justify-between gap-3">
+		<NbCard className="overflow-hidden">
+			{/* Hazard tape: this card only exists in development builds. */}
+			<div
+				aria-hidden="true"
+				className="nb-hazard -mx-5 -mt-5 mb-4 h-2 border-b-2 border-foreground"
+			/>
+			<div className="flex flex-wrap items-start justify-between gap-3">
+				<div className="min-w-0 space-y-1">
 					<div className="flex items-center gap-2">
 						<h2 className="font-display text-base tracking-wide">{t("devOverlay.title")}</h2>
 						<Badge variant="secondary">DEV</Badge>
 					</div>
-					<NbButton
-						type="button"
-						variant={state.enabled ? "default" : "outline"}
-						size="sm"
-						disabled={disabled}
-						onClick={() => send({ type: state.enabled ? "stop" : "start" })}
-					>
-						{t(state.enabled ? "devOverlay.stop" : "devOverlay.start")}
-					</NbButton>
+					<p className="text-sm text-muted-foreground">{t("devOverlay.hintScope")}</p>
 				</div>
-				<p className="text-sm text-muted-foreground">{t("devOverlay.hint")}</p>
-				{!alive && <p className="text-sm text-muted-foreground">{t("devOverlay.showFirst")}</p>}
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<p aria-live="polite" className="text-sm">
-						{t("devOverlay.peers", { count: state.peers })}
-					</p>
-					<div className="flex flex-wrap gap-2">
-						<NbButton
-							type="button"
-							size="sm"
-							variant="outline"
-							disabled={disabled || !state.enabled}
-							onClick={() => send({ type: "join" })}
-						>
-							{t("devOverlay.join")}
-						</NbButton>
-						<NbButton
-							type="button"
-							size="sm"
-							variant="outline"
-							disabled={disabled || !state.enabled || state.peers === 0}
-							onClick={() => send({ type: "leave" })}
-						>
-							{t("devOverlay.leave")}
-						</NbButton>
-					</div>
-				</div>
-				<ToggleGroup
-					aria-label={t("devOverlay.media")}
-					value={[state.media]}
-					disabled={disabled || !state.enabled}
-					onValueChange={([media]) => {
-						if (media === "image" || media === "text" || media === "none")
-							send({ type: "media", media });
-					}}
+				<NbButton
+					type="button"
+					variant={state.enabled ? "outline" : "default"}
+					size="sm"
+					disabled={disabled}
+					onClick={() => send({ type: state.enabled ? "stop" : "start" })}
 				>
-					{(["image", "text", "none"] as const).map((media) => (
-						<ToggleGroupItem key={media} value={media} className={NB_TOGGLE_ITEM}>
-							{t(`devOverlay.${media}`)}
-						</ToggleGroupItem>
-					))}
-				</ToggleGroup>
+					{state.enabled ? (
+						<Square className="size-3 fill-current" aria-hidden="true" />
+					) : (
+						<Play className="size-3 fill-current" aria-hidden="true" />
+					)}
+					{t(state.enabled ? "devOverlay.stop" : "devOverlay.start")}
+				</NbButton>
 			</div>
+			{!alive && (
+				<p className="mt-3 flex items-center gap-2 border-2 border-dashed border-foreground/40 px-3 py-2 text-sm">
+					<EyeOff className="size-4 shrink-0" aria-hidden="true" />
+					{t("devOverlay.showFirst")}
+				</p>
+			)}
+			<Collapsible open={running} keepMounted>
+				<Separator className="mt-4" />
+				<div className="grid gap-5 pt-4 sm:grid-cols-2 sm:gap-0">
+					<section className="space-y-3 sm:pr-5">
+						<p
+							aria-live="polite"
+							className={cn(
+								"font-display text-sm tracking-wide tabular-nums transition-colors duration-150 ease-out",
+								state.peers === 0 && "text-muted-foreground",
+							)}
+						>
+							{t("devOverlay.peers", { count: state.peers })}
+						</p>
+						<div className="flex gap-2">
+							<StepButton
+								label={t("devOverlay.leave")}
+								disabled={state.peers === 0}
+								onClick={() => send({ type: "leave" })}
+							>
+								<UserMinus aria-hidden="true" />
+							</StepButton>
+							<StepButton
+								label={t("devOverlay.join")}
+								disabled={false}
+								onClick={() => send({ type: "join" })}
+							>
+								<UserPlus aria-hidden="true" />
+							</StepButton>
+						</div>
+						<p className="text-xs leading-relaxed text-muted-foreground">
+							{t("devOverlay.hintToasts")}
+						</p>
+					</section>
+					<section className="space-y-3 sm:border-l-2 sm:border-dashed sm:border-foreground/25 sm:pl-5">
+						<h3 className="font-display text-sm tracking-wide">{t("devOverlay.media")}</h3>
+						<ToggleGroup
+							aria-label={t("devOverlay.media")}
+							value={[state.media]}
+							onValueChange={([media]) => {
+								if (media === "image" || media === "text" || media === "none")
+									send({ type: "media", media });
+							}}
+							className="flex-wrap"
+						>
+							{(["image", "text", "none"] as const).map((media) => (
+								<ToggleGroupItem key={media} value={media} className={NB_TOGGLE_ITEM}>
+									{t(`devOverlay.${media}`)}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
+						<p className="text-xs leading-relaxed text-muted-foreground">
+							{t("devOverlay.hintSample")}
+						</p>
+					</section>
+				</div>
+			</Collapsible>
 		</NbCard>
 	);
 }

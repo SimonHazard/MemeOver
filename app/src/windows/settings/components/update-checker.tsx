@@ -286,7 +286,7 @@ export function UpdateChecker() {
 						{state.status === "up-to-date" && (
 							<div className="flex flex-1 items-center justify-between gap-3">
 								<span className="flex items-center gap-2 text-sm font-text text-muted-foreground">
-									<CheckCircle2 className="size-4 shrink-0 text-green-500" aria-hidden="true" />
+									<CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />
 									{t("updater.upToDate")}
 								</span>
 								<Button

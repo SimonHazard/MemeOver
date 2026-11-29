@@ -4,7 +4,7 @@
 
 ## Parcours
 
-1. Quand le bot officiel propose la connexion Discord, la carte de connexion s’ouvre sur ce parcours. **Connexion classique** reste en dessous, inchangée, pour le code de configuration, les champs manuels et les bots auto-hébergés. Elle est dépliée pour une connexion classique déjà enregistrée et repliée après une connexion choisie via Discord. Si la connexion Discord est désactivée, seule la connexion classique s’affiche. Avec un bot auto-hébergé, l’app contacte le bot officiel uniquement sur demande.
+1. La carte propose les onglets **Avec Discord** et **Code de configuration** lorsque la connexion Discord est disponible. Une connexion enregistrée se résume à une ligne dans le tableau de bord. **Changer** rouvre la carte sur le parcours enregistré. **Mode expert** donne accès aux champs manuels. Si la connexion Discord est désactivée sur le bot officiel, la carte propose le code de configuration. Avec un bot auto-hébergé, l’app contacte le bot officiel uniquement à l’ouverture de l’onglet **Avec Discord**.
 2. « Continuer avec Discord » ouvre Discord dans le navigateur en passant par le bot officiel. La personne peut annuler l’attente dans l’app. Une connexion réussie affiche son compte et ses serveurs communs avec le bot officiel.
 3. Chaque serveur prêt se connecte depuis sa ligne, et le serveur enregistré est marqué comme actuel. Pour un serveur qui nécessite une configuration, l’app explique la prochaine action selon les droits du membre. Prévoir une liste vide, l’actualisation, la déconnexion et une erreur avec possibilité de réessayer.
 4. La validation du serveur enregistre les paramètres reçus du bot officiel via l’action existante et reconnecte l’overlay. La personne n’a ni adresse de bot à saisir ni token à copier.

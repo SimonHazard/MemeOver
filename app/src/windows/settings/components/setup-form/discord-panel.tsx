@@ -66,10 +66,8 @@ export function DiscordPanel({
 	if (discord.error && discord.error !== shownError) setShownError(discord.error);
 
 	return (
-		<AutoHeight
-			className="rounded-lg border-2 border-foreground bg-secondary-600 font-text text-white"
-			contentClassName="flex flex-col gap-3 p-4"
-		>
+		// The violet surface and its border come from the Discord tab's frame.
+		<AutoHeight className="font-text" contentClassName="flex flex-col gap-3">
 			<AnimatePresence initial={false}>
 				{discord.error && (
 					<motion.div
@@ -385,7 +383,7 @@ function GuildRow({
 }
 
 // Discord gives the app names only, so servers and the account get a lettered tile.
-function Monogram({ label, className }: { label: string; className?: string }) {
+export function Monogram({ label, className }: { label: string; className?: string }) {
 	const words = label.trim().split(/\s+/).filter(Boolean).slice(0, 2);
 	const letters = words.map((word) => Array.from(word)[0]).join("") || "?";
 	return (
@@ -409,7 +407,7 @@ const TILE_COLORS = [
 	"bg-secondary-300",
 ] as const;
 
-function tileColor(id: string) {
+export function tileColor(id: string) {
 	let hash = 0;
 	for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
 	return TILE_COLORS[hash % TILE_COLORS.length];

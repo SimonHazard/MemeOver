@@ -71,6 +71,7 @@
 	--color-accent: var(--accent);
 	--color-accent-foreground: var(--accent-foreground);
 	--color-destructive: var(--destructive);
+	--color-success: var(--success);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
@@ -150,6 +151,8 @@
 	--accent: var(--base-100);
 	--accent-foreground: var(--base-800);
 	--destructive: oklch(0.577 0.245 27.325);
+	/* Confirmation text and icons: a recognised code, an installed update. */
+	--success: oklch(0.56 0.15 152);
 	--border: var(--base-200);
 	--input: var(--base-300);
 	--ring: var(--primary-400);
@@ -171,6 +174,7 @@
 
 .dark {
 	--nb-shadow: rgb(255, 255, 255);
+	--success: oklch(0.8 0.17 155);
 	--background: var(--base-950);
 	--foreground: var(--base-200);
 	--card: var(--base-900);
@@ -217,6 +221,16 @@
 	.font-text {
 		font-weight: var(--text-weight);
 	}
+}
+
+/* Hazard tape marks development-only tooling. Fixed black in both themes so the stripes read
+   as tape, not as the foreground colour. */
+@utility nb-hazard {
+	background-image: repeating-linear-gradient(
+		-45deg,
+		var(--primary-400) 0 8px,
+		var(--base-950) 8px 16px
+	);
 }
 
 @theme static {

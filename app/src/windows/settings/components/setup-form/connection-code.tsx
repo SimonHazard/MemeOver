@@ -1,65 +1,64 @@
 import { type ParsedConnectionCode, parseConnectionCode } from "@memeover/shared";
-import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { Input } from "@memeover/ui/components/ui/input";
 import { cn } from "@memeover/ui/lib/utils";
-import { ClipboardPaste } from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 
 export { type ParsedConnectionCode, parseConnectionCode } from "@memeover/shared";
 
 interface ConnectionCodeFieldProps {
-	className?: string;
-	onApply: (parsed: ParsedConnectionCode) => void;
+	inputClassName?: string;
+	/** Called on every edit: the parsed code, or null while the field is empty or unreadable. */
+	onChange: (parsed: ParsedConnectionCode | null) => void;
 }
 
-export function ConnectionCodeField({ className, onApply }: ConnectionCodeFieldProps) {
+/** Reads the setup code as it is pasted, so the form's own button can connect right away. */
+export function ConnectionCodeField({ inputClassName, onChange }: ConnectionCodeFieldProps) {
 	const { t } = useTranslation();
 	const [value, setValue] = useState("");
-
-	function applyValue() {
-		const parsed = parseConnectionCode(value);
-		if (!parsed) {
-			toast.error(t("toast.connectionImportError"));
-			return;
-		}
-
-		onApply(parsed);
-		setValue("");
-		toast.success(t("toast.connectionImported"));
-	}
+	const parsed = value.trim() ? parseConnectionCode(value) : null;
+	const invalid = value.trim() !== "" && parsed === null;
 
 	return (
-		<div className={cn("rounded-md border-2 border-dashed border-foreground/30 p-3", className)}>
+		<div className="flex flex-col gap-2">
 			<label className="font-display text-xs tracking-wide" htmlFor="connection-code">
 				{t("connection.quickPaste")}
 			</label>
-			<div className="mt-2 flex gap-2">
-				<Input
-					id="connection-code"
-					value={value}
-					onChange={(event) => setValue(event.target.value)}
-					onKeyDown={(event) => {
-						if (event.key === "Enter") {
-							event.preventDefault();
-							applyValue();
-						}
-					}}
-					placeholder={t("connection.quickPaste_placeholder")}
-				/>
-				<NbButton
-					type="button"
-					onClick={applyValue}
-					disabled={!value.trim()}
-					className="shrink-0"
-					aria-label={t("connection.quickPaste_apply")}
-				>
-					<ClipboardPaste className="h-4 w-4" aria-hidden="true" />
-					<span className="hidden sm:inline">{t("connection.quickPaste_apply")}</span>
-				</NbButton>
-			</div>
-			<p className="mt-2 text-xs text-muted-foreground">{t("connection.quickPaste_hint")}</p>
+			<Input
+				id="connection-code"
+				value={value}
+				autoComplete="off"
+				spellCheck={false}
+				aria-invalid={invalid || undefined}
+				aria-describedby="connection-code-status"
+				onChange={(event) => {
+					setValue(event.target.value);
+					const next = event.target.value.trim() ? parseConnectionCode(event.target.value) : null;
+					onChange(next);
+				}}
+				placeholder={t("connection.quickPaste_placeholder")}
+				className={inputClassName}
+			/>
+			<p
+				id="connection-code-status"
+				aria-live="polite"
+				className={cn(
+					// Two lines reserved so a recognised code does not pull the controls below upward.
+					"flex min-h-[2lh] items-start gap-1.5 text-xs font-text",
+					invalid ? "text-destructive" : "text-muted-foreground",
+					parsed && "text-foreground",
+				)}
+			>
+				{parsed && (
+					<CircleCheck aria-hidden="true" className="mt-px size-3.5 shrink-0 text-success" />
+				)}
+				{parsed
+					? t("connection.quickPaste_ready", { id: parsed.guildId })
+					: invalid
+						? t("connection.quickPaste_invalid")
+						: t("connection.quickPaste_hint")}
+			</p>
 		</div>
 	);
 }

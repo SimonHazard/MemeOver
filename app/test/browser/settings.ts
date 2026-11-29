@@ -6,6 +6,14 @@ import { DEFAULT_SETTINGS } from "../../src/shared/types";
 // Isolated browser storage only. No native files, Discord or server processes are touched.
 const onboarding = new URLSearchParams(location.search).has("onboarding");
 if (!onboarding) localStorage.setItem("onboarding-done", "1");
+// Suites see the release notes only when they ask for them; `?whats-new=1.13.0` simulates that update.
+const whatsNewSince = new URLSearchParams(location.search).get("whats-new");
+if (whatsNewSince !== null) {
+	if (whatsNewSince) localStorage.setItem("whats-new-seen", whatsNewSince);
+	else localStorage.removeItem("whats-new-seen");
+} else if (!localStorage.getItem("whats-new-seen")) {
+	localStorage.setItem("whats-new-seen", appPackage.version);
+}
 if (!localStorage.getItem("lang")) localStorage.setItem("lang", "en");
 const paths = new Map<number, string>();
 const discordAccount = { id: "discord-fixture-account", name: "Example User" };

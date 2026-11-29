@@ -1,0 +1,201 @@
+import { NbButton } from "@memeover/ui/components/branded/nb-button";
+import {
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@memeover/ui/components/ui/dialog";
+import { SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
+import { NB_SHADOW_MD } from "@memeover/ui/lib/nb-classes";
+import { cn } from "@memeover/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { getVersion } from "@tauri-apps/api/app";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { motion, useReducedMotion } from "framer-motion";
+import { ExternalLink, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { decideWhatsNew, releaseKeysBetween, WHATS_NEW_SEEN_KEY } from "@/shared/whats-new";
+
+const CHANGELOG_URL = {
+	en: "https://memeover.simonhazard.com/changelog/",
+	fr: "https://memeover.simonhazard.com/fr/changelog/",
+} as const;
+
+interface ReleaseNote {
+	title: string;
+	items: string[];
+}
+
+function useAppVersion() {
+	// Same key as the Settings page so both read one cached call.
+	return useQuery({
+		queryKey: ["app-version"],
+		queryFn: getVersion,
+		staleTime: Number.POSITIVE_INFINITY,
+	}).data;
+}
+
+function useReleaseNotes(): Record<string, ReleaseNote> {
+	const { t } = useTranslation();
+	const notes = t("whatsNew.releases", { returnObjects: true });
+	return notes && typeof notes === "object" ? (notes as Record<string, ReleaseNote>) : {};
+}
+
+/** The version the dialog is about, as a sticker: it pops in like media on the overlay. */
+function VersionSticker({ version }: { version: string }) {
+	const reduced = useReducedMotion();
+	return (
+		<motion.span
+			initial={reduced ? { opacity: 0 } : { scale: 0.3, rotate: -2 }}
+			animate={reduced ? { opacity: 1 } : { scale: 1, rotate: -2 }}
+			transition={reduced ? { duration: 0.12 } : { ...SPRING_MEDIA_POP, delay: 0.08 }}
+			className={cn(
+				"inline-block -rotate-2 self-start border-2 border-foreground bg-primary-400 px-3 py-1 font-display text-2xl tracking-wide text-black",
+				NB_SHADOW_MD,
+			)}
+		>
+			v{version}
+		</motion.span>
+	);
+}
+
+export function WhatsNewDialog({
+	open,
+	onOpenChange,
+	current,
+	since,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	current: string;
+	/** null lists every note up to `current`. */
+	since: string | null;
+}) {
+	const { t, i18n } = useTranslation();
+	const notes = useReleaseNotes();
+	const keys = releaseKeysBetween(Object.keys(notes), current, since);
+	const language = i18n.language.startsWith("fr") ? "fr" : "en";
+
+	return (
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogContent className="gap-5 sm:max-w-lg">
+				<DialogHeader className="gap-3">
+					<VersionSticker version={current} />
+					<DialogTitle className="text-lg">{t("whatsNew.title")}</DialogTitle>
+					<DialogDescription>
+						{since === null ? t("whatsNew.recent") : t("whatsNew.sinceUpdate")}
+					</DialogDescription>
+				</DialogHeader>
+
+				<div className="-mx-6 max-h-[min(20rem,50vh)] overflow-y-auto border-y-2 border-foreground px-6">
+					{keys.map((key) => {
+						const note = notes[key];
+						return (
+							<section
+								key={key}
+								aria-labelledby={`whats-new-${key}`}
+								className="space-y-2.5 border-b-2 border-dashed border-foreground/25 py-4 last:border-b-0"
+							>
+								<h3 id={`whats-new-${key}`} className="flex items-baseline gap-2">
+									<span className="shrink-0 border-2 border-foreground px-1.5 font-display text-xs tracking-wide tabular-nums">
+										v{key.replace("_", ".")}
+									</span>
+									<span className="font-display text-sm tracking-wide">{note.title}</span>
+								</h3>
+								<ul className="space-y-1.5">
+									{note.items.map((item) => (
+										<li
+											key={item}
+											className="relative pl-4 text-sm leading-relaxed before:absolute before:top-[0.6em] before:left-0 before:size-1.5 before:bg-primary-500 before:outline-1 before:outline-foreground"
+										>
+											{item}
+										</li>
+									))}
+								</ul>
+							</section>
+						);
+					})}
+				</div>
+
+				<DialogFooter className="gap-2 sm:gap-2">
+					<NbButton
+						variant="outline"
+						size="sm"
+						onClick={() =>
+							void openUrl(CHANGELOG_URL[language]).catch(() =>
+								toast.error(t("whatsNew.linkError")),
+							)
+						}
+					>
+						<ExternalLink className="size-3.5" aria-hidden="true" />
+						{t("whatsNew.fullChangelog")}
+					</NbButton>
+					<DialogClose render={<NbButton size="sm" />}>{t("whatsNew.close")}</DialogClose>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+/** Opens once after a minor or major update; patches are recorded silently. */
+export function WhatsNewOnUpdate() {
+	const { i18n } = useTranslation();
+	const current = useAppVersion();
+	const [since, setSince] = useState<string | null>(null);
+	const [open, setOpen] = useState(false);
+
+	useEffect(() => {
+		if (!current) return;
+		const decision = decideWhatsNew(
+			current,
+			localStorage.getItem(WHATS_NEW_SEEN_KEY),
+			localStorage.getItem("onboarding-done") !== null,
+		);
+		const notes = i18n.t("whatsNew.releases", { returnObjects: true });
+		const keys = notes && typeof notes === "object" ? Object.keys(notes) : [];
+		// A release line without notes has nothing to announce.
+		if (decision.show && releaseKeysBetween(keys, current, decision.since).length > 0) {
+			setSince(decision.since);
+			setOpen(true);
+		} else {
+			localStorage.setItem(WHATS_NEW_SEEN_KEY, current);
+		}
+		// Decided once per version: `i18n` is a stable instance, so a language switch cannot reopen it.
+	}, [current, i18n]);
+
+	if (!current) return null;
+	return (
+		<WhatsNewDialog
+			open={open}
+			current={current}
+			since={since}
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (!next) localStorage.setItem(WHATS_NEW_SEEN_KEY, current);
+			}}
+		/>
+	);
+}
+
+/** Settings page entry point: lists every note up to the installed version. */
+export function WhatsNewButton() {
+	const { t } = useTranslation();
+	const current = useAppVersion();
+	const [open, setOpen] = useState(false);
+	return (
+		<>
+			<NbButton variant="outline" size="sm" disabled={!current} onClick={() => setOpen(true)}>
+				<Sparkles className="size-3.5" aria-hidden="true" />
+				{t("whatsNew.open")}
+			</NbButton>
+			{current && (
+				<WhatsNewDialog open={open} onOpenChange={setOpen} current={current} since={null} />
+			)}
+		</>
+	);
+}

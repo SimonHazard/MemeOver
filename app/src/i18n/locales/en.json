@@ -17,14 +17,11 @@
 		"title": "Pick your server with Discord",
 		"officialBot": "Sign in with Discord, then pick a server on the official MemeOver bot. No code to copy.",
 		"continue": "Continue with Discord",
-		"useOfficial": "Use the official MemeOver bot with Discord",
-		"classic": "Classic connection",
-		"classicHint": "Setup code or self-hosted bot",
 		"checking": "Checking Discord sign-in…",
 		"starting": "Opening Discord…",
 		"waiting": "Approve access in your browser, then return to MemeOver.",
 		"cancel": "Cancel sign-in",
-		"disabled": "Discord sign-in is currently unavailable. Use Classic connection below.",
+		"disabled": "Discord sign-in is currently unavailable. Use the Setup code tab instead.",
 		"retry": "Try again",
 		"accountLabel": "Signed in with Discord",
 		"refresh": "Refresh servers",
@@ -60,18 +57,28 @@
 		"joinInvalidToken": "The bot rejected this token. Check it or paste the new setup code.",
 		"wsUrl": "WebSocket server URL",
 		"expertMode": "Expert mode",
-		"expertMode_hint": "Lets you set a custom WebSocket URL (self-hosted).",
+		"expertMode_hint": "Enter the WebSocket URL, Server ID and token separately, for example for a self-hosted bot.",
 		"guildId": "Server ID",
 		"guildId_hint": "Obtained with /memeover token in Discord (or /memeover setup for server managers).",
 		"token": "Token",
-		"quickPaste": "Discord setup code",
+		"quickPaste": "Code from the bot",
 		"quickPaste_placeholder": "Paste the memeover://setup… code",
-		"quickPaste_apply": "Apply",
 		"quickPaste_hint": "Copy the “App setup code” block from /memeover setup or /memeover token.",
 		"save": "Save & connect",
 		"saving": "Saving…",
 		"tokenRotated": "This server’s token was changed in Discord. Paste the new setup code to reconnect.",
-		"guildUnregistered": "This server was removed from MemeOver. Run /memeover setup in Discord, then paste the new setup code."
+		"guildUnregistered": "This server was removed from MemeOver. Run /memeover setup in Discord, then paste the new setup code.",
+		"methodLabel": "Connection method",
+		"methodDiscord": "With Discord",
+		"methodCode": "Setup code",
+		"viaDiscord": "Server picked with Discord",
+		"viaCode": "Added with a setup code",
+		"viaSelfHosted": "Self-hosted bot at {{host}}",
+		"serverFallback": "Server {{id}}",
+		"change": "Change",
+		"close": "Close",
+		"quickPaste_ready": "Code recognised for server {{id}}.",
+		"quickPaste_invalid": "Code not recognised. Copy the whole block from /memeover setup or /memeover token."
 	},
 	"overlay": {
 		"userConnected_one": "A user connected",
@@ -288,10 +295,9 @@
 	"tabs": {
 		"dashboard": "Dashboard",
 		"overlay": "Overlay",
-		"server": "Server",
-		"history": "History",
-		"about": "About",
-		"stream": "Stream"
+		"stream": "Stream",
+		"server": "Dedicated server",
+		"settings": "Settings"
 	},
 	"stream": {
 		"beta": {
@@ -543,14 +549,15 @@
 	},
 	"settings": {
 		"autostart": "Launch at startup",
-		"autostart_hint": "Automatically launch MemeOver in the system tray when you sign in."
+		"autostart_hint": "Automatically launch MemeOver in the system tray when you sign in.",
+		"title": "Settings",
+		"subtitle": "App preferences, local history and privacy."
 	},
 	"history": {
 		"title": "History",
 		"empty": "No media received yet.",
 		"localNote": "This history stays on this device and keeps at most the last 50 displayed items for replay.",
 		"replay": "Replay",
-		"clearAll": "Clear all",
 		"clearConfirmTitle": "Clear local history?",
 		"clearConfirmDesc": "Every media item recorded on this device will be removed. This can’t be undone.",
 		"expired": "Expired",
@@ -566,7 +573,11 @@
 		"mutedOn": "Hidden on {{date}}",
 		"hideAnonymous": "Hide anonymous /memeover secret memes",
 		"hideAnonymousHint": "Anonymous memes cannot be hidden per author.",
-		"streamOnlyNotice": "Stream only is on: history records nothing and Replay is unavailable. Change it in the Stream tab."
+		"streamOnlyNotice": "Stream only is on: history records nothing and Replay is unavailable. Change it in the Stream tab.",
+		"manage": "History settings",
+		"emptyHint": "Media shown by the overlay will appear here, ready to replay.",
+		"settingsTitle": "History and moderation",
+		"mutedAuthorsEmpty": "No hidden authors. Hide an author from the history on the dashboard."
 	},
 	"memberCount": {
 		"alone": "Solo",
@@ -609,6 +620,48 @@
 		"staged": "v{{version}} ready — applies on the next launch",
 		"restartNow": "Restart now"
 	},
+	"whatsNew": {
+		"title": "What’s new in MemeOver",
+		"sinceUpdate": "Here’s what changed since your last version.",
+		"recent": "Recent changes to the app.",
+		"open": "What’s new",
+		"fullChangelog": "Full changelog",
+		"linkError": "Could not open the full changelog.",
+		"close": "Got it",
+		"releases": {
+			"1_15": {
+				"title": "Dashboard and Settings",
+				"items": [
+					"See your connection and local history on the Dashboard. Use Change to edit the connection.",
+					"Manage history, hidden authors and launch at startup in Settings.",
+					"Open What’s new in Settings to revisit these release notes."
+				]
+			},
+			"1_14": {
+				"title": "Sign in with Discord",
+				"items": [
+					"Sign in with Discord to pick your server among those where the official MemeOver bot is present.",
+					"Available from the dashboard and during first-time setup.",
+					"Classic connection still accepts setup codes and self-hosted bots."
+				]
+			},
+			"1_13": {
+				"title": "Twitch Channel Points",
+				"items": [
+					"Set up a Channel Points reward from the Stream tab.",
+					"Viewers spend their points to show text or a media link on your overlay."
+				]
+			},
+			"1_12": {
+				"title": "Twitch, in alpha",
+				"items": [
+					"Connect your Twitch channel: role-based media and text commands, floating emotes, and sub, raid and cheer alerts.",
+					"Twitch events don’t reach the browser source yet.",
+					"This integration may change or be removed at any time."
+				]
+			}
+		}
+	},
 	"motion": {
 		"copied": "Copied",
 		"toggleTheme": "Toggle theme",
@@ -626,7 +679,9 @@
 	},
 	"devOverlay": {
 		"title": "Local overlay test bench",
-		"hint": "Local development only, without a bot. Arrivals show the real toast; departures show a local test toast. The fixed sample follows saved display settings and is never added to history.",
+		"hintScope": "Local development only, without a bot.",
+		"hintToasts": "Arrivals show the real toast; departures show a local test toast.",
+		"hintSample": "The fixed sample follows saved display settings and is never added to history.",
 		"start": "Start simulation",
 		"stop": "Stop simulation",
 		"showFirst": "Show the overlay first to use the test bench.",

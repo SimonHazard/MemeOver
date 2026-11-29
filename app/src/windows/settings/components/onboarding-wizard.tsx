@@ -119,11 +119,13 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 		},
 	});
 
+	// In code mode the fields stay empty until a readable code fills them.
+	const [codeReady, setCodeReady] = useState(false);
+
 	// Mounted with the welcome step, so the availability check has answered by the next one.
 	const methods = useConnectionMethods({
 		official: true,
-		classicInitiallyOpen: false,
-		showWhileChecking: true,
+		initialMethod: "discord",
 		onConnect: saveConnection,
 	});
 
@@ -170,7 +172,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 										form={form}
 										defaultWsUrl={DEFAULT_SETTINGS.wsUrl}
 										inputClassName="border-2 border-foreground/40 focus:border-foreground focus-visible:ring-2"
-										forceWsUrlVisible
+										onCodeChange={(parsed) => setCodeReady(parsed !== null)}
 										renderFieldShell={(children) => (
 											<motion.div
 												className="flex flex-col gap-2"
@@ -203,12 +205,14 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 					)}
 
 					{step === 1 && methods.classicShown && (
-						<form.Subscribe selector={(s) => [s.isSubmitting, s.canSubmit] as const}>
-							{([isSubmitting, canSubmit]) => (
+						<form.Subscribe
+							selector={(s) => [s.isSubmitting, s.canSubmit, s.values.expertMode] as const}
+						>
+							{([isSubmitting, canSubmit, expertMode]) => (
 								<NbButton
 									className="flex-1"
 									onClick={() => void form.handleSubmit().catch(() => {})}
-									disabled={isSubmitting || !canSubmit}
+									disabled={isSubmitting || (expertMode ? !canSubmit : !codeReady)}
 								>
 									{isPending ? t("connection.saving") : t("onboarding.next")}
 								</NbButton>

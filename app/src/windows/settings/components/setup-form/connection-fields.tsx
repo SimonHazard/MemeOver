@@ -35,10 +35,9 @@ interface ConnectionFieldsProps {
 	form: SetupFormApi;
 	defaultWsUrl: string;
 	inputClassName: string;
-	showExpertToggle?: boolean;
-	forceWsUrlVisible?: boolean;
 	wsUrlPlaceholder?: string;
 	renderFieldShell?: (children: ReactNode, fieldName: FieldName) => ReactNode;
+	onCodeChange?: (parsed: ParsedConnectionCode | null) => void;
 }
 
 function defaultFieldShell(children: ReactNode): ReactNode {
@@ -72,6 +71,7 @@ export function validateSetupField(
 	return result.success ? undefined : translate(result.error.issues[0]?.message ?? "");
 }
 
+/** Fills the hidden fields from a setup code. A code without an address targets the official bot. */
 export function applyConnectionCodeToForm(
 	form: SetupFormApi,
 	parsed: ParsedConnectionCode,
@@ -79,20 +79,21 @@ export function applyConnectionCodeToForm(
 ): void {
 	form.setFieldValue("guildId", parsed.guildId);
 	form.setFieldValue("token", parsed.token);
-	if (parsed.wsUrl) {
-		form.setFieldValue("wsUrl", parsed.wsUrl);
-		form.setFieldValue("expertMode", parsed.wsUrl !== defaultWsUrl);
-	}
+	form.setFieldValue("wsUrl", parsed.wsUrl ?? defaultWsUrl);
 }
 
+/**
+ * The classic connection: one setup code by default, or the address, server ID and token as
+ * separate fields in expert mode. The caller owns the submit button; in code mode it should wait
+ * for `onCodeChange` to report a readable code, since the hidden fields may hold the saved values.
+ */
 export function ConnectionCredentialsFields({
 	form,
 	defaultWsUrl,
 	inputClassName,
-	showExpertToggle = false,
-	forceWsUrlVisible = false,
 	wsUrlPlaceholder = defaultWsUrl,
 	renderFieldShell = defaultFieldShell,
+	onCodeChange,
 }: ConnectionFieldsProps) {
 	const { t } = useTranslation();
 	const validateField = (schema: z.ZodType, value: string): string | undefined =>
@@ -100,131 +101,135 @@ export function ConnectionCredentialsFields({
 
 	return (
 		<>
-			<ConnectionCodeField
-				onApply={(parsed) => applyConnectionCodeToForm(form, parsed, defaultWsUrl)}
-			/>
-
-			{showExpertToggle && (
-				<form.Field name="expertMode">
-					{(field) => (
-						<div className="flex items-center justify-between gap-4">
-							<div className="flex flex-col gap-0.5">
-								<Label
-									htmlFor={field.name}
-									className="font-display tracking-wide text-xs cursor-pointer"
-								>
-									{t("connection.expertMode")}
-								</Label>
-								<p className="text-xs text-muted-foreground font-text">
-									{t("connection.expertMode_hint")}
-								</p>
-							</div>
-							<NbSwitch
-								id={field.name}
-								checked={field.state.value}
-								onCheckedChange={(checked) => {
-									field.handleChange(checked);
-									if (!checked) {
-										form.setFieldValue("wsUrl", defaultWsUrl);
-									}
-								}}
-								className="shrink-0"
-							/>
-						</div>
-					)}
-				</form.Field>
-			)}
-
 			<form.Subscribe selector={(s) => s.values.expertMode}>
 				{(expertMode) => (
-					<Collapsible open={forceWsUrlVisible || expertMode}>
-						<form.Field
-							name="wsUrl"
-							validators={{
-								onBlur: ({ value }) => validateField(SetupSchema.shape.wsUrl, value),
-								onSubmit: ({ value }) => validateField(SetupSchema.shape.wsUrl, value),
-							}}
-						>
-							{(field) =>
-								renderFieldShell(
-									<>
-										<Label htmlFor={field.name} className="font-display tracking-wide text-xs">
-											{t("connection.wsUrl")}
-										</Label>
-										<Input
-											id={field.name}
-											placeholder={wsUrlPlaceholder}
-											value={field.state.value}
-											onBlur={field.handleBlur}
-											onChange={(e) => changeAndRevalidate(field, e.target.value)}
-											className={inputClassName}
-										/>
-										{field.state.meta.isTouched && fieldError(field.state.meta.errors)}
-									</>,
-									"wsUrl",
-								)
-							}
-						</form.Field>
-					</Collapsible>
+					<>
+						<Collapsible keepMounted open={!expertMode}>
+							<ConnectionCodeField
+								inputClassName={inputClassName}
+								onChange={(parsed) => {
+									if (parsed) applyConnectionCodeToForm(form, parsed, defaultWsUrl);
+									onCodeChange?.(parsed);
+								}}
+							/>
+						</Collapsible>
+						<Collapsible keepMounted open={expertMode}>
+							<div className="flex flex-col gap-4">
+								<form.Field
+									name="wsUrl"
+									validators={{
+										onBlur: ({ value }) => validateField(SetupSchema.shape.wsUrl, value),
+										onSubmit: ({ value }) => validateField(SetupSchema.shape.wsUrl, value),
+									}}
+								>
+									{(field) =>
+										renderFieldShell(
+											<>
+												<Label htmlFor={field.name} className="font-display tracking-wide text-xs">
+													{t("connection.wsUrl")}
+												</Label>
+												<Input
+													id={field.name}
+													placeholder={wsUrlPlaceholder}
+													value={field.state.value}
+													onBlur={field.handleBlur}
+													onChange={(e) => changeAndRevalidate(field, e.target.value)}
+													className={inputClassName}
+												/>
+												{field.state.meta.isTouched && fieldError(field.state.meta.errors)}
+											</>,
+											"wsUrl",
+										)
+									}
+								</form.Field>
+
+								<form.Field
+									name="guildId"
+									validators={{
+										onBlur: ({ value }) => validateField(SetupSchema.shape.guildId, value),
+										onSubmit: ({ value }) => validateField(SetupSchema.shape.guildId, value),
+									}}
+								>
+									{(field) =>
+										renderFieldShell(
+											<>
+												<Label htmlFor={field.name} className="font-display tracking-wide text-xs">
+													{t("connection.guildId")}
+												</Label>
+												<Input
+													id={field.name}
+													placeholder="123456789012345678"
+													value={field.state.value}
+													onBlur={field.handleBlur}
+													onChange={(e) => changeAndRevalidate(field, e.target.value)}
+													className={inputClassName}
+												/>
+												<p className="text-xs text-muted-foreground">
+													{t("connection.guildId_hint")}
+												</p>
+												{field.state.meta.isTouched && fieldError(field.state.meta.errors)}
+											</>,
+											"guildId",
+										)
+									}
+								</form.Field>
+
+								<form.Field
+									name="token"
+									validators={{
+										onBlur: ({ value }) => validateField(SetupSchema.shape.token, value),
+										onSubmit: ({ value }) => validateField(SetupSchema.shape.token, value),
+									}}
+								>
+									{(field) =>
+										renderFieldShell(
+											<>
+												<Label htmlFor={field.name} className="font-display tracking-wide text-xs">
+													{t("connection.token")}
+												</Label>
+												<Input
+													id={field.name}
+													type="password"
+													placeholder="••••••••••••••••"
+													value={field.state.value}
+													onBlur={field.handleBlur}
+													onChange={(e) => changeAndRevalidate(field, e.target.value)}
+													className={inputClassName}
+												/>
+												{field.state.meta.isTouched && fieldError(field.state.meta.errors)}
+											</>,
+											"token",
+										)
+									}
+								</form.Field>
+							</div>
+						</Collapsible>
+					</>
 				)}
 			</form.Subscribe>
 
-			<form.Field
-				name="guildId"
-				validators={{
-					onBlur: ({ value }) => validateField(SetupSchema.shape.guildId, value),
-					onSubmit: ({ value }) => validateField(SetupSchema.shape.guildId, value),
-				}}
-			>
-				{(field) =>
-					renderFieldShell(
-						<>
-							<Label htmlFor={field.name} className="font-display tracking-wide text-xs">
-								{t("connection.guildId")}
+			<form.Field name="expertMode">
+				{(field) => (
+					<div className="flex items-center justify-between gap-4">
+						<div className="flex flex-col gap-0.5">
+							<Label
+								htmlFor={field.name}
+								className="font-display tracking-wide text-xs cursor-pointer"
+							>
+								{t("connection.expertMode")}
 							</Label>
-							<Input
-								id={field.name}
-								placeholder="123456789012345678"
-								value={field.state.value}
-								onBlur={field.handleBlur}
-								onChange={(e) => changeAndRevalidate(field, e.target.value)}
-								className={inputClassName}
-							/>
-							<p className="text-xs text-muted-foreground">{t("connection.guildId_hint")}</p>
-							{field.state.meta.isTouched && fieldError(field.state.meta.errors)}
-						</>,
-						"guildId",
-					)
-				}
-			</form.Field>
-
-			<form.Field
-				name="token"
-				validators={{
-					onBlur: ({ value }) => validateField(SetupSchema.shape.token, value),
-					onSubmit: ({ value }) => validateField(SetupSchema.shape.token, value),
-				}}
-			>
-				{(field) =>
-					renderFieldShell(
-						<>
-							<Label htmlFor={field.name} className="font-display tracking-wide text-xs">
-								{t("connection.token")}
-							</Label>
-							<Input
-								id={field.name}
-								type="password"
-								placeholder="••••••••••••••••"
-								value={field.state.value}
-								onBlur={field.handleBlur}
-								onChange={(e) => changeAndRevalidate(field, e.target.value)}
-								className={inputClassName}
-							/>
-							{field.state.meta.isTouched && fieldError(field.state.meta.errors)}
-						</>,
-						"token",
-					)
-				}
+							<p className="text-xs text-muted-foreground font-text">
+								{t("connection.expertMode_hint")}
+							</p>
+						</div>
+						<NbSwitch
+							id={field.name}
+							checked={field.state.value}
+							onCheckedChange={(checked) => field.handleChange(checked)}
+							className="shrink-0"
+						/>
+					</div>
+				)}
 			</form.Field>
 		</>
 	);

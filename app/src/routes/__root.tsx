@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { ThemeProvider, useTheme } from "@/components/theme";
 import { TabNav } from "@/windows/settings/components/tab-nav";
+import { WhatsNewOnUpdate } from "@/windows/settings/components/whats-new";
 import appCss from "../App.css?url";
 
 // ─── Themed toaster — must live inside ThemeProvider ──────────────────────────
@@ -27,6 +28,7 @@ function RootLayout() {
 		<ThemeProvider>
 			<QueryClientProvider client={queryClient}>
 				<ThemedToaster richColors closeButton />
+				<WhatsNewOnUpdate />
 				<main className="h-screen flex flex-col bg-background">
 					<TabNav />
 					<div className="flex-1">

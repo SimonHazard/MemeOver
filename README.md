@@ -84,19 +84,21 @@ MemeOver est une application autonome qui fonctionne sans streamer.
 
 1. Invitez le bot MemeOver sur votre serveur Discord.
 2. Lancez `/memeover setup` pour enregistrer le serveur, ou `/memeover setup #salon` pour surveiller un salon précis.
-3. Dans le **Tableau de bord** ou l’assistant, cliquez sur **Continuer avec Discord** pour le bot officiel, ou collez le code dans **Connexion classique**.
+3. Dans le **Tableau de bord** ou l’assistant, choisissez l’onglet **Avec Discord** puis **Continuer avec Discord** pour le bot officiel, ou collez le code fourni par le bot dans l’onglet **Code de configuration**.
 4. Envoyez un média, un message ou une réaction dans un salon surveillé.
 5. Le contenu apparaît sur les overlays connectés.
 
 Après **Continuer avec Discord**, autorisez l’accès dans votre navigateur puis cliquez sur **Connecter**
-à côté d’un serveur déjà configuré. **Connexion classique** reste disponible sous la liste. Actualisez la liste après la configuration d’un serveur. Reconnectez-vous à Discord pour
+à côté d’un serveur déjà configuré. Une fois connecté, le tableau de bord résume la connexion sur une ligne ; **Changer** la rouvre. Actualisez la liste après la configuration d’un serveur. Reconnectez-vous à Discord pour
 voir un nouveau serveur commun ou de nouveaux droits. L’app garde la session du bot officiel sur
 cet appareil. Elle expire après trente jours d’inactivité. **Se déconnecter** révoque cette session
 et laisse les paramètres déjà enregistrés pour l’overlay. Vous pouvez retirer séparément
 l’autorisation dans les applications autorisées de Discord. [Détails sur les données de session](docs/discord-login.md#confidentialité-de-la-connexion-discord).
 
-Par défaut, l'app utilise le bot hébergé. Pour du self-host, activez le mode expert
-dans l'app et fournissez votre propre URL WebSocket.
+Par défaut, l'app utilise le bot hébergé. Pour du self-host, activez le **Mode expert** dans l'onglet
+**Code de configuration** : l'URL WebSocket, l'ID du serveur et le token se saisissent alors séparément.
+L'historique local s'affiche sous la connexion ; ses réglages, les auteurs masqués et **Lancer au démarrage**
+sont dans l'onglet **Paramètres**.
 
 ## Streamer avec MemeOver
 
@@ -152,7 +154,7 @@ le mixeur.
   l'affichage du bureau sans attendre le redémarrage ; le choix est conservé pour sa prochaine
   activation. Le son coupé du bureau reste indépendant. Les contenus masqués ne sont pas
   conservés pour être rejoués au retour sur le bureau. Dans ce mode, l'historique n'enregistre
-  rien et « Rejouer » est désactivé : l'onglet Historique le signale.
+  rien et « Rejouer » est désactivé : l'historique du tableau de bord le signale.
 - Pour ne pas entendre les memes deux fois, coupez le son de l'overlay du bureau depuis
   l'onglet **Stream** ou le menu de la barre système (« Couper le son de l'overlay »).
 - Le lien retient la taille de l'écran de l'overlay : le texte et les bordures gardent les mêmes
@@ -324,20 +326,22 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 
 1. Invite the MemeOver bot to your Discord server.
 2. Run `/memeover setup` to register the server, or `/memeover setup #channel` to watch one channel.
-3. In the **Dashboard** or setup wizard, click **Continue with Discord** for the official bot, or paste the setup code under **Classic connection**.
+3. In the **Dashboard** or setup wizard, open the **With Discord** tab and click **Continue with Discord** for the official bot, or paste the code from the bot in the **Setup code** tab.
 4. Send media, text or reactions in a watched Discord channel.
 5. The content appears as an overlay on connected screens.
 
 After **Continue with Discord**, approve access in your browser and click **Connect** next to a
-configured server. **Classic connection** stays available below the list. Refresh
+configured server. Once connected, the dashboard sums up the connection on one line; **Change** reopens it. Refresh
 the list after a server is set up. Sign out and back in to see new mutual servers or changes to
 your permissions. The app keeps the official bot session on this device. It expires after thirty
 days without activity. **Sign out** revokes this session and leaves the overlay’s saved connection
 usable. You can remove the Discord authorization separately in Discord’s Authorized Apps.
 [Details on session data](docs/discord-login.md#discord-sign-in-privacy).
 
-The desktop app uses the hosted bot by default. For self-hosting, enable expert
-mode in the app and provide your own WebSocket URL.
+The desktop app uses the hosted bot by default. For self-hosting, turn on **Expert mode** in the
+**Setup code** tab to enter the WebSocket URL, Server ID and token separately. Local history
+appears below the connection; its options, hidden authors and **Launch at startup** are in the
+**Settings** tab.
 
 ## Streaming with MemeOver
 
@@ -389,7 +393,7 @@ sound can have its own mixer entry.
   even if it stops working. Deliberately disabling the source restores desktop playback
   without waiting for a restart; the choice is kept for its next activation. The desktop mute
   remains independent. Hidden content is discarded rather than replayed on return to the desktop.
-  In this mode, history records nothing and Replay is disabled; the History tab says so.
+  In this mode, history records nothing and Replay is disabled; the dashboard history says so.
 - To avoid hearing memes twice, mute the desktop overlay from the **Stream** tab or the
   tray menu ("Mute overlay").
 - The link remembers the size of the overlay's screen: text and borders keep the proportions

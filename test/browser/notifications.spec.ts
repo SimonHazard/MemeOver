@@ -283,7 +283,7 @@ for (const theme of ["light", "dark"] as const) {
 		const settings = await context.newPage();
 		await settings.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
 		await settings.goto("/test/browser/settings.html");
-		await settings.getByRole("button", { name: /^(About|À propos)$/ }).click();
+		await settings.getByRole("button", { name: /^(Settings|Paramètres)$/ }).click();
 		await settings
 			.getByRole("button", { name: /theme|thème/i })
 			.first()
@@ -315,7 +315,7 @@ test("changing language translates the active toast without restarting its lifet
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	const settings = await context.newPage();
 	await settings.goto("/test/browser/settings.html");
-	await settings.getByRole("button", { name: "About", exact: true }).click();
+	await settings.getByRole("button", { name: "Settings", exact: true }).click();
 	const connection = await notifications(page, "duration=3");
 	const toast = page.locator("[data-sonner-toast]");
 	connection.count(9);
@@ -336,7 +336,7 @@ test("changing language translates the active toast without restarting its lifet
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	await settings.getByRole("button", { name: "Français", exact: true }).click();
 	await settings.reload();
-	await expect(settings.getByRole("button", { name: "Historique", exact: true })).toBeVisible();
+	await expect(settings.getByRole("button", { name: "Paramètres", exact: true })).toBeVisible();
 	await page.reload();
 	await expect(page.locator("#connection-state")).toHaveText("connected:8");
 	await expect(toast).toHaveCount(0);

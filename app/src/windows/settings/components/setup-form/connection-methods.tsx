@@ -1,7 +1,10 @@
-import { ChevronDown } from "lucide-react";
-import { type ReactNode, useId, useState } from "react";
+import { NbTabsFrame, NbTabsList, NbTabsTrigger } from "@memeover/ui/components/branded/nb-tabs";
+import { Tabs, TabsContent } from "@memeover/ui/components/ui/tabs";
+import { cn } from "@memeover/ui/lib/utils";
+import { KeyRound } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Collapsible } from "@/components/motion/collapsible";
+import { AutoHeight } from "@/components/motion/auto-height";
 import { DiscordMark, DiscordPanel } from "./discord-panel";
 import {
 	type DiscordConnection,
@@ -11,58 +14,57 @@ import {
 	useDiscordLogin,
 } from "./use-discord-login";
 
-/** What sits above the classic form: the Discord panel, a quiet way to ask for it, or nothing. */
-type DiscordSlot = "panel" | "invite" | "none";
+export type ConnectionMethod = "discord" | "code";
 
 export interface ConnectionMethodsState {
 	discord: DiscordLogin;
-	slot: DiscordSlot;
-	classicOpen: boolean;
-	/** True when the classic form is on screen, whether expanded by the person or by default. */
+	method: ConnectionMethod;
+	/** False while Discord sign-in is not offered: the setup code then stands alone. */
+	showTabs: boolean;
+	/** True when the classic form is on screen. */
 	classicShown: boolean;
-	toggleClassic: () => void;
-	askDiscord: () => void;
+	choose: (method: ConnectionMethod) => void;
 }
 
 export function useConnectionMethods({
 	official,
-	classicInitiallyOpen,
+	initialMethod,
 	showWhileChecking,
 	onConnect,
 }: {
-	/** A self-hosted connection reaches the official bot only after the person asks for it. */
+	/** A self-hosted connection reaches the official bot only once the person opens the Discord tab. */
 	official: boolean;
-	classicInitiallyOpen: boolean;
-	/** Reserve the panel while the first check runs. Defaults to what the last check found. */
+	initialMethod: ConnectionMethod;
+	/** Reserve the tabs while the first check runs. Defaults to what the last check found. */
 	showWhileChecking?: boolean;
 	onConnect: (connection: DiscordConnection) => Promise<void>;
 }): ConnectionMethodsState {
-	const [asked, setAsked] = useState(false);
+	const [chosen, setChosen] = useState<ConnectionMethod | null>(null);
 	const [expected] = useState(() => showWhileChecking ?? discordLoginExpected());
-	const [classicOpen, setClassicOpen] = useState(classicInitiallyOpen);
-	const enabled = official || asked;
-	const discord = useDiscordLogin(enabled, async (connection) => {
+	const discord = useDiscordLogin(official || chosen === "discord", async (connection) => {
 		await onConnect(connection);
 		rememberConnectionMethod("discord");
 	});
-
 	const usable =
 		discord.login !== null || discord.status === "available" || discord.status === "signed_in";
-	let slot: DiscordSlot = "none";
-	if (!enabled) slot = "invite";
-	else if (usable) slot = "panel";
 	// A disabled or unreachable service stays out of the way unless the person expects it there.
-	else if (discord.status === "disabled") slot = asked ? "panel" : "none";
-	else if (asked || expected) slot = "panel";
+	// Self-hosted connections keep the tab: opening it is how they ask for the official bot.
+	const showTabs =
+		!official || usable || chosen === "discord" || (discord.status !== "disabled" && expected);
+	const method = !showTabs
+		? "code"
+		: (chosen ?? (discord.status === "disabled" ? "code" : initialMethod));
 
 	return {
 		discord,
-		slot,
-		classicOpen,
-		// The classic form never hides behind a panel that cannot connect anything.
-		classicShown: slot !== "panel" || classicOpen || (!usable && discord.action === null),
-		toggleClassic: () => setClassicOpen((open) => !open),
-		askDiscord: () => setAsked(true),
+		method,
+		showTabs,
+		classicShown: method === "code",
+		choose: (next) => {
+			// A browser sign-in left waiting would otherwise finish in a tab nobody is looking at.
+			if (next === "code") discord.cancel();
+			setChosen(next);
+		},
 	};
 }
 
@@ -75,57 +77,57 @@ export function ConnectionMethods({
 	methods: ConnectionMethodsState;
 	saving: boolean;
 	savedGuildId?: string;
-	/** The classic form, rendered exactly as it is without Discord sign-in. */
+	/** The classic form: setup code, or separate fields in expert mode. */
 	children: ReactNode;
 }) {
 	const { t } = useTranslation();
-	const classicId = useId();
-	const featured = methods.slot === "panel";
+	const discord = methods.method === "discord";
 
 	return (
-		<div className="flex flex-col">
-			<Collapsible open={methods.slot === "invite"}>
-				<div className="pb-4">
-					<button
-						type="button"
-						onClick={methods.askDiscord}
-						className="flex w-full cursor-pointer items-center gap-2 rounded-md border-2 border-dashed border-foreground/30 px-3 py-2 text-left font-text text-sm transition-[border-color,background-color] duration-150 ease-out hover:border-foreground/60 hover:bg-accent focus-visible:border-foreground focus-visible:outline-none"
+		<Tabs
+			value={methods.method}
+			onValueChange={(value) => {
+				if (value === "discord" || value === "code") methods.choose(value);
+			}}
+			className="gap-0"
+		>
+			{methods.showTabs && (
+				<NbTabsList aria-label={t("connection.methodLabel")}>
+					<NbTabsTrigger
+						value="discord"
+						disabled={saving}
+						className="data-active:bg-secondary-600 data-active:text-white"
 					>
-						<DiscordMark className="size-4 shrink-0 text-secondary-600 dark:text-secondary-300" />
-						{t("discordLogin.useOfficial")}
-					</button>
-				</div>
-			</Collapsible>
-
-			<Collapsible open={featured}>
-				<DiscordPanel discord={methods.discord} savedGuildId={savedGuildId} saving={saving} />
-			</Collapsible>
-			{/* Outside the collapsible, whose clipping would cut the focus outline. */}
-			{featured && (
-				<button
-					type="button"
-					aria-expanded={methods.classicShown}
-					aria-controls={classicId}
-					onClick={methods.toggleClassic}
-					className="mt-4 flex w-full cursor-pointer items-center justify-between gap-3 rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-				>
-					<span className="min-w-0">
-						<span className="block font-display text-sm tracking-wide">
-							{t("discordLogin.classic")}
-						</span>
-						<span className="block font-text text-xs text-muted-foreground">
-							{t("discordLogin.classicHint")}
-						</span>
-					</span>
-					<ChevronDown aria-hidden="true" className="discord-classic-chevron size-4 shrink-0" />
-				</button>
+						<DiscordMark />
+						{t("connection.methodDiscord")}
+					</NbTabsTrigger>
+					<NbTabsTrigger value="code" disabled={saving} className="data-active:bg-background">
+						<KeyRound aria-hidden="true" />
+						{t("connection.methodCode")}
+					</NbTabsTrigger>
+				</NbTabsList>
 			)}
-
-			<Collapsible keepMounted open={methods.classicShown}>
-				<div id={classicId} className={featured ? "pt-4" : undefined}>
-					{children}
-				</div>
-			</Collapsible>
-		</div>
+			{/* Without Discord sign-in there is nothing to choose: the setup code sits in the card as
+			    is. The tree stays the same either way so a typed code survives the switch. */}
+			<NbTabsFrame
+				firstTabActive={discord}
+				className={cn(
+					discord ? "bg-secondary-600 text-white" : "bg-background",
+					// The bare form keeps a little room so input focus rings are not clipped.
+					!methods.showTabs && "-m-1 border-0 bg-transparent",
+				)}
+			>
+				{/* Height follows the open method so the card below does not jump. */}
+				<AutoHeight contentClassName={methods.showTabs ? "p-4" : "p-1"}>
+					<TabsContent value="discord">
+						<DiscordPanel discord={methods.discord} savedGuildId={savedGuildId} saving={saving} />
+					</TabsContent>
+					{/* Kept mounted so a half-typed expert form survives a look at the Discord tab. */}
+					<TabsContent value="code" keepMounted>
+						{children}
+					</TabsContent>
+				</AutoHeight>
+			</NbTabsFrame>
+		</Tabs>
 	);
 }
