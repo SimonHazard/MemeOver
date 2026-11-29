@@ -458,6 +458,21 @@ test("the method tabs and card close wait for an already-started Discord setting
 	await expect.poll(async () => (await savedConnection(page)).guildId).toBe(readyGuild);
 });
 
+test("first-run setup can retry Discord after an initial outage", async ({ page }) => {
+	await offerDiscord(page, { "test-discord-status-error": "service_unavailable" });
+	await page.goto("/test/browser/settings.html?onboarding");
+	await page.getByRole("button", { name: "Next", exact: true }).click();
+	await expect(page.locator("#connection-code")).toBeVisible();
+	await page.getByRole("tab", { name: "With Discord" }).click();
+	await expect(
+		page.getByRole("alert").filter({ hasText: "Could not reach Discord sign-in" }),
+	).toBeVisible();
+	await page.evaluate(() => localStorage.removeItem("test-discord-status-error"));
+	await page.getByRole("button", { name: "Try again" }).click();
+	await expect(page.getByRole("button", { name: "Continue with Discord" })).toBeEnabled();
+	expect(await local(page, "test-discord-status-checks")).toBe("2");
+});
+
 test("a late Discord availability check keeps the active setup code in onboarding", async ({
 	page,
 }) => {

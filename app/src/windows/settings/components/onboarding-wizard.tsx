@@ -123,6 +123,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 	const methods = useConnectionMethods({
 		official: true,
 		initialMethod: "discord",
+		offerRetryOnError: true,
 		onConnect: saveConnection,
 	});
 

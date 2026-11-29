@@ -29,31 +29,37 @@ export interface ConnectionMethodsState {
 export function useConnectionMethods({
 	official,
 	initialMethod,
-	showWhileChecking,
+	offerRetryOnError = false,
 	onConnect,
 }: {
 	/** A self-hosted connection reaches the official bot only once the person opens the Discord tab. */
 	official: boolean;
 	initialMethod: ConnectionMethod;
-	/** Reserve the tabs while the first check runs. Defaults to what the last check found. */
-	showWhileChecking?: boolean;
+	/** First-time users can retry a failed availability check without restarting setup. */
+	offerRetryOnError?: boolean;
 	onConnect: (connection: DiscordConnection) => Promise<void>;
 }): ConnectionMethodsState {
 	const [chosen, setChosen] = useState<ConnectionMethod | null>(null);
-	const [expected] = useState(() => showWhileChecking ?? discordLoginExpected());
+	const [expected] = useState(discordLoginExpected);
 	const discord = useDiscordLogin(official || chosen === "discord", async (connection) => {
 		await onConnect(connection);
 		rememberConnectionMethod("discord");
 	});
 	const usable =
 		discord.login !== null || discord.status === "available" || discord.status === "signed_in";
-	// A disabled or unreachable service stays out of the way unless the person expects it there.
+	// On first-run outages, offer retry alongside the code until the user picks Discord.
+	const retryOffered = offerRetryOnError && discord.status === null && discord.error !== null;
 	// Self-hosted connections keep the tab: opening it is how they ask for the official bot.
 	const showTabs =
-		!official || usable || chosen === "discord" || (discord.status !== "disabled" && expected);
+		!official ||
+		usable ||
+		chosen === "discord" ||
+		retryOffered ||
+		(discord.status !== "disabled" && expected);
 	const method = !showTabs
 		? "code"
-		: (chosen ?? (discord.status === "disabled" ? "code" : initialMethod));
+		: (chosen ??
+			(discord.status === "disabled" || (retryOffered && !expected) ? "code" : initialMethod));
 
 	return {
 		discord,
