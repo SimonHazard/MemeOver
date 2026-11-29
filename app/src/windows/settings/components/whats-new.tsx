@@ -19,7 +19,9 @@ import { ExternalLink, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { loadSettings } from "@/shared/settings";
 import { decideWhatsNew, releaseKeysBetween, WHATS_NEW_SEEN_KEY } from "@/shared/whats-new";
+import { isFirstInstall } from "../onboarding-state";
 
 const CHANGELOG_URL = {
 	en: "https://memeover.simonhazard.com/changelog/",
@@ -146,15 +148,22 @@ export function WhatsNewDialog({
 export function WhatsNewOnUpdate() {
 	const { i18n } = useTranslation();
 	const current = useAppVersion();
+	const { data: guildId } = useQuery({
+		queryKey: ["settings"],
+		queryFn: loadSettings,
+		select: (settings) => settings.guildId,
+	});
 	const [since, setSince] = useState<string | null>(null);
 	const [open, setOpen] = useState(false);
+	const [decidedVersion, setDecidedVersion] = useState<string | null>(null);
 
 	useEffect(() => {
-		if (!current) return;
+		if (!current || guildId === undefined || decidedVersion === current) return;
+		setDecidedVersion(current);
 		const decision = decideWhatsNew(
 			current,
 			localStorage.getItem(WHATS_NEW_SEEN_KEY),
-			localStorage.getItem("onboarding-done") !== null,
+			!isFirstInstall({ guildId }),
 		);
 		const notes = i18n.t("whatsNew.releases", { returnObjects: true });
 		const keys = notes && typeof notes === "object" ? Object.keys(notes) : [];
@@ -165,8 +174,7 @@ export function WhatsNewOnUpdate() {
 		} else {
 			localStorage.setItem(WHATS_NEW_SEEN_KEY, current);
 		}
-		// Decided once per version: `i18n` is a stable instance, so a language switch cannot reopen it.
-	}, [current, i18n]);
+	}, [current, decidedVersion, guildId, i18n]);
 
 	if (!current) return null;
 	return (

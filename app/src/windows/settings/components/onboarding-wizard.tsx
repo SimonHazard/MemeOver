@@ -7,13 +7,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Transition, Variants } from "framer-motion";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { CheckCircle, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { reloadOverlay } from "@/shared/overlay-window";
 import { patchSettings } from "@/shared/settings";
 import { DEFAULT_SETTINGS } from "@/shared/types";
 import { ConnectionCredentialsFields } from "@/windows/settings/components/setup-form/connection-fields";
+import { markOnboardingDone } from "../onboarding-state";
+import { useConnectionCode } from "./setup-form/connection-code";
 import { ConnectionMethods, useConnectionMethods } from "./setup-form/connection-methods";
 import type { SetupValues } from "./setup-form/schema";
 import { type DiscordConnection, rememberConnectionMethod } from "./setup-form/use-discord-login";
@@ -71,6 +73,8 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const reduceMotion = useReducedMotion() === true;
+	const formId = useId();
+	const code = useConnectionCode(DEFAULT_SETTINGS.wsUrl);
 
 	const [step, setStep] = useState(0);
 	const [direction, setDirection] = useState(1);
@@ -81,14 +85,14 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 	}
 
 	function retreat() {
-		// Going back abandons a sign-in still waiting on the browser.
-		methods.discord.leave();
+		if (!methods.discord.leavePanel()) return;
 		setDirection(-1);
 		setStep((s) => s - 1);
 	}
 
 	function dismiss() {
-		localStorage.setItem("onboarding-done", "1");
+		if (!methods.discord.leavePanel()) return;
+		markOnboardingDone();
 		onComplete();
 	}
 
@@ -112,15 +116,8 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 			guildId: "",
 			token: "",
 		} satisfies SetupValues,
-		onSubmit: async ({ value }) => {
-			methods.discord.leave();
-			await saveConnection(value);
-			rememberConnectionMethod("classic");
-		},
+		onSubmit: ({ value }) => saveClassic(value),
 	});
-
-	// In code mode the fields stay empty until a readable code fills them.
-	const [codeReady, setCodeReady] = useState(false);
 
 	// Mounted with the welcome step, so the availability check has answered by the next one.
 	const methods = useConnectionMethods({
@@ -128,6 +125,12 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 		initialMethod: "discord",
 		onConnect: saveConnection,
 	});
+
+	async function saveClassic(values: SetupValues) {
+		if (!methods.discord.leavePanel()) return;
+		await saveConnection(values);
+		rememberConnectionMethod("classic");
+	}
 
 	const progress = ((step + 1) / TOTAL_STEPS) * 100;
 
@@ -168,20 +171,35 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 						{step === 1 && (
 							<StepConnection reduceMotion={reduceMotion}>
 								<ConnectionMethods methods={methods} saving={isPending}>
-									<ConnectionCredentialsFields
-										form={form}
-										defaultWsUrl={DEFAULT_SETTINGS.wsUrl}
-										inputClassName="border-2 border-foreground/40 focus:border-foreground focus-visible:ring-2"
-										onCodeChange={(parsed) => setCodeReady(parsed !== null)}
-										renderFieldShell={(children) => (
-											<motion.div
-												className="flex flex-col gap-2"
-												variants={reduceMotion ? reducedFieldVariants : normalFieldVariants}
-											>
-												{children}
-											</motion.div>
-										)}
-									/>
+									<form
+										id={formId}
+										method="post"
+										className="space-y-4"
+										onSubmit={(event) => {
+											event.preventDefault();
+											if (!methods.classicShown || isPending || form.state.isSubmitting) return;
+											if (form.state.values.expertMode) {
+												void form.handleSubmit().catch(() => {});
+											} else if (code.values) {
+												void saveClassic(code.values).catch(() => {});
+											}
+										}}
+									>
+										<ConnectionCredentialsFields
+											form={form}
+											code={code}
+											defaultWsUrl={DEFAULT_SETTINGS.wsUrl}
+											inputClassName="border-2 border-foreground/40 focus:border-foreground focus-visible:ring-2"
+											renderFieldShell={(children) => (
+												<motion.div
+													className="flex flex-col gap-2"
+													variants={reduceMotion ? reducedFieldVariants : normalFieldVariants}
+												>
+													{children}
+												</motion.div>
+											)}
+										/>
+									</form>
 								</ConnectionMethods>
 							</StepConnection>
 						)}
@@ -211,8 +229,9 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 							{([isSubmitting, canSubmit, expertMode]) => (
 								<NbButton
 									className="flex-1"
-									onClick={() => void form.handleSubmit().catch(() => {})}
-									disabled={isSubmitting || (expertMode ? !canSubmit : !codeReady)}
+									type="submit"
+									form={formId}
+									disabled={isPending || isSubmitting || (expertMode ? !canSubmit : !code.values)}
 								>
 									{isPending ? t("connection.saving") : t("onboarding.next")}
 								</NbButton>

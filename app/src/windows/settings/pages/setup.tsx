@@ -9,6 +9,7 @@ import { HistoryFeed } from "@/windows/settings/components/history/history-feed"
 import { OnboardingWizard } from "@/windows/settings/components/onboarding-wizard";
 import { SetupForm } from "@/windows/settings/components/setup-form/setup-form";
 import { UserCountIndicator } from "@/windows/settings/components/user-count-indicator";
+import { isFirstInstall } from "@/windows/settings/onboarding-state";
 
 export function SetupPage() {
 	const { data: saved, isLoading } = useQuery({
@@ -39,9 +40,7 @@ function SetupContent({ saved }: { saved: Settings }) {
 	const wsStatus = useAppStore((s) => s.wsStatus);
 	// Keep an already-started wizard mounted after saving the connection,
 	// so its final step remains available until the user finishes or skips it.
-	const [showWizard, setShowWizard] = useState(
-		() => !saved.guildId && !localStorage.getItem("onboarding-done"),
-	);
+	const [showWizard, setShowWizard] = useState(() => isFirstInstall(saved));
 
 	if (showWizard) {
 		return <OnboardingWizard onComplete={() => setShowWizard(false)} />;

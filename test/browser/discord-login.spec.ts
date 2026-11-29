@@ -43,6 +43,16 @@ function setupCode(guildId: string, token: string) {
 	return `memeover://setup?guild_id=${guildId}&token=${token}&ws_url=wss%3A%2F%2Fbot-memeover.simonhazard.com%2Fws`;
 }
 
+async function releaseDiscordConnection(page: Page) {
+	await page.evaluate(async () => {
+		(
+			window as unknown as { testDiscordReleaseConnection: () => void }
+		).testDiscordReleaseConnection();
+		// Let the IPC continuation run before inspecting the saved settings.
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	});
+}
+
 /** The summary button reads Change while folded and Close while open. */
 function editorToggle(page: Page) {
 	return page.getByRole("button", { name: /^(Change|Close|Changer|Fermer)$/ });
@@ -376,11 +386,7 @@ test("saving a setup code while a server answer is in flight keeps the classic c
 	await page.locator("#connection-code").fill(setupCode(fixtureGuild, "pasted-test-token"));
 	await page.getByRole("button", { name: "Save & connect", exact: true }).click();
 	await expect.poll(() => local(page, "test-overlay-reloads")).toBe("1");
-	await page.evaluate(() =>
-		(
-			window as unknown as { testDiscordReleaseConnection: () => void }
-		).testDiscordReleaseConnection(),
-	);
+	await releaseDiscordConnection(page);
 	await openEditor(page);
 	await page.getByRole("tab", { name: "With Discord" }).click();
 	await expect(
@@ -390,6 +396,112 @@ test("saving a setup code while a server answer is in flight keeps the classic c
 	expect((await savedConnection(page)).token).toBe("pasted-test-token");
 	expect(await local(page, "test-overlay-reloads")).toBe("1");
 	expect(await local(page, "connection-method")).toBeNull();
+});
+
+for (const exit of ["switch to setup code", "close the card"] as const) {
+	test(`a late server answer is ignored after you ${exit}`, async ({ page }) => {
+		await offerDiscord(page, {
+			"test-discord-signed-in": "1",
+			"test-discord-defer-connection": "1",
+		});
+		await page.goto("/test/browser/settings.html");
+		await expect.poll(() => local(page, "test-discord-status-checks")).toBe("1");
+		const toggle = await openEditor(page);
+		const discordTab = page.getByRole("tab", { name: "With Discord" });
+		const codeTab = page.getByRole("tab", { name: "Setup code" });
+		const connect = page.getByRole("button", { name: "Connect to Ready Server", exact: true });
+		await discordTab.click();
+		await connect.click();
+		await expect.poll(() => local(page, "test-discord-connect-request")).toBe(readyGuild);
+		const original = await savedConnection(page);
+		if (exit === "close the card") {
+			await toggle.press("Enter");
+			await expect(toggle).toHaveAttribute("aria-expanded", "false");
+		} else {
+			await codeTab.press("Enter");
+			await expect(codeTab).toHaveAttribute("aria-selected", "true");
+		}
+
+		await releaseDiscordConnection(page);
+		expect(await savedConnection(page)).toEqual(original);
+		expect(await local(page, "connection-method")).toBeNull();
+		expect(await local(page, "test-overlay-reloads")).toBeNull();
+
+		if (exit === "close the card") await openEditor(page);
+		else await discordTab.click();
+		await expect(connect).toBeEnabled();
+		expect(await local(page, "test-discord-status-checks")).toBe("1");
+	});
+}
+
+test("the method tabs and card close wait for an already-started Discord settings save", async ({
+	page,
+}) => {
+	await offerDiscord(page, { "test-discord-signed-in": "1" });
+	await page.goto("/test/browser/settings.html");
+	const toggle = await openEditor(page);
+	const discordTab = page.getByRole("tab", { name: "With Discord" });
+	const codeTab = page.getByRole("tab", { name: "Setup code" });
+	await discordTab.click();
+	await page.evaluate(() => localStorage.setItem("test-defer-settings-save", "1"));
+	await page.getByRole("button", { name: "Connect to Ready Server", exact: true }).click();
+	await expect.poll(() => local(page, "test-settings-save-pending")).toBe("1");
+	await expect(toggle).toBeDisabled();
+	await expect(codeTab).toBeDisabled();
+	await expect(discordTab).toHaveAttribute("aria-selected", "true");
+	await page.evaluate(() =>
+		(window as unknown as { testSettingsReleaseSave: () => void }).testSettingsReleaseSave(),
+	);
+	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await expect(toggle).toBeEnabled();
+	await expect(toggle).toBeFocused();
+	await expect.poll(async () => (await savedConnection(page)).guildId).toBe(readyGuild);
+});
+
+test("closing the card while Discord availability is loading keeps the probe", async ({ page }) => {
+	await offerDiscord(page, { "test-discord-defer-status": "1" });
+	await page.goto("/test/browser/settings.html");
+	await expect.poll(() => local(page, "test-discord-status-checks")).toBe("1");
+	const toggle = await openEditor(page);
+	await toggle.click();
+	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await page.evaluate(() =>
+		(window as unknown as { testDiscordReleaseStatus: () => void }).testDiscordReleaseStatus(),
+	);
+	await openEditor(page);
+	await expect(page.getByRole("tab", { name: "With Discord" })).toBeVisible();
+	expect(await local(page, "test-discord-status-checks")).toBe("1");
+});
+
+test("an existing code draft keeps its self-hosted address after a Discord save", async ({
+	page,
+}) => {
+	const selfHosted = "wss://self-hosted.example/ws";
+	await offerDiscord(page, {
+		"test-discord-signed-in": "1",
+		"test-store:settings.json": JSON.stringify({
+			settings: { wsUrl: selfHosted, guildId: fixtureGuild, token: "initial-test-token" },
+		}),
+	});
+	await page.goto("/test/browser/settings.html");
+	await openEditor(page);
+	await page.getByRole("switch", { name: "Expert mode", exact: true }).click();
+	const code = page.locator("#connection-code");
+	const draft = `memeover://setup?guild_id=${fixtureGuild}&token=self-hosted-test-token`;
+	await code.fill(draft);
+	const address = page.getByText("Bot address: self-hosted.example", { exact: true });
+	await expect(address).toBeVisible();
+	await page.getByRole("tab", { name: "With Discord" }).click();
+	await page.getByRole("button", { name: "Connect to Ready Server", exact: true }).click();
+	await expect(page.getByText("Server picked with Discord", { exact: true })).toBeVisible();
+	await openEditor(page);
+	await page.getByRole("tab", { name: "Setup code" }).click();
+	await expect(code).toHaveValue(draft);
+	await code.fill(draft.replace("test-token", "updated-token"));
+	await expect(address).toBeVisible();
+	await code.press("Enter");
+	await expect.poll(async () => (await savedConnection(page)).wsUrl).toBe(selfHosted);
+	expect((await savedConnection(page)).token).toBe("self-hosted-updated-token");
 });
 
 test("leaving the dashboard while a server answer is in flight preserves the saved connection", async ({
@@ -408,11 +520,7 @@ test("leaving the dashboard while a server answer is in flight preserves the sav
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	// The route loads lazily: release the answer only once the dashboard has gone.
 	await expect(page.locator('[data-slot="slider"]').first()).toBeVisible();
-	await page.evaluate(() =>
-		(
-			window as unknown as { testDiscordReleaseConnection: () => void }
-		).testDiscordReleaseConnection(),
-	);
+	await releaseDiscordConnection(page);
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await openEditor(page);
 	await page.getByRole("tab", { name: "With Discord" }).click();

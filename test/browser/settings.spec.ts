@@ -901,23 +901,133 @@ test("onboarding advances, handles save errors, returns and finishes", async ({ 
 	await page.goto("/test/browser/settings.html?onboarding");
 	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
 	await page.getByRole("button", { name: "Next", exact: true }).click();
-	await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
-	await page
-		.locator("#connection-code")
-		.fill("memeover://setup?guild_id=123456789012345678&token=test-only-token");
+	const next = page.getByRole("button", { name: "Next", exact: true });
+	const back = page.getByRole("button", { name: "Back", exact: true });
+	const code = page.locator("#connection-code");
+	await expect(next).toBeDisabled();
+	await code.fill("unfinished setup code");
+	await expect(code).toHaveAttribute("aria-invalid", "true");
+	await back.click();
+	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
+	await next.click();
+	await expect(code).toHaveValue("unfinished setup code");
+	await expect(page.getByText(/^Code not recognised/)).toBeVisible();
+	await expect(next).toBeDisabled();
+	const draft = "memeover://setup?guild_id=123456789012345678&token=test-only-token";
+	await code.fill(draft);
+	await expect(page.getByText("Bot address: bot-memeover.simonhazard.com")).toBeVisible();
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
-	await page.getByRole("button", { name: "Next", exact: true }).click();
+	await next.click();
 	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Configure the connection" })).toBeVisible();
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
-	await page.getByRole("button", { name: "Back", exact: true }).click();
+	await back.click();
 	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
-	await page.getByRole("button", { name: "Next", exact: true }).click();
-	await page.getByRole("button", { name: "Next", exact: true }).click();
+	await next.click();
+	await expect(code).toHaveValue(draft);
+	await expect(code).toHaveAttribute("aria-invalid", "false");
+	await expect(next).toBeEnabled();
+	await code.press("Enter");
 	await page.getByRole("button", { name: "Get started", exact: true }).click();
+	expect((await settings(page)).wsUrl).toBe("wss://bot-memeover.simonhazard.com/ws");
 	await expect(page.getByText("Server 123456789012345678", { exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
 });
+
+test("an addressless code renews the saved self-hosted connection independently of expert edits", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	const selfHosted = "wss://self-hosted.example:8443/ws?test-credential=private";
+	await page.addInitScript((wsUrl) => {
+		localStorage.setItem(
+			"test-store:settings.json",
+			JSON.stringify({
+				settings: { wsUrl, guildId: "123456789012345678", token: "initial-test-token" },
+			}),
+		);
+	}, selfHosted);
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Change", exact: true }).click();
+	const code = page.getByLabel("Code from the bot", { exact: true });
+	const expert = page.getByRole("switch", { name: "Expert mode", exact: true });
+	// Loading an older custom address starts in expert mode.
+	await expect(expert).toBeChecked();
+	await expert.press("Space");
+	await expect(expert).not.toBeChecked();
+	const codeA = "memeover://setup?guild_id=123456789012345679&token=code-a-test-token";
+	await code.fill(codeA);
+	const address = page.getByText("Bot address: self-hosted.example:8443", { exact: true });
+	await expect(address).toBeVisible();
+
+	await expert.press("Space");
+	await expect(expert).toBeChecked();
+	const expertUrl = page.getByLabel("WebSocket server URL", { exact: true });
+	const expertGuild = page.getByLabel("Server ID", { exact: true });
+	const expertToken = page.getByLabel("Token", { exact: true });
+	await expect(expertUrl).toHaveValue(selfHosted);
+	await expertUrl.fill("https://invalid-other-bot.example");
+	await expertGuild.fill("123456789012345680");
+	await expertToken.fill("expert-b-test-token");
+	await expect(page.getByText("Must start with ws:// or wss://", { exact: true })).toBeVisible();
+	await expert.press("Space");
+	await expect(expert).not.toBeChecked();
+	await expect(code).toHaveValue(codeA);
+	await expect(address).toBeVisible();
+	await expert.press("Space");
+	await expect(expert).toBeChecked();
+	await expect(expertToken).toHaveValue("expert-b-test-token");
+	await expert.press("Space");
+	await expect(expert).not.toBeChecked();
+
+	await expect(page.getByRole("button", { name: "Save & connect", exact: true })).toBeEnabled();
+	await code.press("Enter");
+	await expect.poll(async () => (await settings(page)).token).toBe("code-a-test-token");
+	expect(await settings(page)).toMatchObject({
+		wsUrl: selfHosted,
+		guildId: "123456789012345679",
+		expertMode: false,
+	});
+});
+
+for (const [language, change, save, invalidUrl, missingToken] of [
+	[
+		"en",
+		"Change",
+		"Save & connect",
+		"The bot address is invalid. Paste a code with a valid ws:// or wss:// address.",
+		"The code is missing a token. Copy a new code from /memeover setup or /memeover token.",
+	],
+	[
+		"fr",
+		"Changer",
+		"Sauvegarder et connecter",
+		"L’adresse du bot est invalide. Collez un code avec une adresse ws:// ou wss:// valide.",
+		"Le code ne contient pas de jeton. Copiez un nouveau code depuis /memeover setup ou /memeover token.",
+	],
+] as const) {
+	test(`a recognised code with an invalid address or token stays blocked in ${language}`, async ({
+		page,
+	}) => {
+		await page.addInitScript((lang) => localStorage.setItem("lang", lang), language);
+		await page.goto("/test/browser/settings.html");
+		await page.getByRole("button", { name: change, exact: true }).click();
+		const submit = page.getByRole("button", { name: save, exact: true });
+		const code = page.locator("#connection-code");
+		await code.fill('{"guildId":"123456789012345679","token":"test-only-token","wsUrl":"ws://"}');
+		await expect(code).toHaveAccessibleDescription(invalidUrl);
+		await expect(code).toHaveAttribute("aria-invalid", "true");
+		await expect(submit).toBeDisabled();
+		await code.press("Enter");
+		expect((await settings(page)).guildId).toBe("123456789012345678");
+		await code.fill('{"guildId":"123456789012345679","token":"   "}');
+		await expect(code).toHaveAccessibleDescription(missingToken);
+		await expect(submit).toBeDisabled();
+		await code.fill('{"guildId":"123456789012345679","token":"Valid-test-token"}');
+		await expect(code).toHaveAttribute("aria-invalid", "false");
+		await expect(submit).toBeEnabled();
+	});
+}
 
 test("settings compatibility dialog and update check", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");

@@ -14,8 +14,6 @@ describe("decideWhatsNew", () => {
 	test("a minor or major bump opens the dialog from the seen version", () => {
 		expect(decideWhatsNew("1.14.0", "1.13.5", true)).toEqual({ show: true, since: "1.13.5" });
 		expect(decideWhatsNew("2.0.0", "1.14.3", true)).toEqual({ show: true, since: "1.14.3" });
-		// The onboarding flag only matters without a record.
-		expect(decideWhatsNew("1.14.0", "1.12.0", false)).toEqual({ show: true, since: "1.12.0" });
 	});
 
 	test("patches, reinstalls and downgrades stay silent", () => {
@@ -24,10 +22,14 @@ describe("decideWhatsNew", () => {
 		expect(decideWhatsNew("1.13.0", "1.14.0", true)).toEqual({ show: false });
 	});
 
-	test("without a record, only users who finished onboarding upgraded", () => {
+	test("without a record, an existing installation gets every note", () => {
 		expect(decideWhatsNew("1.14.0", null, true)).toEqual({ show: true, since: null });
 		expect(decideWhatsNew("1.14.0", null, false)).toEqual({ show: false });
 		expect(decideWhatsNew("1.14.0", "corrupted", true)).toEqual({ show: true, since: null });
+	});
+
+	test("a fresh installation keeps onboarding in front even if a version was recorded", () => {
+		expect(decideWhatsNew("1.14.0", "1.12.0", false)).toEqual({ show: false });
 	});
 
 	test("an unreadable current version never opens the dialog", () => {

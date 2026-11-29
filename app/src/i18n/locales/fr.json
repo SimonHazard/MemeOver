@@ -78,7 +78,10 @@
 		"change": "Changer",
 		"close": "Fermer",
 		"quickPaste_ready": "Code reconnu pour le serveur {{id}}.",
-		"quickPaste_invalid": "Code non reconnu. Copiez le bloc entier depuis /memeover setup ou /memeover token."
+		"quickPaste_host": "Adresse du bot : {{host}}",
+		"quickPaste_invalid": "Code non reconnu. Copiez le bloc entier depuis /memeover setup ou /memeover token.",
+		"quickPaste_invalidUrl": "L’adresse du bot est invalide. Collez un code avec une adresse ws:// ou wss:// valide.",
+		"quickPaste_missingToken": "Le code ne contient pas de jeton. Copiez un nouveau code depuis /memeover setup ou /memeover token."
 	},
 	"overlay": {
 		"userConnected_one": "Un utilisateur s’est connecté",

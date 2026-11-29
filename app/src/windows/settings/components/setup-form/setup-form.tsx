@@ -21,6 +21,7 @@ import { reloadOverlay } from "@/shared/overlay-window";
 import { patchSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import { DEFAULT_WS_URL, type Settings, type WsStatus } from "@/shared/types";
+import { useConnectionCode } from "./connection-code";
 import { ConnectionCredentialsFields } from "./connection-fields";
 import { ConnectionMethods, useConnectionMethods } from "./connection-methods";
 import { Monogram, tileColor } from "./discord-panel";
@@ -63,10 +64,7 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 		setSeenStatus(wsStatus);
 		if (wsStatus === "error") setEditing(true);
 	}
-	// In code mode the hidden fields hold the saved values, so only a freshly read code may submit.
-	const [codeReady, setCodeReady] = useState(false);
-	// Remounting the fields clears the pasted code once it has been saved.
-	const [fieldsKey, setFieldsKey] = useState(0);
+	const code = useConnectionCode(initialData.wsUrl);
 
 	const { mutateAsync: save, isPending } = useMutation({
 		mutationFn: async (values: SetupValues | DiscordConnection) => {
@@ -96,16 +94,7 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 			guildId: initialData.guildId,
 			token: initialData.token,
 		} satisfies SetupValues,
-		onSubmit: async ({ value }) => {
-			// A server list answer still in flight must not replace what is being saved here.
-			methods.discord.leave();
-			await save(value);
-			rememberConnectionMethod("classic");
-			setSavedMethod("classic");
-			// Only a classic save clears its pasted code; a Discord choice leaves the draft alone.
-			setCodeReady(false);
-			setFieldsKey((key) => key + 1);
-		},
+		onSubmit: ({ value }) => saveClassic(value),
 	});
 
 	const methods = useConnectionMethods({
@@ -118,6 +107,18 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 		},
 	});
 
+	async function saveClassic(values: SetupValues) {
+		if (!methods.discord.leavePanel()) return;
+		await save(values);
+		rememberConnectionMethod("classic");
+		setSavedMethod("classic");
+		const hasExpertDraft = (["wsUrl", "guildId", "token"] as const).some(
+			(name) => form.getFieldMeta(name)?.isDirty,
+		);
+		if (values.expertMode || !hasExpertDraft) form.reset(values);
+		code.clear();
+	}
+
 	const guildName = methods.discord.guilds.find((guild) => guild.id === initialData.guildId)?.name;
 	const host = tryParseUrl(initialData.wsUrl)?.host ?? initialData.wsUrl;
 	const summaryDetail = !official
@@ -128,10 +129,10 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 	const open = !hasConnection || editing;
 	// A first connection only shows its summary once the saved settings come back, so wait for it.
 	useEffect(() => {
-		if (open || !returnFocus.current || !toggleRef.current) return;
+		if (open || isPending || !returnFocus.current || !toggleRef.current) return;
 		returnFocus.current = false;
 		toggleRef.current.focus();
-	}, [open]);
+	}, [isPending, open]);
 
 	return (
 		<>
@@ -184,7 +185,11 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 								size="sm"
 								aria-expanded={open}
 								aria-controls={editorId}
-								onClick={() => setEditing((value) => !value)}
+								disabled={isPending}
+								onClick={() => {
+									if (open && !methods.discord.leavePanel()) return;
+									setEditing(!open);
+								}}
 							>
 								{/* Both labels share one cell so the button keeps its width when it flips. */}
 								<span className="grid">
@@ -213,20 +218,25 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 							>
 								<form
 									className="space-y-5"
+									method="post"
 									onSubmit={(event) => {
 										event.preventDefault();
-										if (!form.state.values.expertMode && !codeReady) return;
+										if (!open || !methods.classicShown || isPending || form.state.isSubmitting)
+											return;
 										// Persistence failures are already reported by the mutation toast.
-										void form.handleSubmit().catch(() => {});
+										if (form.state.values.expertMode) {
+											void form.handleSubmit().catch(() => {});
+										} else if (code.values) {
+											void saveClassic(code.values).catch(() => {});
+										}
 									}}
 								>
 									<div className="space-y-4">
 										<ConnectionCredentialsFields
-											key={fieldsKey}
 											form={form}
+											code={code}
 											defaultWsUrl={DEFAULT_WS_URL}
 											inputClassName="border-2 border-input focus:border-foreground"
-											onCodeChange={(parsed) => setCodeReady(parsed !== null)}
 										/>
 									</div>
 									<form.Subscribe selector={(s) => [s.isSubmitting, s.values] as const}>
@@ -234,14 +244,15 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 											<Button
 												type="submit"
 												disabled={
+													isPending ||
 													isSubmitting ||
 													(values.expertMode
 														? !values.wsUrl || !values.guildId || !values.token
-														: !codeReady)
+														: !code.values)
 												}
 												className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full")}
 											>
-												{isSubmitting ? t("connection.saving") : t("connection.save")}
+												{isPending || isSubmitting ? t("connection.saving") : t("connection.save")}
 											</Button>
 										)}
 									</form.Subscribe>

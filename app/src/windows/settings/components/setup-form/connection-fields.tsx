@@ -1,4 +1,3 @@
-import type { ParsedConnectionCode } from "@memeover/shared";
 import { NbSwitch } from "@memeover/ui/components/branded/nb-switch";
 import { Input } from "@memeover/ui/components/ui/input";
 import { Label } from "@memeover/ui/components/ui/label";
@@ -11,7 +10,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { z } from "zod";
 import { Collapsible } from "@/components/motion/collapsible";
-import { ConnectionCodeField } from "./connection-code";
+import { ConnectionCodeField, type useConnectionCode } from "./connection-code";
 import { SetupSchema, type SetupValues } from "./schema";
 
 type SetupFormApi = ReactFormExtendedApi<
@@ -33,11 +32,11 @@ type FieldName = "wsUrl" | "guildId" | "token";
 
 interface ConnectionFieldsProps {
 	form: SetupFormApi;
+	code: ReturnType<typeof useConnectionCode>;
 	defaultWsUrl: string;
 	inputClassName: string;
 	wsUrlPlaceholder?: string;
 	renderFieldShell?: (children: ReactNode, fieldName: FieldName) => ReactNode;
-	onCodeChange?: (parsed: ParsedConnectionCode | null) => void;
 }
 
 function defaultFieldShell(children: ReactNode): ReactNode {
@@ -62,7 +61,7 @@ function changeAndRevalidate(field: RevalidatedField, value: string): void {
 	if (field.state.meta.errorMap.onBlur) field.validate("blur");
 }
 
-export function validateSetupField(
+function validateSetupField(
 	schema: z.ZodType,
 	value: string,
 	translate: (key: string) => string,
@@ -71,29 +70,13 @@ export function validateSetupField(
 	return result.success ? undefined : translate(result.error.issues[0]?.message ?? "");
 }
 
-/** Fills the hidden fields from a setup code. A code without an address targets the official bot. */
-export function applyConnectionCodeToForm(
-	form: SetupFormApi,
-	parsed: ParsedConnectionCode,
-	defaultWsUrl: string,
-): void {
-	form.setFieldValue("guildId", parsed.guildId);
-	form.setFieldValue("token", parsed.token);
-	form.setFieldValue("wsUrl", parsed.wsUrl ?? defaultWsUrl);
-}
-
-/**
- * The classic connection: one setup code by default, or the address, server ID and token as
- * separate fields in expert mode. The caller owns the submit button; in code mode it should wait
- * for `onCodeChange` to report a readable code, since the hidden fields may hold the saved values.
- */
 export function ConnectionCredentialsFields({
 	form,
+	code,
 	defaultWsUrl,
 	inputClassName,
 	wsUrlPlaceholder = defaultWsUrl,
 	renderFieldShell = defaultFieldShell,
-	onCodeChange,
 }: ConnectionFieldsProps) {
 	const { t } = useTranslation();
 	const validateField = (schema: z.ZodType, value: string): string | undefined =>
@@ -105,13 +88,7 @@ export function ConnectionCredentialsFields({
 				{(expertMode) => (
 					<>
 						<Collapsible keepMounted open={!expertMode}>
-							<ConnectionCodeField
-								inputClassName={inputClassName}
-								onChange={(parsed) => {
-									if (parsed) applyConnectionCodeToForm(form, parsed, defaultWsUrl);
-									onCodeChange?.(parsed);
-								}}
-							/>
+							<ConnectionCodeField inputClassName={inputClassName} code={code} />
 						</Collapsible>
 						<Collapsible keepMounted open={expertMode}>
 							<div className="flex flex-col gap-4">

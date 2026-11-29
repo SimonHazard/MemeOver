@@ -61,8 +61,7 @@ export function useConnectionMethods({
 		showTabs,
 		classicShown: method === "code",
 		choose: (next) => {
-			// A browser sign-in left waiting would otherwise finish in a tab nobody is looking at.
-			if (next === "code") discord.cancel();
+			if (next === "code" && !discord.leavePanel()) return;
 			setChosen(next);
 		},
 	};
@@ -87,7 +86,7 @@ export function ConnectionMethods({
 		<Tabs
 			value={methods.method}
 			onValueChange={(value) => {
-				if (value === "discord" || value === "code") methods.choose(value);
+				if (!saving && (value === "discord" || value === "code")) methods.choose(value);
 			}}
 			className="gap-0"
 		>

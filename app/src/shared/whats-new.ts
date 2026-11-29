@@ -20,19 +20,18 @@ export type WhatsNewDecision =
 
 /**
  * Only a new major or minor release line opens the dialog; patches, reinstalls and downgrades
- * stay silent. Without a record, a finished onboarding means the previous version predates this
- * feature (show its notes); otherwise it is a fresh install, which onboarding already greets.
+ * stay silent. Without a record, an existing installation gets notes for all releases up to
+ * the current version. Onboarding greets a fresh install.
  */
 export function decideWhatsNew(
 	current: string,
 	seen: string | null,
-	onboarded: boolean,
+	existingInstall: boolean,
 ): WhatsNewDecision {
 	const now = parseReleaseLine(current);
-	if (!now) return { show: false };
-	if (seen === null) return onboarded ? { show: true, since: null } : { show: false };
-	const before = parseReleaseLine(seen);
-	if (!before) return onboarded ? { show: true, since: null } : { show: false };
+	if (!now || !existingInstall) return { show: false };
+	const before = seen === null ? null : parseReleaseLine(seen);
+	if (!before) return { show: true, since: null };
 	return compareLines(now, before) > 0 ? { show: true, since: seen } : { show: false };
 }
 

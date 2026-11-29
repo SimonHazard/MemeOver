@@ -24,6 +24,12 @@ const discordGuilds = [
 	{ id: "333333333333333333", name: "Member Server", status: "needs_setup", canManage: false },
 ];
 let releaseDiscordConnection: (() => void) | undefined;
+let releaseDiscordStatus: (() => void) | undefined;
+let releaseSettingsLoad: (() => void) | undefined;
+const settingsLoad = new Promise<void>((resolve) => {
+	releaseSettingsLoad = resolve;
+});
+let releaseSettingsSave: (() => void) | undefined;
 const monitor = {
 	name: "Test display",
 	size: { width: 1920, height: 1080 },
@@ -60,13 +66,26 @@ mockIPC(
 			const path = paths.get(Number(args.rid));
 			if (!path) throw new Error("Unknown test store");
 			const data = read(path);
-			if (cmd.endsWith("|get")) return [data[String(args.key)], String(args.key) in data];
+			if (cmd.endsWith("|get")) {
+				const result = [data[String(args.key)], String(args.key) in data];
+				if (path === "settings.json" && localStorage.getItem("test-defer-settings-load")) {
+					return settingsLoad.then(() => result);
+				}
+				return result;
+			}
 			if (cmd.endsWith("|set")) {
 				data[String(args.key)] = args.value;
 				localStorage.setItem(`test-store:${path}`, JSON.stringify(data));
 			}
-			if (cmd.endsWith("|save") && localStorage.getItem("test-fail-save"))
-				throw new Error("Simulated save failure");
+			if (cmd.endsWith("|save")) {
+				if (localStorage.getItem("test-fail-save")) throw new Error("Simulated save failure");
+				if (path === "settings.json" && localStorage.getItem("test-defer-settings-save")) {
+					return new Promise<void>((resolve) => {
+						releaseSettingsSave = resolve;
+						localStorage.setItem("test-settings-save-pending", "1");
+					});
+				}
+			}
 			return null;
 		}
 		if (cmd === "discord_login_status") {
@@ -75,9 +94,15 @@ mockIPC(
 			const unavailable = localStorage.getItem("test-discord-status-error");
 			if (unavailable) throw unavailable;
 			// Like the official bot, the fixture keeps Discord sign-in off until a test enables it.
-			return localStorage.getItem("test-discord-signed-in")
+			const status = localStorage.getItem("test-discord-signed-in")
 				? "signed_in"
 				: (localStorage.getItem("test-discord-status") ?? "disabled");
+			if (localStorage.getItem("test-discord-defer-status")) {
+				return new Promise((resolve) => {
+					releaseDiscordStatus = () => resolve(status);
+				});
+			}
+			return status;
 		}
 		if (cmd === "discord_login_start") {
 			localStorage.setItem("test-discord-request", String(args.requestId));
@@ -193,7 +218,10 @@ mockIPC(
 				healthUrl: "http://127.0.0.1:3001/health",
 				localWsUrl: "ws://127.0.0.1:3001/ws",
 			};
-		if (cmd === "plugin:app|version") return appPackage.version;
+		if (cmd === "plugin:app|version") {
+			localStorage.setItem("test-app-version-requested", "1");
+			return appPackage.version;
+		}
 		if (cmd === "plugin:updater|check") return null;
 		if (cmd === "plugin:window|is_visible") return true;
 		if (cmd === "plugin:window|get_all_windows") return ["settings", "overlay"];
@@ -205,6 +233,9 @@ mockIPC(
 Object.assign(window, {
 	testEmit: (event: string, payload?: unknown) => emit(event, payload),
 	testDiscordReleaseConnection: () => releaseDiscordConnection?.(),
+	testDiscordReleaseStatus: () => releaseDiscordStatus?.(),
+	testSettingsReleaseLoad: () => releaseSettingsLoad?.(),
+	testSettingsReleaseSave: () => releaseSettingsSave?.(),
 });
 void listen("browser-source-start-failed", () => {
 	localStorage.setItem("test-source-start-failed", "1");

@@ -1,24 +1,58 @@
-import { type ParsedConnectionCode, parseConnectionCode } from "@memeover/shared";
+import { parseConnectionCode, tryParseUrl } from "@memeover/shared";
 import { Input } from "@memeover/ui/components/ui/input";
 import { cn } from "@memeover/ui/lib/utils";
 import { CircleCheck } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SetupSchema } from "./schema";
 
-export { type ParsedConnectionCode, parseConnectionCode } from "@memeover/shared";
+export function useConnectionCode(savedWsUrl: string) {
+	const [draft, setDraft] = useState<{ value: string; fallbackWsUrl: string } | null>(null);
+	const value = draft?.value ?? "";
+	const parsed = parseConnectionCode(value);
+	const result =
+		parsed && draft
+			? SetupSchema.safeParse({
+					...parsed,
+					wsUrl: parsed.wsUrl ?? draft.fallbackWsUrl,
+					expertMode: false,
+				})
+			: null;
+	const values = result?.success ? result.data : null;
+	const invalidField = result?.error?.issues[0]?.path[0];
+	const error =
+		!value.trim() || values
+			? null
+			: invalidField === "wsUrl"
+				? "connection.quickPaste_invalidUrl"
+				: invalidField === "token"
+					? "connection.quickPaste_missingToken"
+					: "connection.quickPaste_invalid";
 
-interface ConnectionCodeFieldProps {
-	inputClassName?: string;
-	/** Called on every edit: the parsed code, or null while the field is empty or unreadable. */
-	onChange: (parsed: ParsedConnectionCode | null) => void;
+	return {
+		value,
+		values,
+		error,
+		// The same draft must still point to the same bot if Discord changes the saved address.
+		onChange: (value: string) =>
+			setDraft((previous) => ({
+				value,
+				fallbackWsUrl: previous?.value.trim() ? previous.fallbackWsUrl : savedWsUrl,
+			})),
+		clear: () => setDraft(null),
+	};
 }
 
-/** Reads the setup code as it is pasted, so the form's own button can connect right away. */
-export function ConnectionCodeField({ inputClassName, onChange }: ConnectionCodeFieldProps) {
+interface ConnectionCodeFieldProps {
+	code: ReturnType<typeof useConnectionCode>;
+	inputClassName?: string;
+}
+
+export function ConnectionCodeField({ code, inputClassName }: ConnectionCodeFieldProps) {
 	const { t } = useTranslation();
-	const [value, setValue] = useState("");
-	const parsed = value.trim() ? parseConnectionCode(value) : null;
-	const invalid = value.trim() !== "" && parsed === null;
+	const statusId = useId();
+	const { error, values } = code;
+	const host = values ? tryParseUrl(values.wsUrl)?.host : undefined;
 
 	return (
 		<div className="flex flex-col gap-2">
@@ -27,37 +61,40 @@ export function ConnectionCodeField({ inputClassName, onChange }: ConnectionCode
 			</label>
 			<Input
 				id="connection-code"
-				value={value}
+				name="connectionCode"
+				value={code.value}
 				autoComplete="off"
+				autoCorrect="off"
+				autoCapitalize="none"
 				spellCheck={false}
-				aria-invalid={invalid || undefined}
-				aria-describedby="connection-code-status"
-				onChange={(event) => {
-					setValue(event.target.value);
-					const next = event.target.value.trim() ? parseConnectionCode(event.target.value) : null;
-					onChange(next);
-				}}
+				aria-invalid={Boolean(error)}
+				aria-describedby={statusId}
+				onChange={(event) => code.onChange(event.target.value)}
 				placeholder={t("connection.quickPaste_placeholder")}
 				className={inputClassName}
 			/>
 			<p
-				id="connection-code-status"
+				id={statusId}
 				aria-live="polite"
 				className={cn(
-					// Two lines reserved so a recognised code does not pull the controls below upward.
 					"flex min-h-[2lh] items-start gap-1.5 text-xs font-text",
-					invalid ? "text-destructive" : "text-muted-foreground",
-					parsed && "text-foreground",
+					error ? "text-destructive" : "text-muted-foreground",
+					values && "text-foreground",
 				)}
 			>
-				{parsed && (
-					<CircleCheck aria-hidden="true" className="mt-px size-3.5 shrink-0 text-success" />
+				{values ? (
+					<>
+						<CircleCheck aria-hidden="true" className="mt-px size-3.5 shrink-0 text-success" />
+						<span className="min-w-0 wrap-anywhere">
+							<span className="block">
+								{t("connection.quickPaste_ready", { id: values.guildId })}
+							</span>
+							<span className="block">{t("connection.quickPaste_host", { host })}</span>
+						</span>
+					</>
+				) : (
+					t(error ?? "connection.quickPaste_hint")
 				)}
-				{parsed
-					? t("connection.quickPaste_ready", { id: parsed.guildId })
-					: invalid
-						? t("connection.quickPaste_invalid")
-						: t("connection.quickPaste_hint")}
 			</p>
 		</div>
 	);

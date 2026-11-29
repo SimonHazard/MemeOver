@@ -48,11 +48,47 @@ test("an upgrade from before release notes lists every release", async ({ page }
 	);
 });
 
+test("a configured installation without an onboarding marker gets the notes after settings load", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem(
+			"test-store:settings.json",
+			JSON.stringify({ settings: { guildId: "123456789012345678" } }),
+		);
+		localStorage.setItem("test-defer-settings-load", "1");
+	});
+	await page.goto("/test/browser/settings.html?onboarding&whats-new=");
+	await expect
+		.poll(() => page.evaluate(() => localStorage.getItem("test-app-version-requested")))
+		.toBe("1");
+	await expect(dialog(page)).toHaveCount(0);
+	expect(await page.evaluate(() => localStorage.getItem("whats-new-seen"))).toBeNull();
+	await page.evaluate(() =>
+		(window as unknown as { testSettingsReleaseLoad: () => void }).testSettingsReleaseLoad(),
+	);
+	await expect(dialog(page)).toBeVisible();
+	await expect(dialog(page).getByRole("heading", { name: /Sign in with Discord/ })).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("heading", { name: "Bot connection" })).toBeVisible();
+	expect(await page.evaluate(() => localStorage.getItem("onboarding-done"))).toBeNull();
+});
+
 test("a fresh install skips the notes for onboarding", async ({ page }) => {
 	await page.goto("/test/browser/settings.html?onboarding&whats-new=");
 	await expect
 		.poll(() => page.evaluate(() => localStorage.getItem("whats-new-seen")))
 		.toBe(appPackage.version);
+	await expect(dialog(page)).toHaveCount(0);
+	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
+});
+
+test("the welcome step stays visible if a version was seen before onboarding", async ({ page }) => {
+	await page.goto("/test/browser/settings.html?onboarding&whats-new=1.12.4");
+	await expect
+		.poll(() => page.evaluate(() => localStorage.getItem("whats-new-seen")))
+		.toBe(appPackage.version);
+	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
 	await expect(dialog(page)).toHaveCount(0);
 });
 
