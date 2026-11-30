@@ -53,7 +53,6 @@ test("moderation purges only Twitch items and skips only a matching current item
 });
 test("queue overflow drops the newest", () => {
 	useAppStore.getState().updateSettings({ maxQueuedPerAuthor: 0 });
-	// characterization: full queue rejects item 51, preserving its head.
 	for (let i = 0; i < 51; i++) useAppStore.getState().enqueue(item(String(i)));
 	expect(useAppStore.getState().queue).toHaveLength(50);
 	expect(useAppStore.getState().queue[0].queueId).toBe("0");

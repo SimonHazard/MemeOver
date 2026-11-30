@@ -19,14 +19,10 @@ document.documentElement.classList.toggle("dark", getTheme() === "dark");
 // The tray menu is created in English before this page loads (also on silent autostart).
 void syncTrayLabels().catch((err) => console.warn("[Tray] Could not translate labels:", err));
 
-// Subscribe to ws-status-changed events emitted by the overlay
 void initSettingsStore();
 void initStreamControls().catch((err) => console.warn("[Stream] Could not restore controls:", err));
 startHistoryAutoPurge();
 
-// Ping GitHub for a newer release — stages it for the next launch when
-// automatic updates are on, and flips `updateAvailable` in the store, which
-// the TabNav uses to pulse a badge on the "À propos" tab.
 void checkForUpdatesInBackground();
 setInterval(() => void checkForUpdatesInBackground(), BACKGROUND_UPDATE_INTERVAL_MS);
 

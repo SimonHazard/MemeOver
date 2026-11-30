@@ -51,7 +51,7 @@ for (const type of ["image", "gif", "video", "audio", "sticker"] as const)
 	});
 test("text and null timer characterization", () => {
 	expect(shouldArmDisplayTimer(text, true)).toBe(true);
-	expect(shouldArmDisplayTimer(null, true)).toBe(true); // characterization
+	expect(shouldArmDisplayTimer(null, true)).toBe(true);
 	expect(safetyDelayMs(text)).toBe(0);
 });
 test("timings remain exact", () => {

@@ -26,8 +26,6 @@ export function HistoryFeed() {
 	// Stream only: the desktop plays nothing, so nothing is recorded and replays would be dropped.
 	const streamOnly = settings ? !desktopPlaybackEnabled(settings) : false;
 
-	// Increment on every "history-updated" Tauri event — used as a query key suffix
-	// to trigger automatic refetches without any useEffect or listen() subscription.
 	const historyVersion = useTauriEventVersion("history-updated");
 
 	const { data: items = [], isLoading } = useQuery({

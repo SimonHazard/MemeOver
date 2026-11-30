@@ -206,7 +206,6 @@ fn start_overlay_watcher(app: tauri::AppHandle) {
 // ─── Tauri commands ───────────────────────────────────────────────────────────
 
 /// Enable or disable click-through on the overlay window.
-/// Called from the overlay React app on mount (and from settings if needed).
 #[tauri::command]
 fn set_overlay_click_through(app: tauri::AppHandle, ignore: bool) -> Result<(), String> {
     app.get_webview_window("overlay")
@@ -216,7 +215,6 @@ fn set_overlay_click_through(app: tauri::AppHandle, ignore: bool) -> Result<(), 
 }
 
 /// Force a JavaScript reload of the overlay window without destroying it.
-/// The WebSocket will reconnect automatically via shouldReconnect.
 #[tauri::command]
 fn reload_overlay(app: tauri::AppHandle) -> Result<(), String> {
     app.get_webview_window("overlay")
@@ -324,7 +322,6 @@ fn move_overlay_to_monitor(app: tauri::AppHandle, monitor_index: usize) -> Resul
         )
     })?;
 
-    // Remember visibility so we can restore it after the move.
     let was_visible = win.is_visible().unwrap_or(false);
     if was_visible {
         win.hide().map_err(|e| e.to_string())?;
@@ -448,7 +445,6 @@ fn create_overlay_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     #[cfg(not(debug_assertions))]
     let url = WebviewUrl::App("overlay.html".into());
 
-    // Common properties for both modes
     let builder = WebviewWindowBuilder::new(app, "overlay", url)
         .title("MemeOver Overlay")
         // Distinct from the settings window's default class, so a window capture matching by
@@ -660,8 +656,6 @@ pub fn run() {
         .manage(server_creator::ServerCreatorState::default())
         .manage(auto_update::AutoUpdateState::default())
         .manage(discord_login::DiscordLoginState::default())
-        // The localhost plugin is not in this chain: it starts only once the user
-        // enables the browser source (`browser_source::start_browser_source`).
         .manage(browser_source::BrowserSourceState::default())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())

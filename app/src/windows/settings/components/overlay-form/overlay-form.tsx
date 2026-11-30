@@ -27,7 +27,6 @@ const OverlayTestControls = import.meta.env.DEV
 
 export function OverlayForm({ initialData }: OverlayFormProps) {
 	const { form, isPending, saveAndApplyValues } = useOverlayForm(initialData);
-	// Default to portrait — the project's primary audience shares TikTok/Reels content.
 	const [previewAspect, setPreviewAspect] = useState<PreviewAspect>("9:16");
 
 	return (

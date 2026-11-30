@@ -15,10 +15,7 @@ import { useTranslation } from "react-i18next";
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
-/**
- * Trigger button + Dialog that surfaces the fullscreen compatibility notice
- * on demand from the About page — for users who dismissed the original notice.
- */
+/** Opens the fullscreen compatibility notice on demand in Settings. */
 export function FullscreenInfoDialog() {
 	const { t } = useTranslation();
 

@@ -149,7 +149,7 @@ export function useUpdater() {
 		setState({ status: "idle" });
 	}, []);
 
-	// A background stage can finish while this hook is idle (About page already open).
+	// A background stage can finish while the update card is already open.
 	const effectiveState: UpdaterState =
 		staged && (state.status === "idle" || state.status === "up-to-date")
 			? { status: "staged", ...stagedMeta(staged) }
@@ -186,12 +186,7 @@ export async function stageUpdateInBackground(): Promise<boolean> {
 	}
 }
 
-/**
- * Runs an update check outside of any React component (called from
- * main-settings.tsx on launch and periodically). With automatic updates on,
- * the release is staged for the next launch; otherwise only the shared
- * `updateAvailable` flag flips so the TabNav pulses a dot on "À propos".
- */
+/** Looks for a release on launch and periodically, even when staging fails. */
 export async function checkForUpdatesInBackground(): Promise<void> {
 	const autoUpdate = await loadSettings()
 		.then((settings) => settings.autoUpdate)
