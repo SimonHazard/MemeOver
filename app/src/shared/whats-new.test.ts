@@ -52,4 +52,17 @@ describe("releaseKeysBetween", () => {
 	test("notes for a newer line than the installed app are never shown", () => {
 		expect(releaseKeysBetween(keys, "1.13.0", null)).toEqual(["1_13", "1_12"]);
 	});
+
+	test("sorts major and minor numerically and preserves order and duplicates on ties", () => {
+		expect(
+			releaseKeysBetween(["2_9", "2.10", "3_0", "2_10", "2_10", "1_99"], "3.0.1", "1.99.2"),
+		).toEqual(["3_0", "2.10", "2_10", "2_10", "2_9"]);
+	});
+
+	test("handles invalid bounds and an empty interval", () => {
+		expect(releaseKeysBetween(keys, "dev", null)).toEqual([]);
+		expect(releaseKeysBetween(keys, "1.14.0", "dev")).toEqual(["1_14", "1_13", "1_12"]);
+		expect(releaseKeysBetween(keys, "1.14.0", "1.14.1")).toEqual([]);
+		expect(releaseKeysBetween(keys, "1.14.0", "2.0.0")).toEqual([]);
+	});
 });
