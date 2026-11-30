@@ -827,8 +827,6 @@ test("invalid profile import and failed creation show errors without crashing", 
 
 test("dashboard setup code, expert mode validation and autostart", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
-	// A saved connection folds into its summary; Change opens the editor.
-	// Named Change while folded and Close while open.
 	const change = page.getByRole("button", { name: /^(Change|Close)$/ });
 	await expect(page.getByText("Server 123456789012345678", { exact: true })).toBeVisible();
 	await expect(page.locator("#connection-code")).toBeHidden();
@@ -1241,7 +1239,6 @@ test("Enter on a slider does not submit the overlay form", async ({ page }) => {
 	await page.keyboard.press("Enter");
 	await expect(save).toBeEnabled();
 	expect((await settings(page)).mediaSize).toBe(60);
-	// Saving stays an explicit action.
 	await save.click();
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(61);
 });

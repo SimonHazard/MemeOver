@@ -151,7 +151,6 @@ test("a browser preview joins with the link's credentials and stays muted until 
 	await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.muted)).toBe(false);
 	await expect(page.getByRole("button", { name: "Click to enable sound" })).toHaveCount(0);
 
-	// The preview pill hides itself once connected.
 	await expect(page.getByRole("status")).toHaveCount(0, { timeout: 5000 });
 	expect(source.requests.filter((url) => url.includes(token))).toEqual([]);
 	expect(source.errors).toEqual([]);
@@ -636,8 +635,8 @@ test("the page works under the CSP the app really serves", async ({ page }) => {
 		await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor),
 	).toBe("rgba(0, 0, 0, 0)");
 
-	// Known and harmless: Sonner's runtime <style>, which the app bundles anyway (see 1.8.5), and
-	// Zod's guarded `new Function` probe. The audio probe, checks, socket and media must all pass.
+	// Exclude all `style-src*` and blocked `eval` violations to allow for Sonner’s
+	// injected styles and Zod’s guarded `new Function` probe.
 	const violations = await page.evaluate(
 		() =>
 			(window as unknown as { cspViolations: { directive: string; blocked: string }[] })

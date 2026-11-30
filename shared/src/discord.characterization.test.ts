@@ -1,9 +1,6 @@
 import { expect, test } from "bun:test";
 import { createDiscordInviteUrl } from "./discord";
 
-// Characterization: pins the exact createDiscordInviteUrl result for snowflake
-// boundaries and junk inputs. Expected values were captured from the
-// implementation before the regex dedup and must stay identical after it.
 const CASES: ReadonlyArray<readonly [string, string | null]> = [
 	["1".repeat(16), null],
 	["1".repeat(17), "1".repeat(17)],

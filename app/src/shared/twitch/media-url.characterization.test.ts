@@ -1,9 +1,6 @@
 import { expect, test } from "bun:test";
 import { detectMediaType, mediaFromChatText, TWITCH_MEDIA_HOSTS } from "./media-url";
 
-// Characterization: pins the exact detectMediaType result for a fixed battery of
-// inputs. Expected values were captured from the implementation before the
-// table-driven refactor and must stay identical after it.
 const CASES: ReadonlyArray<readonly [string, ReturnType<typeof detectMediaType>]> = [
 	["https://i.imgur.com/a.gif", "gif"],
 	["https://i.imgur.com/a.GIF", "gif"],
@@ -49,9 +46,6 @@ for (const [input, expected] of CASES)
 		expect(detectMediaType(input)).toBe(expected);
 	});
 
-// Characterization: pins the exact Twitch media-host set before sourcing it
-// from @memeover/shared. Expected values were captured from the implementation
-// as it stands on main.
 const EXPECTED_TWITCH_HOSTS = [
 	"c.tenor.com",
 	"i.giphy.com",

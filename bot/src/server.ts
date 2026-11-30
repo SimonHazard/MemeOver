@@ -78,7 +78,7 @@ export function broadcastToGuild(guildId: string, event: ServerMessage): void {
 		}
 	}
 
-	// Counts broadcast events (one per Discord message), not per-recipient sends
+	// Count one event regardless of how many sockets receive it.
 	stats.messageBroadcast();
 }
 
@@ -195,7 +195,7 @@ function dropClient(ws: WSConnection): void {
 	try {
 		ws.close();
 	} catch {
-		// Already closed
+		// Session cleanup is complete even if closing the transport fails.
 	}
 }
 
@@ -346,7 +346,8 @@ export function createServer(
 			return stats.snapshot();
 		})
 		.ws("/ws", {
-			maxPayloadLength: 4 * 1024, // 4 KB — JOIN/LEAVE/PONG never exceed ~500 bytes
+			// Bound incoming messages before parsing.
+			maxPayloadLength: 4 * 1024,
 			open(ws: WSConnection) {
 				store.addClient(ws.id, ws);
 				heartbeatStops.set(ws.id, () =>

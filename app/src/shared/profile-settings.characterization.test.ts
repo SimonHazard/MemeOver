@@ -6,10 +6,6 @@ import {
 } from "./profile-settings";
 import { DEFAULT_SETTINGS } from "./types";
 
-// Characterization: pins the exact current behavior of profile-name sanitization
-// and import parsing before extracting a shared sanitizeProfileName helper.
-// Expected values were captured from the implementation as it stands on main.
-
 const settings = pickOverlayProfileSettings(DEFAULT_SETTINGS);
 const FIXED_NOW = new Date("2026-11-27T12:00:00Z").getTime();
 

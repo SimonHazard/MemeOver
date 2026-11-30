@@ -177,7 +177,6 @@ test("destructive actions ask for confirmation in an alert dialog", async ({ pag
 	const dialog = page.getByRole("alertdialog", { name: "Delete this item?" });
 	const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
 	const confirm = dialog.getByRole("button", { name: "Delete item", exact: true });
-	// Opening focuses Cancel, the safe choice.
 	await trigger.click();
 	await expect(dialog).toBeVisible();
 	await expect(dialog).toHaveAccessibleDescription("The item will be removed.");
@@ -189,12 +188,10 @@ test("destructive actions ask for confirmation in an alert dialog", async ({ pag
 	await expect(dialog).toBeHidden();
 	await expect(trigger).toBeFocused();
 	await expect(clicks).toHaveText("0");
-	// Cancel closes without confirming.
 	await trigger.click();
 	await cancel.click();
 	await expect(dialog).toBeHidden();
 	await expect(clicks).toHaveText("0");
-	// Keyboard confirmation.
 	await trigger.focus();
 	await page.keyboard.press("Enter");
 	await expect(cancel).toBeFocused();
@@ -203,7 +200,6 @@ test("destructive actions ask for confirmation in an alert dialog", async ({ pag
 	await page.keyboard.press("Enter");
 	await expect(dialog).toBeHidden();
 	await expect(clicks).toHaveText("10");
-	// Pointer confirmation.
 	await trigger.click();
 	await confirm.click();
 	await expect(clicks).toHaveText("20");

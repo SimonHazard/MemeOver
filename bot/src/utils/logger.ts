@@ -43,7 +43,6 @@ const privacyRedact: pino.LoggerOptions["redact"] = {
 };
 
 function createLogger(): pino.Logger {
-	// Development: pretty-print with colors
 	if (process.env.NODE_ENV !== "production") {
 		return pino({
 			level: "debug",
@@ -60,7 +59,6 @@ function createLogger(): pino.Logger {
 		});
 	}
 
-	// Production + BetterStack: JSON stdout + Logtail transport in parallel
 	if (config.logtailToken) {
 		return pino({
 			level: "info",
@@ -79,7 +77,6 @@ function createLogger(): pino.Logger {
 		});
 	}
 
-	// Production, no Logtail: plain JSON to stdout (most performant, no transport overhead)
 	return pino({
 		level: "info",
 		redact: privacyRedact,

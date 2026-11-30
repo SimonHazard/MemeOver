@@ -25,6 +25,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.15.1), bot (1.7.1): simplify internal handling of setup codes, release notes and overlay connections, with regression tests for each.
+
 - App/site (1.15.0): show local history below the connection summary on the Dashboard. Open Settings to manage history, hidden authors and launch at startup. Use Change to edit the connection, and turn on Expert mode in the Setup code tab to enter server details manually.
 
 - App/site (1.13.5), bot (1.6.32): no behavior change — the media CDN host allowlist (Tenor, Giphy, KLIPY, Imgur) now lives once in `@memeover/shared` and both the bot's Discord admission and the app's Twitch chat media read the same set, and URL parsing guards share one `tryParseUrl` helper. Characterization tests pin the exact host sets and admission behavior.

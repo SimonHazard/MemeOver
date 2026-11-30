@@ -1,11 +1,7 @@
-# Dockerfile.bot
-
-# ── Stage 1 : install ──────────────────────────────────────────────────────────
 FROM oven/bun:1.4.2-alpine AS installer
 
 WORKDIR /app
 
-# Copier les manifests
 COPY package.json bun.lock ./
 COPY bot/package.json ./bot/
 COPY app/package.json ./app/
@@ -16,17 +12,14 @@ COPY site/package.json ./site/
 # Dépendances de production du bot et du paquet partagé uniquement.
 RUN bun install --frozen-lockfile --production --filter @memeover/bot --filter @memeover/shared
 
-# ── Stage 2 : runtime ──────────────────────────────────────────────────────────
 FROM oven/bun:1.4.2-alpine AS runner
 
 WORKDIR /app
 
-# Copier les dépendances installées
 COPY --from=installer /app/node_modules ./node_modules
 COPY --from=installer /app/bot/node_modules ./bot/node_modules
 COPY --from=installer /app/shared/node_modules ./shared/node_modules
 
-# Copier le code source du bot ET du dossier shared
 COPY shared ./shared
 COPY bot/src ./bot/src
 COPY bot/package.json ./bot/

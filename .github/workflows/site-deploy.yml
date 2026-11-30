@@ -3,13 +3,10 @@ run-name: >-
   ${{ inputs.release_tag && format('site-deploy: release {0}', inputs.release_tag) ||
       format('site-deploy: {0} ({1})', github.event_name, github.ref_name) }}
 
-# Permissions minimales par défaut sur le GITHUB_TOKEN pour tous les jobs.
-# Le job preview surcharge avec pull-requests: write pour poster le commentaire.
 permissions:
   contents: read
 
 # La publication d’une release lance ce workflow sur main via site-refresh.yml.
-# Push main et PR : reconstruire quand le site ou l'UI partagée change.
 on:
   workflow_dispatch:
     inputs:
@@ -47,10 +44,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # ── 0. Changes ───────────────────────────────────────────────────────────────
-  # Le filtre `paths` du déclencheur ne distingue pas un bump de version d'un vrai
-  # changement de dépendances dans bun.lock : chaque PR, même limitée au bot, déployait
-  # une preview sur le worker partagé, puis le site en production après son merge.
+  # Le filtre `paths` ne distingue pas les mises à jour de versions du workspace
+  # des changements de dépendances dans bun.lock.
   changes:
     name: changes
     # Forks and Dependabot use CI only; no Cloudflare build or deployment jobs.
@@ -63,7 +58,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      # Un dispatch (release ou manuel) déploie toujours.
       site: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.site == 'true' || steps.dependencies.outputs.changed == 'true' }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -95,8 +89,6 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bun scripts/lockfile-dependencies.ts
 
-  # ── 1. Build ─────────────────────────────────────────────────────────────────
-  # Compile le site et uploade l'artefact dist/ pour les jobs suivants.
   # Séparer build / deploy permet de ne pas reconstruire si seul le deploy échoue.
   build:
     name: build
@@ -152,7 +144,6 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-  # ── 2. Deploy: Production (push ou dispatch sur main) ────────────────────────
   # Protégé par l'environment GitHub "production" : requiert une approbation
   # manuelle si des required reviewers sont configurés.
   production:
@@ -174,11 +165,9 @@ jobs:
         with:
           bun-version-file: package.json
 
-      # Installe les deps (dont wrangler) depuis le lockfile exact.
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # On récupère le dist/ pré-compilé ; pas besoin de rebuilder.
       - name: Download dist artifact
         uses: actions/download-artifact@v8.0.2
         with:
@@ -195,12 +184,7 @@ jobs:
           wranglerVersion: ""
           command: deploy
 
-  # ── 3. Deploy: Preview (pull requests) ──────────────────────────────────────
-  # Déployé sur le worker "memeover-site-preview" (env.preview dans wrangler.toml).
-  # Un commentaire est posté/mis à jour sur la PR avec l'URL de preview.
-  #
-  # Limitation : les PRs depuis un fork n'ont pas accès aux secrets (sécurité GitHub).
-  # Ce workflow est conçu pour des PRs depuis le même repo.
+  # L’environnement preview utilise le worker distinct configuré dans site/wrangler.toml.
   preview:
     name: preview
     needs: build
@@ -226,7 +210,6 @@ jobs:
         with:
           bun-version-file: package.json
 
-      # Installe les deps (dont wrangler) depuis le lockfile exact.
       - name: Install dependencies
         run: bun install --frozen-lockfile
 

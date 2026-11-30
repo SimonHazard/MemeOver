@@ -47,14 +47,16 @@ export function releaseKeysBetween(
 	const upper = parseReleaseLine(current);
 	if (!upper) return [];
 	const lower = since === null ? null : parseReleaseLine(since);
-	return keys
-		.map((key) => ({ key, line: parseReleaseLine(key.replace("_", ".")) }))
-		.filter(
-			(entry): entry is { key: string; line: ReleaseLine } =>
-				entry.line !== null &&
-				compareLines(entry.line, upper) <= 0 &&
-				(lower === null || compareLines(entry.line, lower) > 0),
-		)
-		.sort((a, b) => compareLines(b.line, a.line))
-		.map((entry) => entry.key);
+	const matching: { key: string; line: ReleaseLine }[] = [];
+	keys.forEach((key) => {
+		const line = parseReleaseLine(key.replace("_", "."));
+		if (
+			line &&
+			compareLines(line, upper) <= 0 &&
+			(lower === null || compareLines(line, lower) > 0)
+		) {
+			matching.push({ key, line });
+		}
+	});
+	return matching.sort((a, b) => compareLines(b.line, a.line)).map((entry) => entry.key);
 }

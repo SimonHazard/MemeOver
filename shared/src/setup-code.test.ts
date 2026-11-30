@@ -90,6 +90,21 @@ describe("setup code", () => {
 		});
 	});
 
+	test.each(["Token", "Jeton"])("prefers a named %s over a standalone token", (label) => {
+		const standalone = "standalone-token-value";
+		expect(parseConnectionCode(`${guildId}\n${standalone}\n${label}: ${token}`)).toEqual({
+			guildId,
+			token,
+		});
+	});
+
+	test("uses the standalone token when the named token is too short", () => {
+		expect(parseConnectionCode(`${guildId}\nToken: short\n${token}`)).toEqual({
+			guildId,
+			token,
+		});
+	});
+
 	test("rejects malformed guild IDs", () => {
 		expect(parseConnectionCode("memeover://setup?guild_id=123&token=abcdefghijklmnop")).toBeNull();
 		expect(parseConnectionCode(`{"guildId":"123","token":"${token}"}`)).toBeNull();

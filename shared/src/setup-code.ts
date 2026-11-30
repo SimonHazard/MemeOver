@@ -80,10 +80,9 @@ export function parseConnectionCode(raw: string): ParsedConnectionCode | null {
 
 	const guildId = value.match(DISCORD_SNOWFLAKE_SEARCH_REGEX)?.[0];
 	const namedToken = value.match(TOKEN_RE)?.[1];
-	const fallbackToken = value
-		.split(/\s+/)
-		.find((part) => part !== guildId && TOKEN_FALLBACK_RE.test(part));
-	const token = namedToken ?? fallbackToken;
+	const token =
+		namedToken ??
+		value.split(/\s+/).find((part) => part !== guildId && TOKEN_FALLBACK_RE.test(part));
 
 	if (!guildId || !token) return null;
 	return { guildId, token };

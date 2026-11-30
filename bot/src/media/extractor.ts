@@ -45,7 +45,7 @@ export function detectAttachmentMediaType(
 }
 
 export function normalizeCaption(raw: string | null | undefined): string | undefined {
-	// Preserve the existing Cc/Cn filtering; format characters (Cf) are retained.
+	// Keep emoji joiners when filtering control and unassigned code points.
 	const text = raw?.replace(/[\p{Cc}\p{Cn}]/gu, "").trim();
 	if (!text) return undefined;
 	return text.length > CAPTION_MAX_LENGTH
@@ -71,7 +71,6 @@ export function extractMedia(message: Message | PartialMessage): ExtractedMedia[
 		}
 	}
 
-	// 2. Embeds (Tenor, Giphy, direct image embeds)
 	for (const embed of message.embeds) {
 		if (embed.video?.url) {
 			if (isAllowedAndFresh(embed.video.url)) {

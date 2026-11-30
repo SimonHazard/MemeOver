@@ -46,7 +46,7 @@ export interface StagedUpdate {
 	body: string | null;
 }
 
-/** Santé de la fenêtre overlay (alive = existe et visible, closed = détruite) */
+/** The overlay reports `closed` on an explicit close or when the native window is destroyed. */
 export type OverlayHealth = "alive" | "closed";
 
 export const FLOATING_REACTION_ANIMATIONS = [
@@ -194,7 +194,7 @@ export interface Settings {
 	mediaOpacity: number;
 	/** When true, video/audio overlays stay visible until the media ends (ignores duration timer) */
 	syncMediaDuration: boolean;
-	/** Enable a background container wrapping the entire overlay (badge + media + caption) */
+	/** Enable a background around the media and caption or standalone text. */
 	bgEnabled: boolean;
 	/** Background fill color (HEX) */
 	bgColor: string;

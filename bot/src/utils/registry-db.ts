@@ -54,8 +54,7 @@ function migrate(db: Database): void {
 }
 
 /**
- * WAL keeps the file consistent through crashes and power loss; FULL syncs every commit, which
- * costs nothing at the registry's write rate (joins, disconnects and slash commands).
+ * WAL keeps the file consistent through crashes and power loss. FULL syncs every commit.
  */
 export function openRegistryDatabase(file: string): Database {
 	const db = new Database(file, { create: true, strict: true });

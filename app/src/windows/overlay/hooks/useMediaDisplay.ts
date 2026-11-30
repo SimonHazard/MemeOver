@@ -112,13 +112,11 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 
 	const skipVersion = useAppStore((s) => s.skipVersion);
 
-	// ── Effect 0: Skip current item on demand from settings window ────────────
 	useEffect(() => {
 		if (!isSkipRequest(skipVersion)) return; // initial mount — not a real skip
 		hide();
 	}, [skipVersion, hide]);
 
-	// ── Effect 1: Stop current item when overlay is hidden ────────────────────
 	useEffect(() => {
 		if (!canDisplay) {
 			document.querySelectorAll("video, audio").forEach((el) => {
@@ -129,7 +127,6 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		}
 	}, [canDisplay, hide]);
 
-	// ── Effect 2: Sync isDisplaying to the store so settings window can read it ─
 	// biome-ignore lint/correctness/useExhaustiveDependencies: setIsDisplaying is a stable Zustand setter — omitted from deps intentionally
 	useEffect(() => {
 		setIsDisplaying(current !== null);
@@ -151,9 +148,7 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		setIsVisible(true);
 	}, [queue, current, dequeue, canDisplay]);
 
-	// ── Effect 4: Safety fallback ─────────────────────────────────────────────
-	// TEXT items have no DOM event to call startTimer → fire immediately (delay=0).
-	// Media items get 2s to fire onLoad/onPlay before we force-start the timer.
+	// Text has no load or play event, so its fallback starts the timer immediately.
 	useEffect(() => {
 		if (current === null) return;
 
@@ -171,11 +166,7 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		};
 	}, [current, armTimer]);
 
-	// ── Effect 5: Queue-stuck recovery ────────────────────────────────────────
-	// If isVisible becomes false but current is still set (exit animation in
-	// progress), Framer Motion should call onExitComplete to clear current.
-	// If it never does (animation bug or edge case), force-clear after 1s to
-	// prevent the queue from permanently blocking.
+	// Advance the queue even if the exit animation never calls onExitComplete.
 	useEffect(() => {
 		if (isVisible || current === null) return;
 

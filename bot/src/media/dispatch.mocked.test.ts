@@ -344,7 +344,6 @@ for (const animated of [true, false])
 	});
 test("unicode reaction has no CDN URL", async () => {
 	await dispatchReaction(makeReaction(), makeUser(false) as User);
-	// characterization: the event has an undefined URL; JSON serialization omits it.
 	expect(broadcasts[0].event.emoji_url).toBeUndefined();
 });
 test("empty emoji dropped", async () => {

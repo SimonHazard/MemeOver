@@ -17,10 +17,6 @@ import {
 	NB_TOGGLE_ITEM,
 } from "./nb-classes";
 
-// Characterization: pins the exact string value of every nb-classes export.
-// Expected values were captured from the implementation before the
-// shared-fragment refactor and must stay identical after it (every class must
-// remain a full literal string so Tailwind's static scanner still sees it).
 const VALUES = {
 	NB_BADGE,
 	NB_BTN_BASE,

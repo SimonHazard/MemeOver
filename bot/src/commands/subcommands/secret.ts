@@ -113,10 +113,7 @@ export async function handleSecret(
 		);
 		return;
 	}
-	// Media URL dedup key: each interaction has a unique id, so pairing id+url
-	// would never collide. Keying on the guild and URL gates anti-spam when the same
-	// meme is resubmitted within the TTL window, without letting one guild suppress
-	// another guild's send.
+	// Scope deduplication to each guild and ignore changes to signed URL query parameters.
 	if (!shouldDispatch(`secret:${guildId}:${urlPathname(mediaUrl)}`)) {
 		await interaction.reply(
 			errorResponse(
