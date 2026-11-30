@@ -1,10 +1,6 @@
 import { expect, setSystemTime, test } from "bun:test";
 import { ALLOWED_MEDIA_HOSTS, isAllowedAndFresh } from "./allowlist";
 
-// Characterization: pins the exact media-host allowlist and URL admission
-// behavior before sourcing the CDN hosts from @memeover/shared.
-// Expected values were captured from the implementation as it stands on main.
-
 const EXPECTED_HOSTS = [
 	"c.tenor.com",
 	"cdn.discordapp.com",

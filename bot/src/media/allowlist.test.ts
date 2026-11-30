@@ -13,7 +13,6 @@ for (const [name, url, allowed, expired] of [
 	["explicit default HTTPS port", "https://cdn.discordapp.com:443/a.png", true, false],
 	["userinfo trick", "https://cdn.discordapp.com@evil.test/a.png", false, false],
 	["trailing dot", "https://cdn.discordapp.com./a.png", false, false],
-	// characterization: expiry has no host check.
 	["unknown expired host", `https://evil.test/a.png?ex=${expiry(-60)}`, false, true],
 	["unknown host", "https://evil.test/a.png", false, false],
 	["invalid", "not a url", false, false],

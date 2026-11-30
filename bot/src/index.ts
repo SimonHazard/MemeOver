@@ -108,7 +108,7 @@ const lifecycle = Effect.runFork(
 					client.ws_ref.send(shutdownPayload);
 					client.ws_ref.close();
 				} catch {
-					// Client already disconnected — ignore
+					// Keep notifying other clients if one transport fails.
 				}
 			}
 		},

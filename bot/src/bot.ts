@@ -74,8 +74,7 @@ discordClient.on(Events.MessageCreate, (message: Message) => {
 	dispatchMedia(message, true);
 });
 
-// Updated messages — catches Tenor/Giphy GIFs that arrive as embeds after post.
-// Do NOT include text: it was already sent with the messageCreate event.
+// Discord can resolve Tenor/Giphy embeds after posting. Captions are handled on MessageCreate.
 discordClient.on(
 	Events.MessageUpdate,
 	(oldMessage: Message | PartialMessage, newMessage: Message | PartialMessage) => {
@@ -126,7 +125,6 @@ discordClient.on(Events.ShardReady, (shardId) => {
 	markShardReady(shardId);
 });
 
-// Slash commands
 discordClient.on(Events.InteractionCreate, (interaction) => {
 	handleInteraction(interaction).catch(async (err: unknown) => {
 		log.error({ event: "interaction_error", err }, "Interaction handler error");
