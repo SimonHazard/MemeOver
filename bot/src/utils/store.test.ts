@@ -29,6 +29,28 @@ test("last leave deletes room", () => {
 	store.leaveGuild(id, id);
 	expect(store.getAllGuildIds()).not.toContain(id);
 });
+test("leave and disconnect remove only the departing socket from a shared room", () => {
+	const guild = crypto.randomUUID();
+	const staying = client();
+	const leaving = client();
+	const disconnecting = client();
+	for (const id of [staying, leaving, disconnecting]) store.joinGuild(id, guild);
+
+	store.leaveGuild(leaving, guild);
+	store.leaveGuild(leaving, guild);
+	expect(store.getGuildMembers(guild)).toEqual(new Set([staying, disconnecting]));
+	expect(store.isClientInGuild(leaving, guild)).toBe(false);
+	expect(store.getClient(leaving)).toBeDefined();
+
+	store.removeClient(disconnecting);
+	store.removeClient(disconnecting);
+	expect(store.getGuildMembers(guild)).toEqual(new Set([staying]));
+	expect(store.getClient(disconnecting)).toBeUndefined();
+	expect(store.isClientInGuild(staying, guild)).toBe(true);
+
+	store.removeClient(staying);
+	expect(store.getAllGuildIds()).not.toContain(guild);
+});
 test("joined count deduplicates sockets across rooms", () => {
 	const before = store.getJoinedClientCount();
 	const id = client();
