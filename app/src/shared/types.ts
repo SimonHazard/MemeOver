@@ -46,7 +46,7 @@ export interface StagedUpdate {
 	body: string | null;
 }
 
-/** Overlay lifecycle status. Hiding or destroying the native window reports `closed`. */
+/** The overlay reports `closed` on an explicit close or when the native window is destroyed. */
 export type OverlayHealth = "alive" | "closed";
 
 export const FLOATING_REACTION_ANIMATIONS = [

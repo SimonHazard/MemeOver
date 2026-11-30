@@ -635,7 +635,8 @@ test("the page works under the CSP the app really serves", async ({ page }) => {
 		await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor),
 	).toBe("rgba(0, 0, 0, 0)");
 
-	// Ignore Sonner’s runtime style injection and Zod’s guarded `new Function` probe.
+	// Exclude all `style-src*` and blocked `eval` violations to allow for Sonner’s
+	// injected styles and Zod’s guarded `new Function` probe.
 	const violations = await page.evaluate(
 		() =>
 			(window as unknown as { cspViolations: { directive: string; blocked: string }[] })
