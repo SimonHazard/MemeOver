@@ -427,8 +427,11 @@ for (const exit of ["switch to setup code", "close the card"] as const) {
 		expect(await local(page, "connection-method")).toBeNull();
 		expect(await local(page, "test-overlay-reloads")).toBeNull();
 
-		if (exit === "close the card") await openEditor(page);
-		else await discordTab.click();
+		if (exit === "close the card") {
+			await openEditor(page);
+			await expect(codeTab).toHaveAttribute("aria-selected", "true");
+		}
+		await discordTab.click();
 		await expect(connect).toBeEnabled();
 		expect(await local(page, "test-discord-status-checks")).toBe("1");
 	});

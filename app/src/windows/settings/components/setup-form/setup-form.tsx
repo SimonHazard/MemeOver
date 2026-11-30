@@ -188,6 +188,7 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 								disabled={isPending}
 								onClick={() => {
 									if (open && !methods.discord.leavePanel()) return;
+									if (!open) methods.resetChoice();
 									setEditing(!open);
 								}}
 							>

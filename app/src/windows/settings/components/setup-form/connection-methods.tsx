@@ -24,6 +24,7 @@ export interface ConnectionMethodsState {
 	/** True when the classic form is on screen. */
 	classicShown: boolean;
 	choose: (method: ConnectionMethod) => void;
+	resetChoice: () => void;
 }
 
 export function useConnectionMethods({
@@ -66,6 +67,7 @@ export function useConnectionMethods({
 		method,
 		showTabs,
 		classicShown: method === "code",
+		resetChoice: () => setChosen(null),
 		choose: (next) => {
 			if (next === "code" && !discord.leavePanel()) return;
 			setChosen(next);
