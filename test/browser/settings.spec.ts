@@ -111,21 +111,21 @@ test("unsaved dialog supports stay, escape, discard, save and failed save", asyn
 	const slider = page.locator('[data-slot="slider"] input').first();
 	await slider.focus();
 	await page.keyboard.press("ArrowLeft");
-	await page.getByRole("button", { name: "History", exact: true }).click();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	const dialog = page.getByRole("dialog");
 	await expect(dialog).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(dialog).toBeHidden();
-	await page.getByRole("button", { name: "History", exact: true }).click();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await dialog.getByRole("button", { name: "Keep editing" }).click();
 	await expect(dialog).toBeHidden();
-	await page.getByRole("button", { name: "History", exact: true }).click();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await dialog.getByRole("button", { name: /discard/i }).click();
 	await expect(dialog).toBeHidden();
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	await slider.focus();
 	await page.keyboard.press("ArrowLeft");
-	await page.getByRole("button", { name: "History", exact: true }).click();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
 	await dialog.getByRole("button", { name: "Save and continue" }).click();
 	await expect(dialog).toBeVisible();
@@ -194,15 +194,23 @@ for (const { lang, title, notice, connect, enable } of [
 
 test("navigation, language, theme, history and dashboard controls", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
-	for (const tab of ["Overlay", "Stream", "Server", "History", "About", "Dashboard"]) {
+	const tabs = page.getByRole("navigation").getByRole("button");
+	await expect(tabs).toHaveText(["Dashboard", "Overlay", "Stream", "Dedicated server", "Settings"]);
+	for (const tab of ["Overlay", "Stream", "Dedicated server", "Settings", "Dashboard"]) {
 		await page.getByRole("button", { name: tab, exact: true }).click();
 		await expect(page.locator("main")).toBeVisible();
 	}
-	await page.getByRole("button", { name: "About", exact: true }).click();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.getByRole("button", { name: "Français", exact: true }).click();
-	await expect(page.getByRole("button", { name: "Historique", exact: true })).toBeVisible();
+	await expect(tabs).toHaveText([
+		"Tableau de bord",
+		"Overlay",
+		"Stream",
+		"Serveur dédié",
+		"Paramètres",
+	]);
 	await page.getByRole("button", { name: "English", exact: true }).click();
-	await expect(page.getByRole("button", { name: "History", exact: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
 	const theme = page.getByRole("button", { name: /theme/i }).first();
 	const before = await page.locator("html").getAttribute("class");
 	await theme.click();
@@ -230,7 +238,7 @@ test("stream tab warns it is in beta and lists the known problems with ideas", a
 test("settings tabs fit the minimum window width in French", async ({ page }) => {
 	await page.setViewportSize({ width: 800, height: 560 });
 	await page.goto("/test/browser/settings.html");
-	await page.getByRole("button", { name: "About", exact: true }).click();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.getByRole("button", { name: "Français", exact: true }).click();
 	const tabs = page.getByRole("button", { name: "Tableau de bord", exact: true }).locator("..");
 	await expect(tabs).toBeVisible();
@@ -683,14 +691,14 @@ test("stream-only history explains why nothing is recorded and disables replay",
 	await streamTab(page);
 	await page.getByRole("switch", { name: "Browser source" }).click();
 	await page.getByRole("button", { name: "Stream only", exact: true }).click();
-	await page.getByRole("button", { name: "History", exact: true }).click();
+	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await expect(page.getByText("Before stream-only", { exact: true })).toBeVisible();
 	await expect(page.getByText(/Stream only is on: history records nothing/)).toBeVisible();
 	await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
 
 	await page.getByRole("button", { name: "Stream", exact: true }).click();
 	await page.getByRole("button", { name: "Desktop and stream", exact: true }).click();
-	await page.getByRole("button", { name: "History", exact: true }).click();
+	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await expect(page.getByText(/Stream only is on/)).toHaveCount(0);
 	await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeEnabled();
 });
@@ -755,20 +763,25 @@ test("history replay, author mute/unmute, switches and confirmed clear", async (
 			}),
 		),
 	);
-	await page.getByRole("button", { name: "History", exact: true }).click();
+	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await expect(page.getByText("Test history message", { exact: true })).toBeVisible();
 	await page.getByRole("button", { name: "Replay", exact: true }).click();
 	await expect(page.getByText("Media added to queue").first()).toBeVisible();
 	await page.getByRole("button", { name: "Hide this author", exact: true }).click();
 	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(1);
+	// Retention and moderation choices live in Settings, one click from the history.
+	await page.getByRole("button", { name: "History settings", exact: true }).click();
 	await page.getByRole("button", { name: "Show again", exact: true }).click();
 	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(0);
+	await expect(page.getByText(/^No hidden authors/)).toBeVisible();
 	const purge = page.getByRole("switch", { name: "Remove expired media automatically" });
 	await purge.click();
 	await expect.poll(async () => (await settings(page)).historyAutoPurge).toBe(false);
-	await page.getByRole("button", { name: "Clear all", exact: true }).click();
+	await page.getByRole("button", { name: "Clear local history", exact: true }).click();
 	const dialog = page.getByRole("alertdialog", { name: "Clear local history?" });
-	await dialog.getByRole("button", { name: "Clear all", exact: true }).click();
+	await dialog.getByRole("button", { name: "Clear local history", exact: true }).click();
+	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+	await expect(page.getByText("No media received yet.", { exact: true })).toBeVisible();
 	await expect(page.getByText("Test history message", { exact: true })).toBeHidden();
 });
 
@@ -781,7 +794,7 @@ test("small window, dark theme and reduced motion keep controls and dialogs usab
 	await expect(page.locator("html")).toHaveClass(/dark/);
 	await page.getByRole("slider", { name: "Media size", exact: true }).focus();
 	await page.keyboard.press("ArrowLeft");
-	await page.getByRole("button", { name: "History", exact: true }).click();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	const dialog = page.getByRole("dialog");
 	await expect(dialog).toBeVisible();
 	const box = await dialog.boundingBox();
@@ -812,9 +825,39 @@ test("invalid profile import and failed creation show errors without crashing", 
 	await expect(page.getByText("Could not create this profile", { exact: true })).toBeVisible();
 });
 
-test("dashboard connection validation, expert mode and autostart", async ({ page }) => {
+test("dashboard setup code, expert mode validation and autostart", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
+	// A saved connection folds into its summary; Change opens the editor.
+	// Named Change while folded and Close while open.
+	const change = page.getByRole("button", { name: /^(Change|Close)$/ });
+	await expect(page.getByText("Server 123456789012345678", { exact: true })).toBeVisible();
+	await expect(page.locator("#connection-code")).toBeHidden();
+	await change.click();
+	await expect(change).toHaveAttribute("aria-expanded", "true");
+	// Sign-in is off in the fixture, so the setup code stands alone without method tabs.
+	await expect(page.getByRole("tablist")).toBeHidden();
+	const save = page.getByRole("button", { name: "Save & connect", exact: true });
+	await expect(save).toBeDisabled();
+	const code = page.locator("#connection-code");
+	await code.fill("not a setup code");
+	await expect(page.getByText(/^Code not recognised/)).toBeVisible();
+	await expect(save).toBeDisabled();
+	await code.fill(
+		"memeover://setup?guild_id=123456789012345679&token=pasted-test-token&ws_url=wss%3A%2F%2Fbot-memeover.simonhazard.com%2Fws",
+	);
+	await expect(page.getByText("Code recognised for server 123456789012345679.")).toBeVisible();
+	await code.press("Enter");
+	await expect.poll(async () => (await settings(page)).token).toBe("pasted-test-token");
+	expect((await settings(page)).guildId).toBe("123456789012345679");
+	await expect(page.getByText("Server 123456789012345679", { exact: true })).toBeVisible();
+	await expect(code).toBeHidden();
+
+	// Expert mode trades the code for the address, server ID and token fields.
+	await change.click();
+	await expect(code).toHaveValue("");
 	await page.getByRole("switch", { name: "Expert mode", exact: true }).click();
+	await expect(code).toBeHidden();
+	await expect(page.getByLabel("Server ID", { exact: true })).toHaveValue("123456789012345679");
 	await expect(page.getByLabel("WebSocket server URL", { exact: true })).toBeVisible();
 	await page.getByLabel("WebSocket server URL", { exact: true }).fill("invalid-url");
 	await page.getByLabel("WebSocket server URL", { exact: true }).blur();
@@ -827,6 +870,9 @@ test("dashboard connection validation, expert mode and autostart", async ({ page
 	await expect(invalidUrl).toBeHidden();
 	await page.getByRole("button", { name: "Save & connect", exact: true }).click();
 	await expect.poll(async () => (await settings(page)).wsUrl).toBe("ws://127.0.0.1:3001/ws");
+	expect((await settings(page)).expertMode).toBe(true);
+	await expect(page.getByText("Self-hosted bot at 127.0.0.1:3001", { exact: true })).toBeVisible();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.getByRole("switch", { name: "Launch at startup", exact: true }).click();
 	await expect.poll(() => page.evaluate(() => localStorage.getItem("test-autostart"))).toBe("true");
 });
@@ -844,33 +890,191 @@ test("monitor selection and failed connection saves stay usable", async ({ page 
 	await page.getByRole("button", { name: /Test display/ }).click();
 	await expect.poll(async () => (await settings(page)).overlayMonitor?.x).toBe(0);
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+	await page.getByRole("button", { name: "Change", exact: true }).click();
+	await page.getByRole("switch", { name: "Expert mode", exact: true }).click();
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
 	await page.getByRole("button", { name: "Save & connect", exact: true }).click();
 	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
+});
+
+test("classic connection keeps keyboard focus and the draft after a delayed save fails", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Change", exact: true }).click();
+	const code = page.locator("#connection-code");
+	const expert = page.getByRole("switch", { name: "Expert mode", exact: true });
+	const draft = "memeover://setup?guild_id=123456789012345679&token=test-only-token";
+	await code.fill(draft);
+	await page.evaluate(() => localStorage.setItem("test-defer-settings-save", "1"));
+	await code.press("Enter");
+	await expect
+		.poll(() => page.evaluate(() => localStorage.getItem("test-settings-save-pending")))
+		.toBe("1");
+	await expect(code).toBeFocused();
+	await expect(code).not.toBeEditable();
+	await page.keyboard.type("x");
+	await expect(code).toHaveValue(draft);
+	await expect(expert).toBeDisabled();
+	for (const field of ["WebSocket server URL", "Server ID", "Token"]) {
+		await expect(page.getByLabel(field, { exact: true })).toHaveJSProperty("readOnly", true);
+	}
+	await page.evaluate(() => {
+		localStorage.removeItem("test-defer-settings-save");
+		localStorage.setItem("test-fail-save", "1");
+		(window as unknown as { testSettingsReleaseSave: () => void }).testSettingsReleaseSave();
+	});
+	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
+	await expect(code).toBeFocused();
+	await expect(code).toBeEditable();
+	await expect(expert).toBeEnabled();
+	await expect(code).toHaveValue(draft);
+	await code.fill(draft.replace("test-only-token", "retry-test-token"));
+	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
+	await code.press("Enter");
+	await expect.poll(async () => (await settings(page)).token).toBe("retry-test-token");
 });
 
 test("onboarding advances, handles save errors, returns and finishes", async ({ page }) => {
 	await page.goto("/test/browser/settings.html?onboarding");
 	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
 	await page.getByRole("button", { name: "Next", exact: true }).click();
-	await page.getByLabel("Server ID", { exact: true }).fill("123456789012345678");
-	await page.getByLabel("Token", { exact: true }).fill("test-only-token");
+	const next = page.getByRole("button", { name: "Next", exact: true });
+	const back = page.getByRole("button", { name: "Back", exact: true });
+	const code = page.locator("#connection-code");
+	await expect(next).toBeDisabled();
+	await code.fill("unfinished setup code");
+	await expect(code).toHaveAttribute("aria-invalid", "true");
+	await back.click();
+	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
+	await next.click();
+	await expect(code).toHaveValue("unfinished setup code");
+	await expect(page.getByText(/^Code not recognised/)).toBeVisible();
+	await expect(next).toBeDisabled();
+	const draft = "memeover://setup?guild_id=123456789012345678&token=test-only-token";
+	await code.fill(draft);
+	await expect(page.getByText("Bot address: bot-memeover.simonhazard.com")).toBeVisible();
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
-	await page.getByRole("button", { name: "Next", exact: true }).click();
+	await next.click();
 	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
 	await expect(page.getByRole("heading", { name: "Configure the connection" })).toBeVisible();
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
-	await page.getByRole("button", { name: "Back", exact: true }).click();
+	await back.click();
 	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
-	await page.getByRole("button", { name: "Next", exact: true }).click();
-	await page.getByRole("button", { name: "Next", exact: true }).click();
+	await next.click();
+	await expect(code).toHaveValue(draft);
+	await expect(code).toHaveAttribute("aria-invalid", "false");
+	await expect(next).toBeEnabled();
+	await code.press("Enter");
 	await page.getByRole("button", { name: "Get started", exact: true }).click();
-	await expect(page.getByRole("button", { name: "Save & connect", exact: true })).toBeVisible();
+	expect((await settings(page)).wsUrl).toBe("wss://bot-memeover.simonhazard.com/ws");
+	await expect(page.getByText("Server 123456789012345678", { exact: true })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
 });
 
-test("about compatibility dialog and update check", async ({ page }) => {
+test("an addressless code renews the saved self-hosted connection independently of expert edits", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	const selfHosted = "wss://self-hosted.example:8443/ws?test-credential=private";
+	await page.addInitScript((wsUrl) => {
+		localStorage.setItem(
+			"test-store:settings.json",
+			JSON.stringify({
+				settings: { wsUrl, guildId: "123456789012345678", token: "initial-test-token" },
+			}),
+		);
+	}, selfHosted);
 	await page.goto("/test/browser/settings.html");
-	await page.getByRole("button", { name: "About", exact: true }).click();
+	await page.getByRole("button", { name: "Change", exact: true }).click();
+	const code = page.getByLabel("Code from the bot", { exact: true });
+	const expert = page.getByRole("switch", { name: "Expert mode", exact: true });
+	// Loading an older custom address starts in expert mode.
+	await expect(expert).toBeChecked();
+	await expert.press("Space");
+	await expect(expert).not.toBeChecked();
+	const codeA = "memeover://setup?guild_id=123456789012345679&token=code-a-test-token";
+	await code.fill(codeA);
+	const address = page.getByText("Bot address: self-hosted.example:8443", { exact: true });
+	await expect(address).toBeVisible();
+
+	await expert.press("Space");
+	await expect(expert).toBeChecked();
+	const expertUrl = page.getByLabel("WebSocket server URL", { exact: true });
+	const expertGuild = page.getByLabel("Server ID", { exact: true });
+	const expertToken = page.getByLabel("Token", { exact: true });
+	await expect(expertUrl).toHaveValue(selfHosted);
+	await expertUrl.fill("https://invalid-other-bot.example");
+	await expertGuild.fill("123456789012345680");
+	await expertToken.fill("expert-b-test-token");
+	await expect(page.getByText("Must start with ws:// or wss://", { exact: true })).toBeVisible();
+	await expert.press("Space");
+	await expect(expert).not.toBeChecked();
+	await expect(code).toHaveValue(codeA);
+	await expect(address).toBeVisible();
+	await expert.press("Space");
+	await expect(expert).toBeChecked();
+	await expect(expertToken).toHaveValue("expert-b-test-token");
+	await expert.press("Space");
+	await expect(expert).not.toBeChecked();
+
+	await expect(page.getByRole("button", { name: "Save & connect", exact: true })).toBeEnabled();
+	await code.press("Enter");
+	await expect.poll(async () => (await settings(page)).token).toBe("code-a-test-token");
+	expect(await settings(page)).toMatchObject({
+		wsUrl: selfHosted,
+		guildId: "123456789012345679",
+		expertMode: false,
+	});
+});
+
+for (const [language, change, save, invalidUrl, missingToken] of [
+	[
+		"en",
+		"Change",
+		"Save & connect",
+		"The bot address is invalid. Paste a code with a valid ws:// or wss:// address.",
+		"The code is missing a token. Copy a new code from /memeover setup or /memeover token.",
+	],
+	[
+		"fr",
+		"Changer",
+		"Sauvegarder et connecter",
+		"L’adresse du bot est invalide. Collez un code avec une adresse ws:// ou wss:// valide.",
+		"Le code ne contient pas de jeton. Copiez un nouveau code depuis /memeover setup ou /memeover token.",
+	],
+] as const) {
+	test(`a recognised code with an invalid address or token stays blocked in ${language}`, async ({
+		page,
+	}) => {
+		await page.addInitScript((lang) => localStorage.setItem("lang", lang), language);
+		await page.goto("/test/browser/settings.html");
+		await page.getByRole("button", { name: change, exact: true }).click();
+		const submit = page.getByRole("button", { name: save, exact: true });
+		const code = page.locator("#connection-code");
+		for (const wsUrl of ["ws://", "wss://example.invalid/ws#room"]) {
+			await code.fill(
+				JSON.stringify({ guildId: "123456789012345679", token: "test-only-token", wsUrl }),
+			);
+			await expect(code).toHaveAccessibleDescription(invalidUrl);
+			await expect(code).toHaveAttribute("aria-invalid", "true");
+			await expect(submit).toBeDisabled();
+			await code.press("Enter");
+			expect((await settings(page)).guildId).toBe("123456789012345678");
+		}
+		await code.fill('{"guildId":"123456789012345679","token":"   "}');
+		await expect(code).toHaveAccessibleDescription(missingToken);
+		await expect(submit).toBeDisabled();
+		await code.fill('{"guildId":"123456789012345679","token":"Valid-test-token"}');
+		await expect(code).toHaveAttribute("aria-invalid", "false");
+		await expect(submit).toBeEnabled();
+	});
+}
+
+test("settings compatibility dialog and update check", async ({ page }) => {
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	const trigger = page.getByRole("button", { name: "Learn more", exact: true });
 	await trigger.click();
 	await expect(page.getByRole("dialog")).toBeVisible();
@@ -926,7 +1130,7 @@ test("tray labels follow the interface language from startup", async ({ page }) 
 		muteLabel: "Mute overlay",
 		quitLabel: "Quit",
 	});
-	await page.getByRole("button", { name: "About", exact: true }).click();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.getByRole("button", { name: "Français" }).click();
 	await expect.poll(tray).toEqual({
 		showLabel: "Afficher les paramètres",
@@ -982,7 +1186,6 @@ test("expired replay explains itself to screen readers", async ({ page }) => {
 		);
 	});
 	await page.goto("/test/browser/settings.html");
-	await page.getByRole("button", { name: "History", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
 	const wrapper = page.locator("span[tabindex='0'][aria-describedby]");
 	await expect(wrapper).toHaveCount(1);

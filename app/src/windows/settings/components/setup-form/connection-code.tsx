@@ -1,65 +1,108 @@
-import { type ParsedConnectionCode, parseConnectionCode } from "@memeover/shared";
-import { NbButton } from "@memeover/ui/components/branded/nb-button";
+import { parseConnectionCode, tryParseUrl } from "@memeover/shared";
 import { Input } from "@memeover/ui/components/ui/input";
 import { cn } from "@memeover/ui/lib/utils";
-import { ClipboardPaste } from "lucide-react";
-import { useState } from "react";
+import { CircleCheck } from "lucide-react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
+import { SetupSchema } from "./schema";
 
-export { type ParsedConnectionCode, parseConnectionCode } from "@memeover/shared";
-
-interface ConnectionCodeFieldProps {
-	className?: string;
-	onApply: (parsed: ParsedConnectionCode) => void;
-}
-
-export function ConnectionCodeField({ className, onApply }: ConnectionCodeFieldProps) {
-	const { t } = useTranslation();
-	const [value, setValue] = useState("");
-
-	function applyValue() {
-		const parsed = parseConnectionCode(value);
-		if (!parsed) {
-			toast.error(t("toast.connectionImportError"));
-			return;
-		}
-
-		onApply(parsed);
-		setValue("");
-		toast.success(t("toast.connectionImported"));
+export function useConnectionCode(savedWsUrl: string) {
+	const [draft, setDraft] = useState<{ value: string; fallbackWsUrl: string | null } | null>(null);
+	const value = draft?.value ?? "";
+	const parsed = parseConnectionCode(value);
+	const fallbackChanged = draft !== null && draft.fallbackWsUrl !== savedWsUrl;
+	if (fallbackChanged && draft.fallbackWsUrl !== null) {
+		// Keep the implicit destination invalid until the field is cleared, even if the bot changes back.
+		setDraft({ ...draft, fallbackWsUrl: null });
+	}
+	const needsNewCode = fallbackChanged && parsed?.wsUrl === undefined;
+	const result =
+		parsed && !needsNewCode
+			? SetupSchema.safeParse({
+					...parsed,
+					wsUrl: parsed.wsUrl ?? savedWsUrl,
+					expertMode: false,
+				})
+			: null;
+	const values = result?.success ? result.data : null;
+	const host = tryParseUrl(values?.wsUrl ?? savedWsUrl)?.host;
+	const invalidField = result?.error?.issues[0]?.path[0];
+	let error: string | null = null;
+	if (value.trim() && !values) {
+		if (needsNewCode && host) error = "connection.quickPaste_changedDestination";
+		else if (needsNewCode || invalidField === "wsUrl") error = "connection.quickPaste_invalidUrl";
+		else if (invalidField === "token") error = "connection.quickPaste_missingToken";
+		else error = "connection.quickPaste_invalid";
 	}
 
+	return {
+		value,
+		values,
+		error,
+		host,
+		onChange: (value: string) =>
+			setDraft((previous) => ({
+				value,
+				fallbackWsUrl: previous?.value.trim() ? previous.fallbackWsUrl : savedWsUrl,
+			})),
+		clear: () => setDraft(null),
+	};
+}
+
+interface ConnectionCodeFieldProps {
+	code: ReturnType<typeof useConnectionCode>;
+	readOnly: boolean;
+	inputClassName?: string;
+}
+
+export function ConnectionCodeField({ code, readOnly, inputClassName }: ConnectionCodeFieldProps) {
+	const { t } = useTranslation();
+	const statusId = useId();
+	const { error, host, values } = code;
+
 	return (
-		<div className={cn("rounded-md border-2 border-dashed border-foreground/30 p-3", className)}>
+		<div className="flex flex-col gap-2">
 			<label className="font-display text-xs tracking-wide" htmlFor="connection-code">
 				{t("connection.quickPaste")}
 			</label>
-			<div className="mt-2 flex gap-2">
-				<Input
-					id="connection-code"
-					value={value}
-					onChange={(event) => setValue(event.target.value)}
-					onKeyDown={(event) => {
-						if (event.key === "Enter") {
-							event.preventDefault();
-							applyValue();
-						}
-					}}
-					placeholder={t("connection.quickPaste_placeholder")}
-				/>
-				<NbButton
-					type="button"
-					onClick={applyValue}
-					disabled={!value.trim()}
-					className="shrink-0"
-					aria-label={t("connection.quickPaste_apply")}
-				>
-					<ClipboardPaste className="h-4 w-4" aria-hidden="true" />
-					<span className="hidden sm:inline">{t("connection.quickPaste_apply")}</span>
-				</NbButton>
-			</div>
-			<p className="mt-2 text-xs text-muted-foreground">{t("connection.quickPaste_hint")}</p>
+			<Input
+				id="connection-code"
+				name="connectionCode"
+				value={code.value}
+				readOnly={readOnly}
+				autoComplete="off"
+				autoCorrect="off"
+				autoCapitalize="none"
+				spellCheck={false}
+				aria-invalid={Boolean(error)}
+				aria-describedby={statusId}
+				onChange={(event) => code.onChange(event.target.value)}
+				placeholder={t("connection.quickPaste_placeholder")}
+				className={inputClassName}
+			/>
+			<p
+				id={statusId}
+				aria-live="polite"
+				className={cn(
+					"flex min-h-[2lh] items-start gap-1.5 wrap-anywhere text-xs font-text",
+					error ? "text-destructive" : "text-muted-foreground",
+					values && "text-foreground",
+				)}
+			>
+				{values ? (
+					<>
+						<CircleCheck aria-hidden="true" className="mt-px size-3.5 shrink-0 text-success" />
+						<span className="min-w-0 wrap-anywhere">
+							<span className="block">
+								{t("connection.quickPaste_ready", { id: values.guildId })}
+							</span>
+							<span className="block">{t("connection.quickPaste_host", { host })}</span>
+						</span>
+					</>
+				) : (
+					t(error ?? "connection.quickPaste_hint", { host })
+				)}
+			</p>
 		</div>
 	);
 }

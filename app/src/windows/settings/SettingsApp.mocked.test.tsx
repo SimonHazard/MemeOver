@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import i18n from "../../i18n";
 import type { HistoryItem } from "../../shared/history";
 import type { MediaQueueItem } from "../../shared/types";
-import { HistoryItemCard } from "./components/history-item";
+import { HistoryItemCard } from "./components/history/history-item";
 
 // Isolate navigation/native APIs; keep the real settings root and Base UI components.
 mock.module("../../routeTree.gen", () => ({ routeTree: {} }));

@@ -7,20 +7,48 @@ import { useQuery } from "@tanstack/react-query";
 import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Bug, ExternalLink, FileText, Scale, ShieldCheck } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
-import { ConfirmActionButton } from "@/components/confirm-action-button";
-import { clearHistory } from "@/shared/history";
+import { AutostartSwitch } from "@/windows/settings/components/autostart-switch";
 import { FullscreenInfoDialog } from "@/windows/settings/components/fullscreen-info-dialog";
+import { HistorySettingsCard } from "@/windows/settings/components/history/history-settings-card";
 import { LangToggle } from "@/windows/settings/components/lang-toggle";
 import { ThemeToggle } from "@/windows/settings/components/theme-toggle";
 import { UpdateChecker } from "@/windows/settings/components/update-checker";
+import { WhatsNewButton } from "@/windows/settings/components/whats-new";
 
 const LEGAL_URL = "https://memeover.simonhazard.com/legal/";
 
-// ─── Component ────────────────────────────────────────────────────────────────
+function PreferenceRow({
+	label,
+	hint,
+	htmlFor,
+	children,
+}: {
+	label: string;
+	hint?: string;
+	/** Set when the control is a single input the label can point at. */
+	htmlFor?: string;
+	children: ReactNode;
+}) {
+	return (
+		<div className="flex items-center justify-between gap-4">
+			<div className="min-w-0">
+				{htmlFor ? (
+					<label htmlFor={htmlFor} className="cursor-pointer text-sm font-text text-foreground">
+						{label}
+					</label>
+				) : (
+					<span className="text-sm font-text text-foreground">{label}</span>
+				)}
+				{hint && <p className="text-xs font-text text-muted-foreground">{hint}</p>}
+			</div>
+			{children}
+		</div>
+	);
+}
 
-export function AboutPage() {
+export function SettingsPage() {
 	const { t } = useTranslation();
 
 	const { data: appVersion } = useQuery({
@@ -29,67 +57,62 @@ export function AboutPage() {
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 
-	async function handleClearLocalHistory() {
-		try {
-			await clearHistory();
-			toast.success(t("toast.historyCleared"));
-		} catch {
-			toast.error(t("toast.clearError"));
-		}
-	}
-
 	return (
 		<div className="p-5">
 			<div className="mx-auto max-w-2xl space-y-5">
-				{/* ── App identity card ── */}
-				<NbCard>
-					<div className="flex items-start justify-between">
-						<div>
-							<h2 className="font-display text-2xl tracking-wide">{t("app.title")}</h2>
-							<p className="text-xs text-muted-foreground mt-1 font-text">{t("app.subtitle")}</p>
-						</div>
-						<div className="flex items-center gap-2 mt-0.5 shrink-0">
-							<NbBadge className="bg-secondary-500 text-white px-2 py-0.5">
-								{appVersion ? `v${appVersion}` : "v—"}
-							</NbBadge>
-						</div>
+				<div className="flex items-start justify-between gap-3">
+					<div>
+						<h1 className="font-display text-2xl tracking-wide">{t("settings.title")}</h1>
+						<p className="mt-0.5 text-sm font-text text-muted-foreground">
+							{t("settings.subtitle")}
+						</p>
 					</div>
-				</NbCard>
+					<div className="mt-1 flex shrink-0 items-center gap-2">
+						<WhatsNewButton />
+						<NbBadge className="bg-secondary-500 px-2 py-0.5 text-white">
+							{appVersion ? `v${appVersion}` : "v—"}
+						</NbBadge>
+					</div>
+				</div>
 
-				{/* ── Preferences card ── */}
 				<NbCard>
 					<div className="space-y-4">
 						<h2 className="font-display text-base tracking-wide">{t("about.preferences")}</h2>
 						<Separator />
-						<div className="flex items-center justify-between">
-							<span className="text-sm font-text text-foreground">{t("about.language")}</span>
+						<PreferenceRow label={t("about.language")}>
 							<LangToggle />
-						</div>
-						<div className="flex items-center justify-between">
-							<span className="text-sm font-text text-foreground">{t("about.theme")}</span>
+						</PreferenceRow>
+						<PreferenceRow label={t("about.theme")}>
 							<ThemeToggle />
-						</div>
-						<div className="flex items-center justify-between">
-							<span className="text-sm font-text text-foreground">{t("notice.gaming_compat")}</span>
+						</PreferenceRow>
+						<PreferenceRow
+							label={t("settings.autostart")}
+							hint={t("settings.autostart_hint")}
+							htmlFor="autostart"
+						>
+							<AutostartSwitch id="autostart" />
+						</PreferenceRow>
+						<PreferenceRow label={t("notice.gaming_compat")}>
 							<FullscreenInfoDialog />
-						</div>
+						</PreferenceRow>
 					</div>
 				</NbCard>
 
-				{/* ── Privacy and local data card ── */}
+				<HistorySettingsCard />
+
 				<NbCard>
 					<div className="flex items-start gap-4">
-						<div className={`p-2.5 border-2 border-foreground ${NB_SHADOW_SM} shrink-0`}>
+						<div className={`shrink-0 border-2 border-foreground p-2.5 ${NB_SHADOW_SM}`}>
 							<ShieldCheck className="size-5" aria-hidden="true" />
 						</div>
-						<div className="flex-1 min-w-0 space-y-3">
+						<div className="min-w-0 flex-1 space-y-3">
 							<div>
 								<h2 className="font-display text-base tracking-wide">{t("about.privacyTitle")}</h2>
-								<p className="text-sm font-text text-muted-foreground mt-1">
+								<p className="mt-1 text-sm font-text text-muted-foreground">
 									{t("about.privacyDesc")}
 								</p>
 							</div>
-							<ul className="list-disc pl-4 text-sm font-text text-muted-foreground leading-relaxed space-y-1">
+							<ul className="list-disc space-y-1 pl-4 text-sm leading-relaxed font-text text-muted-foreground">
 								<li>{t("about.privacyLocal")}</li>
 								<li>{t("about.privacyHosted")}</li>
 							</ul>
@@ -102,30 +125,22 @@ export function AboutPage() {
 									<Scale className="size-3.5" aria-hidden="true" />
 									{t("about.legalNotice")}
 								</NbButton>
-								<ConfirmActionButton
-									label={t("about.clearLocalHistory")}
-									title={t("history.clearConfirmTitle")}
-									description={t("history.clearConfirmDesc")}
-									confirmLabel={t("about.clearLocalHistory")}
-									onConfirm={() => void handleClearLocalHistory()}
-								/>
 							</div>
 						</div>
 					</div>
 				</NbCard>
 
-				{/* ── Bug report card ── */}
 				<NbCard>
 					<div className="flex items-start gap-4">
-						<div className={`p-2.5 border-2 border-foreground ${NB_SHADOW_SM} shrink-0`}>
+						<div className={`shrink-0 border-2 border-foreground p-2.5 ${NB_SHADOW_SM}`}>
 							<Bug className="size-5" aria-hidden="true" />
 						</div>
-						<div className="flex-1 min-w-0 space-y-3">
+						<div className="min-w-0 flex-1 space-y-3">
 							<div>
 								<h2 className="font-display text-base tracking-wide">
 									{t("about.bugReportTitle")}
 								</h2>
-								<p className="text-sm font-text text-muted-foreground mt-1">
+								<p className="mt-1 text-sm font-text text-muted-foreground">
 									{t("about.bugReportDesc")}
 								</p>
 							</div>
@@ -140,7 +155,6 @@ export function AboutPage() {
 					</div>
 				</NbCard>
 
-				{/* ── UpdateChecker ── */}
 				<UpdateChecker />
 			</div>
 		</div>

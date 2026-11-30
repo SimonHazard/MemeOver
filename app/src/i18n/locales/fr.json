@@ -17,14 +17,11 @@
 		"title": "Choisissez votre serveur avec Discord",
 		"officialBot": "Connectez-vous avec Discord, puis choisissez un serveur du bot officiel MemeOver. Aucun code à copier.",
 		"continue": "Continuer avec Discord",
-		"useOfficial": "Utiliser le bot officiel MemeOver avec Discord",
-		"classic": "Connexion classique",
-		"classicHint": "Code de configuration ou bot auto-hébergé",
 		"checking": "Vérification de la connexion Discord…",
 		"starting": "Ouverture de Discord…",
 		"waiting": "Autorisez l’accès dans votre navigateur, puis revenez dans MemeOver.",
 		"cancel": "Annuler la connexion",
-		"disabled": "La connexion avec Discord est indisponible pour le moment. Utilisez la connexion classique ci-dessous.",
+		"disabled": "La connexion avec Discord est indisponible pour le moment. Utilisez l'onglet Code de configuration.",
 		"retry": "Réessayer",
 		"accountLabel": "Connecté avec Discord",
 		"refresh": "Actualiser les serveurs",
@@ -60,18 +57,32 @@
 		"joinInvalidToken": "Le bot a refusé ce token. Vérifiez-le ou collez le nouveau code de configuration.",
 		"wsUrl": "URL du serveur WebSocket",
 		"expertMode": "Mode expert",
-		"expertMode_hint": "Permet de configurer une URL WebSocket personnalisée (self-hosted).",
+		"expertMode_hint": "Saisir séparément l'URL WebSocket, l'ID du serveur et le token, par exemple pour un bot auto-hébergé.",
 		"guildId": "ID du serveur",
 		"guildId_hint": "Obtenu avec /memeover token dans Discord (ou /memeover setup pour les gestionnaires du serveur).",
 		"token": "Token",
-		"quickPaste": "Code de configuration Discord",
+		"quickPaste": "Code fourni par le bot",
 		"quickPaste_placeholder": "Collez le code memeover://setup…",
-		"quickPaste_apply": "Appliquer",
 		"quickPaste_hint": "Copiez le bloc « ⚡ Code de configuration app » (« App setup code » si votre Discord est en anglais) depuis /memeover setup ou /memeover token.",
 		"save": "Sauvegarder et connecter",
 		"saving": "Sauvegarde…",
 		"tokenRotated": "Le jeton de ce serveur a changé dans Discord. Collez le nouveau code de configuration pour vous reconnecter.",
-		"guildUnregistered": "Ce serveur a été retiré de MemeOver. Exécutez /memeover setup dans Discord, puis collez le nouveau code de configuration."
+		"guildUnregistered": "Ce serveur a été retiré de MemeOver. Exécutez /memeover setup dans Discord, puis collez le nouveau code de configuration.",
+		"methodLabel": "Méthode de connexion",
+		"methodDiscord": "Avec Discord",
+		"methodCode": "Code de configuration",
+		"viaDiscord": "Serveur choisi avec Discord",
+		"viaCode": "Ajouté avec un code de configuration",
+		"viaSelfHosted": "Bot auto-hébergé sur {{host}}",
+		"serverFallback": "Serveur {{id}}",
+		"change": "Changer",
+		"close": "Fermer",
+		"quickPaste_ready": "Code reconnu pour le serveur {{id}}.",
+		"quickPaste_host": "Adresse du bot : {{host}}",
+		"quickPaste_changedDestination": "L’adresse du bot a changé. Effacez ce champ, puis collez un code pour {{host}}.",
+		"quickPaste_invalid": "Code non reconnu. Copiez le bloc entier depuis /memeover setup ou /memeover token.",
+		"quickPaste_invalidUrl": "L’adresse du bot est invalide. Collez un code avec une adresse ws:// ou wss:// valide.",
+		"quickPaste_missingToken": "Le code ne contient pas de jeton. Copiez un nouveau code depuis /memeover setup ou /memeover token."
 	},
 	"overlay": {
 		"userConnected_one": "Un utilisateur s’est connecté",
@@ -288,10 +299,9 @@
 	"tabs": {
 		"dashboard": "Tableau de bord",
 		"overlay": "Overlay",
-		"server": "Serveur",
-		"history": "Historique",
-		"about": "À propos",
-		"stream": "Stream"
+		"stream": "Stream",
+		"server": "Serveur dédié",
+		"settings": "Paramètres"
 	},
 	"stream": {
 		"beta": {
@@ -543,14 +553,15 @@
 	},
 	"settings": {
 		"autostart": "Lancer au démarrage",
-		"autostart_hint": "Lance MemeOver dans la zone de notification à l’ouverture de session."
+		"autostart_hint": "Lance MemeOver dans la zone de notification à l’ouverture de session.",
+		"title": "Paramètres",
+		"subtitle": "Préférences de l'application, historique local et confidentialité."
 	},
 	"history": {
 		"title": "Historique",
 		"empty": "Aucun média reçu pour l'instant.",
 		"localNote": "Cet historique reste sur cet appareil et conserve au maximum les 50 derniers éléments affichés pour permettre le replay.",
 		"replay": "Rejouer",
-		"clearAll": "Tout effacer",
 		"clearConfirmTitle": "Effacer l'historique local ?",
 		"clearConfirmDesc": "Tous les médias enregistrés sur cet appareil seront supprimés. Cette action est irréversible.",
 		"expired": "Expiré",
@@ -566,7 +577,11 @@
 		"mutedOn": "Masqué le {{date}}",
 		"hideAnonymous": "Masquer les mèmes anonymes /memeover secret",
 		"hideAnonymousHint": "Les mèmes anonymes ne peuvent pas être masqués par auteur.",
-		"streamOnlyNotice": "Le mode Stream uniquement est actif : l'historique n'enregistre rien et Rejouer est indisponible. Modifiez-le dans l'onglet Stream."
+		"streamOnlyNotice": "Le mode Stream uniquement est actif : l'historique n'enregistre rien et Rejouer est indisponible. Modifiez-le dans l'onglet Stream.",
+		"manage": "Réglages de l'historique",
+		"emptyHint": "Les médias affichés par l'overlay apparaîtront ici, prêts à être rejoués.",
+		"settingsTitle": "Historique et modération",
+		"mutedAuthorsEmpty": "Aucun auteur masqué. Masquez un auteur depuis l'historique du tableau de bord."
 	},
 	"memberCount": {
 		"alone": "Seul",
@@ -609,6 +624,48 @@
 		"staged": "v{{version}} prête — appliquée au prochain démarrage",
 		"restartNow": "Redémarrer maintenant"
 	},
+	"whatsNew": {
+		"title": "Nouveautés de MemeOver",
+		"sinceUpdate": "Voici ce qui a changé depuis votre dernière version.",
+		"recent": "Les dernières évolutions de l’application.",
+		"open": "Nouveautés",
+		"fullChangelog": "Journal complet",
+		"linkError": "Impossible d’ouvrir le journal complet.",
+		"close": "C’est noté",
+		"releases": {
+			"1_15": {
+				"title": "Tableau de bord et paramètres",
+				"items": [
+					"Retrouvez votre connexion et l’historique local sur le tableau de bord. Cliquez sur Changer pour modifier la connexion.",
+					"Gérez l’historique, les auteurs masqués et le lancement au démarrage dans Paramètres.",
+					"Retrouvez ces notes à tout moment via Nouveautés dans Paramètres."
+				]
+			},
+			"1_14": {
+				"title": "Connexion avec Discord",
+				"items": [
+					"Connectez-vous avec Discord pour choisir votre serveur parmi ceux où le bot MemeOver officiel est présent.",
+					"Disponible dans le tableau de bord et dès la première configuration.",
+					"La connexion classique accepte toujours les codes de configuration et les bots auto-hébergés."
+				]
+			},
+			"1_13": {
+				"title": "Points de chaîne Twitch",
+				"items": [
+					"Configurez une récompense de Points de chaîne depuis l’onglet Stream.",
+					"Vos spectateurs dépensent leurs points pour afficher un texte ou un lien média sur l’overlay."
+				]
+			},
+			"1_12": {
+				"title": "Twitch en alpha",
+				"items": [
+					"Connectez votre chaîne Twitch : commandes média et texte selon les rôles, emotes flottantes, alertes d’abonnement, de raid et de cheers.",
+					"Les événements Twitch ne s’affichent pas encore dans la source navigateur.",
+					"Cette intégration peut changer ou disparaître à tout moment."
+				]
+			}
+		}
+	},
 	"motion": {
 		"copied": "Copié",
 		"toggleTheme": "Changer de thème",
@@ -626,7 +683,9 @@
 	},
 	"devOverlay": {
 		"title": "Banc de test local de l’overlay",
-		"hint": "Développement local uniquement, sans bot. Les arrivées affichent le vrai toast ; les départs affichent un toast de test local. Le média fixe suit les réglages enregistrés et n’est jamais ajouté à l’historique.",
+		"hintScope": "Développement local uniquement, sans bot.",
+		"hintToasts": "Les arrivées affichent le vrai toast ; les départs affichent un toast de test local.",
+		"hintSample": "Le média fixe suit les réglages enregistrés et n’est jamais ajouté à l’historique.",
 		"start": "Démarrer la simulation",
 		"stop": "Arrêter la simulation",
 		"showFirst": "Affichez d’abord l’overlay pour utiliser le banc de test.",

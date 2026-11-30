@@ -11,7 +11,7 @@ export const SetupSchema = z.object({
 		.refine(isWebSocketUrl, "validation.wsUrl_invalid"),
 	expertMode: z.boolean(),
 	guildId: z.string().regex(DISCORD_SNOWFLAKE_REGEX, "validation.guildId_invalid"),
-	token: z.string().min(1, "validation.token_required"),
+	token: z.string().refine((value) => value.trim().length > 0, "validation.token_required"),
 });
 
 export type SetupValues = z.infer<typeof SetupSchema>;

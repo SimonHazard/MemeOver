@@ -8,6 +8,7 @@ export function AnimatedList<T>({
 	empty,
 	loading,
 	skeleton,
+	appear = true,
 }: {
 	items: T[];
 	itemKey: (item: T) => string;
@@ -15,6 +16,8 @@ export function AnimatedList<T>({
 	empty: ReactNode;
 	loading?: boolean;
 	skeleton?: ReactNode;
+	/** False for lists people revisit often: only items added or removed later animate. */
+	appear?: boolean;
 }) {
 	const reduced = useReducedMotion(),
 		keys = items.map(itemKey),
@@ -48,7 +51,7 @@ export function AnimatedList<T>({
 				)}
 			</AnimatePresence>
 			<AnimatePresence
-				initial={!reduced}
+				initial={appear && !reduced}
 				custom={removedKeys}
 				onExitComplete={() => {
 					if (!items.length) setEmptyReady(true);

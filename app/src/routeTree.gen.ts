@@ -10,25 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AboutRouteImport } from './routes/about'
-import { Route as HistoryRouteImport } from './routes/history'
 import { Route as OverlayRouteImport } from './routes/overlay'
 import { Route as ServerRouteImport } from './routes/server'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StreamRouteImport } from './routes/stream'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HistoryRoute = HistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OverlayRoute = OverlayRouteImport.update({
@@ -41,6 +30,11 @@ const ServerRoute = ServerRouteImport.update({
   path: '/server',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StreamRoute = StreamRouteImport.update({
   id: '/stream',
   path: '/stream',
@@ -49,50 +43,39 @@ const StreamRoute = StreamRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
-  '/history': typeof HistoryRoute
   '/overlay': typeof OverlayRoute
   '/server': typeof ServerRoute
+  '/settings': typeof SettingsRoute
   '/stream': typeof StreamRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
-  '/history': typeof HistoryRoute
   '/overlay': typeof OverlayRoute
   '/server': typeof ServerRoute
+  '/settings': typeof SettingsRoute
   '/stream': typeof StreamRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
-  '/history': typeof HistoryRoute
   '/overlay': typeof OverlayRoute
   '/server': typeof ServerRoute
+  '/settings': typeof SettingsRoute
   '/stream': typeof StreamRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/history' | '/overlay' | '/server' | '/stream'
+  fullPaths: '/' | '/overlay' | '/server' | '/settings' | '/stream'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/history' | '/overlay' | '/server' | '/stream'
-  id:
-    | '__root__'
-    | '/'
-    | '/about'
-    | '/history'
-    | '/overlay'
-    | '/server'
-    | '/stream'
+  to: '/' | '/overlay' | '/server' | '/settings' | '/stream'
+  id: '__root__' | '/' | '/overlay' | '/server' | '/settings' | '/stream'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AboutRoute: typeof AboutRoute
-  HistoryRoute: typeof HistoryRoute
   OverlayRoute: typeof OverlayRoute
   ServerRoute: typeof ServerRoute
+  SettingsRoute: typeof SettingsRoute
   StreamRoute: typeof StreamRoute
 }
 
@@ -103,20 +86,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/history': {
-      id: '/history'
-      path: '/history'
-      fullPath: '/history'
-      preLoaderRoute: typeof HistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/overlay': {
@@ -133,6 +102,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServerRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/stream': {
       id: '/stream'
       path: '/stream'
@@ -145,10 +121,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AboutRoute: AboutRoute,
-  HistoryRoute: HistoryRoute,
   OverlayRoute: OverlayRoute,
   ServerRoute: ServerRoute,
+  SettingsRoute: SettingsRoute,
   StreamRoute: StreamRoute,
 }
 export const routeTree = rootRouteImport

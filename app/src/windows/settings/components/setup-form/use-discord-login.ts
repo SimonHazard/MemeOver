@@ -75,6 +75,7 @@ export function useDiscordLogin(
 	const [login, setLogin] = useState<"starting" | "waiting" | null>(null);
 	const operation = useRef<{ kind: Action; controller: AbortController } | null>(null);
 	const attempt = useRef<LoginAttempt | null>(null);
+	const savingConnection = useRef(false);
 
 	const reportError = useCallback((value: unknown) => {
 		const code = typeof value === "string" ? value : "unavailable";
@@ -147,20 +148,27 @@ export function useDiscordLogin(
 		setAction(null);
 	}, [cancel]);
 
+	const leavePanel = useCallback(() => {
+		// Once persistence starts, the caller must wait for the result. Before that, a late
+		// selection can be discarded without clearing an unrelated availability request.
+		if (savingConnection.current) return false;
+		if (operation.current?.kind === "connect") leave();
+		else cancel();
+		return true;
+	}, [cancel, leave]);
+
 	useLayoutEffect(() => {
 		if (!present || !enabled) return;
 		void loadStatus();
 		function close() {
-			// A hidden settings window stays mounted. Keep its status request usable on reopen.
-			if (operation.current?.kind === "connect") leave();
-			else cancel();
+			leavePanel();
 		}
 		settingsCloseRequests.addEventListener("close", close);
 		return () => {
 			settingsCloseRequests.removeEventListener("close", close);
 			leave();
 		};
-	}, [cancel, enabled, leave, loadStatus, present]);
+	}, [enabled, leave, leavePanel, loadStatus, present]);
 
 	async function start() {
 		if (attempt.current) return;
@@ -222,7 +230,12 @@ export function useDiscordLogin(
 			const credentials = await invoke<DiscordConnection>("discord_login_connect", { guildId });
 			if (signal.aborted) return;
 			// Both forms use their existing mutation and show its own persistence error.
-			await onConnect(credentials).catch(() => {});
+			savingConnection.current = true;
+			try {
+				await onConnect(credentials).catch(() => {});
+			} finally {
+				savingConnection.current = false;
+			}
 		});
 	}
 
@@ -247,7 +260,7 @@ export function useDiscordLogin(
 		refresh,
 		start,
 		cancel,
-		leave,
+		leavePanel,
 		connect,
 		logout,
 	};

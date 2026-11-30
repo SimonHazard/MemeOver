@@ -4,7 +4,7 @@ import { cn } from "@memeover/ui/lib/utils";
 import type { FileRoutesByPath } from "@tanstack/react-router";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { History, LayoutDashboard, Monitor, Radio, Server, Settings } from "lucide-react";
+import { LayoutDashboard, Monitor, Radio, Server, Settings } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/shared/store";
 
@@ -29,8 +29,7 @@ const TABS: TabDef[] = [
 	{ route: "/overlay", icon: Monitor, labelKey: "tabs.overlay" },
 	{ route: "/stream", icon: Radio, labelKey: "tabs.stream" },
 	{ route: "/server", icon: Server, labelKey: "tabs.server" },
-	{ route: "/history", icon: History, labelKey: "tabs.history" },
-	{ route: "/about", icon: Settings, labelKey: "tabs.about" },
+	{ route: "/settings", icon: Settings, labelKey: "tabs.settings" },
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -49,7 +48,7 @@ export function TabNav() {
 				{TABS.map((tab) => {
 					const isActive = pathname === tab.route;
 					const Icon = tab.icon;
-					const showUpdateDot = tab.route === "/about" && updateAvailable;
+					const showUpdateDot = tab.route === "/settings" && updateAvailable;
 					return (
 						<Button
 							key={tab.route}

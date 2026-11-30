@@ -42,16 +42,16 @@
 	}
 }
 
-.discord-classic-chevron {
+.disclosure-chevron {
 	transition: rotate 200ms var(--ease-out);
 }
 
-[aria-expanded="true"] > .discord-classic-chevron {
+[aria-expanded="true"] > .disclosure-chevron {
 	rotate: 180deg;
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.discord-classic-chevron {
+	.disclosure-chevron {
 		transition: none;
 	}
 }

@@ -6,11 +6,21 @@ test("only parsable ws and wss URLs are accepted", () => {
 	for (const url of [
 		"ws://localhost:3001/ws",
 		"wss://bot.example.test/ws",
+		"wss://bot.example.test/ws?label=%23room",
 		"wss://bot.example.test:443/a/path?query=value",
 	]) {
 		expect(isWebSocketUrl(url)).toBe(true);
 	}
-	for (const url of ["ws://", "wss://", "ws://bad host/ws", "https://bot.example.test", "", "ws"]) {
+	for (const url of [
+		"ws://",
+		"wss://",
+		"ws://bad host/ws",
+		"wss://bot.example.test/ws#room",
+		"ws://localhost/ws#",
+		"https://bot.example.test",
+		"",
+		"ws",
+	]) {
 		expect(isWebSocketUrl(url)).toBe(false);
 	}
 });
