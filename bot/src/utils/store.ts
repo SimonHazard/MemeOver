@@ -6,6 +6,16 @@ const clients = new Map<string, ClientState>();
 // guildId → Set<wsId> (inverse index for O(1) broadcast lookup)
 const guildRooms = new Map<string, Set<string>>();
 
+function removeRoomMember(guildId: string, wsId: string): void {
+	const room = guildRooms.get(guildId);
+	if (!room) return;
+
+	room.delete(wsId);
+	if (room.size === 0) {
+		guildRooms.delete(guildId);
+	}
+}
+
 export const store = {
 	addClient(wsId: string, wsRef: WSConnection): void {
 		clients.set(wsId, {
@@ -19,15 +29,8 @@ export const store = {
 		const client = clients.get(wsId);
 		if (!client) return;
 
-		// Clean up inverse index for every guild this client was in
 		for (const guildId of client.joined_guilds) {
-			const room = guildRooms.get(guildId);
-			if (room) {
-				room.delete(wsId);
-				if (room.size === 0) {
-					guildRooms.delete(guildId);
-				}
-			}
+			removeRoomMember(guildId, wsId);
 		}
 
 		clients.delete(wsId);
@@ -53,13 +56,7 @@ export const store = {
 
 		client.joined_guilds.delete(guildId);
 
-		const room = guildRooms.get(guildId);
-		if (room) {
-			room.delete(wsId);
-			if (room.size === 0) {
-				guildRooms.delete(guildId);
-			}
-		}
+		removeRoomMember(guildId, wsId);
 	},
 
 	getClient(wsId: string): ClientState | undefined {
