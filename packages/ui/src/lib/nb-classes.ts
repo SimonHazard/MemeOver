@@ -13,7 +13,6 @@ export const NB_SHADOW_SM = "shadow-[2px_2px_0px_0px_var(--nb-shadow)]";
 export const NB_SHADOW_MD = "shadow-[3px_3px_0px_0px_var(--nb-shadow)]";
 export const NB_SHADOW_LG = "shadow-[4px_4px_0px_0px_var(--nb-shadow)]";
 
-/** Hover variants — must be full static strings, never `hover:${NB_SHADOW_*}` */
 export const NB_HOVER_SHADOW_SM = "hover:shadow-[2px_2px_0px_0px_var(--nb-shadow)]";
 export const NB_HOVER_SHADOW_LG = "hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)]";
 
@@ -56,18 +55,15 @@ export const NB_TOGGLE_ITEM = [
 	"data-pressed:border-foreground",
 	"data-pressed:bg-primary-400 data-pressed:text-primary-foreground",
 	"not-data-pressed:opacity-50",
-	// Full static string — never `data-pressed:${NB_SHADOW_SM}` (breaks Tailwind scanner)
 	"data-pressed:shadow-[2px_2px_0px_0px_var(--nb-shadow)]",
 	"hover:bg-primary-400/15 hover:border-foreground/60",
 	"transition-[color,background-color,border-color,box-shadow,transform,translate,scale,opacity] duration-150 ease-out font-display text-xs tracking-wide",
 ].join(" ");
 
-/** Toggle — similar to ToggleGroupItem but with hover states */
 export const NB_TOGGLE = [
 	"active:translate-x-px active:translate-y-px active:shadow-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 border-2 border-foreground/30",
 	"data-pressed:bg-primary-400 data-pressed:text-primary-foreground",
 	"data-pressed:border-foreground",
-	// Full static string — never `data-pressed:${NB_SHADOW_SM}` (breaks Tailwind scanner)
 	"data-pressed:shadow-[2px_2px_0px_0px_var(--nb-shadow)]",
 	"hover:bg-primary-400/15 hover:border-foreground/60",
 	"transition-[color,background-color,border-color,box-shadow,transform,translate,scale,opacity] duration-150 ease-out",
@@ -81,7 +77,6 @@ export const NB_TOGGLE = [
  */
 export const NB_SWITCH = [
 	"border-2 border-foreground data-[size=default]:h-5 data-[size=default]:w-[34px]",
-	// Full static string — never `data-checked:${NB_SHADOW_SM}` (breaks Tailwind scanner)
 	"data-checked:shadow-[2px_2px_0px_0px_var(--nb-shadow)]",
 ].join(" ");
 

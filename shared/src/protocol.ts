@@ -143,8 +143,6 @@ export type MemberCountUpdateMessage = z.infer<typeof MemberCountUpdateMessageSc
 export type ReactionEvent = z.infer<typeof ReactionEventSchema>;
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;
 
-// ─── Error codes (stricter typing for known error values) ─────────────────────
-
 // ─── Client → Server schemas (messages sent by app clients to the bot) ────────
 
 export const DiscordSnowflakeSchema = z.string().regex(DISCORD_SNOWFLAKE_REGEX);

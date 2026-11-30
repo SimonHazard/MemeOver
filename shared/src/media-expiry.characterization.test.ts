@@ -1,10 +1,6 @@
 import { expect, test } from "bun:test";
 import { isCdnUrlExpired, isDiscordCdnUrl } from "./media-expiry";
 
-// Characterization: pins the exact URL-parsing behavior behind the CDN expiry
-// helpers before extracting a shared tryParseUrl helper.
-// Expected values were captured from the implementation as it stands on main.
-
 for (const [url, discord] of [
 	["https://cdn.discordapp.com/a", true],
 	["https://media.discordapp.net/a", true],
