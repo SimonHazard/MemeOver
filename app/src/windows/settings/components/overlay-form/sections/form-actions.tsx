@@ -7,9 +7,10 @@ import { useOverlayFormContext } from "../form-hook";
 
 interface FormActionsProps {
 	isPending: boolean;
+	formId?: string;
 }
 
-export function FormActions({ isPending }: FormActionsProps) {
+export function FormActions({ isPending, formId }: FormActionsProps) {
 	const form = useOverlayFormContext();
 	const { t } = useTranslation();
 
@@ -18,6 +19,7 @@ export function FormActions({ isPending }: FormActionsProps) {
 			{([isDefaultValue, isSubmitting]) => (
 				<Button
 					type="submit"
+					form={formId}
 					disabled={isDefaultValue || isSubmitting || isPending}
 					className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full gap-2")}
 				>

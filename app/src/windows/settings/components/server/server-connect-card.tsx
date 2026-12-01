@@ -32,7 +32,11 @@ export function ServerConnectCard({
 						placeholder="memeover://setup?guild_id=..."
 					/>
 				</FieldShell>
-				<NbButton disabled={!setupCode} onClick={onApplySetupCode}>
+				<NbButton
+					disabled={!setupCode}
+					onClick={onApplySetupCode}
+					className="h-auto min-h-9 whitespace-normal"
+				>
 					<KeyRound className="size-4" aria-hidden="true" />
 					{t("server.connect.apply")}
 				</NbButton>

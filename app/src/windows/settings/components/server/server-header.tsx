@@ -14,10 +14,10 @@ export function ServerHeader({
 	const { t } = useTranslation();
 
 	return (
-		<div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+		<header className="memo-page-heading flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
 			<div className="flex flex-col gap-1">
-				<div className="flex items-center gap-2">
-					<Server className="size-6" aria-hidden="true" />
+				<div className="flex flex-wrap items-center gap-2">
+					<Server className="size-6 shrink-0" aria-hidden="true" />
 					<h1 className="font-display text-2xl tracking-wide">{t("server.title")}</h1>
 					<StatusBadge status={status} />
 				</div>
@@ -26,6 +26,6 @@ export function ServerHeader({
 			<div className="min-w-56">
 				<Progress value={progress} />
 			</div>
-		</div>
+		</header>
 	);
 }

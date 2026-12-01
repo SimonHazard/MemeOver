@@ -1,7 +1,7 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { Separator } from "@memeover/ui/components/ui/separator";
-import { Play, RefreshCw, Square } from "lucide-react";
+import { Loader2, Play, RefreshCw, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { ServerCreatorStatus } from "@/shared/server-creator";
 import { StatusBadge } from "./status-badge";
@@ -26,6 +26,9 @@ export function ServerRunCard({
 	onRestart: () => void;
 }) {
 	const { t } = useTranslation();
+	const StartIcon = startPending ? Loader2 : Play;
+	const StopIcon = stopPending ? Loader2 : Square;
+	const RestartIcon = restartPending ? Loader2 : RefreshCw;
 
 	return (
 		<NbCard>
@@ -38,16 +41,25 @@ export function ServerRunCard({
 					<StatusBadge status={status} />
 				</div>
 				<Separator />
-				<div className="flex flex-wrap gap-2">
+				<div
+					className="flex flex-wrap gap-2"
+					aria-busy={startPending || stopPending || restartPending}
+				>
 					<NbButton
 						disabled={!status?.installed || !!status?.running || !!status?.healthy || startPending}
 						onClick={onStart}
 					>
-						<Play className="size-4" aria-hidden="true" />
+						<StartIcon
+							className={startPending ? "size-4 motion-safe:animate-spin" : "size-4"}
+							aria-hidden="true"
+						/>
 						{t("server.run.start")}
 					</NbButton>
 					<NbButton variant="outline" disabled={!status?.running || stopPending} onClick={onStop}>
-						<Square className="size-4" aria-hidden="true" />
+						<StopIcon
+							className={stopPending ? "size-4 motion-safe:animate-spin" : "size-4"}
+							aria-hidden="true"
+						/>
 						{t("server.run.stop")}
 					</NbButton>
 					<NbButton
@@ -55,7 +67,10 @@ export function ServerRunCard({
 						disabled={!status?.installed || restartPending}
 						onClick={onRestart}
 					>
-						<RefreshCw className="size-4" aria-hidden="true" />
+						<RestartIcon
+							className={restartPending ? "size-4 motion-safe:animate-spin" : "size-4"}
+							aria-hidden="true"
+						/>
 						{t("server.run.restart")}
 					</NbButton>
 				</div>

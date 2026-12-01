@@ -136,7 +136,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 	const progress = ((step + 1) / TOTAL_STEPS) * 100;
 
 	return (
-		<div className="p-6 min-h-screen flex flex-col items-center justify-center">
+		<div className="memo-onboarding flex flex-col items-center justify-center">
 			<div className="w-full max-w-xl space-y-6">
 				{/* Progress header */}
 				<div className="space-y-2">

@@ -13,24 +13,16 @@ import { RotateCcw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_SETTINGS } from "@/shared/types";
 import { useMonitor } from "@/windows/settings/hooks/useMonitor";
-import { AspectToggle } from "../../aspect-toggle";
 import { MonitorSelector } from "../../monitor-selector";
 import { PositionGrid } from "../../position-grid";
-import type { PreviewAspect } from "../../position-preview";
-import { PositionPreview } from "../../position-preview";
 import { SectionHeader } from "../components/section-header";
 import { useOverlayFormContext } from "../form-hook";
-
-interface PlacementSectionProps {
-	previewAspect: PreviewAspect;
-	onPreviewAspectChange: (v: PreviewAspect) => void;
-}
 
 // Fallback monitor size used for the pixel readout when Tauri hasn't resolved
 // the current monitor yet. 1920×1080 is the most common consumer resolution.
 const FALLBACK_MONITOR = { width: 1920, height: 1080 };
 
-export function PlacementSection({ previewAspect, onPreviewAspectChange }: PlacementSectionProps) {
+export function PlacementSection() {
 	const form = useOverlayFormContext();
 	const { t } = useTranslation();
 	const monitor = useMonitor() ?? FALLBACK_MONITOR;
@@ -169,35 +161,6 @@ export function PlacementSection({ previewAspect, onPreviewAspectChange }: Place
 					</NbAccordionContent>
 				</NbAccordionItem>
 			</NbAccordion>
-
-			{/* Inline preview — only on mobile; desktop gets the sticky sidebar */}
-			<form.Subscribe
-				selector={(s) =>
-					[
-						s.values.position,
-						s.values.mediaSize,
-						s.values.positionOffsetX,
-						s.values.positionOffsetY,
-					] as const
-				}
-			>
-				{([position, mediaSize, offsetX, offsetY]) => (
-					<div className="space-y-2 md:hidden">
-						<div className="flex items-center justify-between">
-							<Label className="text-muted-foreground text-xs">{t("display.preview")}</Label>
-							<AspectToggle value={previewAspect} onChange={onPreviewAspectChange} />
-						</div>
-						<PositionPreview
-							position={position}
-							mediaSize={mediaSize}
-							offsetX={offsetX}
-							offsetY={offsetY}
-							previewAspect={previewAspect}
-							label={t("display.preview_media")}
-						/>
-					</div>
-				)}
-			</form.Subscribe>
 		</div>
 	);
 }

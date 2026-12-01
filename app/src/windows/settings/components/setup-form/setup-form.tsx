@@ -153,7 +153,7 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 				</Alert>
 			</Collapsible>
 
-			<NbCard className="memo-club">
+			<NbCard className="memo-club" data-editor-open={open || undefined}>
 				<div className="memo-club-poster">
 					<div className="memo-club-copy">
 						<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -210,7 +210,7 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 				</div>
 
 				<Collapsible keepMounted open={open}>
-					<div ref={editorRef} id={editorId} className="border-t-2 border-foreground/20 p-5">
+					<div ref={editorRef} id={editorId} className="memo-club-editor">
 						<ConnectionMethods
 							methods={methods}
 							saving={isPending}

@@ -97,7 +97,7 @@ export function PositionPreview({
 		<div className="space-y-2">
 			<div
 				className={cn(
-					"relative w-full aspect-video bg-background rounded-lg overflow-hidden",
+					"memo-preview-stage relative w-full aspect-video bg-background rounded-lg overflow-hidden",
 					"border transition-colors",
 					offscreen ? "border-destructive" : "border-border",
 				)}
@@ -128,8 +128,9 @@ export function PositionPreview({
 						>
 							{/* Simulated media — adopts the toggled aspect, fills the box diagonally. */}
 							<div
+								data-offscreen={offscreen || undefined}
 								className={cn(
-									"flex items-center justify-center rounded border transition-colors",
+									"memo-preview-media flex items-center justify-center rounded border transition-colors",
 									offscreen
 										? "bg-destructive/20 border-destructive"
 										: "bg-primary/20 border-primary/50",

@@ -96,19 +96,15 @@ export function ConnectionMethods({
 			onValueChange={(value) => {
 				if (!saving && (value === "discord" || value === "code")) methods.choose(value);
 			}}
-			className="gap-0"
+			className="memo-connection-methods"
 		>
 			{methods.showTabs && (
 				<NbTabsList aria-label={t("connection.methodLabel")}>
-					<NbTabsTrigger
-						value="discord"
-						disabled={saving}
-						className="data-active:bg-secondary-600 data-active:text-white"
-					>
+					<NbTabsTrigger value="discord" disabled={saving}>
 						<DiscordMark />
 						{t("connection.methodDiscord")}
 					</NbTabsTrigger>
-					<NbTabsTrigger value="code" disabled={saving} className="data-active:bg-background">
+					<NbTabsTrigger value="code" disabled={saving}>
 						<KeyRound aria-hidden="true" />
 						{t("connection.methodCode")}
 					</NbTabsTrigger>
@@ -119,7 +115,7 @@ export function ConnectionMethods({
 			<NbTabsFrame
 				firstTabActive={discord}
 				className={cn(
-					discord ? "bg-secondary-600 text-white" : "bg-background",
+					discord ? "memo-connection-discord bg-secondary-600 text-white" : "bg-background",
 					// The bare form keeps a little room so input focus rings are not clipped.
 					!methods.showTabs && "-m-1 border-0 bg-transparent",
 				)}

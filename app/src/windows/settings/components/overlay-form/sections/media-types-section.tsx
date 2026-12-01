@@ -48,7 +48,7 @@ export function MediaTypesSection() {
 									value={enabledTypesToList(field.state.value)}
 									onValueChange={(vals) => field.handleChange(listToEnabledTypes(vals))}
 									spacing={1.5}
-									className="justify-start"
+									className="max-w-full flex-wrap justify-start"
 								>
 									{MEDIA_TYPE_KEYS.map((value) => {
 										const Icon = MEDIA_TYPE_ICONS[value];

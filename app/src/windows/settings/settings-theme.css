@@ -95,6 +95,63 @@
 	background: #ffc107;
 }
 
+.memo-club[data-editor-open] .memo-club-poster {
+	border-end-start-radius: 0;
+	border-end-end-radius: 0;
+}
+
+.memo-club-editor {
+	padding: clamp(0.75rem, 2.2vw, 1.4rem);
+	border-block-start: 2px solid #271534;
+}
+
+.memo-connection-methods {
+	gap: 0.6rem;
+}
+
+.memo-connection-methods [data-slot="nb-tabs-list"] {
+	align-items: stretch;
+	align-self: flex-start;
+	max-width: 100%;
+	margin: 0;
+	padding: 0.22rem;
+	border: 1px solid var(--border);
+	border-radius: 0.75rem;
+	background: var(--muted);
+}
+
+.memo-connection-methods [data-slot="nb-tabs-trigger"] {
+	height: auto;
+	min-height: 2.15rem;
+	justify-content: center;
+	margin: 0;
+	padding: 0.35rem clamp(0.35rem, 1.3vw, 0.75rem);
+	border: 1px solid transparent;
+	border-radius: 0.5rem;
+	background: transparent;
+	font: 600 0.78rem / 1.2 var(--font-text);
+	text-align: center;
+	white-space: normal;
+}
+
+.memo-connection-methods [data-slot="nb-tabs-trigger"][data-active] {
+	background: var(--memo-pill);
+	color: var(--memo-pill-text);
+}
+
+.memo-connection-methods [data-slot="nb-tabs-frame"] {
+	border-radius: 0.75rem;
+}
+
+.memo-connection-discord {
+	min-width: 0;
+}
+
+.memo-onboarding {
+	min-height: min(38rem, calc(100dvh - 7rem));
+	padding: clamp(0.8rem, 4vw, 2.5rem);
+}
+
 .memo-club-copy {
 	--foreground: #271534;
 	--background: #fffdfa;

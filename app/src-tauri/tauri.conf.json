@@ -17,8 +17,6 @@
         "title": "MemeOver",
         "width": 960,
         "height": 700,
-        "minWidth": 800,
-        "minHeight": 560,
         "decorations": true,
         "resizable": true,
         "visible": false

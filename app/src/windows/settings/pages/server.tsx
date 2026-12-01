@@ -16,12 +16,12 @@ export function ServerPage() {
 	const server = useServerPage();
 
 	return (
-		<div className="h-full overflow-y-auto p-5">
+		<div className="memo-page">
 			<div className="mx-auto flex max-w-6xl flex-col gap-5">
 				<ServerHeader status={server.status} progress={server.progress} />
 
-				<div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
-					<div className="flex flex-col gap-3">
+				<div className="memo-server-grid grid gap-5 lg:grid-cols-[minmax(13rem,0.64fr)_minmax(0,1.8fr)]">
+					<div className="memo-server-progress flex min-w-0 flex-col gap-3">
 						<ServerProgressCard title={t("server.progress")} steps={server.steps} />
 						<ServerStatusCard
 							status={server.status}
@@ -30,7 +30,7 @@ export function ServerPage() {
 						/>
 					</div>
 
-					<div className="grid gap-5 xl:grid-cols-2">
+					<div className="grid min-w-0 items-start gap-5 xl:grid-cols-2">
 						<DiscordSetupCard
 							discordClientId={server.discordClientId}
 							discordToken={server.discordToken}
