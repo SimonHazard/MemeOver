@@ -39,6 +39,16 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	await expect(grip).toBeHidden();
 	await expect(dock).toBeVisible();
 	await expect(dock.locator(".memo-preview-summary")).toContainText("90%");
+	await page.setViewportSize({ width: 390, height: 844 });
+	const notice = page.locator(".memo-display [data-slot='alert']").first();
+	await expect
+		.poll(() =>
+			notice.evaluate((element) => {
+				const height = element.getBoundingClientRect().height;
+				return (element.parentElement?.clientHeight ?? 0) >= Math.floor(height);
+			}),
+		)
+		.toBe(true);
 });
 
 test("all five routes fit a narrow French window and its short dialogs can scroll", async ({

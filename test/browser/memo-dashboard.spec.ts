@@ -73,6 +73,29 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 		const dashboard = nav.getByRole("button", { name: "Dashboard" });
 		await expect(dashboard).toHaveAttribute("aria-current", "page");
 		await expect(page.getByRole("heading", { name: "History", exact: true })).toBeVisible();
-		await expect(dashboard.locator(".memo-tab-pill")).toHaveCSS("transform", "none");
+		await nav.getByRole("button", { name: "Overlay" }).press("Enter");
+		await expect(nav.getByRole("button", { name: "Overlay" })).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+		const checkPill = () =>
+			expect
+				.poll(() =>
+					nav.evaluate((element) => {
+						const active = element.querySelector('[aria-current="page"]')?.getBoundingClientRect();
+						const pill = element.querySelector(".memo-tab-pill")?.getBoundingClientRect();
+						if (!active || !pill) return false;
+						return (
+							Math.abs(active.x - pill.x) < 1 &&
+							Math.abs(active.y - pill.y) < 1 &&
+							Math.abs(active.width - pill.width) < 1 &&
+							Math.abs(active.height - pill.height) < 1
+						);
+					}),
+				)
+				.toBe(true);
+		await checkPill();
+		await page.setViewportSize({ width: 390, height: 844 });
+		await checkPill();
 	});
 }

@@ -43,19 +43,26 @@
 }
 
 .memo-tab-group {
+	position: relative;
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
 	gap: 0.2rem;
 }
 
+.memo-tab-pill {
+	pointer-events: none;
+	background: var(--memo-pill);
+}
+
 .memo-tab-group .memo-tab-active {
 	color: var(--memo-pill-text);
 }
 
-.memo-tab-pill {
-	pointer-events: none;
-	background: var(--memo-pill);
+.memo-tab-content {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
 }
 
 .memo-dashboard {
