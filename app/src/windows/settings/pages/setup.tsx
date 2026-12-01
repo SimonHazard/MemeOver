@@ -47,15 +47,15 @@ function SetupContent({ saved }: { saved: Settings }) {
 	}
 
 	return (
-		<div className="p-5">
-			<div className="mx-auto max-w-2xl space-y-5">
-				<div className="flex items-start justify-between gap-3">
-					<div>
-						<h1 className="font-display text-2xl tracking-wide">{t("app.title")}</h1>
-						<p className="mt-0.5 text-sm font-text text-muted-foreground">{t("app.subtitle")}</p>
-					</div>
-					<UserCountIndicator wsStatus={wsStatus} />
+		<div className="memo-dashboard">
+			<header className="memo-dashboard-heading">
+				<div>
+					<h1 className="font-display text-lg tracking-wide">{t("app.title")}</h1>
+					<p className="mt-0.5 text-sm font-text text-muted-foreground">{t("app.subtitle")}</p>
 				</div>
+				<UserCountIndicator wsStatus={wsStatus} />
+			</header>
+			<div className="memo-dashboard-layout">
 				<SetupForm initialData={saved} wsStatus={wsStatus} />
 				<HistoryFeed />
 			</div>

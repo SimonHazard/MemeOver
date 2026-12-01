@@ -4,7 +4,6 @@ import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { Alert, AlertDescription } from "@memeover/ui/components/ui/alert";
 import { Button } from "@memeover/ui/components/ui/button";
-import { Separator } from "@memeover/ui/components/ui/separator";
 import { NB_BTN_DISABLED, NB_BTN_LG, NB_SHADOW_LG } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
 import { useForm } from "@tanstack/react-form";
@@ -21,6 +20,7 @@ import { reloadOverlay } from "@/shared/overlay-window";
 import { patchSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import { DEFAULT_WS_URL, type Settings, type WsStatus } from "@/shared/types";
+import { MemoPortrait } from "../memo-portrait";
 import { useConnectionCode } from "./connection-code";
 import { ConnectionCredentialsFields } from "./connection-fields";
 import { ConnectionMethods, useConnectionMethods } from "./connection-methods";
@@ -135,7 +135,7 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 	}, [isPending, open]);
 
 	return (
-		<>
+		<div className="min-w-0 space-y-3">
 			<Collapsible open={wsStatus === "error"}>
 				<Alert
 					variant="destructive"
@@ -153,117 +153,115 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 				</Alert>
 			</Collapsible>
 
-			<NbCard>
-				<div className="space-y-5">
-					<div className="flex items-center justify-between">
-						<h2 className="font-display text-base tracking-wide">{t("connection.title")}</h2>
-						<NbBadge
-							variant={statusVariant(wsStatus)}
-							className="px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out"
-						>
-							<StatusLabel status={wsStatus} label={t(`status.${wsStatus}`)} />
-						</NbBadge>
-					</div>
-					<Separator />
-
-					{hasConnection && (
-						<div className="flex items-center gap-3">
-							<Monogram
-								label={guildName ?? "#"}
-								className={cn("rounded-md", tileColor(initialData.guildId))}
-							/>
-							<div className="min-w-0 flex-1 font-text">
-								<p className="truncate font-semibold">
-									{guildName ?? t("connection.serverFallback", { id: initialData.guildId })}
-								</p>
-								<p className="truncate text-xs text-muted-foreground">{summaryDetail}</p>
-							</div>
-							<NbButton
-								ref={toggleRef}
-								type="button"
-								variant="outline"
-								size="sm"
-								aria-expanded={open}
-								aria-controls={editorId}
-								disabled={isPending}
-								onClick={() => {
-									if (open && !methods.discord.leavePanel()) return;
-									if (!open) methods.resetChoice();
-									setEditing(!open);
-								}}
+			<NbCard className="memo-club">
+				<div className="memo-club-poster">
+					<div className="memo-club-copy">
+						<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+							<h2 className="font-text text-sm font-semibold">{t("connection.title")}</h2>
+							<NbBadge
+								variant={statusVariant(wsStatus)}
+								className="px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out"
 							>
-								{/* Both labels share one cell so the button keeps its width when it flips. */}
-								<span className="grid">
-									<span className={cn("col-start-1 row-start-1", open && "invisible")}>
-										{t("connection.change")}
-									</span>
-									<span className={cn("col-start-1 row-start-1", !open && "invisible")}>
-										{t("connection.close")}
-									</span>
-								</span>
-								<ChevronDown aria-hidden="true" className="disclosure-chevron size-3.5" />
-							</NbButton>
+								<StatusLabel status={wsStatus} label={t(`status.${wsStatus}`)} />
+							</NbBadge>
 						</div>
-					)}
 
-					<Collapsible keepMounted open={open}>
-						<div
-							ref={editorRef}
-							id={editorId}
-							className={cn(hasConnection && "border-t-2 border-foreground/10 pt-5")}
-						>
-							<ConnectionMethods
-								methods={methods}
-								saving={isPending}
-								savedGuildId={official && initialData.token ? initialData.guildId : undefined}
-							>
-								<form
-									className="space-y-5"
-									method="post"
-									onSubmit={(event) => {
-										event.preventDefault();
-										if (!open || !methods.classicShown || isPending || form.state.isSubmitting)
-											return;
-										// Persistence failures are already reported by the mutation toast.
-										if (form.state.values.expertMode) {
-											void form.handleSubmit().catch(() => {});
-										} else if (code.values) {
-											void saveClassic(code.values).catch(() => {});
-										}
+						{hasConnection && (
+							<>
+								<div className="flex items-center gap-3">
+									<Monogram
+										label={guildName ?? "#"}
+										className={cn("rounded-md", tileColor(initialData.guildId))}
+									/>
+									<p className={cn("memo-club-name", !guildName && "memo-club-name-fallback")}>
+										{guildName ?? t("connection.serverFallback", { id: initialData.guildId })}
+									</p>
+								</div>
+								<p className="font-text text-sm">{summaryDetail}</p>
+								<NbButton
+									ref={toggleRef}
+									type="button"
+									variant="outline"
+									size="sm"
+									aria-expanded={open}
+									aria-controls={editorId}
+									disabled={isPending}
+									onClick={() => {
+										if (open && !methods.discord.leavePanel()) return;
+										if (!open) methods.resetChoice();
+										setEditing(!open);
 									}}
 								>
-									<div className="space-y-4">
-										<ConnectionCredentialsFields
-											form={form}
-											code={code}
-											saving={isPending}
-											defaultWsUrl={DEFAULT_WS_URL}
-											inputClassName="border-2 border-input focus:border-foreground"
-										/>
-									</div>
-									<form.Subscribe selector={(s) => [s.isSubmitting, s.values] as const}>
-										{([isSubmitting, values]) => (
-											<Button
-												type="submit"
-												disabled={
-													isPending ||
-													isSubmitting ||
-													(values.expertMode
-														? !values.wsUrl || !values.guildId || !values.token
-														: !code.values)
-												}
-												className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full")}
-											>
-												{isPending || isSubmitting ? t("connection.saving") : t("connection.save")}
-											</Button>
-										)}
-									</form.Subscribe>
-								</form>
-							</ConnectionMethods>
-						</div>
-					</Collapsible>
+									{/* Both labels share one cell so the button keeps its width when it flips. */}
+									<span className="grid">
+										<span className={cn("col-start-1 row-start-1", open && "invisible")}>
+											{t("connection.change")}
+										</span>
+										<span className={cn("col-start-1 row-start-1", !open && "invisible")}>
+											{t("connection.close")}
+										</span>
+									</span>
+									<ChevronDown aria-hidden="true" className="disclosure-chevron size-3.5" />
+								</NbButton>
+							</>
+						)}
+					</div>
+					<MemoPortrait />
 				</div>
+
+				<Collapsible keepMounted open={open}>
+					<div ref={editorRef} id={editorId} className="border-t-2 border-foreground/20 p-5">
+						<ConnectionMethods
+							methods={methods}
+							saving={isPending}
+							savedGuildId={official && initialData.token ? initialData.guildId : undefined}
+						>
+							<form
+								className="space-y-5"
+								method="post"
+								onSubmit={(event) => {
+									event.preventDefault();
+									if (!open || !methods.classicShown || isPending || form.state.isSubmitting)
+										return;
+									// Persistence failures are already reported by the mutation toast.
+									if (form.state.values.expertMode) {
+										void form.handleSubmit().catch(() => {});
+									} else if (code.values) {
+										void saveClassic(code.values).catch(() => {});
+									}
+								}}
+							>
+								<div className="space-y-4">
+									<ConnectionCredentialsFields
+										form={form}
+										code={code}
+										saving={isPending}
+										defaultWsUrl={DEFAULT_WS_URL}
+										inputClassName="border-2 border-input focus:border-foreground"
+									/>
+								</div>
+								<form.Subscribe selector={(s) => [s.isSubmitting, s.values] as const}>
+									{([isSubmitting, values]) => (
+										<Button
+											type="submit"
+											disabled={
+												isPending ||
+												isSubmitting ||
+												(values.expertMode
+													? !values.wsUrl || !values.guildId || !values.token
+													: !code.values)
+											}
+											className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full")}
+										>
+											{isPending || isSubmitting ? t("connection.saving") : t("connection.save")}
+										</Button>
+									)}
+								</form.Subscribe>
+							</form>
+						</ConnectionMethods>
+					</div>
+				</Collapsible>
 			</NbCard>
-		</>
+		</div>
 	);
 }

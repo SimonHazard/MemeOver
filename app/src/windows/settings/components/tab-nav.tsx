@@ -1,5 +1,4 @@
 import { Button } from "@memeover/ui/components/ui/button";
-import { NB_SHADOW_MD, NB_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
 import type { FileRoutesByPath } from "@tanstack/react-router";
 import { useLocation, useNavigate } from "@tanstack/react-router";
@@ -41,10 +40,8 @@ export function TabNav() {
 	const updateAvailable = useAppStore((s) => s.updateAvailable);
 
 	return (
-		<nav className="flex justify-center px-4 pt-4 pb-0 shrink-0">
-			<div
-				className={`inline-flex gap-0.5 p-1 bg-background rounded-xl ${NB_SHADOW_MD} ring-2 ring-foreground`}
-			>
+		<nav className="memo-tab-nav">
+			<div className="memo-tab-group">
 				{TABS.map((tab) => {
 					const isActive = pathname === tab.route;
 					const Icon = tab.icon;
@@ -57,9 +54,9 @@ export function TabNav() {
 							onClick={() => navigate({ to: tab.route })}
 							aria-current={isActive ? "page" : undefined}
 							className={cn(
-								"relative h-8 gap-1 rounded-lg has-[>svg]:px-1.5 text-sm font-display tracking-wide border-2 border-transparent bg-transparent transition-[color,background-color,transform,translate,scale] duration-300 ease-out cursor-pointer",
+								"relative h-9 gap-1.5 rounded-full border-transparent bg-transparent text-[13px] font-text font-semibold cursor-pointer",
 								isActive
-									? "text-primary-foreground hover:bg-transparent hover:text-primary-foreground dark:hover:bg-transparent"
+									? "memo-tab-active hover:bg-transparent dark:hover:bg-transparent"
 									: "text-muted-foreground hover:text-foreground hover:bg-accent",
 							)}
 						>
@@ -67,10 +64,10 @@ export function TabNav() {
 								<motion.span
 									layoutId="tab-nav-pill"
 									transition={PILL_SPRING}
-									className={`absolute -inset-0.5 rounded-lg bg-primary-400 border-2 border-foreground ${NB_SHADOW_SM} -translate-x-px -translate-y-px`}
+									className="memo-tab-pill absolute inset-0 rounded-full"
 								/>
 							)}
-							<Icon className="relative h-3.5 w-3.5" />
+							<Icon className="relative h-3.5 w-3.5" aria-hidden="true" />
 							<span className="relative">{t(tab.labelKey)}</span>
 							{showUpdateDot && (
 								<span className="pointer-events-none absolute -top-1 -right-1 flex size-2.5">

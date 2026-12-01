@@ -1,0 +1,88 @@
+[data-sonner-toaster].settings-toaster {
+	--toast-paper: #fffdfa;
+	--toast-ink: #271534;
+	--toast-edge: #8a6c9c;
+	--toast-shadow: #d3bfe0;
+	--toast-success: #236043;
+	--toast-error: #9c303e;
+	--toast-warning: #744607;
+	--toast-info: #604085;
+}
+
+[data-sonner-toaster].settings-toaster[data-sonner-theme="dark"] {
+	--toast-paper: #302139;
+	--toast-ink: #f4eaff;
+	--toast-edge: #a68bb5;
+	--toast-shadow: #160e1e;
+	--toast-success: #9ee1ba;
+	--toast-error: #ffadb6;
+	--toast-warning: #fcd48d;
+	--toast-info: #dcc3eb;
+}
+
+[data-sonner-toaster].toaster.settings-toaster [data-sonner-toast][data-styled="true"] {
+	gap: 10px;
+	padding: 13px 15px;
+	background: var(--toast-paper);
+	color: var(--toast-ink);
+	border: 1px solid var(--toast-edge);
+	border-radius: 12px;
+	box-shadow: 3px 4px 0 var(--toast-shadow);
+}
+
+.settings-toaster [data-sonner-toast][data-type="success"] {
+	--toast-accent: var(--toast-success);
+}
+
+.settings-toaster [data-sonner-toast][data-type="error"] {
+	--toast-accent: var(--toast-error);
+}
+
+.settings-toaster [data-sonner-toast][data-type="warning"] {
+	--toast-accent: var(--toast-warning);
+}
+
+[data-sonner-toaster].toaster.settings-toaster [data-sonner-toast][data-styled="true"] [data-icon] {
+	background: var(--toast-paper);
+	border-color: var(--toast-accent, var(--toast-info));
+	border-radius: 50%;
+	color: var(--toast-accent, var(--toast-info));
+}
+
+.settings-toaster [data-sonner-toast][data-styled="true"] [data-title] {
+	font-weight: 600;
+}
+
+[data-sonner-toaster].toaster.settings-toaster
+	[data-sonner-toast][data-styled="true"]
+	[data-description] {
+	color: inherit;
+}
+
+[data-sonner-toaster].toaster.settings-toaster
+	[data-sonner-toast][data-styled="true"]
+	[data-button] {
+	background: var(--toast-ink);
+	color: var(--toast-paper);
+	border: 1px solid var(--toast-ink);
+	border-radius: 6px;
+	min-height: 28px;
+}
+
+[data-sonner-toaster].toaster.settings-toaster
+	[data-sonner-toast][data-styled="true"]
+	[data-close-button] {
+	background: var(--toast-paper);
+	color: var(--toast-ink);
+	border: 1px solid var(--toast-edge);
+	border-radius: 50%;
+}
+
+[data-sonner-toaster].toaster.settings-toaster
+	[data-sonner-toast][data-styled="true"]:focus-visible,
+[data-sonner-toaster].toaster.settings-toaster
+	[data-sonner-toast][data-styled="true"]
+	:is([data-button], [data-close-button]):focus-visible {
+	outline: 2px solid var(--toast-ink);
+	outline-offset: 3px;
+}

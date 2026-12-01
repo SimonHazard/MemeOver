@@ -5,12 +5,13 @@ import { ThemeProvider, useTheme } from "@/components/theme";
 import { TabNav } from "@/windows/settings/components/tab-nav";
 import { WhatsNewOnUpdate } from "@/windows/settings/components/whats-new";
 import appCss from "../App.css?url";
+import "./settings-toaster.css";
 
 // ─── Themed toaster — must live inside ThemeProvider ──────────────────────────
 
 function ThemedToaster(props: Omit<ToasterProps, "theme">) {
 	const { theme } = useTheme();
-	return <Toaster theme={theme} {...props} />;
+	return <Toaster theme={theme} className="settings-toaster" {...props} />;
 }
 
 // ─── Query client ─────────────────────────────────────────────────────────────
@@ -27,7 +28,7 @@ function RootLayout() {
 	return (
 		<ThemeProvider>
 			<QueryClientProvider client={queryClient}>
-				<ThemedToaster richColors closeButton />
+				<ThemedToaster richColors closeButton position="bottom-left" />
 				<WhatsNewOnUpdate />
 				<main className="h-screen flex flex-col bg-background">
 					<TabNav />
