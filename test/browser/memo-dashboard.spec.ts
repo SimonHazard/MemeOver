@@ -154,6 +154,10 @@ test("expired frames explain why they cannot replace the projection", async ({ p
 		640,
 	);
 	await expect(projection).toHaveCSS("background-color", "rgb(131, 220, 196)");
+	await expect(reel.locator(".memo-frame-caption").getByText("👻", { exact: true })).toBeVisible();
+	await expect(
+		reel.locator(".memo-frame-caption").getByText("Anonymous", { exact: true }),
+	).toHaveCount(0);
 	await expect(reel.getByRole("button", { name: "Hide this author" })).toHaveCount(0);
 	await image.click();
 	await expect(projection).toHaveCSS("background-color", "rgb(255, 202, 86)");

@@ -68,7 +68,7 @@ test("all five routes fit a narrow French window and its short dialogs can scrol
 		dashboard: fr.history.title,
 		overlay: fr.display.group_placement,
 		stream: fr.stream.browserSource.title,
-		server: fr.server.title,
+		server: fr.server.status.title,
 		settings: fr.settings.title,
 	};
 	for (const key of Object.keys(titles) as (keyof typeof titles)[]) {
@@ -79,6 +79,9 @@ test("all five routes fit a narrow French window and its short dialogs can scrol
 		await expect(
 			page.getByRole("heading", { name: titles[key], exact: true }).first(),
 		).toBeVisible();
+		if (key === "overlay" || key === "stream") {
+			await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
+		}
 		await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 	}
 	const settings = nav.getByRole("button", { name: fr.tabs.settings, exact: true });

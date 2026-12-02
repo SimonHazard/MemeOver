@@ -86,16 +86,23 @@
 
 .memo-club-poster {
 	--memo-club-padding: clamp(0.8rem, 2.3vw, 2rem);
-	position: relative;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-areas: "mascot copy count";
 	gap: 0.6rem 1rem;
 	align-items: start;
-	padding: var(--memo-club-padding) var(--memo-club-padding) 55px;
+	padding: var(--memo-club-padding);
 	border-radius: 1rem;
 	overflow: clip;
 	color: #271534;
 	background: #ffc107;
+}
+
+.memo-club-mascot {
+	grid-area: mascot;
+	align-self: center;
+	width: clamp(2.2rem, 6vw, 3.5rem);
+	height: auto;
 }
 
 .memo-club[data-editor-open] .memo-club-poster {
@@ -161,6 +168,7 @@
 	--ring: #5b3277;
 	--accent: #fff1bd;
 	display: grid;
+	grid-area: copy;
 	align-content: start;
 	justify-items: start;
 	gap: 0.6rem;
@@ -184,6 +192,7 @@
 	--background: #fffaf3;
 	--foreground: #271534;
 	--muted-foreground: #66556b;
+	grid-area: count;
 	justify-self: end;
 	max-width: 100%;
 }
@@ -354,7 +363,10 @@
 
 @media (min-width: 82rem), (max-width: 35rem) {
 	.memo-club-poster {
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: auto minmax(0, 1fr);
+		grid-template-areas:
+			"mascot copy"
+			"count count";
 	}
 }
 

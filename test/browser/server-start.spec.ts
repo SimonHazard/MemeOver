@@ -14,6 +14,7 @@ for (const result of ["success", "error"] as const) {
 		const server = nav.getByRole("button", { name: fr.tabs.server, exact: true });
 		const start = page.getByRole("button", { name: fr.server.run.start, exact: true });
 		const stop = page.getByRole("button", { name: fr.server.run.stop, exact: true });
+		const status = page.getByRole("region", { name: fr.server.status.title, exact: true });
 		const calls = () => page.evaluate(() => sessionStorage.getItem("test-server-start-calls"));
 		const finish = (error?: string) =>
 			page.evaluate((error) => {
@@ -22,6 +23,7 @@ for (const result of ["success", "error"] as const) {
 				).testFinishServerStart(error);
 			}, error);
 		await server.click();
+		await expect(status.getByText(fr.server.status.stopped, { exact: true })).toBeVisible();
 		await start.click();
 		await expect.poll(calls).toBe("1");
 		await expect(start).toBeDisabled();
@@ -50,6 +52,7 @@ for (const result of ["success", "error"] as const) {
 			await finish();
 		}
 		await expect(stop).toBeEnabled();
+		await expect(status.getByText(fr.server.status.portOpen, { exact: true })).toBeVisible();
 		await expect(start).toBeDisabled();
 		await expect(start.locator("..")).toHaveAttribute("aria-busy", "false");
 	});

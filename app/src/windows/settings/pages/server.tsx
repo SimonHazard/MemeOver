@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { DiscordSetupCard } from "@/windows/settings/components/server/discord-setup-card";
 import { ServerConfigCard } from "@/windows/settings/components/server/server-config-card";
 import { ServerConnectCard } from "@/windows/settings/components/server/server-connect-card";
-import { ServerHeader } from "@/windows/settings/components/server/server-header";
 import { ServerInstallCard } from "@/windows/settings/components/server/server-install-card";
 import { ServerLogsCard } from "@/windows/settings/components/server/server-logs-card";
 import { ServerProgressCard } from "@/windows/settings/components/server/server-progress-card";
@@ -18,15 +17,18 @@ export function ServerPage() {
 	return (
 		<div className="memo-page">
 			<div className="mx-auto flex max-w-6xl flex-col gap-5">
-				<ServerHeader status={server.status} progress={server.progress} />
+				<ServerStatusCard
+					status={server.status}
+					loading={server.statusLoading}
+					wsPort={server.wsPort}
+				/>
 
 				<div className="memo-server-grid grid gap-5 lg:grid-cols-[minmax(13rem,0.64fr)_minmax(0,1.8fr)]">
-					<div className="memo-server-progress flex min-w-0 flex-col gap-3">
-						<ServerProgressCard title={t("server.progress")} steps={server.steps} />
-						<ServerStatusCard
-							status={server.status}
-							loading={server.statusLoading}
-							wsPort={server.wsPort}
+					<div className="memo-server-progress min-w-0">
+						<ServerProgressCard
+							title={t("server.progress")}
+							steps={server.steps}
+							progress={server.progress}
 						/>
 					</div>
 

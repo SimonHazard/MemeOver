@@ -1,7 +1,6 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/avatar";
 import { Button } from "@memeover/ui/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components/ui/tooltip";
 import {
 	Ban,
 	CalendarClock,
@@ -17,7 +16,7 @@ import { type ComponentType, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatTime } from "@/shared/helpers";
 import type { HistoryItem } from "@/shared/history";
-import { canMuteAuthor } from "@/shared/muted-authors";
+import { ANONYMOUS_AUTHOR_ID, canMuteAuthor } from "@/shared/muted-authors";
 import { InlineText } from "@/windows/overlay/components/text-bubble";
 import memoGhost from "../../assets/memo-demo-ghost.svg";
 import memoSound from "../../assets/memo-demo-sound.svg";
@@ -114,6 +113,8 @@ export function HistoryItemCard({
 	disabled = false,
 }: HistoryItemCardProps) {
 	const { t } = useTranslation();
+	const anonymous =
+		item.author_id === ANONYMOUS_AUTHOR_ID || (item.type === "MEDIA" && item.anonymous);
 	const displayName = item.author_display_name ?? item.author_username;
 	const initials = displayName.charAt(0).toUpperCase();
 
@@ -122,28 +123,20 @@ export function HistoryItemCard({
 			<HistoryProjection item={item} />
 			<div className="memo-frame-caption">
 				<div className="flex min-w-0 max-w-full items-center gap-2.5">
-					<Avatar className="size-9 shrink-0 border-2 border-foreground/30" aria-hidden="true">
-						<AvatarImage src={item.author_avatar_url} alt="" />
-						<AvatarFallback className="text-sm font-semibold">{initials}</AvatarFallback>
-					</Avatar>
-					<p className="min-w-0 wrap-anywhere text-base leading-tight font-bold">{displayName}</p>
-					{onMuteAuthor && canMuteAuthor(item) && (
-						<Tooltip>
-							<TooltipTrigger
-								render={
-									<Button
-										variant="outline"
-										size="icon"
-										aria-label={t("history.muteAuthor")}
-										onClick={() => onMuteAuthor(item)}
-										className="border-2 border-input hover:border-destructive hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-									/>
-								}
-							>
-								<Ban className="size-4" aria-hidden="true" />
-							</TooltipTrigger>
-							<TooltipContent>{t("history.muteAuthor")}</TooltipContent>
-						</Tooltip>
+					{anonymous ? (
+						<span className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-foreground/30 bg-muted text-base leading-none">
+							👻
+						</span>
+					) : (
+						<>
+							<Avatar className="size-9 shrink-0 border-2 border-foreground/30" aria-hidden="true">
+								<AvatarImage src={item.author_avatar_url} alt="" />
+								<AvatarFallback className="text-sm font-semibold">{initials}</AvatarFallback>
+							</Avatar>
+							<p className="min-w-0 wrap-anywhere text-base leading-tight font-bold">
+								{displayName}
+							</p>
+						</>
 					)}
 				</div>
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -156,16 +149,28 @@ export function HistoryItemCard({
 					</time>
 					<MediaTypeBadge item={item} />
 				</div>
-				<NbButton
-					className="font-text font-semibold tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-					title={t("history.replay")}
-					aria-label={t("history.replay")}
-					disabled={disabled}
-					onClick={() => onReplay(item)}
-				>
-					<Play className="size-4" aria-hidden="true" />
-					{t("history.replay")}
-				</NbButton>
+				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+					<NbButton
+						className="font-text font-semibold tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+						title={t("history.replay")}
+						aria-label={t("history.replay")}
+						disabled={disabled}
+						onClick={() => onReplay(item)}
+					>
+						<Play className="size-4" aria-hidden="true" />
+						{t("history.replay")}
+					</NbButton>
+					{onMuteAuthor && canMuteAuthor(item) && (
+						<Button
+							variant="ghost"
+							className="max-w-full shrink whitespace-normal px-2 text-start text-xs text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+							onClick={() => onMuteAuthor(item)}
+						>
+							<Ban className="size-4 shrink-0" aria-hidden="true" />
+							{t("history.muteAuthor")}
+						</Button>
+					)}
+				</div>
 			</div>
 		</div>
 	);

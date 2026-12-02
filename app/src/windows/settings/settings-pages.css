@@ -19,6 +19,14 @@
 	min-width: 0;
 }
 
+.memo-server-status {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+	align-items: center;
+	gap: 1rem 2rem;
+	padding: clamp(0.9rem, 2.4vw, 1.65rem);
+}
+
 .memo-display-fields > [data-slot="card"],
 .memo-stream-grid [data-slot="card"],
 .memo-server-grid [data-slot="card"] {

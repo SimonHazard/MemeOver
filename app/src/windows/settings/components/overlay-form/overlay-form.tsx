@@ -1,6 +1,5 @@
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { lazy, Suspense, useId } from "react";
-import { useTranslation } from "react-i18next";
 import type { Settings } from "@/shared/types";
 import { FullscreenCompatibilityNotice } from "./fullscreen-compatibility-notice";
 import { AppearanceSection } from "./sections/appearance-section";
@@ -27,15 +26,11 @@ const OverlayTestControls = import.meta.env.DEV
 
 export function OverlayForm({ initialData }: OverlayFormProps) {
 	const { form, isPending, saveAndApplyValues } = useOverlayForm(initialData);
-	const { t } = useTranslation();
 	const formId = useId();
 
 	return (
 		<div className="memo-page memo-display">
 			<div className="mx-auto max-w-6xl space-y-5">
-				<header className="memo-page-heading">
-					<h1>{t("tabs.overlay")}</h1>
-				</header>
 				<form.AppForm>
 					<div className="memo-display-grid">
 						<aside className="memo-preview-column">

@@ -25,9 +25,6 @@ export function StreamPage() {
 	return (
 		<div className="memo-page">
 			<div className="mx-auto max-w-6xl space-y-5">
-				<header className="memo-page-heading">
-					<h1>{t("tabs.stream")}</h1>
-				</header>
 				<Alert
 					role="note"
 					className={`border-2 border-foreground bg-secondary-100 dark:bg-secondary-950 ${NB_SHADOW_LG} pr-20 [&>svg]:text-secondary-600 dark:[&>svg]:text-secondary-300`}

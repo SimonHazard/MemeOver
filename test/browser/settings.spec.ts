@@ -767,7 +767,10 @@ test("history replay, author mute/unmute, switches and confirmed clear", async (
 	await expect(page.getByText("Test history message", { exact: true })).toBeVisible();
 	const replay = page.getByRole("button", { name: "Replay", exact: true });
 	const mute = page.getByRole("button", { name: "Hide this author", exact: true });
-	await expect(mute.locator("..")).toContainText("Test Author");
+	await expect(
+		mute.locator("..").getByRole("button", { name: "Replay", exact: true }),
+	).toBeVisible();
+	await expect(mute).toHaveText("Hide this author");
 	expect((await mute.boundingBox())?.height).toEqual((await replay.boundingBox())?.height);
 	await replay.click();
 	await expect(page.getByText("Media added to queue").first()).toBeVisible();

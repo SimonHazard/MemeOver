@@ -20,7 +20,7 @@ import { reloadOverlay } from "@/shared/overlay-window";
 import { patchSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import { DEFAULT_WS_URL, type Settings, type WsStatus } from "@/shared/types";
-import { MemoPet } from "../memo-pet";
+import memoFace from "../../assets/memo-face.svg";
 import { UserCountIndicator } from "../user-count-indicator";
 import { useConnectionCode } from "./connection-code";
 import { ConnectionCredentialsFields } from "./connection-fields";
@@ -136,7 +136,10 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 	}, [isPending, open]);
 
 	return (
-		<div className="min-w-0 space-y-3">
+		<section aria-labelledby="dashboard-connection-title" className="min-w-0 space-y-3">
+			<h2 id="dashboard-connection-title" className="font-display text-xl tracking-wide">
+				{t("connection.title")}
+			</h2>
 			<Collapsible open={wsStatus === "error"}>
 				<Alert
 					variant="destructive"
@@ -156,23 +159,11 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 
 			<NbCard className="memo-club" data-editor-open={open || undefined}>
 				<div className="memo-club-poster">
+					<img className="memo-club-mascot" src={memoFace} alt="" width={56} height={59} />
 					<div className="memo-club-copy">
 						<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-							<h2 className="font-text text-sm font-semibold">{t("connection.title")}</h2>
-							<NbBadge
-								variant={statusVariant(wsStatus)}
-								className={cn(
-									"px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out",
-									wsStatus === "connected" && "border-emerald-950 bg-emerald-900 text-white",
-								)}
-							>
-								<StatusLabel status={wsStatus} label={t(`status.${wsStatus}`)} />
-							</NbBadge>
-						</div>
-
-						{hasConnection ? (
-							<>
-								<div className="flex items-center gap-3">
+							{hasConnection && (
+								<div className="flex min-w-0 items-center gap-3">
 									{guildName && (
 										<Monogram
 											label={guildName}
@@ -183,6 +174,21 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 										{guildName ?? t("connection.serverFallback", { id: initialData.guildId })}
 									</p>
 								</div>
+							)}
+							<NbBadge
+								variant={statusVariant(wsStatus)}
+								className={cn(
+									"px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out",
+									wsStatus === "connected" &&
+										"border-secondary-900 bg-secondary-200 text-secondary-900",
+								)}
+							>
+								<StatusLabel status={wsStatus} label={t(`status.${wsStatus}`)} />
+							</NbBadge>
+						</div>
+
+						{hasConnection ? (
+							<>
 								<p className="font-text text-sm">{summaryDetail}</p>
 								<NbButton
 									ref={toggleRef}
@@ -217,7 +223,6 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 					<div className="memo-club-count">
 						<UserCountIndicator wsStatus={wsStatus} />
 					</div>
-					<MemoPet />
 				</div>
 
 				<Collapsible keepMounted open={open}>
@@ -274,6 +279,6 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 					</div>
 				</Collapsible>
 			</NbCard>
-		</div>
+		</section>
 	);
 }
