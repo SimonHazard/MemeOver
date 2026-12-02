@@ -8,7 +8,6 @@ import { DEFAULT_SETTINGS, type Settings } from "@/shared/types";
 import { HistoryFeed } from "@/windows/settings/components/history/history-feed";
 import { OnboardingWizard } from "@/windows/settings/components/onboarding-wizard";
 import { SetupForm } from "@/windows/settings/components/setup-form/setup-form";
-import { UserCountIndicator } from "@/windows/settings/components/user-count-indicator";
 import { isFirstInstall } from "@/windows/settings/onboarding-state";
 
 export function SetupPage() {
@@ -21,10 +20,7 @@ export function SetupPage() {
 		return (
 			<div className="p-5">
 				<div className="mx-auto max-w-2xl space-y-5">
-					<div className="space-y-1">
-						<Skeleton className="h-8 w-36" />
-						<Skeleton className="h-4 w-64" />
-					</div>
+					<Skeleton className="h-4 w-64 max-w-full" />
 					<Skeleton className="h-40 w-full rounded-xl" />
 					<Skeleton className="h-32 w-full rounded-xl" />
 				</div>
@@ -48,13 +44,9 @@ function SetupContent({ saved }: { saved: Settings }) {
 
 	return (
 		<div className="memo-dashboard">
-			<header className="memo-dashboard-heading">
-				<div>
-					<h1 className="font-display text-lg tracking-wide">{t("app.title")}</h1>
-					<p className="mt-0.5 text-sm font-text text-muted-foreground">{t("app.subtitle")}</p>
-				</div>
-				<UserCountIndicator wsStatus={wsStatus} />
-			</header>
+			<p className="memo-dashboard-heading font-text text-sm text-muted-foreground">
+				{t("app.subtitle")}
+			</p>
 			<div className="memo-dashboard-layout">
 				<SetupForm initialData={saved} wsStatus={wsStatus} />
 				<HistoryFeed />

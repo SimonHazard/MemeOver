@@ -39,6 +39,7 @@ interface ConnectionFieldsProps {
 	inputClassName: string;
 	wsUrlPlaceholder?: string;
 	renderFieldShell?: (children: ReactNode, fieldName: FieldName) => ReactNode;
+	fixedActions?: ReactNode;
 }
 
 function defaultFieldShell(children: ReactNode): ReactNode {
@@ -80,13 +81,46 @@ export function ConnectionCredentialsFields({
 	inputClassName,
 	wsUrlPlaceholder = defaultWsUrl,
 	renderFieldShell = defaultFieldShell,
+	fixedActions,
 }: ConnectionFieldsProps) {
 	const { t } = useTranslation();
 	const validateField = (schema: z.ZodType, value: string): string | undefined =>
 		validateSetupField(schema, value, t);
+	const expertSwitch = (
+		<form.Field name="expertMode">
+			{(field) => (
+				<div className="flex items-center justify-between gap-4">
+					<div className="flex flex-col gap-0.5">
+						<Label
+							htmlFor={field.name}
+							className="font-display tracking-wide text-xs cursor-pointer"
+						>
+							{t("connection.expertMode")}
+						</Label>
+						<p className="text-xs text-muted-foreground font-text">
+							{t("connection.expertMode_hint")}
+						</p>
+					</div>
+					<NbSwitch
+						id={field.name}
+						checked={field.state.value}
+						disabled={saving}
+						onCheckedChange={(checked) => field.handleChange(checked)}
+						className="shrink-0"
+					/>
+				</div>
+			)}
+		</form.Field>
+	);
 
 	return (
 		<>
+			{fixedActions && (
+				<div className="space-y-4 pb-4">
+					{expertSwitch}
+					{fixedActions}
+				</div>
+			)}
 			<form.Subscribe selector={(s) => s.values.expertMode}>
 				{(expertMode) => (
 					<>
@@ -191,30 +225,7 @@ export function ConnectionCredentialsFields({
 				)}
 			</form.Subscribe>
 
-			<form.Field name="expertMode">
-				{(field) => (
-					<div className="flex items-center justify-between gap-4">
-						<div className="flex flex-col gap-0.5">
-							<Label
-								htmlFor={field.name}
-								className="font-display tracking-wide text-xs cursor-pointer"
-							>
-								{t("connection.expertMode")}
-							</Label>
-							<p className="text-xs text-muted-foreground font-text">
-								{t("connection.expertMode_hint")}
-							</p>
-						</div>
-						<NbSwitch
-							id={field.name}
-							checked={field.state.value}
-							disabled={saving}
-							onCheckedChange={(checked) => field.handleChange(checked)}
-							className="shrink-0"
-						/>
-					</div>
-				)}
-			</form.Field>
+			{!fixedActions && expertSwitch}
 		</>
 	);
 }

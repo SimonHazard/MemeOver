@@ -20,7 +20,8 @@ import { reloadOverlay } from "@/shared/overlay-window";
 import { patchSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import { DEFAULT_WS_URL, type Settings, type WsStatus } from "@/shared/types";
-import { MemoPortrait } from "../memo-portrait";
+import { MemoPet } from "../memo-pet";
+import { UserCountIndicator } from "../user-count-indicator";
 import { useConnectionCode } from "./connection-code";
 import { ConnectionCredentialsFields } from "./connection-fields";
 import { ConnectionMethods, useConnectionMethods } from "./connection-methods";
@@ -206,7 +207,12 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 							</>
 						)}
 					</div>
-					<MemoPortrait />
+					<div className="memo-club-yard">
+						<div className="memo-club-count">
+							<UserCountIndicator wsStatus={wsStatus} />
+						</div>
+						<MemoPet />
+					</div>
 				</div>
 
 				<Collapsible keepMounted open={open}>
@@ -217,7 +223,6 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 							savedGuildId={official && initialData.token ? initialData.guildId : undefined}
 						>
 							<form
-								className="space-y-5"
 								method="post"
 								onSubmit={(event) => {
 									event.preventDefault();
@@ -231,32 +236,34 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 									}
 								}}
 							>
-								<div className="space-y-4">
-									<ConnectionCredentialsFields
-										form={form}
-										code={code}
-										saving={isPending}
-										defaultWsUrl={DEFAULT_WS_URL}
-										inputClassName="border-2 border-input focus:border-foreground"
-									/>
-								</div>
-								<form.Subscribe selector={(s) => [s.isSubmitting, s.values] as const}>
-									{([isSubmitting, values]) => (
-										<Button
-											type="submit"
-											disabled={
-												isPending ||
-												isSubmitting ||
-												(values.expertMode
-													? !values.wsUrl || !values.guildId || !values.token
-													: !code.values)
-											}
-											className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full")}
-										>
-											{isPending || isSubmitting ? t("connection.saving") : t("connection.save")}
-										</Button>
-									)}
-								</form.Subscribe>
+								<ConnectionCredentialsFields
+									form={form}
+									code={code}
+									saving={isPending}
+									defaultWsUrl={DEFAULT_WS_URL}
+									inputClassName="border-2 border-input focus:border-foreground"
+									fixedActions={
+										<form.Subscribe selector={(s) => [s.isSubmitting, s.values] as const}>
+											{([isSubmitting, values]) => (
+												<Button
+													type="submit"
+													disabled={
+														isPending ||
+														isSubmitting ||
+														(values.expertMode
+															? !values.wsUrl || !values.guildId || !values.token
+															: !code.values)
+													}
+													className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full")}
+												>
+													{isPending || isSubmitting
+														? t("connection.saving")
+														: t("connection.save")}
+												</Button>
+											)}
+										</form.Subscribe>
+									}
+								/>
 							</form>
 						</ConnectionMethods>
 					</div>

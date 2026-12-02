@@ -55,6 +55,97 @@ test("the dashboard keeps its projection and focus coherent as history changes",
 	await expect(reel.locator('[tabindex="-1"]')).toBeFocused();
 });
 
+test("expired frames explain why they cannot replace the projection", async ({ page }) => {
+	await page.clock.install();
+	await page.addInitScript((items) => {
+		const expiresAt = Math.floor((Date.now() + 60_000) / 1000).toString(16);
+		localStorage.setItem(
+			"test-store:settings.json",
+			JSON.stringify({
+				settings: {
+					clientId: "browser-test-client",
+					guildId: "123456789012345678",
+					token: "test-only-token",
+					historyAutoPurge: false,
+				},
+			}),
+		);
+		localStorage.setItem(
+			"test-store:history.json",
+			JSON.stringify({
+				history: [
+					items[0],
+					{
+						...items[1],
+						type: "MEDIA",
+						media_type: "image",
+						media_url: "https://cdn.discordapp.com/attachments/1/2/old.png?ex=00000001",
+					},
+					{
+						...items[1],
+						message_id: "m3",
+						author_username: "Taylor",
+						type: "MEDIA",
+						media_type: "audio",
+						media_url: `https://cdn.discordapp.com/attachments/1/2/sample.mp3?ex=${expiresAt}`,
+					},
+					{
+						...items[1],
+						message_id: "m4",
+						author_username: "Anonymous",
+						type: "MEDIA",
+						media_type: "audio",
+						media_url: "https://example.com/hidden.mp3",
+						anonymous: true,
+					},
+				],
+			}),
+		);
+	}, history);
+	await page.goto("/test/browser/settings.html");
+	const reel = page.getByRole("region", { name: "History", exact: true });
+	const first = reel.getByRole("button", { name: /^Alex/ });
+	const expired = reel.getByRole("button", { name: /^Sam/ });
+	const sound = reel.getByRole("button", { name: /^Taylor/ });
+	const anonymous = reel.getByRole("button", { name: /^Anonymous/ });
+	const hint = "This Discord link has expired. Discord media links last about 24 hours.";
+	const tooltip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: hint });
+	await expect(expired).toBeDisabled();
+	await expired.hover();
+	await expect(tooltip).toHaveText(hint);
+	await expired.click({ force: true });
+	await expect(first).toHaveAttribute("aria-pressed", "true");
+	await first.focus();
+	await page.mouse.move(0, 0);
+	await expect(tooltip).toBeHidden();
+	await page.keyboard.press("ArrowRight");
+	await expect(expired).toBeFocused();
+	await expect(expired).toHaveAccessibleDescription(hint);
+	await expect(tooltip).toBeVisible();
+	await page.keyboard.press("Enter");
+	await expect(first).toHaveAttribute("aria-pressed", "true");
+	await page.keyboard.press("ArrowRight");
+	await expect(sound).toBeFocused();
+	await expect(sound).toHaveAttribute("aria-pressed", "true");
+	await expect(reel.locator('.memo-projection [data-memo-history-art="sound"]')).toHaveJSProperty(
+		"naturalWidth",
+		640,
+	);
+	await anonymous.click();
+	await expect(reel.locator('.memo-projection [data-memo-history-art="ghost"]')).toHaveJSProperty(
+		"naturalWidth",
+		640,
+	);
+	await expect(reel.getByRole("button", { name: "Hide this author" })).toHaveCount(0);
+	await sound.focus();
+	await page.keyboard.press("Enter");
+	await page.clock.fastForward(61_000);
+	await expect(sound).toBeFocused();
+	await expect(sound).toBeDisabled();
+	await expect(first).toHaveAttribute("aria-pressed", "true");
+	await expect(reel.getByText("First projection", { exact: true })).toBeVisible();
+});
+
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
 	test(`the five routes can be switched in quick succession (${reducedMotion})`, async ({
 		page,

@@ -765,9 +765,17 @@ test("history replay, author mute/unmute, switches and confirmed clear", async (
 	);
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await expect(page.getByText("Test history message", { exact: true })).toBeVisible();
-	await page.getByRole("button", { name: "Replay", exact: true }).click();
+	const replay = page.getByRole("button", { name: "Replay", exact: true });
+	const mute = page.getByRole("button", { name: "Hide this author", exact: true });
+	await expect(mute.locator("..")).toContainText("Test Author");
+	expect((await mute.boundingBox())?.height).toEqual((await replay.boundingBox())?.height);
+	await replay.click();
 	await expect(page.getByText("Media added to queue").first()).toBeVisible();
-	await page.getByRole("button", { name: "Hide this author", exact: true }).click();
+	await mute.click();
+	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(1);
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(0);
+	await mute.click();
 	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(1);
 	// Retention and moderation choices live in Settings, one click from the history.
 	await page.getByRole("button", { name: "History settings", exact: true }).click();
@@ -853,10 +861,35 @@ test("dashboard setup code, expert mode validation and autostart", async ({ page
 	// Expert mode trades the code for the address, server ID and token fields.
 	await change.click();
 	await expect(code).toHaveValue("");
-	await page.getByRole("switch", { name: "Expert mode", exact: true }).click();
+	await expect(code).toBeInViewport({ ratio: 1 });
+	const expert = page.getByRole("switch", { name: "Expert mode", exact: true });
+	const expertTop = await expert.evaluate(
+		(el) => el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
+	);
+	const saveTop = await save.evaluate(
+		(el) => el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
+	);
+	await expert.press("Space");
+	await expect(expert).toBeFocused();
 	await expect(code).toBeHidden();
 	await expect(page.getByLabel("Server ID", { exact: true })).toHaveValue("123456789012345679");
-	await expect(page.getByLabel("WebSocket server URL", { exact: true })).toBeVisible();
+	const expertUrl = page.getByLabel("WebSocket server URL", { exact: true });
+	await expect(expertUrl).toBeVisible();
+	expect(
+		await expert.evaluate(
+			(el) =>
+				el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
+		),
+	).toBe(expertTop);
+	expect(
+		await save.evaluate(
+			(el) =>
+				el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
+		),
+	).toBe(saveTop);
+	expect(await expertUrl.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(
+		await save.evaluate((el) => el.getBoundingClientRect().bottom),
+	);
 	await page.getByLabel("WebSocket server URL", { exact: true }).fill("invalid-url");
 	await page.getByLabel("WebSocket server URL", { exact: true }).blur();
 	await page.getByRole("button", { name: "Save & connect", exact: true }).click();
@@ -1145,7 +1178,7 @@ test("custom text color is announced with its value", async ({ page }) => {
 	await expect(custom).toHaveAttribute("aria-pressed", "true");
 });
 
-test("expired replay explains itself to screen readers", async ({ page }) => {
+test("an all-expired reel explains itself without offering playback", async ({ page }) => {
 	// Seed before the app starts: the startup purge is asynchronous and would race a later
 	// write. Missing settings fields are filled by normalizeSettings, like an older file.
 	await page.addInitScript(() => {
@@ -1184,12 +1217,13 @@ test("expired replay explains itself to screen readers", async ({ page }) => {
 		);
 	});
 	await page.goto("/test/browser/settings.html");
-	await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
-	const wrapper = page.locator("span[tabindex='0'][aria-describedby]");
-	await expect(wrapper).toHaveCount(1);
-	await expect(wrapper).toHaveAccessibleDescription(
+	const expired = page.getByRole("button", { name: /^Test Author.*Expired/ });
+	await expect(expired).toBeDisabled();
+	await expect(expired).toHaveAttribute("tabindex", "0");
+	await expect(expired).toHaveAccessibleDescription(
 		"This Discord link has expired. Discord media links last about 24 hours.",
 	);
+	await expect(page.getByRole("button", { name: "Replay", exact: true })).toHaveCount(0);
 });
 
 test("member count badge exposes its state to assistive technology", async ({ page }) => {

@@ -1,9 +1,13 @@
-import { isCdnUrlExpired, isDiscordCdnUrl } from "@memeover/shared";
+import { getCdnUrlExpiresAt, isDiscordCdnUrl } from "@memeover/shared";
 import type { DisplayQueueItem } from "./types";
+export function getMediaExpiresAt(item: DisplayQueueItem): number | undefined {
+	return item.type === "MEDIA" && isDiscordCdnUrl(item.media_url)
+		? getCdnUrlExpiresAt(item.media_url)
+		: undefined;
+}
 export function isMediaExpired(item: DisplayQueueItem, now: number): boolean {
-	return (
-		item.type === "MEDIA" && isDiscordCdnUrl(item.media_url) && isCdnUrlExpired(item.media_url, now)
-	);
+	const expiresAt = getMediaExpiresAt(item);
+	return expiresAt !== undefined && expiresAt < now;
 }
 export function purgeExpired<T extends DisplayQueueItem>(
 	items: T[],

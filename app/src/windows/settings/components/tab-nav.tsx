@@ -2,11 +2,13 @@ import { Button } from "@memeover/ui/components/ui/button";
 import { cn } from "@memeover/ui/lib/utils";
 import type { FileRoutesByPath } from "@tanstack/react-router";
 import { useLocation, useNavigate } from "@tanstack/react-router";
+import { isTauri } from "@tauri-apps/api/core";
 import { motion, useReducedMotion } from "framer-motion";
 import { LayoutDashboard, Monitor, Radio, Server, Settings } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/shared/store";
+import "./tab-nav-chrome.css";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -40,6 +42,7 @@ export function TabNav() {
 	const updateAvailable = useAppStore((s) => s.updateAvailable);
 	const groupRef = useRef<HTMLDivElement>(null);
 	const reducedMotion = useReducedMotion();
+	const nativeTitlebar = isTauri() && navigator.userAgent.includes("Macintosh");
 	const [pill, setPill] = useState<{
 		x: number;
 		y: number;
@@ -83,7 +86,7 @@ export function TabNav() {
 	}, [pathname]);
 
 	return (
-		<nav className="memo-tab-nav">
+		<nav className="memo-tab-nav" data-tauri-drag-region={nativeTitlebar ? "deep" : undefined}>
 			<div className="memo-tab-group" ref={groupRef}>
 				{pill && (
 					<motion.span

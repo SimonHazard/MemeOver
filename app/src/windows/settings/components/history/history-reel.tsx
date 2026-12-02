@@ -1,18 +1,18 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components/ui/tooltip";
+import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatTime } from "@/shared/helpers";
 import type { HistoryItem } from "@/shared/history";
-import { isMediaExpired } from "@/shared/history-expiry";
+import { getMediaExpiresAt, isMediaExpired } from "@/shared/history-expiry";
 import { getMediaConfig, HistoryItemCard, HistoryItemImage } from "./history-item";
 
 function frameKey(item: HistoryItem) {
 	return `${item.recordedAt}-${item.message_id}`;
 }
 
-function FilmFrame({ item }: { item: HistoryItem }) {
+function FilmFrame({ item, expired }: { item: HistoryItem; expired: boolean }) {
 	const { t } = useTranslation();
 	const { icon: Icon, labelKey } = getMediaConfig(item);
-	const expired = isMediaExpired(item, Date.now());
 	const author = item.author_display_name ?? item.author_username;
 	return (
 		<>
@@ -44,14 +44,53 @@ interface HistoryReelProps {
 export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: HistoryReelProps) {
 	const { t } = useTranslation();
 	const [selectedKey, setSelectedKey] = useState<string>();
+	const [focusKey, setFocusKey] = useState<string>();
+	const [, refreshExpiry] = useState(0);
+	const expiredHintId = useId();
 	const lastFocused = useRef<HTMLElement>(null);
-	const current = items.find((item) => frameKey(item) === selectedKey) ?? items[0];
-	const activeKey = current && frameKey(current);
-	const selectedButton = useRef<HTMLButtonElement>(null);
+	const tabStopButton = useRef<HTMLButtonElement>(null);
 	const emptyState = useRef<HTMLDivElement>(null);
+	const now = Date.now();
+	const frames = items.map((item) => {
+		const expiresAt = getMediaExpiresAt(item);
+		return {
+			item,
+			key: frameKey(item),
+			expiresAt,
+			expired: expiresAt !== undefined && expiresAt < now,
+		};
+	});
+	const available = frames.filter((frame) => !frame.expired);
+	const current = available.find((frame) => frame.key === selectedKey) ?? available[0];
+	const activeKey = current?.key;
+	const tabStopKey =
+		frames.find((frame) => frame.key === focusKey)?.key ?? activeKey ?? frames[0]?.key;
+	const nextExpiry = available.reduce(
+		(earliest, frame) => Math.min(earliest, frame.expiresAt ?? Infinity),
+		Infinity,
+	);
 
 	// Keep the same entry when a new one arrives. A removed selection advances to the latest item.
 	if (selectedKey !== activeKey) setSelectedKey(activeKey);
+	if (focusKey !== undefined && !frames.some((frame) => frame.key === focusKey)) {
+		setFocusKey(undefined);
+	}
+
+	useEffect(() => {
+		if (!Number.isFinite(nextExpiry)) return;
+		let timer: ReturnType<typeof setTimeout>;
+		function updateAtExpiry() {
+			// The Discord expiry helper considers the link valid through the signed timestamp.
+			const delay = nextExpiry - Date.now() + 1;
+			if (delay <= 0) {
+				refreshExpiry((version) => version + 1);
+				return;
+			}
+			timer = setTimeout(updateAtExpiry, Math.min(delay, 2_147_483_647));
+		}
+		updateAtExpiry();
+		return () => clearTimeout(timer);
+	}, [nextExpiry]);
 
 	useLayoutEffect(() => {
 		const focusedElement = lastFocused.current;
@@ -60,9 +99,32 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 			document.activeElement === document.body &&
 			(!focusedElement.isConnected || focusedElement.matches(":disabled"))
 		) {
-			(selectedButton.current ?? emptyState.current)?.focus({ preventScroll: true });
+			(tabStopButton.current ?? emptyState.current)?.focus({ preventScroll: true });
 		}
 	});
+
+	function navigateFrames(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+		if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+		const nextIndex =
+			event.key === "ArrowLeft"
+				? index - 1
+				: event.key === "ArrowRight"
+					? index + 1
+					: event.key === "Home"
+						? 0
+						: event.key === "End"
+							? frames.length - 1
+							: null;
+		if (nextIndex === null) return;
+		event.preventDefault();
+		const next = frames[nextIndex];
+		if (!next) return;
+		if (!isMediaExpired(next.item, Date.now())) setSelectedKey(next.key);
+		event.currentTarget
+			.closest("ol")
+			?.querySelectorAll<HTMLButtonElement>("button")
+			[nextIndex]?.focus();
+	}
 
 	return (
 		<div
@@ -75,56 +137,49 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 				}
 			}}
 		>
-			{current ? (
+			{frames.length > 0 ? (
 				<div className="memo-reel">
 					<ol className="memo-filmstrip" aria-labelledby="history-title">
-						{items.map((item, index) => {
-							const key = frameKey(item);
-							const active = key === activeKey;
-							return (
-								<li key={key}>
-									<button
+						{frames.map(({ item, key, expired }, index) => (
+							<li key={key}>
+								<Tooltip disabled={!expired}>
+									<TooltipTrigger
+										closeOnClick={false}
 										type="button"
 										className="memo-film-frame"
-										aria-pressed={active}
-										ref={active ? selectedButton : undefined}
-										tabIndex={active ? 0 : -1}
-										onClick={() => setSelectedKey(key)}
-										onKeyDown={(event) => {
-											if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-											const nextIndex =
-												event.key === "ArrowLeft"
-													? index - 1
-													: event.key === "ArrowRight"
-														? index + 1
-														: event.key === "Home"
-															? 0
-															: event.key === "End"
-																? items.length - 1
-																: null;
-											if (nextIndex === null) return;
-											event.preventDefault();
-											const next = items[nextIndex];
-											if (!next) return;
-											setSelectedKey(frameKey(next));
-											event.currentTarget
-												.closest("ol")
-												?.querySelectorAll<HTMLButtonElement>("button")
-												[nextIndex]?.focus();
+										aria-disabled={expired || undefined}
+										aria-describedby={expired ? expiredHintId : undefined}
+										aria-pressed={key === activeKey}
+										ref={key === tabStopKey ? tabStopButton : undefined}
+										tabIndex={key === tabStopKey ? 0 : -1}
+										onFocus={() => setFocusKey(key)}
+										onClick={() => {
+											if (!isMediaExpired(item, Date.now())) setSelectedKey(key);
 										}}
+										onKeyDown={(event) => navigateFrames(event, index)}
 									>
-										<FilmFrame item={item} />
-									</button>
-								</li>
-							);
-						})}
+										<FilmFrame item={item} expired={expired} />
+									</TooltipTrigger>
+									{expired && <TooltipContent>{t("history.expiredHint")}</TooltipContent>}
+								</Tooltip>
+							</li>
+						))}
 					</ol>
-					<HistoryItemCard
-						item={current}
-						disabled={disabled}
-						onMuteAuthor={onMuteAuthor}
-						onReplay={onReplay}
-					/>
+					{available.length < frames.length && (
+						<span id={expiredHintId} hidden>
+							{t("history.expiredHint")}
+						</span>
+					)}
+					{current && (
+						<HistoryItemCard
+							item={current.item}
+							disabled={disabled}
+							onMuteAuthor={onMuteAuthor}
+							onReplay={(item) => {
+								if (!isMediaExpired(item, Date.now())) onReplay(item);
+							}}
+						/>
+					)}
 				</div>
 			) : (
 				<div
