@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 const history = [
@@ -57,6 +58,18 @@ test("the dashboard keeps its projection and focus coherent as history changes",
 
 test("expired frames explain why they cannot replace the projection", async ({ page }) => {
 	await page.clock.install();
+	const art = await readFile("app/test/browser/fixtures/memo-demo-media.svg");
+	const seedHistory = [
+		...history,
+		{
+			...history[1],
+			message_id: "m5",
+			author_username: "Jo Riley Longname With A Second Line",
+			type: "MEDIA",
+			media_type: "image",
+			media_url: `data:image/svg+xml;base64,${art.toString("base64")}`,
+		},
+	];
 	await page.addInitScript((items) => {
 		const expiresAt = Math.floor((Date.now() + 60_000) / 1000).toString(16);
 		localStorage.setItem(
@@ -98,16 +111,19 @@ test("expired frames explain why they cannot replace the projection", async ({ p
 						media_url: "https://example.com/hidden.mp3",
 						anonymous: true,
 					},
+					items[2],
 				],
 			}),
 		);
-	}, history);
+	}, seedHistory);
 	await page.goto("/test/browser/settings.html");
 	const reel = page.getByRole("region", { name: "History", exact: true });
 	const first = reel.getByRole("button", { name: /^Alex/ });
 	const expired = reel.getByRole("button", { name: /^Sam/ });
 	const sound = reel.getByRole("button", { name: /^Taylor/ });
 	const anonymous = reel.getByRole("button", { name: /^Anonymous/ });
+	const image = reel.getByRole("button", { name: /^Jo Riley/ });
+	const projection = reel.locator(".memo-projection");
 	const hint = "This Discord link has expired. Discord media links last about 24 hours.";
 	const tooltip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: hint });
 	await expect(expired).toBeDisabled();
@@ -131,12 +147,29 @@ test("expired frames explain why they cannot replace the projection", async ({ p
 		"naturalWidth",
 		640,
 	);
+	await expect(projection).toHaveCSS("background-color", "rgb(190, 174, 255)");
 	await anonymous.click();
 	await expect(reel.locator('.memo-projection [data-memo-history-art="ghost"]')).toHaveJSProperty(
 		"naturalWidth",
 		640,
 	);
+	await expect(projection).toHaveCSS("background-color", "rgb(131, 220, 196)");
 	await expect(reel.getByRole("button", { name: "Hide this author" })).toHaveCount(0);
+	await image.click();
+	await expect(projection).toHaveCSS("background-color", "rgb(255, 202, 86)");
+	await expect(projection.locator("img")).toHaveCSS("object-fit", "contain");
+	await expect
+		.poll(() => projection.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth))
+		.toBeGreaterThan(0);
+	await expect
+		.poll(() =>
+			projection.evaluate(
+				(stage) =>
+					stage.getBoundingClientRect().height -
+					(stage.parentElement?.getBoundingClientRect().height ?? 0),
+			),
+		)
+		.toBe(0);
 	await sound.focus();
 	await page.keyboard.press("Enter");
 	await page.clock.fastForward(61_000);

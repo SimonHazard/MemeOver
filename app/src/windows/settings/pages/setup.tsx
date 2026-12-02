@@ -1,7 +1,6 @@
 import { Skeleton } from "@memeover/ui/components/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { loadSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import { DEFAULT_SETTINGS, type Settings } from "@/shared/types";
@@ -32,7 +31,6 @@ export function SetupPage() {
 }
 
 function SetupContent({ saved }: { saved: Settings }) {
-	const { t } = useTranslation();
 	const wsStatus = useAppStore((s) => s.wsStatus);
 	// Keep an already-started wizard mounted after saving the connection,
 	// so its final step remains available until the user finishes or skips it.
@@ -44,9 +42,6 @@ function SetupContent({ saved }: { saved: Settings }) {
 
 	return (
 		<div className="memo-dashboard">
-			<p className="memo-dashboard-heading font-text text-sm text-muted-foreground">
-				{t("app.subtitle")}
-			</p>
 			<div className="memo-dashboard-layout">
 				<SetupForm initialData={saved} wsStatus={wsStatus} />
 				<HistoryFeed />

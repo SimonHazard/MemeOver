@@ -1,6 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img">
 <title>Memo fantôme</title>
-<rect width="640" height="360" fill="#83DCC4"/>
 <g transform="translate(320 179) rotate(-5) translate(-128 -128)">
 <path d="M13 109C13 42 57 9 119 8h19c66 0 105 40 105 102v61c0 25 4 43 12 62 3 8-2 14-10 12l-28-10c-6-2-9-1-14 3l-14 12q-8 7-17 1l-20-14q-7-5-14 0l-20 15q-8 6-16 0l-20-15q-7-5-14 0l-17 12q-8 6-16-1l-14-12q-5-4-11-2l-18 6c-8 3-13-4-9-11 13-27 19-44 19-70Z" fill="#FBFBF8" stroke="#121019" stroke-width="8" stroke-linejoin="round"/>
 <g transform="scale(.3333333333)">

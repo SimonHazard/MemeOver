@@ -1,10 +1,10 @@
+import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/avatar";
 import { Button } from "@memeover/ui/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components/ui/tooltip";
-import { NB_BTN_DISABLED, NB_HOVER_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
-import { cn } from "@memeover/ui/lib/utils";
 import {
 	Ban,
+	CalendarClock,
 	Clapperboard,
 	FileAudio,
 	ImageIcon,
@@ -60,8 +60,8 @@ function MediaTypeBadge({ item }: { item: HistoryItem }) {
 	const { t } = useTranslation();
 	const { icon: Icon, labelKey } = getMediaConfig(item);
 	return (
-		<span className="inline-flex items-center gap-1 border border-foreground/25 rounded px-1.5 py-0.5 text-[10px] font-display tracking-wide text-muted-foreground shrink-0">
-			<Icon className="h-2.5 w-2.5" />
+		<span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+			<Icon className="size-3.5" aria-hidden="true" />
 			{t(labelKey)}
 		</span>
 	);
@@ -76,6 +76,8 @@ export function HistoryItemImage({ item }: { item: HistoryItem }) {
 				src={item.media_url}
 				alt=""
 				loading="lazy"
+				data-media-type={item.media_type}
+				data-anonymous={item.anonymous || undefined}
 				onError={() => setFailedUrl(item.media_url)}
 			/>
 		);
@@ -119,54 +121,51 @@ export function HistoryItemCard({
 		<div className="memo-projected-item">
 			<HistoryProjection item={item} />
 			<div className="memo-frame-caption">
-				<div className="flex min-w-0 max-w-full items-center gap-2">
-					<Avatar className="size-8 shrink-0 border-2 border-foreground/20">
-						<AvatarImage src={item.author_avatar_url} alt={displayName} />
-						<AvatarFallback className="text-xs font-display">{initials}</AvatarFallback>
+				<div className="flex min-w-0 max-w-full items-center gap-2.5">
+					<Avatar className="size-9 shrink-0 border-2 border-foreground/30" aria-hidden="true">
+						<AvatarImage src={item.author_avatar_url} alt="" />
+						<AvatarFallback className="text-sm font-semibold">{initials}</AvatarFallback>
 					</Avatar>
-					<p className="min-w-0 wrap-anywhere font-display text-sm">{displayName}</p>
+					<p className="min-w-0 wrap-anywhere text-base leading-tight font-bold">{displayName}</p>
 					{onMuteAuthor && canMuteAuthor(item) && (
 						<Tooltip>
 							<TooltipTrigger
 								render={
 									<Button
 										variant="outline"
-										size="icon-sm"
+										size="icon"
 										aria-label={t("history.muteAuthor")}
 										onClick={() => onMuteAuthor(item)}
-										className="shrink-0 border-2 border-foreground/30 hover:border-destructive hover:text-destructive"
+										className="border-2 border-input hover:border-destructive hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 									/>
 								}
 							>
-								<Ban className="size-3.5" aria-hidden="true" />
+								<Ban className="size-4" aria-hidden="true" />
 							</TooltipTrigger>
 							<TooltipContent>{t("history.muteAuthor")}</TooltipContent>
 						</Tooltip>
 					)}
 				</div>
-				<div className="flex flex-wrap items-center gap-1.5">
-					<span className="text-[11px] text-muted-foreground">
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<time
+						className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground tabular-nums"
+						dateTime={new Date(item.recordedAt).toISOString()}
+					>
+						<CalendarClock className="size-4 shrink-0" aria-hidden="true" />
 						{formatDate(item.recordedAt)} · {formatTime(item.recordedAt)}
-					</span>
+					</time>
 					<MediaTypeBadge item={item} />
 				</div>
-				<Button
-					variant="outline"
-					size="sm"
-					className={cn(
-						"shrink-0 border-2 border-foreground/30 hover:border-foreground hover:bg-primary-400/10",
-						NB_HOVER_SHADOW_SM,
-						"active:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-[translate,box-shadow,border-color,background-color] duration-150 ease-out",
-						NB_BTN_DISABLED,
-					)}
+				<NbButton
+					className="font-text font-semibold tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 					title={t("history.replay")}
 					aria-label={t("history.replay")}
 					disabled={disabled}
 					onClick={() => onReplay(item)}
 				>
-					<Play className="size-3.5" aria-hidden="true" />
+					<Play className="size-4" aria-hidden="true" />
 					{t("history.replay")}
-				</Button>
+				</NbButton>
 			</div>
 		</div>
 	);

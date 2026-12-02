@@ -161,19 +161,24 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 							<h2 className="font-text text-sm font-semibold">{t("connection.title")}</h2>
 							<NbBadge
 								variant={statusVariant(wsStatus)}
-								className="px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out"
+								className={cn(
+									"px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out",
+									wsStatus === "connected" && "border-emerald-950 bg-emerald-900 text-white",
+								)}
 							>
 								<StatusLabel status={wsStatus} label={t(`status.${wsStatus}`)} />
 							</NbBadge>
 						</div>
 
-						{hasConnection && (
+						{hasConnection ? (
 							<>
 								<div className="flex items-center gap-3">
-									<Monogram
-										label={guildName ?? "#"}
-										className={cn("rounded-md", tileColor(initialData.guildId))}
-									/>
+									{guildName && (
+										<Monogram
+											label={guildName}
+											className={cn("rounded-md", tileColor(initialData.guildId))}
+										/>
+									)}
 									<p className={cn("memo-club-name", !guildName && "memo-club-name-fallback")}>
 										{guildName ?? t("connection.serverFallback", { id: initialData.guildId })}
 									</p>
@@ -205,14 +210,14 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 									<ChevronDown aria-hidden="true" className="disclosure-chevron size-3.5" />
 								</NbButton>
 							</>
+						) : (
+							<p className="font-text text-sm">{t("app.subtitle")}</p>
 						)}
 					</div>
-					<div className="memo-club-yard">
-						<div className="memo-club-count">
-							<UserCountIndicator wsStatus={wsStatus} />
-						</div>
-						<MemoPet />
+					<div className="memo-club-count">
+						<UserCountIndicator wsStatus={wsStatus} />
 					</div>
+					<MemoPet />
 				</div>
 
 				<Collapsible keepMounted open={open}>
