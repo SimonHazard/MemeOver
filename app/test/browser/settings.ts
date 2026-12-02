@@ -30,6 +30,9 @@ const settingsLoad = new Promise<void>((resolve) => {
 	releaseSettingsLoad = resolve;
 });
 let releaseSettingsSave: (() => void) | undefined;
+let finishServerStart: ((error?: string) => void) | undefined;
+let serverRunning = false;
+const serverInstalled = localStorage.getItem("test-dedicated-server-installed") === "1";
 const monitor = {
 	name: "Test display",
 	size: { width: 1920, height: 1080 },
@@ -204,6 +207,21 @@ mockIPC(
 			return null;
 		}
 		if (cmd === "server_creator_logs") return [];
+		if (cmd === "server_creator_start" && serverInstalled) {
+			const calls = Number(sessionStorage.getItem("test-server-start-calls") ?? "0");
+			sessionStorage.setItem("test-server-start-calls", String(calls + 1));
+			return new Promise<void>((resolve, reject) => {
+				finishServerStart = (error) => {
+					finishServerStart = undefined;
+					if (error) {
+						reject(error);
+						return;
+					}
+					serverRunning = true;
+					resolve();
+				};
+			});
+		}
 		if (cmd === "server_creator_status")
 			return {
 				platform: "macos",
@@ -211,13 +229,13 @@ mockIPC(
 				installDir: "/test/server",
 				sourceDir: "/test/server",
 				botDir: "/test/server/bot",
-				installed: false,
-				configured: false,
+				installed: serverInstalled,
+				configured: serverInstalled,
 				bunAvailable: true,
 				bunPath: "/test/bun",
 				gitAvailable: true,
-				running: false,
-				healthy: false,
+				running: serverRunning,
+				healthy: serverRunning,
 				healthUrl: "http://127.0.0.1:3001/health",
 				localWsUrl: "ws://127.0.0.1:3001/ws",
 			};
@@ -239,6 +257,7 @@ Object.assign(window, {
 	testDiscordReleaseStatus: () => releaseDiscordStatus?.(),
 	testSettingsReleaseLoad: () => releaseSettingsLoad?.(),
 	testSettingsReleaseSave: () => releaseSettingsSave?.(),
+	testFinishServerStart: (error?: string) => finishServerStart?.(error),
 });
 void listen("browser-source-start-failed", () => {
 	localStorage.setItem("test-source-start-failed", "1");

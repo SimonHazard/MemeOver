@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useIsMutating,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useMemo } from "react";
@@ -24,6 +30,8 @@ import {
 } from "@/shared/server-creator";
 import { patchSettings } from "@/shared/settings";
 import type { ServerStep } from "@/windows/settings/components/server/types";
+
+const START_SERVER = { mutationKey: ["serverCreatorStart"], exact: true } as const;
 
 function mutationError(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
@@ -63,6 +71,7 @@ const useServerFormStore = create<
 export function useServerPage() {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
+	const startPending = useIsMutating(START_SERVER) > 0;
 	const {
 		installDir,
 		discordToken,
@@ -166,16 +175,20 @@ export function useServerPage() {
 		},
 	];
 
-	const invalidateServer = () => {
-		void queryClient.invalidateQueries({ queryKey: ["serverCreatorStatus"] });
+	const invalidateServer = (refetchInactive = false) => {
+		const status = queryClient.invalidateQueries({
+			queryKey: ["serverCreatorStatus"],
+			refetchType: refetchInactive ? "all" : "active",
+		});
 		void queryClient.invalidateQueries({ queryKey: ["serverCreatorLogs"] });
+		return status;
 	};
 
 	const installBunMutation = useMutation({
 		mutationFn: serverCreatorInstallBun,
 		onSuccess: () => {
 			toast.success(t("server.toast.bunInstalled"));
-			invalidateServer();
+			void invalidateServer();
 		},
 		onError: (error) =>
 			toast.error(t("server.toast.bunInstallFailed"), { description: mutationError(error) }),
@@ -194,17 +207,19 @@ export function useServerPage() {
 		onSuccess: (result) => {
 			setInstallDir(result.installDir);
 			toast.success(t("server.toast.installed"));
-			invalidateServer();
+			void invalidateServer();
 		},
 		onError: (error) =>
 			toast.error(t("server.toast.installFailed"), { description: mutationError(error) }),
 	});
 
 	const startMutation = useMutation({
+		mutationKey: START_SERVER.mutationKey,
 		mutationFn: () => serverCreatorStart(installDir),
 		onSuccess: () => {
 			toast.success(t("server.toast.started"));
-			invalidateServer();
+			// The route may still be unmounted when the native start finishes.
+			return invalidateServer(true);
 		},
 		onError: (error) =>
 			toast.error(t("server.toast.startFailed"), { description: mutationError(error) }),
@@ -214,7 +229,7 @@ export function useServerPage() {
 		mutationFn: serverCreatorStop,
 		onSuccess: () => {
 			toast.success(t("server.toast.stopped"));
-			invalidateServer();
+			void invalidateServer();
 		},
 		onError: (error) =>
 			toast.error(t("server.toast.stopFailed"), { description: mutationError(error) }),
@@ -224,7 +239,7 @@ export function useServerPage() {
 		mutationFn: () => serverCreatorRestart(installDir),
 		onSuccess: () => {
 			toast.success(t("server.toast.restarted"));
-			invalidateServer();
+			void invalidateServer();
 		},
 		onError: (error) =>
 			toast.error(t("server.toast.restartFailed"), { description: mutationError(error) }),
@@ -235,7 +250,7 @@ export function useServerPage() {
 		onSuccess: (ip) => {
 			setPublicWsUrl(createPublicWsUrl(ip, wsPort));
 			toast.success(t("server.toast.ipDetected"));
-			invalidateServer();
+			void invalidateServer();
 		},
 		onError: (error) =>
 			toast.error(t("server.toast.ipDetectFailed"), { description: mutationError(error) }),
@@ -299,7 +314,7 @@ export function useServerPage() {
 		publicWsUrl,
 		restartPending: restartMutation.isPending,
 		setupCode,
-		startPending: startMutation.isPending,
+		startPending,
 		status,
 		statusLoading,
 		steps,
@@ -323,7 +338,9 @@ export function useServerPage() {
 			setPort: (value: string) => setField("port", value),
 			setPublicWsUrl,
 			setSetupCode: (value: string) => setField("setupCode", value),
-			start: () => startMutation.mutate(),
+			start: () => {
+				if (queryClient.isMutating(START_SERVER) === 0) startMutation.mutate();
+			},
 			stop: () => stopMutation.mutate(),
 		},
 	};
