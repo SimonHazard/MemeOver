@@ -38,9 +38,11 @@ export function MemoPet() {
 				✦
 			</span>
 			<div className="memo-pet-track" data-stop={STOPS[stop]}>
+				{/* WKWebView can skip native buttons without an explicit tab stop. */}
 				<button
 					ref={button}
 					type="button"
+					tabIndex={0}
 					className="memo-pet"
 					aria-label="Memo"
 					data-reaction={reaction ?? undefined}

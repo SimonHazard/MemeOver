@@ -149,9 +149,12 @@ test("the French dashboard keeps the code draft and reconnects with a renewed se
 	expect(Object.keys(await savedConnection(page))).not.toContain("discordSession");
 	expect(JSON.stringify(await savedConnection(page))).not.toContain("discord-fixture-account");
 
-	// A folded editor takes its fields out of reach: Tab moves on to the history.
+	// A folded editor skips its fields. Memo and the history remain reachable.
 	await toggle.focus();
 	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await page.keyboard.press("Tab");
+	const memo = page.getByRole("button", { name: "Memo", exact: true });
+	await expect(memo).toBeFocused();
 	await page.keyboard.press("Tab");
 	await expect(page.getByRole("button", { name: "Réglages de l'historique" })).toBeFocused();
 
