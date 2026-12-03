@@ -6,7 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { useLanguageSync } from "@/i18n/use-language-sync";
 import { routeTree } from "@/routeTree.gen";
-import { requestSettingsClose } from "./settings-close";
+import { hideSettingsWindow, requestSettingsClose } from "./settings-close";
 
 // ─── Router ───────────────────────────────────────────────────────────────────
 
@@ -32,7 +32,7 @@ export function SettingsApp() {
 		const unlisten = win.listen("settings-close-requested", () => {
 			// Without this acknowledgement Rust hides the window itself after a short delay.
 			void emit("settings-close-ack");
-			void requestSettingsClose(() => win.hide());
+			void requestSettingsClose(hideSettingsWindow);
 		});
 		return () => {
 			void unlisten.then((stop) => stop());

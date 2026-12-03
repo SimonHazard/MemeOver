@@ -3,7 +3,7 @@ import { Label } from "@memeover/ui/components/ui/label";
 import { Slider } from "@memeover/ui/components/ui/slider";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_SETTINGS } from "@/shared/types";
-import { SectionHeader } from "../components/section-header";
+import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
 export function TimingSoundSection() {
@@ -11,9 +11,7 @@ export function TimingSoundSection() {
 	const { t } = useTranslation();
 
 	return (
-		<div className="space-y-5">
-			<SectionHeader title={t("display.group_timing")} hint={t("display.group_timing_hint")} />
-
+		<OverlaySection name="timing">
 			{/* Duration */}
 			<form.Field name="duration">
 				{(field) => (
@@ -103,6 +101,6 @@ export function TimingSoundSection() {
 					</div>
 				)}
 			</form.Field>
-		</div>
+		</OverlaySection>
 	);
 }

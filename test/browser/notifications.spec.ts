@@ -177,6 +177,7 @@ test("notification preferences save, reload and disable duration and corner cont
 }) => {
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	await page.locator('[data-overlay-section="notifications"]').click();
 	const enabled = page.getByRole("switch", { name: "Notify when a user connects" });
 	await expect(enabled).toBeChecked();
 	const duration = page.getByRole("slider", { name: "Notification duration", exact: true });
@@ -210,6 +211,7 @@ test("notification preferences save, reload and disable duration and corner cont
 		.toBe(false);
 	await page.reload();
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	await page.locator('[data-overlay-section="notifications"]').click();
 	await expect(enabled).not.toBeChecked();
 	await expect(duration).toHaveValue("8");
 	await expect(duration).toBeDisabled();

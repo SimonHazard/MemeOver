@@ -206,10 +206,10 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 								>
 									{/* Both labels share one cell so the button keeps its width when it flips. */}
 									<span className="grid">
-										<span className={cn("col-start-1 row-start-1", open && "invisible")}>
+										<span className="memo-connection-label" aria-hidden={open}>
 											{t("connection.change")}
 										</span>
-										<span className={cn("col-start-1 row-start-1", !open && "invisible")}>
+										<span className="memo-connection-label" aria-hidden={!open}>
 											{t("connection.close")}
 										</span>
 									</span>

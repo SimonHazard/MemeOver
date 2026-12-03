@@ -21,7 +21,7 @@ import { useTranslation } from "react-i18next";
 import type { TextPosition } from "@/shared/types";
 import { DEFAULT_SETTINGS } from "@/shared/types";
 import { ColorPicker } from "../../color-picker";
-import { SectionHeader } from "../components/section-header";
+import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
 const TEXT_SIZE_MIN = 12;
@@ -52,9 +52,7 @@ export function TextSection() {
 	const { t } = useTranslation();
 
 	return (
-		<div className="space-y-5">
-			<SectionHeader title={t("display.group_text")} hint={t("display.group_text_hint")} />
-
+		<OverlaySection name="text">
 			{/* Text size — slider + numeric input */}
 			<form.Field name="textSize">
 				{(field) => (
@@ -153,6 +151,6 @@ export function TextSection() {
 					</div>
 				)}
 			</form.Field>
-		</div>
+		</OverlaySection>
 	);
 }

@@ -597,7 +597,7 @@ test("leaving the dashboard while a server answer is in flight preserves the sav
 	await expect.poll(() => local(page, "test-discord-connect-request")).toBe(readyGuild);
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	// The route loads lazily: release the answer only once the dashboard has gone.
-	await expect(page.locator('[data-slot="slider"]').first()).toBeVisible();
+	await expect(page.locator('[data-overlay-section="placement"]')).toBeVisible();
 	await releaseDiscordConnection(page);
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await openEditor(page);

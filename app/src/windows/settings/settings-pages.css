@@ -36,11 +36,26 @@
 	box-shadow: none;
 }
 
+.memo-display-fields > [data-slot="card"]:has([data-overlay-section][aria-expanded="false"]) {
+	padding-block: 0.55rem;
+}
+
 .memo-display-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: clamp(1rem, 3vw, 2rem);
 	align-items: start;
+}
+
+.memo-overlay-section-content[inert] {
+	/* Sliders measure their control at mount, including in folded sections. */
+	display: grid;
+	grid-template-rows: 0fr;
+	visibility: hidden;
+}
+
+.memo-overlay-section-content[inert] > div {
+	overflow: clip;
 }
 
 .memo-preview-column {
@@ -137,7 +152,7 @@
 @media (min-width: 48rem) and (min-height: 31rem) {
 	.memo-preview-column {
 		position: sticky;
-		top: 1rem;
+		top: calc(var(--memo-nav-height, 3.5rem) + 1rem);
 	}
 }
 
@@ -150,12 +165,12 @@
 		position: fixed;
 		z-index: 20;
 		width: min(10.5rem, calc(100vw - 1.5rem));
-		max-height: min(43dvh, 17rem);
+		max-height: min(43dvh, 17rem, calc(100dvh - var(--memo-nav-height, 3.5rem) - 1.2rem));
 		overflow: auto;
 	}
 
 	.memo-preview-dock[data-corner^="top"] {
-		top: 0.6rem;
+		top: calc(var(--memo-nav-height, 3.5rem) + 0.6rem);
 	}
 	.memo-preview-dock[data-corner^="bottom"] {
 		bottom: 0.6rem;

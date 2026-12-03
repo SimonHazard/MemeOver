@@ -3,6 +3,9 @@ import { expect, type Page, test } from "@playwright/test";
 async function overlay(page: Page) {
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	const closedSections = page.locator('[data-overlay-section][aria-expanded="false"]');
+	await expect(closedSections).toHaveCount(8);
+	for (let index = 0; index < 8; index++) await closedSections.first().click();
 	await expect(page.locator('[data-slot="slider"]').first()).toBeVisible();
 }
 async function settings(page: Page) {
@@ -63,6 +66,7 @@ test("all settings sliders support pointer, keyboard, bounds and persistence", a
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(90);
 	await page.reload();
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	await page.locator('[data-overlay-section="placement"]').click();
 	await expect(page.locator('[data-slot="slider"] input').first()).toHaveValue("90");
 });
 
@@ -893,6 +897,11 @@ test("dashboard setup code, expert mode validation and autostart", async ({ page
 	expect(await expertUrl.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(
 		await save.evaluate((el) => el.getBoundingClientRect().bottom),
 	);
+	await expert.press("Space");
+	await expert.press("Space");
+	await expect(expert).toBeFocused();
+	await expect(expertUrl).toBeVisible();
+	await expect(code).toBeHidden();
 	await page.getByLabel("WebSocket server URL", { exact: true }).fill("invalid-url");
 	await page.getByLabel("WebSocket server URL", { exact: true }).blur();
 	await page.getByRole("button", { name: "Save & connect", exact: true }).click();

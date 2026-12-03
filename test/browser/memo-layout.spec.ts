@@ -8,6 +8,7 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto(fixture);
 	await page.getByRole("button", { name: en.tabs.overlay, exact: true }).click();
+	await page.getByRole("button", { name: en.display.group_placement, exact: true }).click();
 	const dock = page.locator(".memo-preview-dock");
 	const grip = dock.getByRole("button", { name: en.display.preview, exact: true });
 	const size = page.getByRole("slider", { name: en.display.size, exact: true });
@@ -49,6 +50,34 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 			}),
 		)
 		.toBe(true);
+});
+
+test("overlay sections remember their state for the window session and navigation stays pinned", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 960, height: 560 });
+	await page.goto(fixture);
+	const nav = page.getByRole("navigation");
+	const overlay = nav.getByRole("button", { name: en.tabs.overlay, exact: true });
+	await overlay.click();
+	const closed = page.locator('[data-overlay-section][aria-expanded="false"]');
+	await expect(closed).toHaveCount(8);
+	await expect(page.getByRole("heading", { name: en.overlay.controls, exact: true })).toBeVisible();
+	const placement = page.getByRole("button", { name: en.display.group_placement, exact: true });
+	const types = page.getByRole("button", { name: en.display.group_types, exact: true });
+	await placement.press("Enter");
+	await types.click();
+	await expect(closed).toHaveCount(6);
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+	await expect.poll(() => nav.evaluate((element) => element.getBoundingClientRect().top)).toBe(0);
+	await nav.getByRole("button", { name: en.tabs.dashboard, exact: true }).click();
+	await overlay.click();
+	await expect(placement).toHaveAttribute("aria-expanded", "true");
+	await expect(types).toHaveAttribute("aria-expanded", "true");
+	await page.reload();
+	await overlay.click();
+	await expect(closed).toHaveCount(8);
 });
 
 test("all five routes fit a narrow French window and its short dialogs can scroll", async ({

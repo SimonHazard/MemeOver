@@ -1,4 +1,5 @@
 [data-window="settings"] {
+	scroll-padding-top: calc(var(--memo-nav-height, 3.5rem) + 0.5rem);
 	--background: #f3eaff;
 	--foreground: #271534;
 	--card: #fffdfa;
@@ -35,11 +36,15 @@
 }
 
 .memo-tab-nav {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 30;
 	display: flex;
 	justify-content: center;
 	flex: none;
 	padding: 0.6rem clamp(0.65rem, 3.8vw, 3.5rem);
 	border-bottom: 1px solid var(--border);
+	background: var(--background);
 }
 
 .memo-tab-group {
@@ -155,6 +160,43 @@
 
 .memo-connection-discord {
 	min-width: 0;
+}
+
+.memo-connection-fields {
+	position: relative;
+}
+
+.memo-connection-pane[inert] {
+	position: absolute;
+	inset: 0 0 auto;
+	opacity: 0;
+	visibility: hidden;
+}
+
+.memo-connection-label {
+	grid-area: 1 / 1;
+}
+
+.memo-connection-label[aria-hidden="true"] {
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.memo-connection-pane {
+		transition:
+			opacity 160ms var(--ease-out),
+			visibility 0s;
+	}
+
+	.memo-connection-pane[inert] {
+		transition:
+			opacity 95ms var(--ease-out),
+			visibility 0s 95ms;
+	}
+
+	.memo-connection-label {
+		transition: opacity 120ms var(--ease-out);
+	}
 }
 
 .memo-onboarding {

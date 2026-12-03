@@ -15,7 +15,7 @@ import { DEFAULT_SETTINGS } from "@/shared/types";
 import { useMonitor } from "@/windows/settings/hooks/useMonitor";
 import { MonitorSelector } from "../../monitor-selector";
 import { PositionGrid } from "../../position-grid";
-import { SectionHeader } from "../components/section-header";
+import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
 // Fallback monitor size used for the pixel readout when Tauri hasn't resolved
@@ -29,12 +29,7 @@ export function PlacementSection() {
 	const minSide = Math.min(monitor.width, monitor.height);
 
 	return (
-		<div className="space-y-5">
-			<SectionHeader
-				title={t("display.group_placement")}
-				hint={t("display.group_placement_hint")}
-			/>
-
+		<OverlaySection name="placement">
 			{/* Monitor */}
 			<MonitorSelector />
 
@@ -161,6 +156,6 @@ export function PlacementSection() {
 					</NbAccordionContent>
 				</NbAccordionItem>
 			</NbAccordion>
-		</div>
+		</OverlaySection>
 	);
 }

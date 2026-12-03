@@ -54,8 +54,11 @@ export function TabNav() {
 
 	useLayoutEffect(() => {
 		const group = groupRef.current;
-		if (!group) return;
+		const nav = group?.parentElement;
+		if (!group || !nav) return;
+		const root = document.documentElement;
 		function measure(move: boolean, force = false) {
+			if (nav) root.style.setProperty("--memo-nav-height", `${nav.offsetHeight}px`);
 			const active = group?.querySelector<HTMLButtonElement>(
 				`button[data-route="${CSS.escape(pathname)}"]`,
 			);
@@ -75,6 +78,7 @@ export function TabNav() {
 		measure(document.hasFocus());
 		// Font loading and wrapping can change the active tab without changing its route.
 		const observer = new ResizeObserver(() => measure(false));
+		observer.observe(nav);
 		observer.observe(group);
 		for (const tab of group.querySelectorAll("button")) observer.observe(tab);
 		const snap = () => measure(false, true);

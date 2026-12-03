@@ -22,7 +22,7 @@ import {
 	updateOverlayProfile,
 } from "@/shared/profiles";
 import type { OverlayProfile, OverlayProfileSettings } from "@/shared/types";
-import { SectionHeader } from "../components/section-header";
+import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
 const PROFILE_NAME_MAX = 48;
@@ -269,14 +269,12 @@ function ProfilesList({ currentSettings, onApplyProfile }: ProfilesListProps) {
 
 export function ProfilesSection({ onApplyProfile }: ProfilesSectionProps) {
 	const form = useOverlayFormContext();
-	const { t } = useTranslation();
 
 	return (
-		<div className="flex flex-col gap-5">
-			<SectionHeader title={t("display.group_profiles")} hint={t("display.group_profiles_hint")} />
+		<OverlaySection name="profiles">
 			<form.Subscribe selector={(s) => pickOverlayProfileSettings(s.values)}>
 				{(values) => <ProfilesList currentSettings={values} onApplyProfile={onApplyProfile} />}
 			</form.Subscribe>
-		</div>
+		</OverlaySection>
 	);
 }

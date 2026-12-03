@@ -30,7 +30,7 @@ function RootLayout() {
 			<QueryClientProvider client={queryClient}>
 				<ThemedToaster richColors closeButton position="bottom-left" />
 				<WhatsNewOnUpdate />
-				<main className="h-screen flex flex-col bg-background">
+				<main className="flex min-h-screen flex-col bg-background">
 					<TabNav />
 					<div className="flex-1">
 						<Outlet />

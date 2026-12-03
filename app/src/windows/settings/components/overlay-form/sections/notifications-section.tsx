@@ -12,7 +12,7 @@ import { Slider } from "@memeover/ui/components/ui/slider";
 import { cn } from "@memeover/ui/lib/utils";
 import { useTranslation } from "react-i18next";
 import { CONNECTION_NOTIFICATION_POSITIONS, DEFAULT_SETTINGS } from "@/shared/types";
-import { SectionHeader } from "../components/section-header";
+import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
 export function NotificationsSection() {
@@ -24,11 +24,7 @@ export function NotificationsSection() {
 	}));
 
 	return (
-		<div className="flex flex-col gap-5">
-			<SectionHeader
-				title={t("display.group_notifications")}
-				hint={t("display.group_notifications_hint")}
-			/>
+		<OverlaySection name="notifications">
 			<form.Field name="connectionNotificationsEnabled">
 				{(field) => (
 					<div className="flex items-center justify-between gap-4">
@@ -114,6 +110,6 @@ export function NotificationsSection() {
 					</>
 				)}
 			</form.Subscribe>
-		</div>
+		</OverlaySection>
 	);
 }

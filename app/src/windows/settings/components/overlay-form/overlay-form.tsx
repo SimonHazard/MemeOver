@@ -51,7 +51,7 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 							)}
 							<form
 								id={formId}
-								className="memo-display-fields space-y-5"
+								className="memo-display-fields space-y-2"
 								onSubmit={(event) => {
 									event.preventDefault();
 									// Persistence failures are reported by the mutation toast.
