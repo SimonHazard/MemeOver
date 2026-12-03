@@ -520,6 +520,29 @@ fn setup_overlay_close_notification(app: &tauri::App) {
 
 // ─── Tray icon ────────────────────────────────────────────────────────────────
 
+#[cfg(target_os = "macos")]
+fn setup_macos_dock_icon() {
+    use objc2::{AnyThread, MainThreadMarker};
+    use objc2_app_kit::{NSApplication, NSImage};
+    use objc2_foundation::{ns_string, NSBundle};
+
+    let Some(main_thread) = MainThreadMarker::new() else {
+        return;
+    };
+    let Some(path) = NSBundle::mainBundle()
+        .pathForResource_ofType(Some(ns_string!("icon")), Some(ns_string!("icns")))
+    else {
+        return;
+    };
+    if let Some(icon) = NSImage::initWithContentsOfFile(NSImage::alloc(), &path) {
+        // Tahoe adds a background to legacy bundle icons. Supply the transparent image directly.
+        // SAFETY: The image is non-null and AppKit is accessed on the main thread.
+        unsafe {
+            NSApplication::sharedApplication(main_thread).setApplicationIconImage(Some(&icon))
+        };
+    }
+}
+
 fn show_settings_window(app: &tauri::AppHandle) {
     #[cfg(target_os = "macos")]
     let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
@@ -553,14 +576,19 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         quit_item: Mutex::new(quit_i),
     });
 
+    #[cfg(target_os = "macos")]
+    let icon = tauri::include_image!("icons/tray-macos.png");
+    #[cfg(not(target_os = "macos"))]
     let icon = app
         .default_window_icon()
         .cloned()
         .expect("No app icon configured");
 
-    TrayIconBuilder::new()
-        .icon(icon)
-        .menu(&menu)
+    let tray = TrayIconBuilder::new().icon(icon);
+    #[cfg(target_os = "macos")]
+    let tray = tray.icon_as_template(true);
+
+    tray.menu(&menu)
         .show_menu_on_left_click(false) // left click → toggle via on_tray_icon_event
         .tooltip("MemeOver")
         .on_tray_icon_event(|tray, event| {
@@ -725,6 +753,8 @@ pub fn run() {
             }
 
             setup_overlay_close_notification(app);
+            #[cfg(target_os = "macos")]
+            setup_macos_dock_icon();
             setup_tray(app)?;
             setup_settings_close_behavior(app);
 
