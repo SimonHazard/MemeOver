@@ -4,8 +4,8 @@ async function overlay(page: Page) {
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	const closedSections = page.locator('[data-overlay-section][aria-expanded="false"]');
-	await expect(closedSections).toHaveCount(8);
-	for (let index = 0; index < 8; index++) await closedSections.first().click();
+	await expect(closedSections).toHaveCount(5);
+	for (let index = 0; index < 5; index++) await closedSections.first().click();
 	await expect(page.locator('[data-slot="slider"]').first()).toBeVisible();
 }
 async function settings(page: Page) {
@@ -66,7 +66,6 @@ test("all settings sliders support pointer, keyboard, bounds and persistence", a
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(90);
 	await page.reload();
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
-	await page.locator('[data-overlay-section="placement"]').click();
 	await expect(page.locator('[data-slot="slider"] input').first()).toHaveValue("90");
 });
 
@@ -99,7 +98,7 @@ test("switches, select, text inputs, toggles, color controls and save", async ({
 	const sticker = page.getByRole("button", { name: "Stickers", exact: true });
 	await sticker.click();
 	await expect(sticker).toHaveAttribute("aria-pressed", "false");
-	const textSize = page.locator('input[type="number"]').last();
+	const textSize = page.getByRole("spinbutton", { name: "Text size", exact: true });
 	await textSize.fill("32");
 	await textSize.blur();
 	const red = page.getByRole("button", { name: "Red", exact: true }).last();
@@ -709,12 +708,16 @@ test("stream-only history explains why nothing is recorded and disables replay",
 
 test("profiles create, replace, apply, export, import and confirmed delete", async ({ page }) => {
 	await overlay(page);
+	const openProfiles = page.getByRole("button", { name: "Overlay profiles", exact: true });
+	await openProfiles.click();
 	await page.getByLabel("Profile name", { exact: true }).fill("Browser profile");
 	await page.getByRole("button", { name: "Create", exact: true }).click();
 	await expect(page.getByText("Browser profile", { exact: true })).toBeVisible();
+	await page.keyboard.press("Escape");
 	const input = page.getByRole("slider", { name: "Media size", exact: true });
 	await input.focus();
 	await page.keyboard.press("Home");
+	await openProfiles.click();
 	await page.getByRole("button", { name: "Replace", exact: true }).click();
 	await expect
 		.poll(() =>
@@ -725,11 +728,16 @@ test("profiles create, replace, apply, export, import and confirmed delete", asy
 			),
 		)
 		.toBe(10);
+	await page.keyboard.press("Escape");
 	await input.focus();
 	await page.keyboard.press("End");
+	await openProfiles.click();
 	await page.getByRole("button", { name: "Apply", exact: true }).click();
-	await expect(input).toHaveValue("10");
+	await expect(page.locator(".memo-preview-summary")).toContainText("10%");
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
+	// Applying closes the dialog to reveal the preview.
+	await expect(page.getByRole("button", { name: "Export", exact: true })).toBeHidden();
+	await openProfiles.click();
 	const download = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	expect((await download).suggestedFilename()).toBe("memeover-profile-browser-profile.json");
@@ -835,6 +843,7 @@ test("invalid profile import and failed creation show errors without crashing", 
 		}),
 	).toBeVisible();
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
+	await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
 	await page.getByLabel("Profile name", { exact: true }).fill("Failed profile");
 	await page.getByRole("button", { name: "Create", exact: true }).click();
 	await expect(page.getByText("Could not create this profile", { exact: true })).toBeVisible();

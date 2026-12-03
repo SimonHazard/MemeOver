@@ -22,7 +22,7 @@ import {
 	updateOverlayProfile,
 } from "@/shared/profiles";
 import type { OverlayProfile, OverlayProfileSettings } from "@/shared/types";
-import { OverlaySection } from "../components/overlay-section";
+import { OverlayDialog } from "../components/overlay-dialog";
 import { useOverlayFormContext } from "../form-hook";
 
 const PROFILE_NAME_MAX = 48;
@@ -57,9 +57,10 @@ function formatProfileDate(locale: string, value: number) {
 interface ProfilesListProps {
 	currentSettings: OverlayProfileSettings;
 	onApplyProfile: (settings: OverlayProfileSettings) => Promise<void>;
+	onApplied: () => void;
 }
 
-function ProfilesList({ currentSettings, onApplyProfile }: ProfilesListProps) {
+function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesListProps) {
 	const queryClient = useQueryClient();
 	const { i18n, t } = useTranslation();
 	const [profileName, setProfileName] = useState("");
@@ -115,6 +116,7 @@ function ProfilesList({ currentSettings, onApplyProfile }: ProfilesListProps) {
 			return profile;
 		},
 		onSuccess: (profile) => {
+			onApplied();
 			toast.success(t("toast.profileApplied", { name: profile.name }));
 		},
 		onError: () => toast.error(t("toast.profileApplyError")),
@@ -152,7 +154,13 @@ function ProfilesList({ currentSettings, onApplyProfile }: ProfilesListProps) {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+			<form
+				className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
+				onSubmit={(event) => {
+					event.preventDefault();
+					createMutation.mutate();
+				}}
+			>
 				<div className="flex flex-col gap-2">
 					<Label htmlFor="profile-name" className="font-display text-xs tracking-wide">
 						{t("display.profile_name")}
@@ -168,7 +176,7 @@ function ProfilesList({ currentSettings, onApplyProfile }: ProfilesListProps) {
 					/>
 				</div>
 				<div className="flex items-end gap-2">
-					<NbButton type="button" disabled={!canCreate} onClick={() => createMutation.mutate()}>
+					<NbButton type="submit" disabled={!canCreate}>
 						<Save data-icon="inline-start" aria-hidden="true" />
 						{t("display.profile_save")}
 					</NbButton>
@@ -191,7 +199,7 @@ function ProfilesList({ currentSettings, onApplyProfile }: ProfilesListProps) {
 						onChange={(e) => void handleImport(e.target.files?.[0])}
 					/>
 				</div>
-			</div>
+			</form>
 
 			<Separator />
 
@@ -269,12 +277,28 @@ function ProfilesList({ currentSettings, onApplyProfile }: ProfilesListProps) {
 
 export function ProfilesSection({ onApplyProfile }: ProfilesSectionProps) {
 	const form = useOverlayFormContext();
+	const { t } = useTranslation();
+	const [open, setOpen] = useState(false);
 
 	return (
-		<OverlaySection name="profiles">
+		<OverlayDialog
+			open={open}
+			onOpenChange={setOpen}
+			title={t("display.group_profiles")}
+			description={t("display.group_profiles_hint")}
+			className="sm:max-w-xl"
+			trigger={<NbButton type="button" variant="outline" size="sm" />}
+			triggerContent={t("display.group_profiles")}
+		>
 			<form.Subscribe selector={(s) => pickOverlayProfileSettings(s.values)}>
-				{(values) => <ProfilesList currentSettings={values} onApplyProfile={onApplyProfile} />}
+				{(values) => (
+					<ProfilesList
+						currentSettings={values}
+						onApplyProfile={onApplyProfile}
+						onApplied={() => setOpen(false)}
+					/>
+				)}
 			</form.Subscribe>
-		</OverlaySection>
+		</OverlayDialog>
 	);
 }

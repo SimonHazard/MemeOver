@@ -12,6 +12,7 @@ import { DEFAULT_SETTINGS } from "@/shared/types";
 import { ColorPicker } from "../../color-picker";
 import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
+import { TextFields } from "./text-section";
 
 export function AppearanceSection() {
 	const form = useOverlayFormContext();
@@ -38,6 +39,8 @@ export function AppearanceSection() {
 					</div>
 				)}
 			</form.Field>
+
+			<TextFields />
 
 			{/* Global background toggle */}
 			<form.Field name="bgEnabled">

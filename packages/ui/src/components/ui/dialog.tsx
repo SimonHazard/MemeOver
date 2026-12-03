@@ -42,12 +42,15 @@ function DialogContent({
 	className,
 	children,
 	showCloseButton = true,
+	keepMounted = false,
 	...props
 }: DialogPrimitive.Popup.Props & {
 	showCloseButton?: boolean;
+	/** Keep the closed content in the DOM so its local state survives. */
+	keepMounted?: boolean;
 }) {
 	return (
-		<DialogPortal>
+		<DialogPortal keepMounted={keepMounted}>
 			<DialogOverlay />
 			<DialogPrimitive.Popup
 				data-slot="dialog-content"

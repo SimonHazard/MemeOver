@@ -1,4 +1,3 @@
-import { NbBadge } from "@memeover/ui/components/branded/nb-badge";
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { Badge } from "@memeover/ui/components/ui/badge";
 import { Separator } from "@memeover/ui/components/ui/separator";
@@ -6,7 +5,7 @@ import { EASE_OUT } from "@memeover/ui/lib/motion";
 import { cn } from "@memeover/ui/lib/utils";
 import { invoke } from "@tauri-apps/api/core";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Eye, EyeOff } from "lucide-react";
+import { ChevronDown, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatedNumber } from "@/components/motion/animated-number";
@@ -20,18 +19,61 @@ import {
 	skipCurrentItem,
 } from "@/shared/overlay-window";
 import { useAppStore } from "@/shared/store";
-import { PauseIndicator } from "@/windows/overlay/components/pause-indicator";
 import { useSourceConnection } from "@/windows/settings/components/stream/use-source-connection";
+import { OverlayDialog } from "../components/overlay-dialog";
 
-export function OverlayControls() {
+export function QueueBadge() {
 	const { t } = useTranslation();
 	const reduced = useReducedMotion();
-	const overlayHealth = useAppStore((s) => s.overlayHealth);
+	const queueSize = useAppStore((s) => s.queueSize);
+
+	return (
+		<AnimatePresence initial={false}>
+			{queueSize > 0 && (
+				<motion.span
+					initial={{ opacity: 0, scale: reduced ? 1 : 0.95 }}
+					animate={{ opacity: 1, scale: 1, transition: { duration: 0.15, ease: EASE_OUT } }}
+					exit={{
+						opacity: 0,
+						scale: reduced ? 1 : 0.95,
+						transition: { duration: 0.1, ease: EASE_OUT },
+					}}
+				>
+					<Badge variant="secondary" className="border border-foreground rounded-md text-xs">
+						<AnimatedNumber value={queueSize} /> {t("actions.queueSizeLabel", { count: queueSize })}
+					</Badge>
+				</motion.span>
+			)}
+		</AnimatePresence>
+	);
+}
+
+export function SkipButton() {
+	const { t } = useTranslation();
+	const overlayAlive = useAppStore((s) => s.overlayHealth === "alive");
 	const queueSize = useAppStore((s) => s.queueSize);
 	const isDisplaying = useAppStore((s) => s.isDisplaying);
 	const sourceRunning = useAppStore((s) => s.browserSourceRunningPort !== null);
 	// A loaded browser source has its own player: Skip reaches it even with the desktop empty.
 	const sourceLoaded = useSourceConnection(sourceRunning) !== "waiting";
+
+	return (
+		<NbButton
+			type="button"
+			variant="outline"
+			size="sm"
+			disabled={!sourceLoaded && (!overlayAlive || (!isDisplaying && queueSize === 0))}
+			onClick={() => void skipCurrentItem()}
+		>
+			{t("actions.skipCurrent")}
+		</NbButton>
+	);
+}
+
+/** Overlay status, opening the commands that do not need to stay on screen. */
+export function OverlayControls() {
+	const { t } = useTranslation();
+	const overlayHealth = useAppStore((s) => s.overlayHealth);
 	const overlayAlive = overlayHealth === "alive";
 
 	const [devPreviewActive, setDevPreviewActive] = useState(false);
@@ -43,20 +85,23 @@ export function OverlayControls() {
 	}
 
 	return (
-		<div className="space-y-4">
-			<div className="flex items-center justify-between">
-				<h2 className="font-display text-base tracking-wide">{t("overlay.controls")}</h2>
-				<NbBadge
+		<OverlayDialog
+			title={t("overlay.controls")}
+			trigger={
+				<NbButton
+					type="button"
+					size="sm"
 					variant={overlayHealthVariant(overlayHealth)}
-					className="px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out"
-				>
+					title={t("overlay.controls")}
+				/>
+			}
+			triggerContent={
+				<>
 					<StatusLabel status={overlayHealth} label={t(`health.${overlayHealth}`)} />
-				</NbBadge>
-			</div>
-
-			<PauseIndicator inline />
-			<Separator />
-
+					<ChevronDown aria-hidden="true" />
+				</>
+			}
+		>
 			<div className="grid grid-cols-3 gap-2">
 				<NbButton variant="outline" className="w-full" onClick={() => void showOverlay()}>
 					{t("overlay.show")}
@@ -113,39 +158,12 @@ export function OverlayControls() {
 			<div className="flex items-center justify-between">
 				<div className="flex items-center gap-2">
 					<span className="font-display text-sm tracking-wide">{t("actions.clearQueue")}</span>
-					<AnimatePresence initial={false}>
-						{queueSize > 0 && (
-							<motion.span
-								initial={{ opacity: 0, scale: reduced ? 1 : 0.95 }}
-								animate={{ opacity: 1, scale: 1, transition: { duration: 0.15, ease: EASE_OUT } }}
-								exit={{
-									opacity: 0,
-									scale: reduced ? 1 : 0.95,
-									transition: { duration: 0.1, ease: EASE_OUT },
-								}}
-							>
-								<Badge variant="secondary" className="border border-foreground rounded-md text-xs">
-									<AnimatedNumber value={queueSize} />{" "}
-									{t("actions.queueSizeLabel", { count: queueSize })}
-								</Badge>
-							</motion.span>
-						)}
-					</AnimatePresence>
+					<QueueBadge />
 				</div>
-				<div className="flex items-center gap-2">
-					<NbButton
-						variant="outline"
-						size="sm"
-						disabled={!sourceLoaded && (!overlayAlive || (!isDisplaying && queueSize === 0))}
-						onClick={() => void skipCurrentItem()}
-					>
-						{t("actions.skipCurrent")}
-					</NbButton>
-					<NbButton variant="outline" size="sm" onClick={() => void clearQueue()}>
-						{t("actions.clearQueue")}
-					</NbButton>
-				</div>
+				<NbButton variant="outline" size="sm" onClick={() => void clearQueue()}>
+					{t("actions.clearQueue")}
+				</NbButton>
 			</div>
-		</div>
+		</OverlayDialog>
 	);
 }

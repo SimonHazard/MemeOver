@@ -1,21 +1,21 @@
 import { cn } from "@memeover/ui/lib/utils";
 import { useReducedMotion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
-import { useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { OverlayPosition } from "@/shared/types";
+import type { OverlayPosition, Settings } from "@/shared/types";
+import sampleUrl from "../assets/preview-sample.png";
 
 export type PreviewAspect = "9:16" | "16:9" | "1:1";
 
-const ASPECT_CSS: Record<PreviewAspect, string> = {
-	"9:16": "9 / 16",
-	"16:9": "16 / 9",
-	"1:1": "1 / 1",
+const ASPECT_RATIO: Record<PreviewAspect, number> = {
+	"9:16": 9 / 16,
+	"16:9": 16 / 9,
+	"1:1": 1,
 };
 
-// Approximate the Tailwind `top-2 / left-2 / …` edge inset (8px) as a % of the
-// preview frame. Exact value depends on preview size, but ~2% is visually close
-// enough for the off-screen detection heuristic below.
+// Approximate the overlay's edge inset as a % of the preview frame. Exact value depends on the
+// monitor, but ~2% is visually close enough for the off-screen detection below.
 const EDGE_INSET_PCT = 2;
 
 // The preview frame simulates a 16:9 monitor. In fit-box, the media occupies a
@@ -24,80 +24,143 @@ const EDGE_INSET_PCT = 2;
 // footprint in the preview is (mediaSize * 9/16)% of the frame width.
 const PREVIEW_ASPECT_H_W_RATIO = 9 / 16;
 
-interface Bbox {
-	x: number;
-	y: number;
-	w: number;
-	h: number;
+// Below this, author and captions stop being readable in the small frame.
+const MIN_TEXT = "7px";
+const BADGE_FONT_SIZE = `max(${MIN_TEXT}, 1.5cqh)`;
+const CAPTION_LINE_HEIGHT = 1.375;
+
+/** Which part of the media sits on the anchor point: 0 = start edge, 0.5 = centre, 1 = end edge. */
+function anchorOf(position: OverlayPosition) {
+	return {
+		x: position.endsWith("left") ? 0 : position.endsWith("right") ? 1 : 0.5,
+		y: position.startsWith("top") ? 0 : position.startsWith("bottom") ? 1 : 0.5,
+	};
 }
 
-function anchorBbox(position: OverlayPosition, mediaSize: number): Bbox {
-	// Box width in the preview = mediaSize * (height/width) of the preview frame
-	// (preview frame is 16:9 → h/w = 9/16). Box height = mediaSize% of frame height.
+function isFitBoxOffscreen(
+	position: OverlayPosition,
+	mediaSize: number,
+	offsetX: number,
+	offsetY: number,
+) {
+	const anchor = anchorOf(position);
 	const w = mediaSize * PREVIEW_ASPECT_H_W_RATIO;
 	const h = mediaSize;
-
-	const left = position === "top-left" || position === "left" || position === "bottom-left";
-	const right = position === "top-right" || position === "right" || position === "bottom-right";
-	const top = position === "top-left" || position === "top" || position === "top-right";
-	const bottom = position === "bottom-left" || position === "bottom" || position === "bottom-right";
-
-	const x = left ? EDGE_INSET_PCT : right ? 100 - w - EDGE_INSET_PCT : (100 - w) / 2;
-	const y = top ? EDGE_INSET_PCT : bottom ? 100 - h - EDGE_INSET_PCT : (100 - h) / 2;
-
-	return { x, y, w, h };
+	const x = EDGE_INSET_PCT + anchor.x * (100 - 2 * EDGE_INSET_PCT - w) + offsetX;
+	const y = EDGE_INSET_PCT + anchor.y * (100 - 2 * EDGE_INSET_PCT - h) + offsetY;
+	return x < 0 || y < 0 || x + w > 100 || y + h > 100;
 }
 
-function isOffscreen(b: Bbox): boolean {
-	return b.x < 0 || b.y < 0 || b.x + b.w > 100 || b.y + b.h > 100;
+function withOpacity(color: string, opacity: number) {
+	return `color-mix(in srgb, ${color} ${opacity}%, transparent)`;
 }
+
+type PreviewSettings = Pick<
+	Settings,
+	| "position"
+	| "mediaSize"
+	| "positionOffsetX"
+	| "positionOffsetY"
+	| "mediaOpacity"
+	| "textPosition"
+	| "textSize"
+	| "textColor"
+	| "bgEnabled"
+	| "bgColor"
+	| "bgOpacity"
+	| "bgPadding"
+	| "bgBorderColor"
+	| "bgBorderOpacity"
+	| "bgBorderWidth"
+	| "bgBorderRadius"
+>;
 
 interface PositionPreviewProps {
-	position: OverlayPosition;
-	mediaSize: number;
-	offsetX?: number;
-	offsetY?: number;
-	label: string;
-	/** Which aspect the simulated media content takes inside the fit-box. Defaults to portrait (TikTok/Reels). */
-	previewAspect?: PreviewAspect;
+	settings: PreviewSettings;
+	/** Height of the simulated monitor, to scale the settings expressed in pixels. */
+	monitorHeight: number;
+	author: string;
+	caption: string;
+	previewAspect: PreviewAspect;
 }
 
+/**
+ * Local sample of an overlay item. It mirrors `MediaDisplay` with container units, because the
+ * overlay's own viewport units would resolve against the settings window.
+ */
 export function PositionPreview({
-	position,
-	mediaSize,
-	offsetX = 0,
-	offsetY = 0,
-	label,
-	previewAspect = "9:16",
+	settings,
+	monitorHeight,
+	author,
+	caption,
+	previewAspect,
 }: PositionPreviewProps) {
 	const { t } = useTranslation();
 	const reduced = useReducedMotion();
-	const [previous, setPrevious] = useState({ position, mediaSize, offsetX, offsetY });
+	const { position, mediaSize, positionOffsetX, positionOffsetY, textPosition } = settings;
+	const stage = useRef<HTMLDivElement>(null);
+	const sample = useRef<HTMLDivElement>(null);
+	const [sampleCut, setSampleCut] = useState(false);
+	const [previous, setPrevious] = useState(settings);
 	const [gliding, setGliding] = useState(false);
-	if (
-		previous.position !== position ||
-		previous.mediaSize !== mediaSize ||
-		previous.offsetX !== offsetX ||
-		previous.offsetY !== offsetY
-	) {
-		setGliding(previous.position !== position);
-		setPrevious({ position, mediaSize, offsetX, offsetY });
+	if (previous !== settings) {
+		const moved =
+			previous.position !== position ||
+			previous.mediaSize !== mediaSize ||
+			previous.positionOffsetX !== positionOffsetX ||
+			previous.positionOffsetY !== positionOffsetY;
+		if (moved) setGliding(previous.position !== position);
+		setPrevious(settings);
 	}
 
-	const base = anchorBbox(position, mediaSize);
-	const finalBbox: Bbox = {
-		x: base.x + offsetX,
-		y: base.y + offsetY,
-		w: base.w,
-		h: base.h,
+	// The author and the caption extend the sample past the media box measured by isFitBoxOffscreen.
+	useEffect(() => {
+		if (!stage.current || !sample.current) return;
+		const observer = new IntersectionObserver(
+			(entries) => setSampleCut((entries[entries.length - 1]?.intersectionRatio ?? 1) < 0.995),
+			{ root: stage.current, threshold: [0, 0.5, 0.9, 0.97, 0.99, 0.995, 1] },
+		);
+		observer.observe(sample.current);
+		return () => observer.disconnect();
+	}, []);
+
+	const anchor = anchorOf(position);
+	const offscreen =
+		isFitBoxOffscreen(position, mediaSize, positionOffsetX, positionOffsetY) || sampleCut;
+	const glide = gliding && !reduced ? "transform 220ms var(--ease-in-out)" : "none";
+	const ownAnchor: CSSProperties = {
+		transform: `translate(${-anchor.x * 100}%, ${-anchor.y * 100}%)`,
+		transition: glide,
 	};
-	const offscreen = isOffscreen(finalBbox);
+
+	const px = (value: number) => `${value} * 100cqh / ${monitorHeight}`;
+	const overlaid = textPosition.startsWith("overlay-");
+	const fontSize = `max(${MIN_TEXT}, ${px(settings.textSize)})`;
+	const frame = settings.bgEnabled ? 2 * (settings.bgPadding + settings.bgBorderWidth) : 0;
+	const captionRoom = overlaid ? "0px" : `2 * ${CAPTION_LINE_HEIGHT} * ${fontSize}`;
+	const room = `100cqh - ${2 * EDGE_INSET_PCT}cqh - 2.1 * ${BADGE_FONT_SIZE} - ${captionRoom} - ${px(frame)} - ${px(16)}`;
+	const ratio = ASPECT_RATIO[previewAspect];
+
+	const captionNode = (
+		<p
+			className={cn(
+				"memo-preview-caption",
+				overlaid ? "line-clamp-3 font-black uppercase" : "line-clamp-2 font-semibold",
+			)}
+			data-caption={textPosition}
+			style={{ color: settings.textColor, fontSize }}
+		>
+			{caption}
+		</p>
+	);
 
 	return (
 		<div className="space-y-2">
 			<div
+				ref={stage}
+				data-offscreen={offscreen || undefined}
 				className={cn(
-					"memo-preview-stage relative w-full aspect-video bg-background rounded-lg overflow-hidden",
+					"memo-preview-stage relative w-full aspect-video overflow-hidden",
 					"border transition-colors",
 					offscreen ? "border-destructive" : "border-border",
 				)}
@@ -107,50 +170,61 @@ export function PositionPreview({
 				    the overlay's % of viewport semantics. */}
 				<div
 					className="absolute inset-0"
-					style={{ transform: `translate(${offsetX}%, ${offsetY}%)` }}
+					style={{ transform: `translate(${positionOffsetX}%, ${positionOffsetY}%)` }}
 				>
 					<div
 						className="absolute inset-0"
 						style={{
-							transform: `translate(${base.x}%, ${base.y}%)`,
-							transition: gliding && !reduced ? "transform 220ms var(--ease-in-out)" : "none",
+							transform: `translate(${EDGE_INSET_PCT + anchor.x * (100 - 2 * EDGE_INSET_PCT)}%, ${EDGE_INSET_PCT + anchor.y * (100 - 2 * EDGE_INSET_PCT)}%)`,
+							transition: glide,
 						}}
 					>
-						{/* The fit-box — a dashed square sized from `mediaSize` as % of frame
-					    height on both axes. Represents the hard bounds inside which media fits. */}
+						{/* The fit-box — the square bounds inside which any media fits. */}
 						<div
+							aria-hidden="true"
 							className={cn(
-								"absolute top-0 left-0",
-								"flex items-center justify-center border border-dashed rounded transition-colors",
-								offscreen ? "border-destructive/70" : "border-primary/40",
+								"absolute top-0 left-0 border border-dashed rounded transition-colors",
+								offscreen ? "border-destructive" : "border-white/35",
 							)}
-							style={{ height: `${mediaSize}%`, aspectRatio: "1 / 1" }}
-						>
-							{/* Simulated media — adopts the toggled aspect, fills the box diagonally. */}
-							<div
-								data-offscreen={offscreen || undefined}
-								className={cn(
-									"memo-preview-media flex items-center justify-center rounded border transition-colors",
-									offscreen
-										? "bg-destructive/20 border-destructive"
-										: "bg-primary/20 border-primary/50",
-								)}
-								style={{
-									maxWidth: "100%",
-									maxHeight: "100%",
-									aspectRatio: ASPECT_CSS[previewAspect],
-									width: previewAspect === "9:16" ? "auto" : "100%",
-									height: previewAspect === "9:16" ? "100%" : "auto",
-								}}
+							style={{ height: `${mediaSize}%`, aspectRatio: "1 / 1", ...ownAnchor }}
+						/>
+						<div ref={sample} className="memo-preview-sample" style={ownAnchor}>
+							<span
+								className="memo-preview-author"
+								style={{ fontSize: BADGE_FONT_SIZE, maxWidth: `max(${mediaSize}cqh, 8em)` }}
 							>
-								<span
-									className={cn(
-										"text-xs font-medium select-none truncate px-1",
-										offscreen ? "text-destructive" : "text-primary/70",
-									)}
+								{author}
+							</span>
+							<div
+								className="memo-preview-content"
+								style={
+									settings.bgEnabled
+										? {
+												backgroundColor: withOpacity(settings.bgColor, settings.bgOpacity),
+												border: `calc(${px(settings.bgBorderWidth)}) solid ${withOpacity(settings.bgBorderColor, settings.bgBorderOpacity)}`,
+												borderRadius: `calc(${px(settings.bgBorderRadius)})`,
+												padding: `calc(${px(settings.bgPadding)})`,
+											}
+										: undefined
+								}
+							>
+								{textPosition === "above" && captionNode}
+								<div
+									className="memo-preview-media"
+									style={{
+										width: `min(${mediaSize}cqh, ${mediaSize * ratio}cqh, (${room}) * ${ratio})`,
+										aspectRatio: ratio,
+									}}
 								>
-									{label}
-								</span>
+									<img
+										src={sampleUrl}
+										alt=""
+										draggable={false}
+										style={{ opacity: settings.mediaOpacity / 100 }}
+									/>
+									{overlaid && captionNode}
+								</div>
+								{textPosition === "below" && captionNode}
 							</div>
 						</div>
 					</div>

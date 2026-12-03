@@ -6,12 +6,11 @@ import { AppearanceSection } from "./sections/appearance-section";
 import { FormActions } from "./sections/form-actions";
 import { MediaTypesSection } from "./sections/media-types-section";
 import { NotificationsSection } from "./sections/notifications-section";
-import { OverlayControls } from "./sections/overlay-controls";
+import { OverlayToolbar } from "./sections/overlay-toolbar";
 import { PlacementSection } from "./sections/placement-section";
 import { ProfilesSection } from "./sections/profiles-section";
 import { ReactionsSection } from "./sections/reactions-section";
 import { StickyPreview } from "./sections/sticky-preview";
-import { TextSection } from "./sections/text-section";
 import { TimingSoundSection } from "./sections/timing-sound-section";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
 import { useOverlayForm } from "./use-overlay-form";
@@ -30,25 +29,18 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 
 	return (
 		<div className="memo-page memo-display">
-			<div className="mx-auto max-w-6xl space-y-5">
+			<div className="mx-auto max-w-6xl">
 				<form.AppForm>
+					<OverlayToolbar>
+						<ProfilesSection onApplyProfile={saveAndApplyValues} />
+						<FormActions isPending={isPending} formId={formId} />
+					</OverlayToolbar>
+					<FullscreenCompatibilityNotice />
 					<div className="memo-display-grid">
 						<aside className="memo-preview-column">
 							<StickyPreview />
-							<div className="memo-save-wide">
-								<FormActions isPending={isPending} formId={formId} />
-							</div>
 						</aside>
-						<div className="memo-display-fields space-y-5 min-w-0">
-							<FullscreenCompatibilityNotice />
-							<NbCard>
-								<OverlayControls />
-							</NbCard>
-							{OverlayTestControls && (
-								<Suspense fallback={null}>
-									<OverlayTestControls />
-								</Suspense>
-							)}
+						<div className="memo-display-fields min-w-0 space-y-2">
 							<form
 								id={formId}
 								className="memo-display-fields space-y-2"
@@ -60,11 +52,11 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 							>
 								<UnsavedChangesDialog isPending={isPending} />
 								<NbCard>
-									<ProfilesSection onApplyProfile={saveAndApplyValues} />
+									<PlacementSection />
 								</NbCard>
 
 								<NbCard>
-									<PlacementSection />
+									<MediaTypesSection />
 								</NbCard>
 
 								<NbCard>
@@ -72,7 +64,7 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 								</NbCard>
 
 								<NbCard>
-									<NotificationsSection />
+									<AppearanceSection />
 								</NbCard>
 
 								<NbCard>
@@ -80,21 +72,14 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 								</NbCard>
 
 								<NbCard>
-									<AppearanceSection />
+									<NotificationsSection />
 								</NbCard>
-
-								<NbCard>
-									<TextSection />
-								</NbCard>
-
-								<NbCard>
-									<MediaTypesSection />
-								</NbCard>
-
-								<div className="memo-save-narrow">
-									<FormActions isPending={isPending} />
-								</div>
 							</form>
+							{OverlayTestControls && (
+								<Suspense fallback={null}>
+									<OverlayTestControls />
+								</Suspense>
+							)}
 						</div>
 					</div>
 				</form.AppForm>

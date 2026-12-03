@@ -1,14 +1,95 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import en from "../../app/src/i18n/locales/en.json";
 import fr from "../../app/src/i18n/locales/fr.json";
 
 const fixture = "/test/browser/settings.html";
 
+async function sampleCardPositions(trigger: Locator, card: Locator) {
+	const element = await card.elementHandle();
+	const sample = await trigger.evaluateHandle((button, cardElement) => {
+		const top = () => cardElement.getBoundingClientRect().top + window.scrollY;
+		const positions = new Promise<number[]>((resolve) => {
+			button.addEventListener(
+				"click",
+				() => {
+					const start = performance.now();
+					const frames = [top()];
+					function sampleFrame(now: number) {
+						frames.push(top());
+						if (now - start < 450) requestAnimationFrame(sampleFrame);
+						else resolve(frames);
+					}
+					requestAnimationFrame(sampleFrame);
+				},
+				{ capture: true, once: true },
+			);
+		});
+		return { positions };
+	}, element);
+	try {
+		await trigger.click();
+		return await sample.evaluate(({ positions }) => positions);
+	} finally {
+		await sample.dispose();
+		await element.dispose();
+	}
+}
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+	test(`overlay keeps chevrons centered and respects ${reducedMotion} motion`, async ({ page }) => {
+		await page.setViewportSize({ width: 800, height: 800 });
+		await page.emulateMedia({ reducedMotion });
+		await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+		await page.goto(fixture);
+		await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
+		const triggers = page.locator("[data-overlay-section]");
+		await expect(triggers).toHaveCount(6);
+		await page.evaluate(() => document.fonts.ready);
+		const offsets = await triggers.evaluateAll((buttons) =>
+			buttons.map((button) => {
+				const heading = button.getBoundingClientRect();
+				const icon = button.querySelector("svg")?.getBoundingClientRect();
+				if (!icon) throw new Error("Missing section chevron");
+				return Math.abs(heading.y + heading.height / 2 - icon.y - icon.height / 2);
+			}),
+		);
+		expect(Math.max(...offsets)).toBeLessThan(0.5);
+
+		const dismiss = page.getByRole("button", { name: fr.notice.fullscreen_dismiss });
+		const firstCard = page.locator(".memo-display-fields > [data-slot='card']").first();
+		const placement = page.getByRole("button", { name: fr.display.group_placement, exact: true });
+		const nextCard = page.locator("[data-slot='card']").filter({
+			has: page.getByRole("button", { name: fr.display.group_types, exact: true }),
+		});
+		for (const { trigger, card, direction } of [
+			{ trigger: dismiss, card: firstCard, direction: -1 },
+			{ trigger: placement, card: nextCard, direction: -1 },
+			{ trigger: placement, card: nextCard, direction: 1 },
+		]) {
+			const frames = await sampleCardPositions(trigger, card);
+			const start = frames[0];
+			const travel = direction * (frames[frames.length - 1] - start);
+			expect(travel).toBeGreaterThan(30);
+			const intermediate = frames.some((top) => {
+				const progress = direction * (top - start);
+				return progress > 2 && progress < travel - 2;
+			});
+			expect(intermediate).toBe(reducedMotion === "no-preference");
+		}
+
+		await expect(placement).toHaveAttribute("aria-expanded", "true");
+		await expect(dismiss).toBeHidden();
+		await page.reload();
+		await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
+		await expect(placement).toBeVisible();
+		await expect(dismiss).toBeHidden();
+	});
+}
+
 test("the compact preview docks independently of the overlay draft", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto(fixture);
 	await page.getByRole("button", { name: en.tabs.overlay, exact: true }).click();
-	await page.getByRole("button", { name: en.display.group_placement, exact: true }).click();
 	const dock = page.locator(".memo-preview-dock");
 	const grip = dock.getByRole("button", { name: en.display.preview, exact: true });
 	const size = page.getByRole("slider", { name: en.display.size, exact: true });
@@ -61,23 +142,27 @@ test("overlay sections remember their state for the window session and navigatio
 	const overlay = nav.getByRole("button", { name: en.tabs.overlay, exact: true });
 	await overlay.click();
 	const closed = page.locator('[data-overlay-section][aria-expanded="false"]');
-	await expect(closed).toHaveCount(8);
-	await expect(page.getByRole("heading", { name: en.overlay.controls, exact: true })).toBeVisible();
 	const placement = page.getByRole("button", { name: en.display.group_placement, exact: true });
 	const types = page.getByRole("button", { name: en.display.group_types, exact: true });
+	const timing = page.getByRole("button", { name: en.display.group_timing, exact: true });
+	await expect(placement).toHaveAttribute("aria-expanded", "true");
+	await expect(closed).toHaveCount(5);
 	await placement.press("Enter");
+	await expect(placement).toHaveAttribute("aria-expanded", "false");
 	await types.click();
-	await expect(closed).toHaveCount(6);
+	await timing.click();
+	await expect(closed).toHaveCount(4);
 	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
 	await expect.poll(() => nav.evaluate((element) => element.getBoundingClientRect().top)).toBe(0);
 	await nav.getByRole("button", { name: en.tabs.dashboard, exact: true }).click();
 	await overlay.click();
-	await expect(placement).toHaveAttribute("aria-expanded", "true");
+	await expect(placement).toHaveAttribute("aria-expanded", "false");
 	await expect(types).toHaveAttribute("aria-expanded", "true");
 	await page.reload();
 	await overlay.click();
-	await expect(closed).toHaveCount(8);
+	await expect(placement).toHaveAttribute("aria-expanded", "true");
+	await expect(closed).toHaveCount(5);
 });
 
 test("all five routes fit a narrow French window and its short dialogs can scroll", async ({
@@ -126,4 +211,204 @@ test("all five routes fit a narrow French window and its short dialogs can scrol
 	await page.keyboard.press("Escape");
 	await expect(dialog).toBeHidden();
 	await expect(clear).toBeFocused();
+});
+
+for (const { lang, copy } of [
+	{ lang: "fr", copy: fr },
+	{ lang: "en", copy: en },
+]) {
+	test(`the first overlay screen shows preview, positions and size together (${lang})`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 960, height: 700 });
+		await page.addInitScript((locale) => localStorage.setItem("lang", locale), lang);
+		await page.goto(fixture);
+		await page.getByRole("navigation").getByRole("button", { name: copy.tabs.overlay }).click();
+		await page.evaluate(() => document.fonts.ready);
+		const dismiss = page.getByRole("button", { name: copy.notice.fullscreen_dismiss });
+		const preview = page.locator(".memo-preview-dock");
+		const positions = page.locator(".memo-position-grid").getByRole("button");
+		const size = page.locator("[data-slot='slider']").first();
+
+		async function expectFirstScreen() {
+			await expect(positions).toHaveCount(9);
+			for (const control of [preview, size, ...(await positions.all())]) {
+				await expect(control).toBeInViewport({ ratio: 1 });
+			}
+			expect(await page.evaluate(() => scrollY)).toBe(0);
+			const left = await preview.boundingBox();
+			const right = await positions.first().boundingBox();
+			expect((left?.x ?? 0) + (left?.width ?? 0)).toBeLessThan(right?.x ?? 0);
+		}
+		await expect(dismiss).toBeVisible();
+		await expectFirstScreen();
+		await dismiss.click();
+		await expect(dismiss).toBeHidden();
+		await expectFirstScreen();
+	});
+}
+
+test("the preview sample follows the draft before it is saved", async ({ page }) => {
+	await page.setViewportSize({ width: 960, height: 700 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto(fixture);
+	await page.getByRole("navigation").getByRole("button", { name: en.tabs.overlay }).click();
+	const stage = page.locator(".memo-preview-stage");
+	const sample = stage.locator(".memo-preview-media");
+	const image = sample.locator("img");
+	async function place() {
+		const [frame, media] = [await stage.boundingBox(), await sample.boundingBox()];
+		if (!frame || !media) throw new Error("The preview sample must be rendered");
+		return {
+			x: (media.x + media.width / 2 - frame.x) / frame.width,
+			y: (media.y + media.height / 2 - frame.y) / frame.height,
+			height: media.height / frame.height,
+			ratio: media.width / media.height,
+		};
+	}
+	const slider = (name: string) => page.getByRole("slider", { name, exact: true });
+	const button = (name: string) => page.getByRole("button", { name, exact: true });
+
+	expect((await place()).height).toBeCloseTo(0.6, 1);
+	for (const [name, x, y] of [
+		[en.display.position_top_left, -1, -1],
+		[en.display.position_top, 0, -1],
+		[en.display.position_top_right, 1, -1],
+		[en.display.position_left, -1, 0],
+		[en.display.position_center, 0, 0],
+		[en.display.position_right, 1, 0],
+		[en.display.position_bottom_left, -1, 1],
+		[en.display.position_bottom, 0, 1],
+		[en.display.position_bottom_right, 1, 1],
+	] as const) {
+		await button(name).click();
+		const media = await place();
+		expect(Math.abs(media.x - 0.5) > 0.2 ? Math.sign(media.x - 0.5) : 0).toBe(x);
+		expect(Math.abs(media.y - 0.5) > 0.08 ? Math.sign(media.y - 0.5) : 0).toBe(y);
+	}
+	await button(en.display.position_center).click();
+	await slider(en.display.size).press("Home");
+	await expect.poll(async () => (await place()).height).toBeCloseTo(0.1, 1);
+	await slider(en.display.size).press("End");
+	await expect.poll(async () => (await place()).height).toBeGreaterThan(0.7);
+
+	for (const [name, ratio] of [
+		[en.display.aspect_landscape, 16 / 9],
+		[en.display.aspect_square, 1],
+		[en.display.aspect_portrait, 9 / 16],
+	] as const) {
+		await button(name).click();
+		await expect.poll(async () => (await place()).ratio).toBeCloseTo(ratio, 1);
+	}
+
+	const offscreen = stage.getByText(en.display.preview_offscreen_badge, { exact: true });
+	await expect(offscreen).toBeHidden();
+	await button(en.display.fine_tune_position).click();
+	const centered = await place();
+	await slider(en.display.offsetY).press("End");
+	await expect.poll(async () => (await place()).y - centered.y).toBeCloseTo(0.2, 1);
+	await expect(offscreen).toBeVisible();
+	await button(en.display.reset_offset).click();
+	await expect(offscreen).toBeHidden();
+
+	// At 60%, the media box still fits: only the author and caption around it are cut.
+	await slider(en.display.size).press("Home");
+	for (let step = 0; step < 50; step++) await slider(en.display.size).press("ArrowRight");
+	await button(en.display.group_appearance).click();
+	await button(en.display.textPos_below).click();
+	await slider(en.display.offsetY).press("End");
+	await expect(offscreen).toBeVisible();
+	await button(en.display.reset_offset).click();
+
+	await expect(image).toHaveCSS("opacity", "1");
+	await slider(en.display.opacity).press("Home");
+	await expect(image).toHaveCSS("opacity", "0");
+	await expect(stage.getByText(en.display.preview_caption, { exact: true })).toBeVisible();
+	const saved = await page.evaluate(
+		() => JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings,
+	);
+	expect(saved).toMatchObject({ mediaOpacity: 100, mediaSize: 60, position: "center" });
+	await button(en.display.save).click();
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() =>
+					JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings
+						.mediaOpacity,
+			),
+		)
+		.toBe(0);
+});
+
+test("the compact toolbar keeps profile drafts, live commands and save within reach", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 800, height: 560 });
+	await page.goto(fixture);
+	await page.getByRole("navigation").getByRole("button", { name: en.tabs.overlay }).click();
+	const save = page.getByRole("button", { name: en.display.save, exact: true });
+	const profiles = page.getByRole("button", { name: en.display.group_profiles, exact: true });
+	const name = page.getByLabel(en.display.profile_name, { exact: true });
+	const size = page.getByRole("slider", { name: en.display.size, exact: true });
+	await profiles.click();
+	await name.fill("Evening");
+	await page.keyboard.press("Escape");
+	await expect(profiles).toBeFocused();
+	await profiles.click();
+	await expect(name).toHaveValue("Evening");
+	await page.keyboard.press("Escape");
+
+	// Enter creates the profile and leaves the unsaved draft alone.
+	await size.press("End");
+	await profiles.click();
+	await name.press("Enter");
+	const evening = page.getByText("Evening", { exact: true });
+	await expect(evening).toBeVisible();
+	await expect(name).toHaveValue("");
+	await name.press("Enter");
+	await expect(
+		page.getByRole("button", { name: en.display.profile_apply, exact: true }),
+	).toHaveCount(1);
+	await page.keyboard.press("Escape");
+	await expect(save).toBeEnabled();
+
+	await size.press("Home");
+	await profiles.click();
+	await page.getByRole("button", { name: en.display.profile_apply, exact: true }).click();
+	await expect(evening).toBeHidden();
+	await expect(profiles).toBeFocused();
+	await expect(page.locator(".memo-preview-summary")).toContainText("90%");
+	await expect(size).toHaveValue("90");
+	await expect(save).toBeDisabled();
+
+	// A failed save keeps the draft, and the same button retries it.
+	await size.press("ArrowLeft");
+	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await expect(save).toBeInViewport({ ratio: 1 });
+	await save.click();
+	await expect(page.getByText(en.toast.settingsError, { exact: true })).toBeVisible();
+	await expect(size).toHaveValue("89");
+	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
+	await save.click();
+	await expect(save).toBeDisabled();
+
+	await profiles.click();
+	// A failed apply keeps the dialog open so it can be retried.
+	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
+	await page.getByRole("button", { name: en.display.profile_apply, exact: true }).click();
+	await expect(page.getByText(en.toast.profileApplyError, { exact: true })).toBeVisible();
+	await expect(evening).toBeVisible();
+	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
+	await page.keyboard.press("Escape");
+	await expect(evening).toBeHidden();
+
+	await page.getByRole("button", { name: en.health.alive, exact: true }).click();
+	const controls = page.getByRole("dialog", { name: en.overlay.controls, exact: true });
+	for (const command of [en.overlay.show, en.overlay.reload, en.overlay.close]) {
+		await expect(controls.getByRole("button", { name: command, exact: true })).toBeEnabled();
+	}
+	await expect(
+		controls.getByRole("button", { name: en.actions.clearQueue, exact: true }),
+	).toBeEnabled();
 });

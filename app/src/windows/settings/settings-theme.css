@@ -1,5 +1,9 @@
 [data-window="settings"] {
-	scroll-padding-top: calc(var(--memo-nav-height, 3.5rem) + 0.5rem);
+	scroll-padding-top: calc(
+		var(--memo-nav-height, 3.5rem) +
+		var(--memo-overlay-bar-height, 0px) +
+		0.5rem
+	);
 	--background: #f3eaff;
 	--foreground: #271534;
 	--card: #fffdfa;

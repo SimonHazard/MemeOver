@@ -4,14 +4,15 @@ export type SectionName =
 	| "appearance"
 	| "notifications"
 	| "placement"
-	| "profiles"
 	| "reactions"
-	| "text"
 	| "timing"
 	| "types";
 
+// Position and size share the first screen with the preview.
+const INITIALLY_OPEN: ReadonlySet<SectionName> = new Set(["placement"]);
+
 export const useOpenOverlaySections = create<{ open: ReadonlySet<SectionName> }>(() => ({
-	open: new Set(),
+	open: INITIALLY_OPEN,
 }));
 
 export function toggleOverlaySection(name: SectionName) {
@@ -24,5 +25,5 @@ export function toggleOverlaySection(name: SectionName) {
 }
 
 export function resetOverlaySections() {
-	useOpenOverlaySections.setState({ open: new Set() });
+	useOpenOverlaySections.setState({ open: INITIALLY_OPEN });
 }

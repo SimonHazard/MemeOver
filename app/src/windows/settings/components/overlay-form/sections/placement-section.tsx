@@ -30,9 +30,6 @@ export function PlacementSection() {
 
 	return (
 		<OverlaySection name="placement">
-			{/* Monitor */}
-			<MonitorSelector />
-
 			{/* Position grid */}
 			<form.Field name="position">
 				{(field) => (
@@ -156,6 +153,8 @@ export function PlacementSection() {
 					</NbAccordionContent>
 				</NbAccordionItem>
 			</NbAccordion>
+
+			<MonitorSelector />
 		</OverlaySection>
 	);
 }
