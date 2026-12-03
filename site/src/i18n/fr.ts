@@ -5,7 +5,7 @@ export const fr: Translations = {
 		title: "MemeOver",
 		description:
 			"Vos mèmes, GIFs, vidéos et sons Discord s'affichent en direct sur l'écran de vos amis grâce à une application desktop autonome. Gratuit et open source.",
-		imageAlt: "Bannière MemeOver : images, GIFs, vidéos, sons, réactions et texte depuis Discord.",
+		imageAlt: "Logo MemeOver sur fond jaune, avec deux yeux dans le O et une ombre violette.",
 	},
 	nav: {
 		howItWorks: "Comment ça marche",

@@ -3,7 +3,7 @@ export const en = {
 		title: "MemeOver",
 		description:
 			"Memes, GIFs, videos and sounds from Discord pop up live on your friends' screens with a standalone desktop overlay. Free and open source.",
-		imageAlt: "MemeOver banner: images, GIFs, videos, audio, reactions and text from Discord.",
+		imageAlt: "MemeOver logo on yellow, with a pair of eyes inside the O and a violet shadow.",
 	},
 	nav: {
 		howItWorks: "How it works",
