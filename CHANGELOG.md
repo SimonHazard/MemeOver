@@ -43,6 +43,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- App (1.16.0): keep overlay placement controls clickable in narrow windows and preserve the existing launch-at-login setting when updating to the new macOS app name.
+
 - App/site (1.15.0): keep the setup code in focus when Discord availability arrives during entry. Reject bot addresses containing a URL fragment before saving.
 
 - App/site (1.10.14): name KLIPY among the third parties MemeOver is not affiliated with on the legal pages.

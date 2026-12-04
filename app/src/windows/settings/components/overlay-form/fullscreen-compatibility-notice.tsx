@@ -30,7 +30,7 @@ export function FullscreenCompatibilityNotice() {
 			keepMounted
 			sizeTransition={{ duration: DURATION.modal, ease: EASE_OUT }}
 		>
-			<div className="pb-5">
+			<div className="memo-overlay-notice pb-5">
 				<Alert
 					className={`relative border-2 border-foreground bg-amber-50 dark:bg-amber-950/25 ${NB_SHADOW_LG} pr-10 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400`}
 				>

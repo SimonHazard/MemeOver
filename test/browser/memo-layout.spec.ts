@@ -87,7 +87,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 }
 
 test("the compact preview docks independently of the overlay draft", async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 844 });
+	await page.setViewportSize({ width: 640, height: 844 });
 	await page.goto(fixture);
 	await page.getByRole("button", { name: en.tabs.overlay, exact: true }).click();
 	const dock = page.locator(".memo-preview-dock");
@@ -110,7 +110,7 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	if (!handle) throw new Error("The preview handle must be visible");
 	await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
 	await page.mouse.down();
-	await page.mouse.move(301, 55, { steps: 8 });
+	await page.mouse.move(551, 55, { steps: 8 });
 	await page.mouse.up();
 	await expect(dock).toHaveAttribute("data-corner", "top-right");
 	await expect(size).toBeFocused();
@@ -121,7 +121,7 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	await expect(grip).toBeHidden();
 	await expect(dock).toBeVisible();
 	await expect(dock.locator(".memo-preview-summary")).toContainText("90%");
-	await page.setViewportSize({ width: 390, height: 844 });
+	await page.setViewportSize({ width: 640, height: 844 });
 	const notice = page.locator(".memo-display [data-slot='alert']").first();
 	await expect
 		.poll(() =>
@@ -131,6 +131,46 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 			}),
 		)
 		.toBe(true);
+});
+
+test("the placement grid stays clickable with the preview inline or docked on either side", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 560 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+	await page.goto(fixture);
+	await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
+
+	const dock = page.locator(".memo-preview-dock");
+	const grip = dock.getByRole("button", { name: fr.display.preview, exact: true });
+	const placement = page.locator(".memo-position-grid");
+	for (const [width, preview, position] of [
+		[390, "inline", fr.display.position_bottom_right],
+		[640, "bottom-right", fr.display.position_right],
+		[640, "bottom-left", fr.display.position_bottom_left],
+	] as const) {
+		await page.setViewportSize({ width, height: 560 });
+		if (preview === "inline") {
+			await expect(dock).toHaveCSS("position", "static");
+		} else {
+			if (preview === "bottom-left") await grip.press("ArrowLeft");
+			await expect(dock).toHaveCSS("position", "fixed");
+			await expect(dock).toHaveAttribute("data-corner", preview);
+		}
+		const button = placement.getByRole("button", { name: position, exact: true });
+		await expect(button).toHaveAttribute("aria-pressed", "false");
+		// Scroll the button to the same height as the preview, then click without Playwright
+		// adjusting the scroll position to work around an obstruction.
+		await button.evaluate((element) => {
+			const { top, height } = element.getBoundingClientRect();
+			window.scrollBy(0, top + height / 2 - (innerHeight - 80));
+		});
+		const bounds = await button.boundingBox();
+		if (!bounds) throw new Error("The position button must be rendered");
+		await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+		await expect(button).toHaveAttribute("aria-pressed", "true");
+	}
 });
 
 test("overlay sections remember their state for the window session and navigation stays pinned", async ({

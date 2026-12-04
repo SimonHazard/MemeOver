@@ -295,10 +295,6 @@
 }
 
 @media (max-width: 47.99rem) and (min-height: 28rem) {
-	.memo-display {
-		padding-bottom: 13rem;
-	}
-
 	/* The status scrolls away; profiles and save stay within reach. */
 	.memo-overlay-bar {
 		display: contents;
@@ -308,11 +304,35 @@
 		position: sticky;
 		margin-bottom: 0.5rem;
 	}
+}
+
+@media (width < 36rem) {
+	.memo-preview-column {
+		max-inline-size: 16rem;
+	}
+}
+
+@media (36rem <= width < 48rem) and (min-height: 28rem) {
+	.memo-display {
+		--memo-preview-width: 10.5rem;
+		--memo-preview-gutter: calc(var(--memo-preview-width) + 0.5rem);
+	}
+
+	/* Keep the floating preview in its own space as the form scrolls. */
+	.memo-display :is(.memo-overlay-notice, .memo-display-grid) {
+		padding-right: var(--memo-preview-gutter);
+	}
+
+	.memo-display:has(.memo-preview-dock[data-corner$="left"])
+		:is(.memo-overlay-notice, .memo-display-grid) {
+		padding-right: 0;
+		padding-left: var(--memo-preview-gutter);
+	}
 
 	.memo-preview-dock {
 		position: fixed;
 		z-index: 20;
-		width: min(10.5rem, calc(100vw - 1.5rem));
+		width: var(--memo-preview-width);
 		max-height: min(
 			43dvh,
 			17rem,
