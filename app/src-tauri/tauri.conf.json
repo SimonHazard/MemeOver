@@ -1,7 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "memeover",
-  "version": "1.15.1",
+  "mainBinaryName": "memeover",
+  "version": "1.16.0",
   "identifier": "com.simonhazard.memeover",
   "build": {
     "beforeDevCommand": "bun --bun run dev",
@@ -17,9 +18,10 @@
         "title": "MemeOver",
         "width": 960,
         "height": 700,
-        "minWidth": 800,
-        "minHeight": 560,
         "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 16, "y": 20 },
         "resizable": true,
         "visible": false
       }

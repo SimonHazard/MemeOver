@@ -8,10 +8,9 @@ import {
 	DialogTitle,
 } from "@memeover/ui/components/ui/dialog";
 import { useBlocker } from "@tanstack/react-router";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { settingsCloseRequests } from "../../settings-close";
+import { hideSettingsWindow, settingsCloseRequests } from "../../settings-close";
 import { useOverlayFormContext } from "./form-hook";
 
 export function UnsavedChangesDialog({ isPending }: { isPending: boolean }) {
@@ -44,7 +43,7 @@ export function UnsavedChangesDialog({ isPending }: { isPending: boolean }) {
 	async function leave(discard = false) {
 		if (discard) form.reset();
 		if (closeRequested) {
-			await getCurrentWindow().hide();
+			await hideSettingsWindow();
 			setCloseRequested(false);
 			blocker.reset?.();
 		} else {

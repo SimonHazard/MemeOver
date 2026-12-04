@@ -1,12 +1,10 @@
+import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/avatar";
 import { Button } from "@memeover/ui/components/ui/button";
-import { Card } from "@memeover/ui/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components/ui/tooltip";
-import { NB_BTN_DISABLED, NB_HOVER_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
-import { cn } from "@memeover/ui/lib/utils";
 import {
+	Ban,
+	CalendarClock,
 	Clapperboard,
-	EyeOff,
 	FileAudio,
 	ImageIcon,
 	MessageSquare,
@@ -14,14 +12,15 @@ import {
 	Sticker,
 	Video,
 } from "lucide-react";
-import type React from "react";
-import { useId } from "react";
+import { type ComponentType, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatTime } from "@/shared/helpers";
 import type { HistoryItem } from "@/shared/history";
-import { isMediaExpired } from "@/shared/history-expiry";
-import { canMuteAuthor } from "@/shared/muted-authors";
+import { ANONYMOUS_AUTHOR_ID, canMuteAuthor } from "@/shared/muted-authors";
 import { InlineText } from "@/windows/overlay/components/text-bubble";
+import memoGhost from "../../assets/memo-demo-ghost.svg";
+import memoSound from "../../assets/memo-demo-sound.svg";
+import { OverflowName } from "../overflow-name";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -30,16 +29,19 @@ interface HistoryItemCardProps {
 	onReplay: (item: HistoryItem) => void;
 	onMuteAuthor?: (item: HistoryItem) => void;
 	disabled?: boolean;
+	expired: boolean;
 }
+
+const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter() : undefined;
 
 // ─── Media type config ────────────────────────────────────────────────────────
 
 type MediaIconConfig = {
-	icon: React.ComponentType<{ className?: string }>;
+	icon: ComponentType<{ className?: string }>;
 	labelKey: string;
 };
 
-function getMediaConfig(item: HistoryItem): MediaIconConfig {
+export function getMediaConfig(item: HistoryItem): MediaIconConfig {
 	if (item.type === "TEXT") return { icon: MessageSquare, labelKey: "display.type_text" };
 	switch (item.media_type) {
 		case "gif":
@@ -61,10 +63,56 @@ function MediaTypeBadge({ item }: { item: HistoryItem }) {
 	const { t } = useTranslation();
 	const { icon: Icon, labelKey } = getMediaConfig(item);
 	return (
-		<span className="inline-flex items-center gap-1 border border-foreground/25 rounded px-1.5 py-0.5 text-[10px] font-display tracking-wide text-muted-foreground shrink-0">
-			<Icon className="h-2.5 w-2.5" />
+		<span className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">
+			<Icon className="size-3.5" aria-hidden="true" />
 			{t(labelKey)}
 		</span>
+	);
+}
+
+export function HistoryItemImage({ item }: { item: HistoryItem }) {
+	const [failedUrl, setFailedUrl] = useState<string>();
+	if (item.type !== "MEDIA") return null;
+	if (["image", "gif", "sticker"].includes(item.media_type) && failedUrl !== item.media_url) {
+		return (
+			<img
+				src={item.media_url}
+				alt=""
+				loading="lazy"
+				data-media-type={item.media_type}
+				data-anonymous={item.anonymous || undefined}
+				onError={() => setFailedUrl(item.media_url)}
+			/>
+		);
+	}
+	if (item.anonymous)
+		return <img src={memoGhost} alt="" loading="lazy" data-memo-history-art="ghost" />;
+	if (item.media_type === "audio") {
+		return <img src={memoSound} alt="" loading="lazy" data-memo-history-art="sound" />;
+	}
+	const { icon: Icon } = getMediaConfig(item);
+	return <Icon className="size-[1.4em]" aria-hidden="true" />;
+}
+
+function HistoryProjection({ item, expired }: { item: HistoryItem; expired: boolean }) {
+	const { t } = useTranslation();
+	if (expired) {
+		return (
+			<div className="memo-projection">
+				<p className="memo-projected-text">{t("history.expired")}</p>
+			</div>
+		);
+	}
+	return (
+		<div className="memo-projection">
+			{item.type === "TEXT" ? (
+				<p className="memo-projected-text">
+					<InlineText text={item.text} />
+				</p>
+			) : (
+				<HistoryItemImage item={item} />
+			)}
+		</div>
 	);
 }
 
@@ -75,122 +123,67 @@ export function HistoryItemCard({
 	onReplay,
 	onMuteAuthor,
 	disabled = false,
+	expired,
 }: HistoryItemCardProps) {
 	const { t } = useTranslation();
-	const expired = isMediaExpired(item, Date.now());
-	// Base UI tooltips are visual only; screen readers get the expiry hint from here.
-	const expiredHintId = useId();
+	const anonymous =
+		item.author_id === ANONYMOUS_AUTHOR_ID || (item.type === "MEDIA" && item.anonymous);
 	const displayName = item.author_display_name ?? item.author_username;
-	const initials = displayName.charAt(0).toUpperCase();
+	const firstGrapheme = graphemes?.segment(displayName).containing(0)?.segment;
+	const initials = (firstGrapheme ?? Array.from(displayName)[0] ?? "").toUpperCase();
 
 	return (
-		<Card
-			className={cn(
-				"px-4 py-3 border-2 border-foreground/20 hover:border-foreground/60 transition-[border-color,box-shadow] duration-150 ease-out",
-				NB_HOVER_SHADOW_SM,
-			)}
-		>
-			<div className="flex items-center gap-3">
-				{/* ── Avatar ── */}
-				<Avatar className="w-8 h-8 shrink-0 border-2 border-foreground/20">
-					<AvatarImage src={item.author_avatar_url} alt={displayName} />
-					<AvatarFallback className="text-xs font-display">{initials}</AvatarFallback>
-				</Avatar>
-
-				{/* ── Info column ── */}
-				<div className="flex-1 min-w-0 space-y-1">
-					{/* Row 1 — Username */}
-					<p className="text-sm font-display tracking-wide truncate leading-none">{displayName}</p>
-
-					{/* Row 2 — Date · time · type badge */}
-					<div className="flex items-center gap-1.5 flex-wrap">
-						<span className="text-[11px] text-muted-foreground">
-							{formatDate(item.recordedAt)} · {formatTime(item.recordedAt)}
+		<div className="memo-projected-item">
+			<HistoryProjection item={item} expired={expired} />
+			<div className="memo-frame-caption">
+				<div className="flex min-w-0 max-w-full items-center gap-2.5">
+					{anonymous ? (
+						<span className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-foreground/30 bg-muted text-base leading-none">
+							👻
 						</span>
-						<MediaTypeBadge item={item} />
-						{expired && (
-							<span className="border border-destructive/40 rounded px-1.5 py-0.5 text-[10px] font-display text-muted-foreground">
-								{t("history.expired")}
-							</span>
-						)}
-					</div>
-
-					{/* Row 3 — Text preview (TEXT items only) */}
-					{item.type === "TEXT" && item.text && (
-						<p className="text-xs text-muted-foreground/70 truncate italic">
-							<InlineText text={item.text} />
-						</p>
+					) : (
+						<>
+							<Avatar className="size-9 shrink-0 border-2 border-foreground/30" aria-hidden="true">
+								<AvatarImage src={item.author_avatar_url} alt="" />
+								<AvatarFallback className="text-sm font-semibold">{initials}</AvatarFallback>
+							</Avatar>
+							<OverflowName text={displayName} className="text-base leading-tight font-bold" />
+						</>
 					)}
 				</div>
-
-				{!expired &&
-					item.type === "MEDIA" &&
-					["image", "gif", "sticker"].includes(item.media_type) && (
-						<img
-							src={item.media_url}
-							width={32}
-							height={32}
-							loading="lazy"
-							alt=""
-							className="h-8 w-8 object-cover rounded shrink-0"
-							onError={(event) => {
-								event.currentTarget.style.display = "none";
-							}}
-						/>
-					)}
-				{onMuteAuthor && canMuteAuthor(item) && (
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									variant="outline"
-									size="icon"
-									aria-label={t("history.muteAuthor")}
-									onClick={() => onMuteAuthor(item)}
-									className="shrink-0 border-2 border-foreground/30"
-								/>
-							}
-						>
-							<EyeOff className="h-3.5 w-3.5" />
-						</TooltipTrigger>
-						<TooltipContent>{t("history.muteAuthor")}</TooltipContent>
-					</Tooltip>
-				)}
-				{/* ── Replay button ── */}
-				<Tooltip>
-					<TooltipTrigger
-						render={
-							<span
-								tabIndex={expired ? 0 : undefined}
-								aria-describedby={expired ? expiredHintId : undefined}
-							/>
-						}
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<time
+						className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground tabular-nums"
+						dateTime={new Date(item.recordedAt).toISOString()}
 					>
+						<CalendarClock className="size-4 shrink-0" aria-hidden="true" />
+						{formatDate(item.recordedAt)} · {formatTime(item.recordedAt)}
+					</time>
+					<MediaTypeBadge item={item} />
+				</div>
+				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+					<NbButton
+						className="font-text font-semibold tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+						title={t("history.replay")}
+						aria-label={t("history.replay")}
+						disabled={disabled || expired}
+						onClick={() => onReplay(item)}
+					>
+						<Play className="size-4" aria-hidden="true" />
+						{t("history.replay")}
+					</NbButton>
+					{onMuteAuthor && canMuteAuthor(item) && (
 						<Button
-							variant="outline"
-							size="icon"
-							className={cn(
-								"shrink-0 border-2 border-foreground/30",
-								cn("hover:border-foreground hover:bg-primary-400/10", NB_HOVER_SHADOW_SM),
-								"active:shadow-none active:translate-x-0.5 active:translate-y-0.5 transition-[translate,box-shadow,border-color,background-color] duration-150 ease-out",
-								NB_BTN_DISABLED,
-							)}
-							title={expired ? undefined : t("history.replay")}
-							aria-label={t("history.replay")}
-							disabled={disabled || expired}
-							onClick={() => onReplay(item)}
+							variant="ghost"
+							className="max-w-full shrink whitespace-normal px-2 text-start text-xs text-muted-foreground hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+							onClick={() => onMuteAuthor(item)}
 						>
-							<Play className="h-3.5 w-3.5" />
+							<Ban className="size-4 shrink-0" aria-hidden="true" />
+							{t("history.muteAuthor")}
 						</Button>
-					</TooltipTrigger>
-					{expired && <TooltipContent>{t("history.expiredHint")}</TooltipContent>}
-				</Tooltip>
-				{expired && (
-					<span id={expiredHintId} className="sr-only">
-						{t("history.expiredHint")}
-					</span>
-				)}
+					)}
+				</div>
 			</div>
-		</Card>
+		</div>
 	);
 }

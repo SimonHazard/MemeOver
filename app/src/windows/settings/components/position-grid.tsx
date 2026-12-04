@@ -79,16 +79,13 @@ export const POSITION_LABEL_KEYS = Object.fromEntries(
 ) as Record<OverlayPosition, string>;
 
 const ITEM_BASE = [
-	"relative flex items-center justify-center p-0",
-	"border-2 border-foreground !rounded-none",
-	"shadow-[2px_2px_0px_0px_var(--nb-shadow)]",
-	"bg-background text-foreground",
-	"transition-[translate,box-shadow,background-color,color] duration-75 ease-out",
-	"hover:translate-x-px hover:translate-y-px hover:shadow-[1px_1px_0px_0px_var(--nb-shadow)]",
-	"active:translate-x-[2px] active:translate-y-[2px] active:shadow-none",
-	"data-pressed:bg-primary data-pressed:text-primary-foreground",
-	"data-pressed:translate-x-[2px] data-pressed:translate-y-[2px] data-pressed:shadow-none",
-	"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+	"relative flex h-8 w-full items-center justify-center p-0",
+	"rounded-sm! border border-border bg-accent/50 text-muted-foreground",
+	"transition-[background-color,border-color,color] duration-75 ease-out",
+	"hover:border-foreground hover:text-foreground",
+	"data-pressed:border-foreground data-pressed:bg-primary data-pressed:text-primary-foreground",
+	"data-pressed:ring-1 data-pressed:ring-foreground",
+	"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
 
 interface PositionGridProps {
@@ -105,7 +102,7 @@ export function PositionGrid({ value, onChange }: PositionGridProps) {
 			onValueChange={([next]) => {
 				if (next) onChange(next);
 			}}
-			className="grid grid-cols-3 grid-rows-3 gap-1 w-30 h-30"
+			className="memo-position-grid grid w-full grid-cols-3 grid-rows-3 gap-1"
 		>
 			{POSITIONS.map((pos) => (
 				<ToggleGroupItem

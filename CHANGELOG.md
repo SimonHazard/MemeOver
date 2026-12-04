@@ -8,6 +8,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- App/site (1.16.0): try a Memo sample on your desktop using your saved overlay settings, or try an image, message and reaction on the website. Desktop samples stay out of history and are unavailable in Stream only mode.
+
 - App/site (1.15.0): see a summary of new features after a major or minor update, and reopen it from Settings.
 
 - Bot (1.7.0): offer optional Discord sign-in on the official bot so the app can list mutual servers and retrieve a ready server’s overlay settings after checking membership. Self-hosted bots continue to use setup codes or manual entry.
@@ -25,17 +27,23 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.16.0): introduce Memo as the MemeOver mascot, refresh the app icons and bilingual website, and redesign the Dashboard and Overlay settings around the connection card, history reel and live settings preview.
+
+- Bot (1.7.2): use the shared expiration timestamp to check whether Discord media can still be displayed.
+
 - App/site (1.15.1), bot (1.7.1): simplify internal handling of setup codes, release notes and overlay connections, with regression tests for each.
 
 - App/site (1.15.0): show local history below the connection summary on the Dashboard. Open Settings to manage history, hidden authors and launch at startup. Use Change to edit the connection, and turn on Expert mode in the Setup code tab to enter server details manually.
 
-- App/site (1.13.5), bot (1.6.32): no behavior change — the media CDN host allowlist (Tenor, Giphy, KLIPY, Imgur) now lives once in `@memeover/shared` and both the bot's Discord admission and the app's Twitch chat media read the same set, and URL parsing guards share one `tryParseUrl` helper. Characterization tests pin the exact host sets and admission behavior.
+- App/site (1.13.5), bot (1.6.32): no behavior change. The media CDN host allowlist (Tenor, Giphy, KLIPY, Imgur) now lives once in `@memeover/shared` and both the bot's Discord admission and the app's Twitch chat media read the same set, and URL parsing guards share one `tryParseUrl` helper. Characterization tests pin the exact host sets and admission behavior.
 
-- App/site (1.13.4): no behavior change — profile names keep the exact same trim and 48-character cap when saving, importing or restoring profiles; the rule now lives in one shared helper pinned by characterization tests.
+- App/site (1.13.4): no behavior change. Profile names keep the exact same trim and 48-character cap when saving, importing or restoring profiles; the rule now lives in one shared helper pinned by characterization tests.
 
-- App/site (1.13.3), bot (1.6.31): update dependencies to the latest compatible patch and minor versions — including React 19.3, Vite 8.4, Astro 7.4, Tauri 2.12.7, discord.js 14.28, Biome 2.6 and Effect 4.1.6 — with no breaking change for the APIs in use.
+- App/site (1.13.3), bot (1.6.31): update dependencies to the latest compatible patch and minor versions (including React 19.3, Vite 8.4, Astro 7.4, Tauri 2.12.7, discord.js 14.28, Biome 2.6 and Effect 4.1.6), with no breaking change for the APIs in use.
 
 ### Fixed
+
+- App (1.16.0): keep overlay placement controls clickable in narrow windows and preserve the existing launch-at-login setting when updating to the new macOS app name.
 
 - App/site (1.15.0): keep the setup code in focus when Discord availability arrives during entry. Reject bot addresses containing a URL fragment before saving.
 

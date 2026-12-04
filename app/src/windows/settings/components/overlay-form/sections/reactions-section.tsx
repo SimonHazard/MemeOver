@@ -13,7 +13,7 @@ import { Slider } from "@memeover/ui/components/ui/slider";
 import { useTranslation } from "react-i18next";
 import type { FloatingReactionPreset } from "@/shared/types";
 import { DEFAULT_SETTINGS, FLOATING_REACTION_PRESETS } from "@/shared/types";
-import { SectionHeader } from "../components/section-header";
+import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
 const REACTION_PRESET_COPY: Record<
@@ -71,12 +71,7 @@ export function ReactionsSection() {
 	const { t } = useTranslation();
 
 	return (
-		<div className="space-y-5">
-			<SectionHeader
-				title={t("display.group_reactions")}
-				hint={t("display.group_reactions_hint")}
-			/>
-
+		<OverlaySection name="reactions">
 			<form.Field name="floatingReactionsEnabled">
 				{(field) => (
 					<div className="flex items-start justify-between gap-4">
@@ -241,6 +236,6 @@ export function ReactionsSection() {
 					) : null
 				}
 			</form.Subscribe>
-		</div>
+		</OverlaySection>
 	);
 }

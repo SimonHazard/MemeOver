@@ -262,7 +262,7 @@ export function BrowserSourceCard() {
 	// Setup order: switch, link and its status, then where memes go, then the reference steps.
 	// The port is an advanced setting, kept last with the errors and restart it can cause.
 	return (
-		<NbCard>
+		<NbCard data-browser-source-enabled={enabled || undefined}>
 			<div className="space-y-4">
 				<div className="flex items-start gap-4">
 					<div className={`p-2.5 border-2 border-foreground ${NB_SHADOW_SM} shrink-0`}>

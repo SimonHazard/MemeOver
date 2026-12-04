@@ -27,14 +27,14 @@ const links = [
 const downloadHref = homeAnchorHref("#download");
 ---
 
-<header class="fixed left-0 right-0 top-0 z-30 border-b-2 border-foreground bg-background/80 backdrop-blur-md">
-	<div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+<header class="site-header fixed left-0 right-0 top-0 z-30 border-b-2 border-foreground bg-background">
+	<div class="max-w-6xl mx-auto px-4 h-[var(--site-header-height)] flex items-center justify-between">
 		<!-- Logo -->
 		<a
 			href={getLocalizedPath(lang, "/")}
-			class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden font-display text-lg tracking-wide transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-xl md:flex-none"
+			class="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden font-display text-base tracking-wide transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-xl md:flex-none"
 		>
-			<img src="/icon.png" alt="MemeOver" width={32} height={32} class="shrink-0 rounded-md" />
+			<img src="/memo-face.svg" alt="" width={28} height={29} class="shrink-0 dark:drop-shadow-[0_0_1px_white]" />
 			<span class="min-w-0 truncate">MemeOver</span>
 		</a>
 
@@ -56,13 +56,14 @@ const downloadHref = homeAnchorHref("#download");
 			<!-- Language switch -->
 			<a
 				href={otherLangPath}
-				class="inline-flex size-10 items-center justify-center rounded-lg border-2 border-foreground bg-background font-display text-xs uppercase tracking-wide shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-[background-color,box-shadow,transform,translate] duration-200 hover:bg-accent motion-safe:active:translate-x-0.5 motion-safe:active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-				aria-label={`Switch to ${otherLang === "fr" ? "Français" : "English"}`}
+				class="inline-flex size-11 items-center justify-center rounded-lg border-2 border-foreground bg-background font-display text-xs uppercase tracking-wide shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-[background-color,box-shadow,transform,translate] duration-200 hover:bg-accent motion-safe:active:translate-x-0.5 motion-safe:active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				hreflang={otherLang}
+				aria-label={t(lang, "menu.language")}
 			>
 				{otherLang.toUpperCase()}
 			</a>
 
-			<ThemeToggle client:load />
+			<ThemeToggle client:load label={t(lang, "menu.theme")} />
 
 			<!-- Desktop download CTA -->
 			<a
@@ -78,8 +79,8 @@ const downloadHref = homeAnchorHref("#download");
 				links={links}
 				downloadHref={downloadHref}
 				downloadLabel={t(lang, "nav.download")}
- menuLabel={t(lang, "menu.label")}
- toggleLabel={t(lang, "menu.toggle")}
+				menuLabel={t(lang, "menu.label")}
+				toggleLabel={t(lang, "menu.toggle")}
 			/>
 		</div>
 	</div>

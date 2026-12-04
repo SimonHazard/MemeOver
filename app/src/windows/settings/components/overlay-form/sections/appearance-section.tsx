@@ -10,20 +10,16 @@ import { Slider } from "@memeover/ui/components/ui/slider";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_SETTINGS } from "@/shared/types";
 import { ColorPicker } from "../../color-picker";
-import { SectionHeader } from "../components/section-header";
+import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
+import { TextFields } from "./text-section";
 
 export function AppearanceSection() {
 	const form = useOverlayFormContext();
 	const { t } = useTranslation();
 
 	return (
-		<div className="space-y-5">
-			<SectionHeader
-				title={t("display.group_appearance")}
-				hint={t("display.group_appearance_hint")}
-			/>
-
+		<OverlaySection name="appearance">
 			{/* Media opacity */}
 			<form.Field name="mediaOpacity">
 				{(field) => (
@@ -43,6 +39,8 @@ export function AppearanceSection() {
 					</div>
 				)}
 			</form.Field>
+
+			<TextFields />
 
 			{/* Global background toggle */}
 			<form.Field name="bgEnabled">
@@ -235,6 +233,6 @@ export function AppearanceSection() {
 					) : null
 				}
 			</form.Subscribe>
-		</div>
+		</OverlaySection>
 	);
 }

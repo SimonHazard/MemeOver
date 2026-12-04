@@ -32,7 +32,7 @@ export function DesktopMuteCard() {
 	const Icon = muted ? VolumeX : Volume2;
 
 	return (
-		<NbCard>
+		<NbCard className="memo-stream-mute">
 			<div className="space-y-3">
 				<div className="flex items-start gap-4">
 					<div className={`p-2.5 border-2 border-foreground ${NB_SHADOW_SM} shrink-0`}>

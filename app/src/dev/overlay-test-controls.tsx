@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components
 import { NB_TOGGLE_ITEM } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
 import { emit } from "@tauri-apps/api/event";
-import { EyeOff, Play, Square, UserMinus, UserPlus } from "lucide-react";
+import { EyeOff, ImageIcon, Play, Square, Type, UserMinus, UserPlus } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -21,6 +21,12 @@ import {
 	type OverlaySimulation,
 	type SimulationCommand,
 } from "./overlay-simulation";
+
+const sampleOptions = [
+	{ value: "image", Icon: ImageIcon },
+	{ value: "text", Icon: Type },
+	{ value: "none", Icon: EyeOff },
+] as const;
 
 function StepButton({
 	label,
@@ -77,13 +83,13 @@ export default function OverlayTestControls() {
 	const disabled = !ready || !alive;
 	const running = state.enabled && !disabled;
 	return (
-		<NbCard className="overflow-hidden">
+		<NbCard className="relative @container overflow-hidden">
 			{/* Hazard tape: this card only exists in development builds. */}
 			<div
 				aria-hidden="true"
-				className="nb-hazard -mx-5 -mt-5 mb-4 h-2 border-b-2 border-foreground"
+				className="nb-hazard pointer-events-none absolute inset-x-0 top-0 h-2 border-b border-border"
 			/>
-			<div className="flex flex-wrap items-start justify-between gap-3">
+			<div className="mt-1 flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0 space-y-1">
 					<div className="flex items-center gap-2">
 						<h2 className="font-display text-base tracking-wide">{t("devOverlay.title")}</h2>
@@ -114,8 +120,8 @@ export default function OverlayTestControls() {
 			)}
 			<Collapsible open={running} keepMounted>
 				<Separator className="mt-4" />
-				<div className="grid gap-5 pt-4 sm:grid-cols-2 sm:gap-0">
-					<section className="space-y-3 sm:pr-5">
+				<div className="grid gap-4 pt-4 @min-[21rem]:grid-cols-2 @min-[21rem]:gap-0">
+					<section className="space-y-3 @min-[21rem]:pe-4">
 						<p
 							aria-live="polite"
 							className={cn(
@@ -145,7 +151,7 @@ export default function OverlayTestControls() {
 							{t("devOverlay.hintToasts")}
 						</p>
 					</section>
-					<section className="space-y-3 sm:border-l-2 sm:border-dashed sm:border-foreground/25 sm:pl-5">
+					<section className="space-y-3 @min-[21rem]:border-s-2 @min-[21rem]:border-dashed @min-[21rem]:border-foreground/25 @min-[21rem]:ps-4">
 						<h3 className="font-display text-sm tracking-wide">{t("devOverlay.media")}</h3>
 						<ToggleGroup
 							aria-label={t("devOverlay.media")}
@@ -154,13 +160,27 @@ export default function OverlayTestControls() {
 								if (media === "image" || media === "text" || media === "none")
 									send({ type: "media", media });
 							}}
-							className="flex-wrap"
+							spacing={2}
 						>
-							{(["image", "text", "none"] as const).map((media) => (
-								<ToggleGroupItem key={media} value={media} className={NB_TOGGLE_ITEM}>
-									{t(`devOverlay.${media}`)}
-								</ToggleGroupItem>
-							))}
+							{sampleOptions.map(({ value, Icon }) => {
+								const label = t(`devOverlay.${value}`);
+								return (
+									<Tooltip key={value}>
+										<TooltipTrigger
+											render={
+												<ToggleGroupItem
+													value={value}
+													aria-label={label}
+													className={cn(NB_TOGGLE_ITEM, "size-9 min-w-0 px-0")}
+												/>
+											}
+										>
+											<Icon aria-hidden="true" />
+										</TooltipTrigger>
+										<TooltipContent aria-hidden="true">{label}</TooltipContent>
+									</Tooltip>
+								);
+							})}
 						</ToggleGroup>
 						<p className="text-xs leading-relaxed text-muted-foreground">
 							{t("devOverlay.hintSample")}

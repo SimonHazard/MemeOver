@@ -1,4 +1,4 @@
-import type { EnabledTypes, OverlayHealth, OverlayMonitor, WsStatus } from "@/shared/types";
+import type { EnabledTypes, OverlayMonitor, WsStatus } from "@/shared/types";
 
 export function statusVariant(
 	status: WsStatus,
@@ -13,10 +13,6 @@ export function statusVariant(
 		case "disconnected":
 			return "outline";
 	}
-}
-
-export function overlayHealthVariant(h: OverlayHealth): "default" | "outline" {
-	return h === "alive" ? "default" : "outline";
 }
 
 export function sameMonitorPosition(a: OverlayMonitor, b: OverlayMonitor): boolean {

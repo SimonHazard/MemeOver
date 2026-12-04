@@ -9,7 +9,6 @@ import type {
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { z } from "zod";
-import { Collapsible } from "@/components/motion/collapsible";
 import { ConnectionCodeField, type useConnectionCode } from "./connection-code";
 import { SetupSchema, type SetupValues } from "./schema";
 
@@ -39,6 +38,7 @@ interface ConnectionFieldsProps {
 	inputClassName: string;
 	wsUrlPlaceholder?: string;
 	renderFieldShell?: (children: ReactNode, fieldName: FieldName) => ReactNode;
+	expertModeFirst?: boolean;
 }
 
 function defaultFieldShell(children: ReactNode): ReactNode {
@@ -80,20 +80,48 @@ export function ConnectionCredentialsFields({
 	inputClassName,
 	wsUrlPlaceholder = defaultWsUrl,
 	renderFieldShell = defaultFieldShell,
+	expertModeFirst = false,
 }: ConnectionFieldsProps) {
 	const { t } = useTranslation();
 	const validateField = (schema: z.ZodType, value: string): string | undefined =>
 		validateSetupField(schema, value, t);
+	const expertSwitch = (
+		<form.Field name="expertMode">
+			{(field) => (
+				<div className="flex items-center justify-between gap-4">
+					<div className="flex flex-col gap-0.5">
+						<Label
+							htmlFor={field.name}
+							className="font-display tracking-wide text-xs cursor-pointer"
+						>
+							{t("connection.expertMode")}
+						</Label>
+						<p className="text-xs text-muted-foreground font-text">
+							{t("connection.expertMode_hint")}
+						</p>
+					</div>
+					<NbSwitch
+						id={field.name}
+						checked={field.state.value}
+						disabled={saving}
+						onCheckedChange={(checked) => field.handleChange(checked)}
+						className="shrink-0"
+					/>
+				</div>
+			)}
+		</form.Field>
+	);
 
 	return (
 		<>
+			{expertModeFirst && expertSwitch}
 			<form.Subscribe selector={(s) => s.values.expertMode}>
 				{(expertMode) => (
-					<>
-						<Collapsible keepMounted open={!expertMode}>
+					<div className="memo-connection-fields">
+						<div className="memo-connection-pane" inert={expertMode}>
 							<ConnectionCodeField inputClassName={inputClassName} code={code} readOnly={saving} />
-						</Collapsible>
-						<Collapsible keepMounted open={expertMode}>
+						</div>
+						<div className="memo-connection-pane" inert={!expertMode}>
 							<div className="flex flex-col gap-4">
 								<form.Field
 									name="wsUrl"
@@ -186,35 +214,12 @@ export function ConnectionCredentialsFields({
 									}
 								</form.Field>
 							</div>
-						</Collapsible>
-					</>
+						</div>
+					</div>
 				)}
 			</form.Subscribe>
 
-			<form.Field name="expertMode">
-				{(field) => (
-					<div className="flex items-center justify-between gap-4">
-						<div className="flex flex-col gap-0.5">
-							<Label
-								htmlFor={field.name}
-								className="font-display tracking-wide text-xs cursor-pointer"
-							>
-								{t("connection.expertMode")}
-							</Label>
-							<p className="text-xs text-muted-foreground font-text">
-								{t("connection.expertMode_hint")}
-							</p>
-						</div>
-						<NbSwitch
-							id={field.name}
-							checked={field.state.value}
-							disabled={saving}
-							onCheckedChange={(checked) => field.handleChange(checked)}
-							className="shrink-0"
-						/>
-					</div>
-				)}
-			</form.Field>
+			{!expertModeFirst && expertSwitch}
 		</>
 	);
 }

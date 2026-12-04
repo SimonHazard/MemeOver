@@ -149,7 +149,7 @@ test("the French dashboard keeps the code draft and reconnects with a renewed se
 	expect(Object.keys(await savedConnection(page))).not.toContain("discordSession");
 	expect(JSON.stringify(await savedConnection(page))).not.toContain("discord-fixture-account");
 
-	// A folded editor takes its fields out of reach: Tab moves on to the history.
+	// A folded editor takes its fields out of reach, leaving the history next.
 	await toggle.focus();
 	await expect(toggle).toHaveAttribute("aria-expanded", "false");
 	await page.keyboard.press("Tab");
@@ -597,7 +597,7 @@ test("leaving the dashboard while a server answer is in flight preserves the sav
 	await expect.poll(() => local(page, "test-discord-connect-request")).toBe(readyGuild);
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	// The route loads lazily: release the answer only once the dashboard has gone.
-	await expect(page.locator('[data-slot="slider"]').first()).toBeVisible();
+	await expect(page.locator('[data-overlay-section="placement"]')).toBeVisible();
 	await releaseDiscordConnection(page);
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await openEditor(page);

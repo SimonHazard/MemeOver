@@ -55,6 +55,99 @@ const emit = (page: Page, event: string, payload?: unknown) =>
 		[event, payload],
 	);
 
+test("the settings play both Memo samples on the desktop without storing history", async ({
+	page,
+	context,
+}) => {
+	await context.addInitScript(() => localStorage.setItem("lang", "fr"));
+	const overlay = await context.newPage();
+	const overlayWidth = 960;
+	await overlay.setViewportSize({ width: overlayWidth, height: 800 });
+	const saved = {
+		...DEFAULT_SETTINGS,
+		position: "top-right",
+		mediaOpacity: 64,
+		mediaSize: 35,
+		duration: 2,
+	};
+	await installDesktopStub(overlay, saved);
+	await overlay.goto("/overlay.html");
+	await expect
+		.poll(() =>
+			overlay.evaluate(() =>
+				(window as unknown as DesktopStubWindow).desktopInvoked.some(
+					({ command }) => command === "plugin:window|show",
+				),
+			),
+		)
+		.toBe(true);
+
+	await page.setViewportSize({ width: 390, height: 700 });
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	const trigger = page.getByRole("button", { name: "Tester sur mon écran" });
+	const samples = page.getByRole("dialog", { name: "Tester sur mon écran" });
+	await expect(trigger).toBeVisible();
+	const picked: string[] = [];
+	await page.exposeFunction("playDesktopSample", async (sample: string) => {
+		picked.push(sample);
+		await emit(overlay, "play-overlay-sample", sample);
+	});
+	// Bridge the two pages' Tauri event stubs so we exercise both real entrypoints.
+	await page.evaluate(() => {
+		const bridge = window as unknown as {
+			__TAURI_INTERNALS__: {
+				invoke: (command: string, args: Record<string, unknown>, options: unknown) => unknown;
+			};
+			playDesktopSample: (sample: unknown) => Promise<void>;
+		};
+		const ipc = bridge.__TAURI_INTERNALS__;
+		const invoke = ipc.invoke;
+		ipc.invoke = async (command, args, options) => {
+			if (command === "plugin:event|emit" && args.event === "play-overlay-sample") {
+				await bridge.playDesktopSample(args.payload);
+			}
+			return invoke(command, args, options);
+		};
+	});
+
+	const displayed = new Set<string | null>();
+	const image = overlay.locator('img[draggable="false"]');
+	const memoUsername = overlay.getByText("Memo", { exact: true });
+	for (const [label, showUsername] of [
+		["Memo fantôme", false],
+		["Memo au casque", true],
+	] as const) {
+		await trigger.click();
+		const button = samples.getByRole("button", { name: label });
+		await button.click({ trial: true });
+		await button.press("Enter");
+		await expect(samples).toBeHidden();
+		await expect(image).toBeVisible();
+		if (showUsername) {
+			await expect(memoUsername).toBeVisible();
+		} else {
+			await expect(memoUsername).toHaveCount(0);
+		}
+		await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640);
+		displayed.add(await image.getAttribute("src"));
+		await expect(image).toHaveCSS("opacity", "0.64");
+		const bounds = await image.boundingBox();
+		expect(bounds?.x).toBeGreaterThan(overlayWidth / 2);
+		expect(bounds?.y).toBeLessThan(140);
+		await expect(image).toHaveCount(0, { timeout: 4_000 });
+	}
+	expect(picked).toEqual(["ghost", "headphones"]);
+	expect(displayed.size).toBe(2);
+	expect(
+		await overlay.evaluate(() =>
+			(window as unknown as DesktopStubWindow).desktopInvoked.some(
+				({ command, args }) => command === "plugin:store|set" && args.key === "history",
+			),
+		),
+	).toBe(false);
+});
+
 const textMessage = (text: string) => ({
 	type: "TEXT",
 	guild_id: guildId,

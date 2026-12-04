@@ -12,7 +12,7 @@ import { Clapperboard, FileAudio, ImageIcon, MessageSquare, Sticker, Video } fro
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { enabledTypesToList, listToEnabledTypes } from "@/shared/helpers";
-import { SectionHeader } from "../components/section-header";
+import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
 const MEDIA_TYPE_KEYS = ["image", "gif", "video", "audio", "text", "sticker"] as const;
@@ -33,9 +33,7 @@ export function MediaTypesSection() {
 	const { t } = useTranslation();
 
 	return (
-		<div className="space-y-5">
-			<SectionHeader title={t("display.group_types")} hint={t("display.group_types_hint")} />
-
+		<OverlaySection name="types">
 			<form.Field name="enabledTypes">
 				{(field) => {
 					const enabledCount = enabledTypesToList(field.state.value).length;
@@ -48,7 +46,7 @@ export function MediaTypesSection() {
 									value={enabledTypesToList(field.state.value)}
 									onValueChange={(vals) => field.handleChange(listToEnabledTypes(vals))}
 									spacing={1.5}
-									className="justify-start"
+									className="max-w-full flex-wrap justify-start"
 								>
 									{MEDIA_TYPE_KEYS.map((value) => {
 										const Icon = MEDIA_TYPE_ICONS[value];
@@ -102,6 +100,6 @@ export function MediaTypesSection() {
 					</div>
 				)}
 			</form.Field>
-		</div>
+		</OverlaySection>
 	);
 }

@@ -6,7 +6,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { MonitorOff, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { AnimatedList } from "@/components/motion/animated-list";
 import { useTauriEventVersion } from "@/hooks/useTauriEvent";
 import type { HistoryItem } from "@/shared/history";
 import { loadHistory, replayHistoryItem } from "@/shared/history";
@@ -14,7 +13,7 @@ import { addMutedAuthor, removeMutedAuthor } from "@/shared/muted-authors";
 import { loadSettings, patchSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
-import { HistoryItemCard } from "./history-item";
+import { HistoryReel } from "./history-reel";
 
 /** Recent media on the dashboard. Retention and moderation options live in Settings. */
 export function HistoryFeed() {
@@ -79,56 +78,43 @@ export function HistoryFeed() {
 	});
 
 	return (
-		<section aria-labelledby="history-title" className="space-y-3">
-			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-				<div className="min-w-0 flex-1 basis-64">
-					<h2 id="history-title" className="font-display text-base tracking-wide">
-						{t("history.title")}
-					</h2>
-					<p className="mt-0.5 text-xs font-text text-muted-foreground">{t("history.localNote")}</p>
+		<section aria-labelledby="history-title" className="memo-dashboard-section">
+			<header className="space-y-3">
+				<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+					<div className="min-w-0 flex-1 basis-64">
+						<h2 id="history-title" className="font-display text-xl tracking-wide">
+							{t("history.title")}
+						</h2>
+						<p className="mt-0.5 text-xs font-text text-muted-foreground">
+							{t("history.localNote")}
+						</p>
+					</div>
+					<NbButton variant="outline" size="sm" onClick={() => navigate({ to: "/settings" })}>
+						<SlidersHorizontal className="size-3.5" aria-hidden="true" />
+						{t("history.manage")}
+					</NbButton>
 				</div>
-				<NbButton variant="outline" size="sm" onClick={() => navigate({ to: "/settings" })}>
-					<SlidersHorizontal className="size-3.5" aria-hidden="true" />
-					{t("history.manage")}
-				</NbButton>
-			</div>
 
-			{streamOnly && (
-				<Alert role="status" className="border-2 border-foreground">
-					<MonitorOff />
-					<AlertDescription className="text-foreground">
-						{t("history.streamOnlyNotice")}
-					</AlertDescription>
-				</Alert>
-			)}
-
-			<AnimatedList
-				items={items}
-				itemKey={(item) => `${item.recordedAt}-${item.message_id}`}
-				renderItem={(item) => (
-					<HistoryItemCard
-						item={item}
-						onMuteAuthor={muteAuthor}
-						disabled={!overlayAlive || streamOnly}
-						onReplay={(i) => doReplay(i)}
-					/>
+				{streamOnly && (
+					<Alert role="status" className="border-2 border-foreground">
+						<MonitorOff />
+						<AlertDescription className="text-foreground">
+							{t("history.streamOnlyNotice")}
+						</AlertDescription>
+					</Alert>
 				)}
-				loading={isLoading}
-				appear={false}
-				skeleton={
-					<div className="space-y-2">
-						{[1, 2, 3].map((i) => (
-							<Skeleton key={i} className="h-16 w-full rounded-lg" />
-						))}
-					</div>
-				}
-				empty={
-					<div className="rounded-lg border-2 border-dashed border-foreground/30 px-4 py-8 text-center">
-						<p className="font-text text-sm">{t("history.empty")}</p>
-						<p className="mt-1 font-text text-xs text-muted-foreground">{t("history.emptyHint")}</p>
-					</div>
-				}
-			/>
+			</header>
+
+			{isLoading ? (
+				<Skeleton className="h-64 w-full rounded-lg" />
+			) : (
+				<HistoryReel
+					items={items}
+					disabled={!overlayAlive || streamOnly}
+					onMuteAuthor={muteAuthor}
+					onReplay={doReplay}
+				/>
+			)}
 		</section>
 	);
 }

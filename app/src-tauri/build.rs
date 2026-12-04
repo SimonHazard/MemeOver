@@ -31,6 +31,8 @@ const COMMANDS: &[&str] = &[
 ];
 
 fn main() {
+    println!("cargo:rerun-if-changed=icons/tray-macos.png");
+
     // Declaring the commands makes Tauri enforce the capability files for them: without an
     // app manifest every local window may call every command.
     tauri_build::try_build(

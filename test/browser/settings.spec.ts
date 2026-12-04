@@ -3,6 +3,9 @@ import { expect, type Page, test } from "@playwright/test";
 async function overlay(page: Page) {
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	const closedSections = page.locator('[data-overlay-section][aria-expanded="false"]');
+	await expect(closedSections).toHaveCount(5);
+	for (let index = 0; index < 5; index++) await closedSections.first().click();
 	await expect(page.locator('[data-slot="slider"]').first()).toBeVisible();
 }
 async function settings(page: Page) {
@@ -95,7 +98,7 @@ test("switches, select, text inputs, toggles, color controls and save", async ({
 	const sticker = page.getByRole("button", { name: "Stickers", exact: true });
 	await sticker.click();
 	await expect(sticker).toHaveAttribute("aria-pressed", "false");
-	const textSize = page.locator('input[type="number"]').last();
+	const textSize = page.getByRole("spinbutton", { name: "Text size", exact: true });
 	await textSize.fill("32");
 	await textSize.blur();
 	const red = page.getByRole("button", { name: "Red", exact: true }).last();
@@ -705,12 +708,16 @@ test("stream-only history explains why nothing is recorded and disables replay",
 
 test("profiles create, replace, apply, export, import and confirmed delete", async ({ page }) => {
 	await overlay(page);
+	const openProfiles = page.getByRole("button", { name: "Overlay profiles", exact: true });
+	await openProfiles.click();
 	await page.getByLabel("Profile name", { exact: true }).fill("Browser profile");
 	await page.getByRole("button", { name: "Create", exact: true }).click();
 	await expect(page.getByText("Browser profile", { exact: true })).toBeVisible();
+	await page.keyboard.press("Escape");
 	const input = page.getByRole("slider", { name: "Media size", exact: true });
 	await input.focus();
 	await page.keyboard.press("Home");
+	await openProfiles.click();
 	await page.getByRole("button", { name: "Replace", exact: true }).click();
 	await expect
 		.poll(() =>
@@ -721,11 +728,16 @@ test("profiles create, replace, apply, export, import and confirmed delete", asy
 			),
 		)
 		.toBe(10);
+	await page.keyboard.press("Escape");
 	await input.focus();
 	await page.keyboard.press("End");
+	await openProfiles.click();
 	await page.getByRole("button", { name: "Apply", exact: true }).click();
-	await expect(input).toHaveValue("10");
+	await expect(page.locator(".memo-preview-summary")).toContainText("10%");
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
+	// Applying closes the dialog to reveal the preview.
+	await expect(page.getByRole("button", { name: "Export", exact: true })).toBeHidden();
+	await openProfiles.click();
 	const download = page.waitForEvent("download");
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	expect((await download).suggestedFilename()).toBe("memeover-profile-browser-profile.json");
@@ -743,8 +755,7 @@ test("profiles create, replace, apply, export, import and confirmed delete", asy
 });
 
 test("history replay, author mute/unmute, switches and confirmed clear", async ({ page }) => {
-	await page.goto("/test/browser/settings.html");
-	await page.evaluate(() =>
+	await page.addInitScript(() =>
 		localStorage.setItem(
 			"test-store:history.json",
 			JSON.stringify({
@@ -763,11 +774,23 @@ test("history replay, author mute/unmute, switches and confirmed clear", async (
 			}),
 		),
 	);
+	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await expect(page.getByText("Test history message", { exact: true })).toBeVisible();
-	await page.getByRole("button", { name: "Replay", exact: true }).click();
+	const replay = page.getByRole("button", { name: "Replay", exact: true });
+	const mute = page.getByRole("button", { name: "Hide this author", exact: true });
+	await expect(
+		mute.locator("..").getByRole("button", { name: "Replay", exact: true }),
+	).toBeVisible();
+	await expect(mute).toHaveText("Hide this author");
+	expect((await mute.boundingBox())?.height).toEqual((await replay.boundingBox())?.height);
+	await replay.click();
 	await expect(page.getByText("Media added to queue").first()).toBeVisible();
-	await page.getByRole("button", { name: "Hide this author", exact: true }).click();
+	await mute.click();
+	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(1);
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(0);
+	await mute.click();
 	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(1);
 	// Retention and moderation choices live in Settings, one click from the history.
 	await page.getByRole("button", { name: "History settings", exact: true }).click();
@@ -820,6 +843,7 @@ test("invalid profile import and failed creation show errors without crashing", 
 		}),
 	).toBeVisible();
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
+	await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
 	await page.getByLabel("Profile name", { exact: true }).fill("Failed profile");
 	await page.getByRole("button", { name: "Create", exact: true }).click();
 	await expect(page.getByText("Could not create this profile", { exact: true })).toBeVisible();
@@ -853,10 +877,35 @@ test("dashboard setup code, expert mode validation and autostart", async ({ page
 	// Expert mode trades the code for the address, server ID and token fields.
 	await change.click();
 	await expect(code).toHaveValue("");
-	await page.getByRole("switch", { name: "Expert mode", exact: true }).click();
+	await expect(code).toBeInViewport({ ratio: 1 });
+	const expert = page.getByRole("switch", { name: "Expert mode", exact: true });
+	const expertTop = await expert.evaluate(
+		(el) => el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
+	);
+	expect(await save.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(
+		await code.evaluate((el) => el.getBoundingClientRect().bottom),
+	);
+	await expert.press("Space");
+	await expect(expert).toBeFocused();
 	await expect(code).toBeHidden();
 	await expect(page.getByLabel("Server ID", { exact: true })).toHaveValue("123456789012345679");
-	await expect(page.getByLabel("WebSocket server URL", { exact: true })).toBeVisible();
+	const expertUrl = page.getByLabel("WebSocket server URL", { exact: true });
+	await expect(expertUrl).toBeVisible();
+	expect(
+		await expert.evaluate(
+			(el) =>
+				el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
+		),
+	).toBe(expertTop);
+	const expertToken = page.getByLabel("Token", { exact: true });
+	expect(await save.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(
+		await expertToken.evaluate((el) => el.getBoundingClientRect().bottom),
+	);
+	await expert.press("Space");
+	await expert.press("Space");
+	await expect(expert).toBeFocused();
+	await expect(expertUrl).toBeVisible();
+	await expect(code).toBeHidden();
 	await page.getByLabel("WebSocket server URL", { exact: true }).fill("invalid-url");
 	await page.getByLabel("WebSocket server URL", { exact: true }).blur();
 	await page.getByRole("button", { name: "Save & connect", exact: true }).click();
@@ -930,7 +979,10 @@ test("classic connection keeps keyboard focus and the draft after a delayed save
 	await expect(code).toHaveValue(draft);
 	await code.fill(draft.replace("test-only-token", "retry-test-token"));
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
-	await code.press("Enter");
+	await page.keyboard.press("Tab");
+	const save = page.getByRole("button", { name: "Save & connect", exact: true });
+	await expect(save).toBeFocused();
+	await page.keyboard.press("Enter");
 	await expect.poll(async () => (await settings(page)).token).toBe("retry-test-token");
 });
 
@@ -1145,7 +1197,7 @@ test("custom text color is announced with its value", async ({ page }) => {
 	await expect(custom).toHaveAttribute("aria-pressed", "true");
 });
 
-test("expired replay explains itself to screen readers", async ({ page }) => {
+test("an expired item can still hide its author but cannot be replayed", async ({ page }) => {
 	// Seed before the app starts: the startup purge is asynchronous and would race a later
 	// write. Missing settings fields are filled by normalizeSettings, like an older file.
 	await page.addInitScript(() => {
@@ -1184,12 +1236,15 @@ test("expired replay explains itself to screen readers", async ({ page }) => {
 		);
 	});
 	await page.goto("/test/browser/settings.html");
-	await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
-	const wrapper = page.locator("span[tabindex='0'][aria-describedby]");
-	await expect(wrapper).toHaveCount(1);
-	await expect(wrapper).toHaveAccessibleDescription(
+	const expired = page.getByRole("button", { name: /^Test Author.*Expired/ });
+	await expect(expired).toHaveAttribute("aria-pressed", "true");
+	await expect(expired).toHaveAttribute("tabindex", "0");
+	await expect(expired).toHaveAccessibleDescription(
 		"This Discord link has expired. Discord media links last about 24 hours.",
 	);
+	await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
+	await page.getByRole("button", { name: "Hide this author", exact: true }).click();
+	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(1);
 });
 
 test("member count badge exposes its state to assistive technology", async ({ page }) => {

@@ -21,7 +21,6 @@ import { useTranslation } from "react-i18next";
 import type { TextPosition } from "@/shared/types";
 import { DEFAULT_SETTINGS } from "@/shared/types";
 import { ColorPicker } from "../../color-picker";
-import { SectionHeader } from "../components/section-header";
 import { useOverlayFormContext } from "../form-hook";
 
 const TEXT_SIZE_MIN = 12;
@@ -47,14 +46,17 @@ function clampTextSize(n: number): number {
 	return Math.max(TEXT_SIZE_MIN, Math.min(TEXT_SIZE_MAX, Math.round(n)));
 }
 
-export function TextSection() {
+/** Caption and message text, grouped with the media appearance. */
+export function TextFields() {
 	const form = useOverlayFormContext();
 	const { t } = useTranslation();
 
 	return (
-		<div className="space-y-5">
-			<SectionHeader title={t("display.group_text")} hint={t("display.group_text_hint")} />
-
+		<div className="space-y-5 border-y border-border py-4">
+			<div className="space-y-1">
+				<h3 className="font-display text-sm tracking-wide">{t("display.group_text")}</h3>
+				<p className="text-xs text-muted-foreground">{t("display.group_text_hint")}</p>
+			</div>
 			{/* Text size — slider + numeric input */}
 			<form.Field name="textSize">
 				{(field) => (

@@ -2,7 +2,9 @@ import { isSessionRevocationCode, type SessionRevocationCode } from "@memeover/s
 import { emit, listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
 import i18n from "@/i18n";
+import memoFace from "@/windows/settings/assets/memo-face.svg";
 import { toReplayItem } from "./history-expiry";
+import { OVERLAY_SAMPLES, PLAY_OVERLAY_SAMPLE } from "./overlay-samples";
 import { restoreOverlayMonitor } from "./overlay-window";
 import { loadSettings } from "./settings";
 import { useAppStore } from "./store";
@@ -52,6 +54,36 @@ export async function initOverlayStore(): Promise<void> {
 			useAppStore.getState().clearQueue();
 			useAppStore.getState().clearReactions();
 		}
+	});
+
+	await listen<unknown>(PLAY_OVERLAY_SAMPLE, ({ payload }) => {
+		const { enqueue, overlayHealth, settings } = useAppStore.getState();
+		if (overlayHealth === "closed" || !desktopPlaybackEnabled(settings)) return;
+		const sample = OVERLAY_SAMPLES.find(({ id }) => id === payload);
+		if (!sample) return;
+
+		// Treat each bundled illustration as replayable media without a history entry.
+		const sampleId = `memo-sample-${sample.id}`;
+		enqueue(
+			toReplayItem(
+				{
+					type: "MEDIA",
+					media_type: "image",
+					media_url: sample.image,
+					anonymous: sample.id === "ghost",
+					text: i18n.t("overlaySample.caption"),
+					guild_id: "local",
+					channel_id: "local",
+					message_id: sampleId,
+					author_id: "memo-sample",
+					author_username: "Memo",
+					author_avatar_url: memoFace,
+					timestamp: Date.now(),
+					queueId: sampleId,
+				},
+				crypto.randomUUID(),
+			),
+		);
 	});
 
 	useAppStore.subscribe((state, prevState) => {

@@ -1,0 +1,173 @@
+---
+import { NB_BTN_SM } from "@memeover/ui/lib/nb-classes";
+import { Image, MessageSquare, ScreenShare, Smile } from "lucide-react";
+import { getTranslations, type Locale } from "@/i18n";
+
+interface Props {
+	lang: Locale;
+}
+
+const preview = getTranslations(Astro.props.lang).preview;
+const author = "Camille";
+const samples = [
+	{ id: "image", label: preview.image, Icon: Image },
+	{ id: "message", label: preview.message, Icon: MessageSquare },
+	{ id: "reaction", label: preview.reaction, Icon: Smile },
+] as const;
+---
+
+<fieldset data-overlay-preview class="preview min-w-0 overflow-hidden rounded-xl border-2">
+	<legend class="sr-only">{preview.title}</legend>
+	<div class="preview-heading flex items-center gap-2 px-3 py-2.5 text-sm font-semibold" aria-hidden="true">
+		<ScreenShare size={16} className="shrink-0 text-[#ffd860]" />{preview.title}
+	</div>
+	<div class="p-2.5">
+		<div class="screen" aria-hidden="true">
+			<div class="sample image-sample" data-sample="image"
+				data-announcement={[preview.imageDescription, preview.caption].join(". ")} hidden>
+				<figure class="relative w-full">
+					<img src="/memo-ghost.svg" alt="" width="640" height="360" fetchpriority="low" />
+					<figcaption class="sample-caption">{preview.caption}</figcaption>
+				</figure>
+			</div>
+			<div class="sample" data-sample="message" data-announcement={[author, preview.example].join(". ")} hidden>
+				<span class="sample-author">{author}</span>
+				<p class="sample-message">{preview.example}</p>
+			</div>
+			<div class="sample sample-emoji" data-sample="reaction" data-announcement={preview.eyes} hidden>👀</div>
+		</div>
+	</div>
+	<div data-controls hidden class="grid grid-cols-2 justify-center gap-2 px-2.5 pb-3 min-[480px]:flex min-[480px]:flex-wrap">
+		{samples.map(({ id, label, Icon }) => (
+			<button
+				type="button"
+				data-send={id}
+				class:list={[
+					NB_BTN_SM,
+					"inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+					id === "image" ? "col-span-2 bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-accent",
+				]}
+			>
+				<Icon size={16} aria-hidden="true" />{label}
+			</button>
+		))}
+	</div>
+	<p class="sr-only" role="status"></p>
+</fieldset>
+
+<script>
+	import { DURATION, EASE_OUT, SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
+
+	const easeOut = "cubic-bezier(" + EASE_OUT.join(",") + ")";
+	// The desktop's media spring, sampled every 20 ms for the browser's linear easing.
+	const spring = "linear(0, .146, .411, .653, .826, .931, .986, 1.009, 1.015, 1.013, 1.01, 1.006, 1.003, 1.001, 1)";
+	const springEasing = CSS.supports("animation-timing-function", spring) ? spring : easeOut;
+	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+	const displayTime = 3;
+
+	for (const preview of document.querySelectorAll<HTMLElement>("[data-overlay-preview]")) {
+		const samples = new Map(
+			Array.from(preview.querySelectorAll<HTMLElement>("[data-sample]"), (sample) => [
+				sample.dataset.sample,
+				sample,
+			]),
+		);
+		const controls = preview.querySelector<HTMLElement>("[data-controls]")!;
+		const status = preview.querySelector<HTMLElement>('[role="status"]')!;
+		let activeSample: HTMLElement | undefined;
+		let activeAnimation: Animation | undefined;
+
+		for (const button of controls.querySelectorAll<HTMLButtonElement>("[data-send]")) {
+			button.addEventListener("click", () => {
+				const sample = samples.get(button.dataset.send);
+				if (!sample) return;
+
+				activeAnimation?.cancel();
+				if (activeSample) activeSample.hidden = true;
+				activeSample = sample;
+				sample.hidden = false;
+				status.textContent = sample.dataset.announcement ?? "";
+
+				const reduce = reducedMotion.matches;
+				const enter = reduce ? DURATION.reduced : SPRING_MEDIA_POP.duration;
+				const exit = reduce ? DURATION.reduced : DURATION.exit;
+				const duration = enter + displayTime + exit;
+				const animation = sample.animate(
+					[
+						{ opacity: 0, scale: reduce ? 1 : 0.3, easing: reduce ? easeOut : springEasing },
+						{ opacity: 1, scale: 1, offset: enter / duration },
+						{ opacity: 1, scale: 1, offset: (enter + displayTime) / duration, easing: easeOut },
+						{ opacity: 0, scale: reduce ? 1 : 0.96 },
+					],
+					{ duration: duration * 1000 },
+				);
+				activeAnimation = animation;
+				animation.onfinish = () => {
+					if (activeAnimation !== animation) return;
+					sample.hidden = true;
+					status.textContent = "";
+					activeSample = undefined;
+					activeAnimation = undefined;
+				};
+			});
+		}
+		controls.hidden = false;
+	}
+</script>
+
+<style>
+	.preview {
+		border-color: #3b2648;
+		background: #fffaf3;
+		box-shadow: 3px 4px #3b2648;
+	}
+	:global(.dark) .preview { background: #302139; }
+	.preview-heading { background: #3b2648; color: #fff9ff; }
+	.preview [hidden] { display: none; }
+	.screen {
+		container-type: inline-size;
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+		aspect-ratio: 16 / 9;
+		border: 1px solid #3b2648;
+		border-radius: 0.35rem;
+		background: #59486b url("/overlay-preview-desktop.png") center / cover;
+		image-rendering: pixelated;
+	}
+	.sample {
+		grid-area: 1 / 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.4rem;
+		max-width: 90%;
+		color: #fff;
+		text-align: center;
+	}
+	.image-sample { width: 66%; }
+	.image-sample img { display: block; width: 100%; height: auto; border-radius: 0.25rem; }
+	.sample-author {
+		max-width: 100%;
+		border-radius: 999px;
+		background: rgb(0 0 0 / 65%);
+		padding: 0.2em 0.8em;
+		font-size: clamp(0.625rem, 2.4cqw, 0.8rem);
+		font-weight: 600;
+	}
+	.sample-caption {
+		position: absolute;
+		inset: auto 0.25rem 0;
+		font-size: clamp(0.75rem, 3.2cqw, 1rem);
+		font-weight: 800;
+		line-height: 1.2;
+		text-shadow: -1px -1px #000, 1px -1px #000, -1px 1px #000, 1px 1px #000;
+	}
+	.sample-message {
+		max-width: 100%;
+		font-size: clamp(1.25rem, 6cqw, 2rem);
+		font-weight: 800;
+		text-shadow: 0 2px 3px #000;
+	}
+	.sample-emoji { font-size: clamp(2.5rem, 16cqw, 5rem); }
+</style>

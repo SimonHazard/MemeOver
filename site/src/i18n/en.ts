@@ -2,8 +2,8 @@ export const en = {
 	meta: {
 		title: "MemeOver",
 		description:
-			"Memes, GIFs, videos and sounds from Discord pop up live on your friends' screens with a standalone desktop overlay. Free and open source.",
-		imageAlt: "MemeOver banner: images, GIFs, videos, audio, reactions and text from Discord.",
+			"MemeOver is Simon Hazard’s free Discord meme overlay, inspired by Cacabox’s LiveChat. Send GIFs, sounds and reactions to your friends’ desktops or an OBS scene.",
+		imageAlt: "MemeOver logo on yellow, with a pair of eyes inside the O and a violet shadow.",
 	},
 	nav: {
 		howItWorks: "How it works",
@@ -13,14 +13,21 @@ export const en = {
 		github: "GitHub",
 	},
 	hero: {
-		badge: "Free & open source",
 		title: "MemeOver",
-		subtitle: "Overlay inspired by Cacabox's LiveChat",
-		tagline: "Send memes to your friends' screen, live from Discord.",
-		description:
-			"Turn a Discord channel into a live chat overlay: images, GIFs, videos, audio, reactions and text pop up on every connected friend's screen. MemeOver is built for game nights, watch parties and friend groups that like a little controlled chaos.",
+		description: "Send memes to your friends’ screens, live from Discord.",
 		cta_download: "Download the app",
 		cta_invite: "Add the bot to Discord",
+		platforms: "Free on Windows, macOS and Linux.",
+	},
+	preview: {
+		title: "Overlay preview",
+		image: "Send Memo",
+		imageDescription: "Memo dressed as a ghost",
+		caption: "Boo!",
+		message: "Message",
+		reaction: "Reaction",
+		example: "Perfect timing!",
+		eyes: "A pair of eyes looking sideways",
 	},
 	howItWorks: {
 		title: "How it works",
@@ -29,13 +36,13 @@ export const en = {
 				icon: "bot",
 				title: "Install the bot",
 				description:
-					"A server admin adds MemeOver to Discord and runs /memeover setup once to register the server.",
+					"A server admin adds the MemeOver bot to their Discord server and runs /memeover setup once to register it.",
 			},
 			{
 				icon: "download",
 				title: "Get the app",
 				description:
-					"Each participant installs the desktop app and connects it with the code from /memeover token.",
+					"Each friend installs the app, then picks their server through the official bot’s Discord sign-in or pastes a setup code.",
 			},
 			{
 				icon: "send",
@@ -52,10 +59,9 @@ export const en = {
 		],
 	},
 	useCases: {
-		kicker: "Built for shared screens",
-		title: "A Discord overlay for the moments your group already creates",
+		title: "One Discord channel, many screens",
 		description:
-			"MemeOver keeps the joke inside Discord while making it visible on every connected desktop, with controls that keep the overlay fun instead of disruptive.",
+			"Each friend chooses where media appears on their desktop, how long it stays and how loud it plays.",
 		items: [
 			{
 				icon: "gamepad",
@@ -66,14 +72,13 @@ export const en = {
 			{
 				icon: "party",
 				title: "Watch parties",
-				description:
-					"Let friends send memes, sound bites and comments that appear live while the group watches together.",
+				description: "Let friends share images, sounds and comments live while you watch together.",
 			},
 			{
 				icon: "broadcast",
-				title: "Streaming setups",
+				title: "Streaming with OBS",
 				description:
-					"Use a lightweight desktop overlay for Discord media without rebuilding your whole streaming scene.",
+					"Add MemeOver’s browser source to an OBS scene. Choose Stream only to show Discord media to viewers while keeping your desktop clear.",
 			},
 		],
 	},
@@ -148,7 +153,7 @@ export const en = {
 		commandsLink: "See all commands",
 		appStepTitle: "Install the app",
 		appStepDescription:
-			"Each participant installs the app for their system, runs /memeover token in Discord and pastes the setup code.",
+			"With the official bot, sign in with Discord in the app and select your server. For a self-hosted bot, paste the code from /memeover token.",
 		detected: "Your system",
 		otherFormats: "Other formats:",
 		windows: "Windows",
@@ -166,7 +171,7 @@ export const en = {
 			{
 				question: "What is MemeOver?",
 				answer:
-					"MemeOver is an open-source Discord overlay that sends images, GIFs, videos, audio clips, reactions and short text from a Discord channel to connected desktop screens.",
+					"MemeOver is a free, open-source meme overlay that sends images, GIFs, videos, audio clips, reactions and short text from a Discord channel to connected desktop screens.",
 			},
 			{
 				question: "Is MemeOver inspired by Cacabox's LiveChat?",
@@ -226,15 +231,15 @@ export const en = {
 		],
 	},
 	openSource: {
-		title: "Open Source",
+		title: "From Cacabox’s LiveChat to MemeOver",
 		description:
-			"MemeOver is open source under the MIT license. You can inspect it, host it yourself, report issues and shape what comes next.",
+			"Cacabox’s LiveChat inspired me to build MemeOver a few years ago. I started it to have fun with my friends. I wanted to give the project a fresh start by making it easier to install and use, so I could share some of the fun I’ve had building it and using it every day.",
 		viewOnGithub: "View on GitHub",
 		joinDiscord: "Join the Discord",
 		reportBug: "Report a bug",
 		supportOnKofi: "Support on Ko-fi",
 		contribute:
-			"Fork the repo, open a PR — every contribution matters. Check out the issues for ideas!",
+			"The app and bot are open source under the MIT license. Explore the code on GitHub or meet other MemeOver users on Discord.",
 	},
 	footer: {
 		community: "Discord",
@@ -324,7 +329,14 @@ export const en = {
 		description:
 			"Release history from the project repository. Release entries are maintained in English.",
 	},
-	menu: { toggle: "Toggle menu", label: "Main navigation", footerLabel: "Footer navigation" },
+	menu: {
+		skip: "Skip to content",
+		theme: "Dark mode",
+		language: "Switch to French",
+		toggle: "Toggle menu",
+		label: "Main navigation",
+		footerLabel: "Footer navigation",
+	},
 	notFound: {
 		title: "404",
 		description: "This page doesn't exist. It probably wandered off to find some memes.",

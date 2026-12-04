@@ -1,0 +1,11 @@
+.memo-tab-nav[data-tauri-drag-region] {
+	padding-inline: 6rem;
+}
+
+@media (width < 48rem) {
+	.memo-tab-nav[data-tauri-drag-region] {
+		/* Give the native controls their own space when the labels start to wrap. */
+		padding-block-start: 2.4rem;
+		padding-inline: clamp(0.65rem, 3.8vw, 3.5rem);
+	}
+}

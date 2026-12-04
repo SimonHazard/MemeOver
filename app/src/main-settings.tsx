@@ -11,6 +11,8 @@ import {
 } from "./windows/settings/hooks/useUpdater";
 import { SettingsApp } from "./windows/settings/SettingsApp";
 import "./App.css";
+import "./windows/settings/settings-theme.css";
+import "./windows/settings/settings-pages.css";
 import "./i18n";
 import { syncTrayLabels } from "./i18n/tray";
 

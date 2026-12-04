@@ -1,7 +1,7 @@
 {
 	"name": "@memeover/site",
 	"type": "module",
-	"version": "1.15.1",
+	"version": "1.16.0",
 	"private": true,
 	"scripts": {
 		"dev": "astro dev",
@@ -16,7 +16,6 @@
 		"@memeover/shared": "workspace:*",
 		"@memeover/ui": "workspace:*",
 		"astro": "7.4.13",
-		"framer-motion": "^14.14.0",
 		"lucide-react": "^1.81.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1"

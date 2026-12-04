@@ -171,7 +171,9 @@ for (const destination of ["both", "stream"] as const) {
 
 		// Clear from the desktop: what is queued never appears, the meme on screen stays.
 		send_to_source(mediaFrom("9"));
+		await desktop.getByRole("button", { name: "Overlay: Offline", exact: true }).click();
 		await desktop.getByRole("button", { name: "Clear queue", exact: true }).click();
+		await desktop.keyboard.press("Escape");
 		const checked = source.waitForRequest(SOURCE_CHECK);
 		await checked;
 		await source.waitForRequest(SOURCE_CHECK);

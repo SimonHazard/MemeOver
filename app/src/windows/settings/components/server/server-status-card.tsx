@@ -3,6 +3,7 @@ import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { Skeleton } from "@memeover/ui/components/ui/skeleton";
 import { useTranslation } from "react-i18next";
 import type { ServerCreatorStatus } from "@/shared/server-creator";
+import { StatusBadge } from "./status-badge";
 
 export function ServerStatusCard({
 	status,
@@ -16,13 +17,26 @@ export function ServerStatusCard({
 	const { t } = useTranslation();
 
 	return (
-		<NbCard>
-			<div className="flex flex-col gap-3">
-				<div className="flex items-center justify-between gap-3">
-					<h2 className="font-display text-sm tracking-wide">{t("server.status.title")}</h2>
-					{loading && <Skeleton className="h-5 w-14" />}
+		<NbCard
+			role="region"
+			aria-labelledby="server-local-status-title"
+			className="memo-server-status"
+		>
+			<div className="min-w-0 space-y-2">
+				<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+					<h1 id="server-local-status-title" className="font-display text-xl tracking-wide">
+						{t("server.status.title")}
+					</h1>
+					<div aria-live="polite" className="flex items-center">
+						{loading ? <Skeleton className="h-5 w-14" /> : <StatusBadge status={status} />}
+					</div>
 				</div>
-				<div className="grid grid-cols-2 gap-2 text-xs">
+				<p className="max-w-[52ch] font-text text-sm text-muted-foreground">
+					{t("server.subtitle")}
+				</p>
+			</div>
+			<div className="min-w-0 space-y-2">
+				<div className="flex flex-wrap gap-2">
 					<NbBadge variant={status?.bunAvailable ? "default" : "outline"}>
 						Bun {status?.bunAvailable ? t("server.status.ok") : t("server.status.missing")}
 					</NbBadge>

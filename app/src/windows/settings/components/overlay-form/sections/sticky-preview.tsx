@@ -1,61 +1,49 @@
-import { Separator } from "@memeover/ui/components/ui/separator";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useMonitor } from "@/windows/settings/hooks/useMonitor";
 import { AspectToggle } from "../../aspect-toggle";
 import { POSITION_LABEL_KEYS } from "../../position-grid";
 import type { PreviewAspect } from "../../position-preview";
 import { PositionPreview } from "../../position-preview";
 import { useOverlayFormContext } from "../form-hook";
+import { PreviewDock } from "./preview-dock";
 
-interface StickyPreviewProps {
-	previewAspect: PreviewAspect;
-	onPreviewAspectChange: (v: PreviewAspect) => void;
-}
+const FALLBACK_MONITOR_HEIGHT = 1080;
 
-export function StickyPreview({ previewAspect, onPreviewAspectChange }: StickyPreviewProps) {
+export function StickyPreview() {
 	const form = useOverlayFormContext();
 	const { t, i18n } = useTranslation();
+	const monitor = useMonitor();
+	const [previewAspect, setPreviewAspect] = useState<PreviewAspect>("9:16");
 
 	return (
-		<div className="space-y-3">
-			<div className="flex items-center justify-between">
-				<h2 className="font-display text-base tracking-wide">{t("display.preview")}</h2>
-				<AspectToggle value={previewAspect} onChange={onPreviewAspectChange} />
-			</div>
-			<Separator />
-
-			<form.Subscribe
-				selector={(s) =>
-					[
-						s.values.position,
-						s.values.mediaSize,
-						s.values.duration,
-						s.values.mediaOpacity,
-						s.values.positionOffsetX,
-						s.values.positionOffsetY,
-					] as const
-				}
-			>
-				{([position, mediaSize, duration, opacity, offsetX, offsetY]) => (
-					<div className="space-y-3">
+		<PreviewDock>
+			<form.Subscribe selector={(s) => s.values}>
+				{(values) => (
+					<>
 						<PositionPreview
-							position={position}
-							mediaSize={mediaSize}
-							offsetX={offsetX}
-							offsetY={offsetY}
+							settings={values}
+							monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
 							previewAspect={previewAspect}
-							label={t("display.preview_media")}
+							author="Camille"
+							caption={t("display.preview_caption")}
 						/>
-						<p className="text-[11px] font-mono text-muted-foreground leading-relaxed break-words">
-							{t("display.preview_summary", {
-								size: mediaSize,
-								position: t(POSITION_LABEL_KEYS[position]).toLocaleLowerCase(i18n.language),
-								duration,
-								opacity,
-							})}
-						</p>
-					</div>
+						<div className="memo-preview-foot">
+							<p className="memo-preview-summary">
+								{t("display.preview_summary", {
+									size: values.mediaSize,
+									position: t(POSITION_LABEL_KEYS[values.position]).toLocaleLowerCase(
+										i18n.language,
+									),
+									duration: values.duration,
+									opacity: values.mediaOpacity,
+								})}
+							</p>
+							<AspectToggle value={previewAspect} onChange={setPreviewAspect} />
+						</div>
+					</>
 				)}
 			</form.Subscribe>
-		</div>
+		</PreviewDock>
 	);
 }

@@ -1,18 +1,17 @@
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useId } from "react";
+import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import type { Settings } from "@/shared/types";
-import type { PreviewAspect } from "../position-preview";
 import { FullscreenCompatibilityNotice } from "./fullscreen-compatibility-notice";
 import { AppearanceSection } from "./sections/appearance-section";
 import { FormActions } from "./sections/form-actions";
 import { MediaTypesSection } from "./sections/media-types-section";
 import { NotificationsSection } from "./sections/notifications-section";
-import { OverlayControls } from "./sections/overlay-controls";
+import { OverlayToolbar } from "./sections/overlay-toolbar";
 import { PlacementSection } from "./sections/placement-section";
 import { ProfilesSection } from "./sections/profiles-section";
 import { ReactionsSection } from "./sections/reactions-section";
 import { StickyPreview } from "./sections/sticky-preview";
-import { TextSection } from "./sections/text-section";
 import { TimingSoundSection } from "./sections/timing-sound-section";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
 import { useOverlayForm } from "./use-overlay-form";
@@ -27,46 +26,38 @@ const OverlayTestControls = import.meta.env.DEV
 
 export function OverlayForm({ initialData }: OverlayFormProps) {
 	const { form, isPending, saveAndApplyValues } = useOverlayForm(initialData);
-	const [previewAspect, setPreviewAspect] = useState<PreviewAspect>("9:16");
+	const formId = useId();
 
 	return (
-		<div className="p-5">
-			<div className="mx-auto max-w-4xl space-y-5">
-				{/* ── Fullscreen compatibility notice ── */}
-				<FullscreenCompatibilityNotice />
-
-				{/* ── Overlay Controls (orthogonal to form state) ── */}
-				<NbCard>
-					<OverlayControls />
-				</NbCard>
-				{OverlayTestControls && (
-					<Suspense fallback={null}>
-						<OverlayTestControls />
-					</Suspense>
-				)}
-
-				{/* ── Settings form ── */}
-				<form
-					onSubmit={(e) => {
-						e.preventDefault();
-						// Persistence failures are reported by the mutation toast.
-						void form.handleSubmit().catch(() => {});
-					}}
-				>
-					<form.AppForm>
-						<UnsavedChangesDialog isPending={isPending} />
-						<div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_280px]">
-							{/* Main column — sections grouped by user intent */}
-							<div className="space-y-5 min-w-0">
+		<div className="memo-page memo-display">
+			<div className="mx-auto max-w-6xl">
+				<form.AppForm>
+					<OverlayToolbar desktopEnabled={desktopPlaybackEnabled(initialData)}>
+						<ProfilesSection onApplyProfile={saveAndApplyValues} />
+						<FormActions isPending={isPending} formId={formId} />
+					</OverlayToolbar>
+					<FullscreenCompatibilityNotice />
+					<div className="memo-display-grid">
+						<aside className="memo-preview-column">
+							<StickyPreview />
+						</aside>
+						<div className="memo-display-fields min-w-0 space-y-2">
+							<form
+								id={formId}
+								className="memo-display-fields space-y-2"
+								onSubmit={(event) => {
+									event.preventDefault();
+									// Persistence failures are reported by the mutation toast.
+									void form.handleSubmit().catch(() => {});
+								}}
+							>
+								<UnsavedChangesDialog isPending={isPending} />
 								<NbCard>
-									<ProfilesSection onApplyProfile={saveAndApplyValues} />
+									<PlacementSection />
 								</NbCard>
 
 								<NbCard>
-									<PlacementSection
-										previewAspect={previewAspect}
-										onPreviewAspectChange={setPreviewAspect}
-									/>
+									<MediaTypesSection />
 								</NbCard>
 
 								<NbCard>
@@ -74,7 +65,7 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 								</NbCard>
 
 								<NbCard>
-									<NotificationsSection />
+									<AppearanceSection />
 								</NbCard>
 
 								<NbCard>
@@ -82,35 +73,17 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 								</NbCard>
 
 								<NbCard>
-									<AppearanceSection />
+									<NotificationsSection />
 								</NbCard>
-
-								<NbCard>
-									<TextSection />
-								</NbCard>
-
-								<NbCard>
-									<MediaTypesSection />
-								</NbCard>
-
-								<div className="md:hidden">
-									<FormActions isPending={isPending} />
-								</div>
-							</div>
-
-							{/* Sticky preview sidebar — desktop only */}
-							<aside className="hidden md:block md:sticky md:top-5 md:self-start space-y-5">
-								<NbCard>
-									<StickyPreview
-										previewAspect={previewAspect}
-										onPreviewAspectChange={setPreviewAspect}
-									/>
-								</NbCard>
-								<FormActions isPending={isPending} />
-							</aside>
+							</form>
+							{OverlayTestControls && (
+								<Suspense fallback={null}>
+									<OverlayTestControls />
+								</Suspense>
+							)}
 						</div>
-					</form.AppForm>
-				</form>
+					</div>
+				</form.AppForm>
 			</div>
 		</div>
 	);

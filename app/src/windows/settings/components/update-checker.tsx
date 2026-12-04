@@ -1,5 +1,4 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
-import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { NbSwitch } from "@memeover/ui/components/branded/nb-switch";
 import { Button } from "@memeover/ui/components/ui/button";
 import {
@@ -12,7 +11,6 @@ import {
 } from "@memeover/ui/components/ui/dialog";
 import { Progress } from "@memeover/ui/components/ui/progress";
 import { ScrollArea } from "@memeover/ui/components/ui/scroll-area";
-import { Separator } from "@memeover/ui/components/ui/separator";
 import { NB_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +30,7 @@ import Markdown from "react-markdown";
 import { toast } from "sonner";
 import { Collapsible } from "@/components/motion/collapsible";
 import { loadSettings, patchSettings } from "@/shared/settings";
+import { RegisterSection } from "@/windows/settings/components/register-section";
 import {
 	stageUpdateInBackground,
 	type UpdateMeta,
@@ -256,14 +255,11 @@ export function UpdateChecker() {
 
 	return (
 		<>
-			<NbCard>
-				<div className="space-y-4">
-					<h2 className="font-display text-base tracking-wide">{t("updater.title")}</h2>
-
-					<Separator />
-
+			<RegisterSection title={t("updater.title")} icon={RefreshCw}>
+				<div className="memo-register-detail">
 					<AutoUpdateToggle />
-
+				</div>
+				<div className="memo-register-detail">
 					{/* ── Status row ── */}
 					<div className="flex items-center gap-3 min-h-8">
 						{/* idle */}
@@ -387,7 +383,7 @@ export function UpdateChecker() {
 						)}
 					</div>
 				</div>
-			</NbCard>
+			</RegisterSection>
 
 			{/* ── Update dialog ── */}
 			<Dialog

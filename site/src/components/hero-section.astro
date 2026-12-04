@@ -1,33 +1,46 @@
 ---
-import type { Locale } from "@/i18n";
-import { t } from "@/i18n";
+import { NB_BTN_LG } from "@memeover/ui/lib/nb-classes";
+import { ArrowDownToLine, Bot } from "lucide-react";
+import { getTranslations, type Locale } from "@/i18n";
 import { botInviteHref } from "@/lib/bot-invite";
-import HeroAnimation from "./hero-animation.tsx";
+import OverlayPreview from "./overlay-preview.astro";
 
 interface Props {
 	lang: Locale;
 }
 
 const { lang } = Astro.props;
+const { hero } = getTranslations(lang);
+const action =
+	"inline-flex max-w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-center text-sm focus-visible:outline-2 focus-visible:outline-offset-4 max-sm:w-full";
 ---
 
-<section class="relative flex min-h-[calc(100dvh-3rem)] items-center justify-center overflow-hidden px-4 pb-12 pt-28">
-	<div class="absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-		<div class="absolute inset-0 bg-[linear-gradient(to_right,var(--base-200)_1px,transparent_1px),linear-gradient(to_bottom,var(--base-200)_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,var(--base-800)_1px,transparent_1px),linear-gradient(to_bottom,var(--base-800)_1px,transparent_1px)] bg-[size:4rem_4rem] opacity-40"></div>
-		<div class="absolute left-[6vw] top-28 h-24 w-24 rotate-6 border-2 border-foreground bg-primary shadow-[4px_4px_0px_0px_var(--nb-shadow)]"></div>
-		<div class="absolute bottom-16 right-[8vw] h-28 w-20 -rotate-6 border-2 border-foreground bg-secondary shadow-[4px_4px_0px_0px_var(--nb-shadow)]"></div>
+<section class="border-b-2 border-foreground px-5 pt-16 sm:px-8">
+	<div class="mx-auto grid max-w-6xl items-center gap-8 py-9 sm:gap-10 sm:py-16 lg:grid-cols-[1fr_1.04fr] lg:gap-14 lg:py-24">
+		<div class="min-w-0">
+			<h1>
+				<img
+					src="/memeover.svg"
+					alt={hero.title}
+					width={480}
+					height={355}
+					fetchpriority="high"
+					class="h-auto w-48 max-w-full sm:w-68 lg:w-76"
+				/>
+			</h1>
+			<p class="mt-4 max-w-[43ch] text-base leading-relaxed sm:text-lg">{hero.description}</p>
+			<div class="mt-6 flex flex-wrap gap-3">
+				<a href="#download" class:list={[NB_BTN_LG, action, "bg-primary text-primary-foreground"]}>
+				<ArrowDownToLine size={18} className="shrink-0" aria-hidden="true" />{hero.cta_download}
+				</a>
+				{botInviteHref && (
+					<a href={botInviteHref} target="_blank" rel="noopener noreferrer" class:list={[NB_BTN_LG, action, "bg-card"]}>
+						<Bot size={18} className="shrink-0" aria-hidden="true" />{hero.cta_invite}
+					</a>
+				)}
+			</div>
+			<p class="mt-4 text-sm text-muted-foreground">{hero.platforms}</p>
+		</div>
+		<OverlayPreview lang={lang} />
 	</div>
-
-	<HeroAnimation
-		client:load
-		badge={t(lang, "hero.badge")}
-		title={t(lang, "hero.title")}
-		subtitle={t(lang, "hero.subtitle")}
-		tagline={t(lang, "hero.tagline")}
-		description={t(lang, "hero.description")}
-		ctaDownload={t(lang, "hero.cta_download")}
-		ctaInvite={t(lang, "hero.cta_invite")}
-		downloadHref="#download"
-		inviteHref={botInviteHref}
-	/>
 </section>

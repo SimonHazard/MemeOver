@@ -1,5 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from "@memeover/ui/components/ui/alert";
 import { Button } from "@memeover/ui/components/ui/button";
+import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
 import { NB_SHADOW_LG } from "@memeover/ui/lib/nb-classes";
 import { Gamepad2, X } from "lucide-react";
 import { useState } from "react";
@@ -7,8 +8,6 @@ import { useTranslation } from "react-i18next";
 import { Collapsible } from "@/components/motion/collapsible";
 
 const STORAGE_KEY = "memeover_fullscreen_notice_dismissed";
-
-// ─── Component ─────────────────────────────────────────────────────────────────
 
 /**
  * Friendly, non-technical notice explaining that exclusive-fullscreen games
@@ -18,7 +17,6 @@ const STORAGE_KEY = "memeover_fullscreen_notice_dismissed";
 export function FullscreenCompatibilityNotice() {
 	const { t } = useTranslation();
 
-	// Lazy initialiser — reads localStorage once on mount, no useEffect needed.
 	const [dismissed, setDismissed] = useState(() => localStorage.getItem(STORAGE_KEY) === "true");
 
 	function dismiss() {
@@ -27,34 +25,40 @@ export function FullscreenCompatibilityNotice() {
 	}
 
 	return (
-		<Collapsible open={!dismissed}>
-			<Alert
-				className={`relative border-2 border-foreground bg-amber-50 dark:bg-amber-950/25 ${NB_SHADOW_LG} pr-10 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400`}
-			>
-				<Gamepad2 />
-
-				<AlertTitle className="font-display tracking-wide">
-					{t("notice.fullscreen_title")}
-				</AlertTitle>
-
-				<AlertDescription className="space-y-1.5">
-					<p>{t("notice.fullscreen_body")}</p>
-					<p className="text-amber-700 dark:text-amber-400 font-medium">
-						{t("notice.fullscreen_fix")}
-					</p>
-				</AlertDescription>
-
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-xs"
-					onClick={dismiss}
-					aria-label={t("notice.fullscreen_dismiss")}
-					className="absolute top-2 right-2 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+		<Collapsible
+			open={!dismissed}
+			keepMounted
+			sizeTransition={{ duration: DURATION.modal, ease: EASE_OUT }}
+		>
+			<div className="memo-overlay-notice pb-5">
+				<Alert
+					className={`relative border-2 border-foreground bg-amber-50 dark:bg-amber-950/25 ${NB_SHADOW_LG} pr-10 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400`}
 				>
-					<X />
-				</Button>
-			</Alert>
+					<Gamepad2 />
+
+					<AlertTitle className="font-display tracking-wide">
+						{t("notice.fullscreen_title")}
+					</AlertTitle>
+
+					<AlertDescription className="space-y-1.5">
+						<p>{t("notice.fullscreen_body")}</p>
+						<p className="text-amber-700 dark:text-amber-400 font-medium">
+							{t("notice.fullscreen_fix")}
+						</p>
+					</AlertDescription>
+
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-xs"
+						onClick={dismiss}
+						aria-label={t("notice.fullscreen_dismiss")}
+						className="absolute top-2 right-2 hover:bg-amber-100 dark:hover:bg-amber-900/40"
+					>
+						<X />
+					</Button>
+				</Alert>
+			</div>
 		</Collapsible>
 	);
 }

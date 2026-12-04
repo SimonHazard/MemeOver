@@ -44,28 +44,78 @@
 	font-display: swap;
 }
 
+/* Arial advances fitted to the site's Poppins copy, with Poppins line metrics. */
+@font-face {
+	font-family: "Poppins Fallback";
+	src: local("Arial");
+	font-weight: 400 500;
+	size-adjust: 112.43%;
+	ascent-override: 93.39%;
+	descent-override: 31.13%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: "Poppins Fallback";
+	src: local("Arial Bold");
+	font-weight: 600 700;
+	size-adjust: 106.45%;
+	ascent-override: 98.64%;
+	descent-override: 32.88%;
+	line-gap-override: 0%;
+}
+
 :root {
+	--text-family: "Poppins", "Poppins Fallback", Arial, sans-serif;
+	--site-header-height: 4rem;
 	--shadow-nb-xs: 1px 1px 0px 0px var(--nb-shadow);
 	--shadow-nb-sm: 2px 2px 0px 0px var(--nb-shadow);
 	--shadow-nb-md: 3px 3px 0px 0px var(--nb-shadow);
 	--shadow-nb-lg: 4px 4px 0px 0px var(--nb-shadow);
 	color-scheme: light;
 	-webkit-tap-highlight-color: transparent;
+	-webkit-text-size-adjust: 100%;
+	scroll-padding-top: env(safe-area-inset-top, 0px);
 }
 
 .dark {
 	color-scheme: dark;
 }
 
+body {
+	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+		env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.site-header {
+	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+		env(safe-area-inset-left, 0px);
+}
+
+:where(a, button, summary) {
+	touch-action: manipulation;
+}
+
+button {
+	-webkit-user-select: none;
+	user-select: none;
+}
+
 .mobile-menu-panel {
 	display: none;
+	max-block-size: calc(100dvh - var(--site-header-height) - env(safe-area-inset-top, 0px) - 2px);
+	overflow-y: auto;
+	overscroll-behavior-y: contain;
+	padding: 1rem calc(1rem + env(safe-area-inset-right, 0px))
+		calc(1rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
 	opacity: 0;
 	transform: scale(0.96);
 	transform-origin: top right;
 	transition:
 		opacity 120ms var(--ease-out),
 		transform 120ms var(--ease-out),
-		display 120ms allow-discrete;
+		display 120ms;
+	transition-behavior: allow-discrete;
 }
 .mobile-menu-panel[data-open="true"] {
 	display: flex;
@@ -79,82 +129,53 @@
 		transform: scale(0.96);
 	}
 }
-.menu-open-icon,
-.menu-close-icon {
-	transition:
-		opacity 150ms var(--ease-out),
-		filter 150ms var(--ease-out);
-}
 .menu-close-icon,
 [data-open="true"] .menu-open-icon {
 	opacity: 0;
-	filter: blur(2px);
 }
 [data-open="true"] .menu-close-icon {
 	opacity: 1;
-	filter: blur(0);
 }
+
+/* Keyboard navigation shouldn't wait for the popup to appear or disappear. */
+[data-open]:has(> button:focus-visible) .mobile-menu-panel {
+	transition: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-	:root {
-		interpolate-size: allow-keywords;
+	#faq details:not(:has(summary:focus-visible)) .faq-indicator {
+		transition: rotate 160ms var(--ease-out);
 	}
-	details::details-content {
-		block-size: 0;
-		overflow: clip;
-		transition:
-			block-size 200ms var(--ease-out),
-			content-visibility 200ms allow-discrete;
-	}
-	details[open]::details-content {
-		block-size: auto;
-	}
-	html.js [data-reveal] {
-		opacity: 0;
-		translate: 0 8px;
-		transition:
-			opacity 400ms var(--ease-out),
-			translate 400ms var(--ease-out);
-	}
-	html.js [data-reveal][data-revealed] {
-		opacity: 1;
-		translate: 0 0;
-	}
-	/* Hero entrance runs from the static HTML, without waiting for React hydration. */
-	.hero-pop,
-	.hero-rise {
-		animation: 450ms var(--ease-out) calc(100ms + var(--hero-step, 0) * 120ms) both;
-	}
-	.hero-pop {
-		animation-name: hero-pop;
-	}
-	.hero-rise {
-		animation-name: hero-rise;
-	}
-}
-@keyframes hero-pop {
-	from {
-		opacity: 0;
-		scale: 0.8;
-		rotate: -3deg;
-	}
-}
-@keyframes hero-rise {
-	from {
-		opacity: 0;
-		translate: 0 24px;
+
+	@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+		#faq details {
+			interpolate-size: allow-keywords;
+		}
+		#faq details::details-content {
+			block-size: 0;
+			overflow: clip;
+		}
+		#faq details[open]::details-content {
+			block-size: auto;
+		}
+		#faq details:not(:has(summary:focus-visible))::details-content {
+			transition:
+				block-size 200ms var(--ease-out),
+				content-visibility 200ms;
+			transition-behavior: allow-discrete;
+		}
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.mobile-menu-panel {
+	.mobile-menu-panel,
+	.mobile-menu-panel[data-open="true"] {
 		transform: none;
+		transition-property: opacity, display;
+		transition-duration: 120ms;
 	}
 	@starting-style {
 		.mobile-menu-panel[data-open="true"] {
 			transform: none;
 		}
-	}
-	[data-open] .menu-open-icon,
-	[data-open] .menu-close-icon {
-		filter: none;
 	}
 }

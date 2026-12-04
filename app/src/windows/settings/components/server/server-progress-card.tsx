@@ -1,4 +1,5 @@
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
+import { Progress } from "@memeover/ui/components/ui/progress";
 import { cn } from "@memeover/ui/lib/utils";
 import { CheckCircle2, Circle } from "lucide-react";
 import type { ServerStep, StepState } from "./types";
@@ -22,11 +23,20 @@ function StepItem({ index, title, state }: { index: number; title: string; state
 	);
 }
 
-export function ServerProgressCard({ title, steps }: { title: string; steps: ServerStep[] }) {
+export function ServerProgressCard({
+	title,
+	steps,
+	progress,
+}: {
+	title: string;
+	steps: ServerStep[];
+	progress: number;
+}) {
 	return (
 		<NbCard>
 			<div className="flex flex-col gap-3">
 				<h2 className="font-display text-sm tracking-wide">{title}</h2>
+				<Progress value={progress} aria-label={title} />
 				{steps.map((step, index) => (
 					<StepItem key={step.title} index={index + 1} title={step.title} state={step.state} />
 				))}
