@@ -61,10 +61,9 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 		};
 	});
 	const available = frames.filter((frame) => !frame.expired);
-	const current = available.find((frame) => frame.key === selectedKey) ?? available[0];
+	const current = frames.find((frame) => frame.key === selectedKey) ?? available[0] ?? frames[0];
 	const activeKey = current?.key;
-	const tabStopKey =
-		frames.find((frame) => frame.key === focusKey)?.key ?? activeKey ?? frames[0]?.key;
+	const tabStopKey = frames.find((frame) => frame.key === focusKey)?.key ?? activeKey;
 	const nextExpiry = available.reduce(
 		(earliest, frame) => Math.min(earliest, frame.expiresAt ?? Infinity),
 		Infinity,
@@ -119,7 +118,7 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 		event.preventDefault();
 		const next = frames[nextIndex];
 		if (!next) return;
-		if (!isMediaExpired(next.item, Date.now())) setSelectedKey(next.key);
+		setSelectedKey(next.key);
 		event.currentTarget
 			.closest("ol")
 			?.querySelectorAll<HTMLButtonElement>("button")
@@ -128,6 +127,7 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 
 	return (
 		<div
+			className="memo-history-reel"
 			onFocusCapture={(event) => {
 				if (event.target instanceof HTMLElement) lastFocused.current = event.target;
 			}}
@@ -147,15 +147,12 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 										closeOnClick={false}
 										type="button"
 										className="memo-film-frame"
-										aria-disabled={expired || undefined}
 										aria-describedby={expired ? expiredHintId : undefined}
 										aria-pressed={key === activeKey}
 										ref={key === tabStopKey ? tabStopButton : undefined}
 										tabIndex={key === tabStopKey ? 0 : -1}
 										onFocus={() => setFocusKey(key)}
-										onClick={() => {
-											if (!isMediaExpired(item, Date.now())) setSelectedKey(key);
-										}}
+										onClick={() => setSelectedKey(key)}
 										onKeyDown={(event) => navigateFrames(event, index)}
 									>
 										<FilmFrame item={item} expired={expired} />
@@ -173,6 +170,7 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 					{current && (
 						<HistoryItemCard
 							item={current.item}
+							expired={current.expired}
 							disabled={disabled}
 							onMuteAuthor={onMuteAuthor}
 							onReplay={(item) => {
@@ -185,7 +183,7 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 				<div
 					ref={emptyState}
 					tabIndex={-1}
-					className="rounded-lg border-2 border-dashed border-foreground/30 px-4 py-8 text-center"
+					className="memo-reel-empty rounded-lg border-2 border-dashed border-foreground/30 px-4 py-8 text-center"
 				>
 					<p className="font-text text-sm">{t("history.empty")}</p>
 					<p className="mt-1 font-text text-xs text-muted-foreground">{t("history.emptyHint")}</p>

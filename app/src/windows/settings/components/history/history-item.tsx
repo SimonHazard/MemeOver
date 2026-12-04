@@ -20,6 +20,7 @@ import { ANONYMOUS_AUTHOR_ID, canMuteAuthor } from "@/shared/muted-authors";
 import { InlineText } from "@/windows/overlay/components/text-bubble";
 import memoGhost from "../../assets/memo-demo-ghost.svg";
 import memoSound from "../../assets/memo-demo-sound.svg";
+import { OverflowName } from "../overflow-name";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -28,7 +29,10 @@ interface HistoryItemCardProps {
 	onReplay: (item: HistoryItem) => void;
 	onMuteAuthor?: (item: HistoryItem) => void;
 	disabled?: boolean;
+	expired: boolean;
 }
+
+const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter() : undefined;
 
 // ─── Media type config ────────────────────────────────────────────────────────
 
@@ -90,7 +94,15 @@ export function HistoryItemImage({ item }: { item: HistoryItem }) {
 	return <Icon className="size-[1.4em]" aria-hidden="true" />;
 }
 
-function HistoryProjection({ item }: { item: HistoryItem }) {
+function HistoryProjection({ item, expired }: { item: HistoryItem; expired: boolean }) {
+	const { t } = useTranslation();
+	if (expired) {
+		return (
+			<div className="memo-projection">
+				<p className="memo-projected-text">{t("history.expired")}</p>
+			</div>
+		);
+	}
 	return (
 		<div className="memo-projection">
 			{item.type === "TEXT" ? (
@@ -111,16 +123,18 @@ export function HistoryItemCard({
 	onReplay,
 	onMuteAuthor,
 	disabled = false,
+	expired,
 }: HistoryItemCardProps) {
 	const { t } = useTranslation();
 	const anonymous =
 		item.author_id === ANONYMOUS_AUTHOR_ID || (item.type === "MEDIA" && item.anonymous);
 	const displayName = item.author_display_name ?? item.author_username;
-	const initials = displayName.charAt(0).toUpperCase();
+	const firstGrapheme = graphemes?.segment(displayName).containing(0)?.segment;
+	const initials = (firstGrapheme ?? Array.from(displayName)[0] ?? "").toUpperCase();
 
 	return (
 		<div className="memo-projected-item">
-			<HistoryProjection item={item} />
+			<HistoryProjection item={item} expired={expired} />
 			<div className="memo-frame-caption">
 				<div className="flex min-w-0 max-w-full items-center gap-2.5">
 					{anonymous ? (
@@ -133,9 +147,7 @@ export function HistoryItemCard({
 								<AvatarImage src={item.author_avatar_url} alt="" />
 								<AvatarFallback className="text-sm font-semibold">{initials}</AvatarFallback>
 							</Avatar>
-							<p className="min-w-0 wrap-anywhere text-base leading-tight font-bold">
-								{displayName}
-							</p>
+							<OverflowName text={displayName} className="text-base leading-tight font-bold" />
 						</>
 					)}
 				</div>
@@ -154,7 +166,7 @@ export function HistoryItemCard({
 						className="font-text font-semibold tracking-normal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 						title={t("history.replay")}
 						aria-label={t("history.replay")}
-						disabled={disabled}
+						disabled={disabled || expired}
 						onClick={() => onReplay(item)}
 					>
 						<Play className="size-4" aria-hidden="true" />

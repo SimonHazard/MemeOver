@@ -111,6 +111,7 @@
 		"connection_notifications_enabled": "Notify when a user connects",
 		"connection_notification_position": "Notification position",
 		"connection_notification_duration": "Notification duration",
+		"connection_notification_test": "Test",
 		"size": "Media size",
 		"duration": "Display duration",
 		"duration_unit": "s",
@@ -180,7 +181,7 @@
 		"group_placement": "Placement",
 		"group_placement_hint": "Where the overlay shows up and how big it is",
 		"group_timing": "Timing & sound",
-		"group_timing_hint": "How long it stays and how loud it plays",
+		"group_timing_hint": "Media display time and volume",
 		"group_appearance": "Appearance",
 		"group_appearance_hint": "Media opacity, text and captions, background, border",
 		"group_text": "Text",
@@ -633,6 +634,14 @@
 		"linkError": "Could not open the full changelog.",
 		"close": "Got it",
 		"releases": {
+			"1_16": {
+				"title": "Memo joins MemeOver",
+				"items": [
+					"Meet Memo on the Dashboard and in the new app icon.",
+					"Browse your recent posts in the history reel.",
+					"Keep the preview in view while you adjust your settings in the Overlay tab."
+				]
+			},
 			"1_15": {
 				"title": "Dashboard and Settings",
 				"items": [
@@ -680,6 +689,19 @@
 		"stay": "Keep editing",
 		"discard": "Discard",
 		"saveAndLeave": "Save and continue"
+	},
+	"overlaySample": {
+		"title": "Test on my screen",
+		"description": "Show a Memo image on the desktop overlay with your saved settings.",
+		"ghost": "Ghost Memo",
+		"headphones": "Memo with headphones",
+		"caption": "Demo image",
+		"closed": "Show the desktop overlay to run a test.",
+		"streamOnly": "To test on your screen, enable desktop playback in the Stream tab.",
+		"queueFull": "The queue is full. Wait for one item to finish before running a test.",
+		"queued": "The test image was added to the queue.",
+		"openError": "Could not show the overlay.",
+		"playError": "Could not run the test on your screen."
 	},
 	"devOverlay": {
 		"title": "Local overlay test bench",

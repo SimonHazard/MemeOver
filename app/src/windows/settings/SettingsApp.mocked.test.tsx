@@ -49,9 +49,9 @@ describe("settings history renders with real tooltip context", () => {
 			const html = renderToStaticMarkup(<SettingsApp />);
 			if (name === "expired Discord media") {
 				expect(html).toContain(i18n.t("history.expiredHint"));
-				expect(html).toContain('aria-disabled="true"');
-				expect(html).not.toContain(i18n.t("history.replay"));
-				expect(html).not.toContain(i18n.t("history.muteAuthor"));
+				expect(html).toContain('data-expired="true"');
+				expect(html).toMatch(/<button(?=[^>]* disabled="")(?=[^>]* aria-label="Replay")/);
+				expect(html).toContain(i18n.t("history.muteAuthor"));
 				return;
 			}
 			expect(html).toContain(i18n.t("history.replay"));

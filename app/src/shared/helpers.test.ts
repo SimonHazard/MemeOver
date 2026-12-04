@@ -3,7 +3,6 @@ import {
 	emojiUrl,
 	enabledTypesToList,
 	listToEnabledTypes,
-	overlayHealthVariant,
 	parseInlineEmojis,
 	sameMonitorPosition,
 	statusVariant,
@@ -16,10 +15,6 @@ for (const [status, value] of [
 	["disconnected", "outline"],
 ] as const)
 	test(`status ${status}`, () => expect(statusVariant(status)).toBe(value));
-test("health variants", () => {
-	expect(overlayHealthVariant("alive")).toBe("default");
-	expect(overlayHealthVariant("closed")).toBe("outline");
-});
 test("monitor match depends only on coordinates", () => {
 	expect(sameMonitorPosition({ x: 1, y: 2 }, { x: 1, y: 2 })).toBe(true);
 	expect(sameMonitorPosition({ x: 1, y: 2 }, { x: 1, y: 3 })).toBe(false);

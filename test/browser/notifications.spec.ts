@@ -228,6 +228,55 @@ test("notification preferences save, reload and disable duration and corner cont
 	await expect(position).toHaveText("Bottom right");
 });
 
+test("Test previews the unsaved notification duration and corner in a narrow settings window", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 580, height: 760 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	await page.locator('[data-overlay-section="notifications"]').click();
+
+	const enabled = page.getByRole("switch", { name: "Notify when a user connects" });
+	const duration = page.getByRole("slider", { name: "Notification duration", exact: true });
+	const position = page.getByRole("combobox", { name: "Notification position", exact: true });
+	const preview = page.getByRole("button", { name: "Test", exact: true });
+	const toast = page.locator(".connection-notification-preview [data-sonner-toast]");
+	const settingsBeforeTest = await page.evaluate(() =>
+		localStorage.getItem("test-store:settings.json"),
+	);
+
+	await duration.focus();
+	await page.keyboard.press("Home");
+	await position.click();
+	await page.getByRole("option", { name: "Top left", exact: true }).click();
+	await enabled.click();
+	await expect(preview).toBeEnabled();
+
+	await preview.focus();
+	await page.keyboard.press("Enter");
+	await expect(toast).toHaveText("A user connected");
+	await expect(toast).toHaveAttribute("data-y-position", "top");
+	await expect.poll(async () => (await toast.boundingBox())?.x).toBe(24);
+	await expect(preview).toBeFocused();
+	await expect(toast).toHaveCount(0, { timeout: 2600 });
+
+	await enabled.click();
+	await position.click();
+	await page.getByRole("option", { name: "Bottom right", exact: true }).click();
+	await preview.click();
+	await expect(toast).toHaveAttribute("data-y-position", "bottom");
+	await expect
+		.poll(async () => {
+			const box = await toast.boundingBox();
+			return box && box.x + box.width;
+		})
+		.toBe(580 - 24);
+	expect(await page.evaluate(() => localStorage.getItem("test-store:settings.json"))).toBe(
+		settingsBeforeTest,
+	);
+});
+
 for (const duration of [1, 6]) {
 	test(`connection toast expires after the configured ${duration} seconds`, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: "reduce" });

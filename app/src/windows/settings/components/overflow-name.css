@@ -1,0 +1,45 @@
+.memo-overflow-name {
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.memo-overflow-name[data-name-overflows] {
+		--memo-name-direction: -1;
+		text-overflow: clip;
+	}
+
+	.memo-overflow-name[data-name-overflows]:dir(rtl) {
+		--memo-name-direction: 1;
+	}
+
+	.memo-overflow-name[data-name-overflows] > span {
+		display: inline-block;
+		animation: memo-read-name clamp(2.4s, calc(var(--memo-name-overflow) * 28ms), 4.8s) ease-in-out;
+	}
+
+	.memo-overflow-name[data-name-overflows]:is(:hover, :focus) {
+		text-overflow: ellipsis;
+	}
+
+	.memo-overflow-name[data-name-overflows]:is(:hover, :focus) > span {
+		display: inline;
+		animation: none;
+	}
+}
+
+@keyframes memo-read-name {
+	0%,
+	18%,
+	100% {
+		transform: translateX(0);
+	}
+
+	52%,
+	66% {
+		transform: translateX(calc(var(--memo-name-direction) * var(--memo-name-overflow) * 1px));
+	}
+}

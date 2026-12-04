@@ -1,11 +1,18 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { PauseIndicator } from "@/windows/overlay/components/pause-indicator";
 import { OverlayControls, QueueBadge, SkipButton } from "./overlay-controls";
+import { OverlaySamples } from "./overlay-samples";
 
 const HEIGHT_VAR = "--memo-overlay-bar-height";
 
 /** Live overlay status and commands on one side, profiles and save on the other. */
-export function OverlayToolbar({ children }: { children: ReactNode }) {
+export function OverlayToolbar({
+	children,
+	desktopEnabled,
+}: {
+	children: ReactNode;
+	desktopEnabled: boolean;
+}) {
 	const bar = useRef<HTMLDivElement>(null);
 	const actions = useRef<HTMLDivElement>(null);
 
@@ -37,6 +44,7 @@ export function OverlayToolbar({ children }: { children: ReactNode }) {
 				<OverlayControls />
 				<SkipButton />
 				<QueueBadge />
+				<OverlaySamples desktopEnabled={desktopEnabled} />
 			</div>
 			<div ref={actions} className="memo-overlay-bar-group memo-overlay-bar-actions">
 				{children}

@@ -12,12 +12,12 @@ const { lang } = Astro.props;
 const dict = getTranslations(lang);
 ---
 
-<section data-reveal id="open-source" class="px-4 py-20 bg-muted/50">
+<section id="open-source" class="border-y-2 border-foreground bg-secondary-100 px-5 py-16 dark:bg-secondary-950">
 	<div class="max-w-4xl mx-auto text-center">
-		<h2 class="font-display text-3xl sm:text-4xl tracking-wide mb-4">
+		<h2 class="mx-auto mb-4 max-w-[24ch] text-balance font-display text-3xl tracking-tight sm:text-4xl">
 			{dict.openSource.title}
 		</h2>
-		<p class="text-muted-foreground text-lg mb-6 max-w-xl mx-auto">
+		<p class="mx-auto mb-5 max-w-2xl text-lg leading-relaxed">
 			{dict.openSource.description}
 		</p>
 		<p class="text-muted-foreground text-sm mb-10 max-w-lg mx-auto leading-relaxed">
@@ -56,7 +56,7 @@ const dict = getTranslations(lang);
 				href="https://ko-fi.com/simonhazard"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,background-color] duration-200 hover:bg-primary-500 hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] active:shadow-none motion-safe:active:translate-x-0.75 motion-safe:active:translate-y-0.75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[box-shadow,translate,background-color] duration-150 ease-out hover:bg-primary-500 hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] active:shadow-none motion-safe:active:translate-x-0.75 motion-safe:active:translate-y-0.75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 			>
 				<Coffee className="size-5" aria-hidden="true" />
 				{dict.openSource.supportOnKofi}

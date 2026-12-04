@@ -38,7 +38,7 @@ interface ConnectionFieldsProps {
 	inputClassName: string;
 	wsUrlPlaceholder?: string;
 	renderFieldShell?: (children: ReactNode, fieldName: FieldName) => ReactNode;
-	fixedActions?: ReactNode;
+	expertModeFirst?: boolean;
 }
 
 function defaultFieldShell(children: ReactNode): ReactNode {
@@ -80,7 +80,7 @@ export function ConnectionCredentialsFields({
 	inputClassName,
 	wsUrlPlaceholder = defaultWsUrl,
 	renderFieldShell = defaultFieldShell,
-	fixedActions,
+	expertModeFirst = false,
 }: ConnectionFieldsProps) {
 	const { t } = useTranslation();
 	const validateField = (schema: z.ZodType, value: string): string | undefined =>
@@ -114,12 +114,7 @@ export function ConnectionCredentialsFields({
 
 	return (
 		<>
-			{fixedActions && (
-				<div className="space-y-4 pb-4">
-					{expertSwitch}
-					{fixedActions}
-				</div>
-			)}
+			{expertModeFirst && expertSwitch}
 			<form.Subscribe selector={(s) => s.values.expertMode}>
 				{(expertMode) => (
 					<div className="memo-connection-fields">
@@ -224,7 +219,7 @@ export function ConnectionCredentialsFields({
 				)}
 			</form.Subscribe>
 
-			{!fixedActions && expertSwitch}
+			{!expertModeFirst && expertSwitch}
 		</>
 	);
 }

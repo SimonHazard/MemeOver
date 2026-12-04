@@ -11,6 +11,25 @@ test("production settings have no local test bench", async ({ page }) => {
 
 test.describe("local development overlay", () => {
 	test.skip(production, "Local dev controls are removed from production");
+	test("the French fixed-sample choices fit on one row in the narrow bench", async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 700 });
+		await page.goto("/test/browser/dev-overlay.html?lang=fr");
+		await page.getByRole("button", { name: "Démarrer la simulation" }).click();
+		const choices = page.locator('[aria-label="Exemple fixe"]');
+		const image = choices.getByRole("button", { name: "Image fixe" });
+		const text = choices.getByRole("button", { name: "Texte fixe" });
+		const hide = choices.getByRole("button", { name: "Masquer l’exemple" });
+		await expect(image).toBeVisible();
+		await expect(image).toHaveAttribute("aria-pressed", "true");
+		await expect(text).toBeVisible();
+		await expect(hide).toBeVisible();
+		const top = (await image.boundingBox())?.y;
+		expect((await text.boundingBox())?.y).toBe(top);
+		expect((await hide.boundingBox())?.y).toBe(top);
+		await text.click();
+		await expect(text).toHaveAttribute("aria-pressed", "true");
+	});
+
 	test("simulates arrivals and departures through real toasts without a bot", async ({ page }) => {
 		const sockets: string[] = [];
 		const errors: string[] = [];

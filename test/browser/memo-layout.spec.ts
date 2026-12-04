@@ -165,6 +165,71 @@ test("overlay sections remember their state for the window session and navigatio
 	await expect(closed).toHaveCount(5);
 });
 
+test("wide French layouts align the Stream and server cards and balance the Overlay columns", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+	await page.goto(fixture);
+	const nav = page.getByRole("navigation");
+
+	async function boxes(tiles: Locator, count: number) {
+		await expect(tiles).toHaveCount(count);
+		await page.evaluate(() => document.fonts.ready);
+		return tiles.evaluateAll((elements) =>
+			elements.map((element) => {
+				const { x, y, width, height } = element.getBoundingClientRect();
+				return { x, y, width, height };
+			}),
+		);
+	}
+
+	await nav.getByRole("button", { name: fr.tabs.stream, exact: true }).click();
+	const streamTiles = page.locator('.memo-stream-grid > [data-slot="card"]');
+	const [source, twitch, mute, help] = await boxes(streamTiles, 4);
+	for (const tile of [twitch, mute]) {
+		expect(tile.x).toBeGreaterThan(source.x);
+		expect(tile.y).toBeCloseTo(source.y, 0);
+		expect(tile.width).toBeCloseTo(source.width, 0);
+		expect(tile.height).toBeCloseTo(source.height, 0);
+	}
+	expect(help.y).toBeGreaterThan(source.y + source.height);
+	expect(help.width).toBeCloseTo(mute.x + mute.width - source.x, 0);
+
+	const sourceToggle = page.getByRole("switch", {
+		name: fr.stream.browserSource.title,
+		exact: true,
+	});
+	await sourceToggle.click();
+	await expect(sourceToggle).toBeChecked();
+	const [sourceEnabled, twitchBelow, muteBelow] = await boxes(streamTiles, 4);
+	expect(sourceEnabled.width).toBeCloseTo(help.width, 0);
+	expect(twitchBelow.y).toBeGreaterThan(sourceEnabled.y + sourceEnabled.height);
+	expect(muteBelow.x).toBeGreaterThan(twitchBelow.x);
+	expect(muteBelow.y).toBeCloseTo(twitchBelow.y, 0);
+	expect(muteBelow.width).toBeCloseTo(twitchBelow.width, 0);
+	expect(muteBelow.height).toBeCloseTo(twitchBelow.height, 0);
+	await nav.getByRole("button", { name: fr.tabs.server, exact: true }).click();
+	const [progress, ...serverCards] = await boxes(
+		page.locator('.memo-server-grid [data-slot="card"]'),
+		8,
+	);
+	for (const index of [0, 2, 4]) {
+		const [left, right] = serverCards.slice(index, index + 2);
+		expect(right.x).toBeGreaterThan(left.x);
+		expect(right.y).toBeCloseTo(left.y, 0);
+		expect(right.width).toBeCloseTo(left.width, 0);
+		expect(right.height).toBeCloseTo(left.height, 0);
+		expect(left.width).toBeCloseTo(progress.width, 0);
+	}
+
+	await nav.getByRole("button", { name: fr.tabs.overlay, exact: true }).click();
+	const [preview, fields] = await boxes(page.locator(".memo-display-grid > *"), 2);
+	expect(fields.x).toBeGreaterThan(preview.x);
+	expect(fields.y).toBeCloseTo(preview.y, 0);
+	expect(fields.width).toBeCloseTo(preview.width, 0);
+});
+
 test("all five routes fit a narrow French window and its short dialogs can scroll", async ({
 	page,
 }) => {

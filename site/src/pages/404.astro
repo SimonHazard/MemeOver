@@ -6,25 +6,25 @@ const lang = getLangFromUrl(Astro.url);
 const dict = getTranslations(lang);
 ---
 
-<BaseLayout title={`${dict.notFound.title} — MemeOver`} description={dict.notFound.description} noindex>
-	<section class="min-h-[80vh] flex items-center justify-center px-4">
+<BaseLayout title={`${dict.notFound.title} - MemeOver`} description={dict.notFound.description} noindex>
+	<section class="min-h-[80svh] flex items-center justify-center px-4">
 		<div class="text-center flex flex-col items-center gap-6">
 			<h1 class="font-display text-8xl sm:text-9xl tracking-wide text-primary-400">
 				{dict.notFound.title}
 			</h1>
 			<img
-				src="/icon.png"
-				alt="MemeOver"
-				width={80}
+				src="/memo-face.svg"
+				alt=""
+				width={76}
 				height={80}
-				class="rounded-xl border-2 border-foreground shadow-[4px_4px_0px_0px_var(--nb-shadow)] rotate-12"
+				class="rotate-12 dark:drop-shadow-[0_0_1px_white]"
 			/>
 			<p class="text-lg text-muted-foreground max-w-md">
 				{dict.notFound.description}
 			</p>
 			<a
 				href={getLocalizedPath(lang, "/")}
-				class="inline-flex items-center px-6 py-3 rounded-xl bg-primary text-primary-foreground font-display tracking-wide border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform] duration-200 active:shadow-none active:translate-x-0.75 active:translate-y-0.75 hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				class="inline-flex items-center px-6 py-3 rounded-xl bg-primary text-primary-foreground font-display tracking-wide border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[box-shadow,translate] duration-150 ease-out active:shadow-none motion-safe:active:translate-x-0.75 motion-safe:active:translate-y-0.75 hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 			>
 				{dict.notFound.backHome}
 			</a>

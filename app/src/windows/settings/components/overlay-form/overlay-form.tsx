@@ -1,5 +1,6 @@
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { lazy, Suspense, useId } from "react";
+import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import type { Settings } from "@/shared/types";
 import { FullscreenCompatibilityNotice } from "./fullscreen-compatibility-notice";
 import { AppearanceSection } from "./sections/appearance-section";
@@ -31,7 +32,7 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 		<div className="memo-page memo-display">
 			<div className="mx-auto max-w-6xl">
 				<form.AppForm>
-					<OverlayToolbar>
+					<OverlayToolbar desktopEnabled={desktopPlaybackEnabled(initialData)}>
 						<ProfilesSection onApplyProfile={saveAndApplyValues} />
 						<FormActions isPending={isPending} formId={formId} />
 					</OverlayToolbar>

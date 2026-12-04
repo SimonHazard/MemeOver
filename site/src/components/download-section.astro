@@ -43,7 +43,7 @@ const textLink =
 	"w-fit font-display text-sm tracking-wide text-muted-foreground underline decoration-foreground/30 underline-offset-4 transition-[color,text-decoration-color] duration-200 hover:text-foreground hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card";
 ---
 
-<section data-reveal id="download" class="scroll-mt-24 px-4 py-20">
+<section id="download" tabindex={-1} class="scroll-mt-24 px-4 py-20">
 	<div class="mx-auto flex max-w-6xl flex-col gap-10">
 		<div class="flex max-w-2xl flex-col gap-4">
 			<h2 class="text-balance font-display text-3xl tracking-wide sm:text-4xl">
@@ -54,7 +54,7 @@ const textLink =
 			</p>
 		</div>
 
-		<div class="grid grid-cols-1 gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
+		<div class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start">
 			<article class="relative flex flex-col gap-4 rounded-3xl border-2 border-foreground bg-card p-6 shadow-[5px_5px_0px_0px_var(--nb-shadow)]">
 				<span class={stepBadge} aria-hidden="true">1</span>
 				<h3 class="font-display text-xl tracking-wide">{dict.download.botStepTitle}</h3>
@@ -64,7 +64,7 @@ const textLink =
 						href={botInviteHref}
 						target="_blank"
 						rel="noopener noreferrer"
-						class="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-foreground bg-secondary px-6 py-3 font-display text-base tracking-wide text-secondary-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[box-shadow,translate,scale] duration-200 ease-out hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] [@media(hover:hover)]:motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:w-fit"
+						class="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-foreground bg-secondary px-6 py-3 font-display text-base tracking-wide text-secondary-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[background-color,scale] duration-150 ease-out hover:bg-secondary/85 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:w-fit"
 					>
 						<Bot className="size-5" aria-hidden="true" />
 						{dict.download.botStepCta}
@@ -86,7 +86,7 @@ const textLink =
 					<h3 class="font-display text-xl tracking-wide">{dict.download.appStepTitle}</h3>
 					<p class="leading-relaxed text-muted-foreground">{dict.download.appStepDescription}</p>
 				</div>
-				<div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
 					{platforms.map((platform) => {
 						const Icon = platform.Icon;
 						return (
@@ -95,10 +95,10 @@ const textLink =
 								target="_blank"
 								rel="noopener noreferrer"
 								data-platform={platform.id}
-								class="group flex min-h-40 flex-col justify-between rounded-2xl border-2 border-foreground bg-background p-5 shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate,background-color] ease-out duration-200 [@media(hover:hover)]:motion-safe:hover:-translate-y-1 motion-safe:active:translate-y-0 active:shadow-none hover:bg-muted hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+								class="group flex min-h-40 flex-col justify-between rounded-2xl border-2 border-foreground bg-background p-5 shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-colors ease-out duration-150 hover:bg-muted active:bg-muted active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
 							>
 								<div class="flex items-center justify-between gap-2">
-									<div class="flex size-12 items-center justify-center rounded-xl border-2 border-foreground bg-primary">
+									<div class="flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-foreground bg-primary">
 										<Icon className="size-6" aria-hidden="true" />
 									</div>
 									<span class="hidden rounded-lg border-2 border-foreground bg-secondary px-2 py-1 font-display text-[10px] tracking-wide text-secondary-foreground group-data-detected:inline-flex">

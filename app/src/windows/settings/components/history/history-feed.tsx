@@ -78,28 +78,32 @@ export function HistoryFeed() {
 	});
 
 	return (
-		<section aria-labelledby="history-title" className="min-w-0 space-y-3">
-			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-				<div className="min-w-0 flex-1 basis-64">
-					<h2 id="history-title" className="font-display text-xl tracking-wide">
-						{t("history.title")}
-					</h2>
-					<p className="mt-0.5 text-xs font-text text-muted-foreground">{t("history.localNote")}</p>
+		<section aria-labelledby="history-title" className="memo-dashboard-section">
+			<header className="space-y-3">
+				<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+					<div className="min-w-0 flex-1 basis-64">
+						<h2 id="history-title" className="font-display text-xl tracking-wide">
+							{t("history.title")}
+						</h2>
+						<p className="mt-0.5 text-xs font-text text-muted-foreground">
+							{t("history.localNote")}
+						</p>
+					</div>
+					<NbButton variant="outline" size="sm" onClick={() => navigate({ to: "/settings" })}>
+						<SlidersHorizontal className="size-3.5" aria-hidden="true" />
+						{t("history.manage")}
+					</NbButton>
 				</div>
-				<NbButton variant="outline" size="sm" onClick={() => navigate({ to: "/settings" })}>
-					<SlidersHorizontal className="size-3.5" aria-hidden="true" />
-					{t("history.manage")}
-				</NbButton>
-			</div>
 
-			{streamOnly && (
-				<Alert role="status" className="border-2 border-foreground">
-					<MonitorOff />
-					<AlertDescription className="text-foreground">
-						{t("history.streamOnlyNotice")}
-					</AlertDescription>
-				</Alert>
-			)}
+				{streamOnly && (
+					<Alert role="status" className="border-2 border-foreground">
+						<MonitorOff />
+						<AlertDescription className="text-foreground">
+							{t("history.streamOnlyNotice")}
+						</AlertDescription>
+					</Alert>
+				)}
+			</header>
 
 			{isLoading ? (
 				<Skeleton className="h-64 w-full rounded-lg" />

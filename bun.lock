@@ -13,7 +13,7 @@
     },
     "app": {
       "name": "@memeover/app",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "dependencies": {
         "@memeover/shared": "workspace:*",
         "@memeover/ui": "workspace:*",
@@ -57,7 +57,7 @@
     },
     "bot": {
       "name": "@memeover/bot",
-      "version": "1.7.1",
+      "version": "1.7.2",
       "dependencies": {
         "@logtail/pino": "^0.5.13",
         "@memeover/shared": "workspace:*",
@@ -74,7 +74,7 @@
     },
     "packages/ui": {
       "name": "@memeover/ui",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "dependencies": {
         "@base-ui/react": "^1.9.0",
         "class-variance-authority": "^0.7.1",
@@ -95,7 +95,7 @@
     },
     "shared": {
       "name": "@memeover/shared",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "dependencies": {
         "zod": "^4.6.7",
       },
@@ -105,14 +105,13 @@
     },
     "site": {
       "name": "@memeover/site",
-      "version": "1.15.1",
+      "version": "1.16.0",
       "dependencies": {
         "@astrojs/react": "7.1.9",
         "@astrojs/sitemap": "3.7.6",
         "@memeover/shared": "workspace:*",
         "@memeover/ui": "workspace:*",
         "astro": "7.4.13",
-        "framer-motion": "^14.14.0",
         "lucide-react": "^1.81.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",

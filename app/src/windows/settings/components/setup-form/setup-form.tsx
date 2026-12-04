@@ -8,7 +8,7 @@ import { NB_BTN_DISABLED, NB_BTN_LG, NB_SHADOW_LG } from "@memeover/ui/lib/nb-cl
 import { cn } from "@memeover/ui/lib/utils";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -21,11 +21,11 @@ import { patchSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import { DEFAULT_WS_URL, type Settings, type WsStatus } from "@/shared/types";
 import memoFace from "../../assets/memo-face.svg";
+import { OverflowName } from "../overflow-name";
 import { UserCountIndicator } from "../user-count-indicator";
 import { useConnectionCode } from "./connection-code";
 import { ConnectionCredentialsFields } from "./connection-fields";
 import { ConnectionMethods, useConnectionMethods } from "./connection-methods";
-import { Monogram, tileColor } from "./discord-panel";
 import type { SetupValues } from "./schema";
 import {
 	connectedWithDiscord,
@@ -136,86 +136,89 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 	}, [isPending, open]);
 
 	return (
-		<section aria-labelledby="dashboard-connection-title" className="min-w-0 space-y-3">
-			<h2 id="dashboard-connection-title" className="font-display text-xl tracking-wide">
-				{t("connection.title")}
-			</h2>
-			<Collapsible open={wsStatus === "error"}>
-				<Alert
-					variant="destructive"
-					className={`border-2 border-foreground bg-destructive/10 ${NB_SHADOW_LG}`}
-				>
-					<AlertDescription>
-						{t(
-							wsRevokedReason === "TOKEN_ROTATED"
-								? "connection.tokenRotated"
-								: wsRevokedReason === "GUILD_UNREGISTERED"
-									? "connection.guildUnregistered"
-									: joinErrorKey(lastJoinError),
-						)}
-					</AlertDescription>
-				</Alert>
-			</Collapsible>
+		<section aria-labelledby="dashboard-connection-title" className="memo-dashboard-section">
+			<header className="space-y-3">
+				<h2 id="dashboard-connection-title" className="font-display text-xl tracking-wide">
+					{t("connection.title")}
+				</h2>
+				<Collapsible open={wsStatus === "error"}>
+					<Alert
+						variant="destructive"
+						className={`border-2 border-foreground bg-destructive/10 ${NB_SHADOW_LG}`}
+					>
+						<AlertDescription>
+							{t(
+								wsRevokedReason === "TOKEN_ROTATED"
+									? "connection.tokenRotated"
+									: wsRevokedReason === "GUILD_UNREGISTERED"
+										? "connection.guildUnregistered"
+										: joinErrorKey(lastJoinError),
+							)}
+						</AlertDescription>
+					</Alert>
+				</Collapsible>
+			</header>
 
 			<NbCard className="memo-club" data-editor-open={open || undefined}>
 				<div className="memo-club-poster">
 					<img className="memo-club-mascot" src={memoFace} alt="" width={56} height={59} />
 					<div className="memo-club-copy">
-						<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-							{hasConnection && (
-								<div className="flex min-w-0 items-center gap-3">
-									{guildName && (
-										<Monogram
-											label={guildName}
-											className={cn("rounded-md", tileColor(initialData.guildId))}
-										/>
-									)}
-									<p className={cn("memo-club-name", !guildName && "memo-club-name-fallback")}>
-										{guildName ?? t("connection.serverFallback", { id: initialData.guildId })}
-									</p>
-								</div>
-							)}
+						{hasConnection && (
+							<OverflowName
+								className={cn("memo-club-name", !guildName && "memo-club-name-fallback")}
+								text={guildName ?? t("connection.serverFallback", { id: initialData.guildId })}
+							/>
+						)}
+						<div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
 							<NbBadge
 								variant={statusVariant(wsStatus)}
 								className={cn(
-									"px-2 py-0.5 transition-[color,background-color,border-color] duration-200 ease-out",
+									"transition-[color,background-color,border-color] duration-200 ease-out motion-reduce:transition-none",
 									wsStatus === "connected" &&
-										"border-secondary-900 bg-secondary-200 text-secondary-900",
+										"gap-1.5 border-0 bg-transparent p-0 font-text text-sm font-semibold tracking-normal text-foreground",
 								)}
 							>
+								{wsStatus === "connected" && (
+									<span
+										aria-hidden="true"
+										className="grid size-4 place-items-center rounded-full bg-emerald-800 text-white"
+									>
+										<Check className="size-3" strokeWidth={3} />
+									</span>
+								)}
 								<StatusLabel status={wsStatus} label={t(`status.${wsStatus}`)} />
 							</NbBadge>
+							{hasConnection && (
+								<p className="min-w-0 wrap-anywhere font-text text-sm">{summaryDetail}</p>
+							)}
 						</div>
 
 						{hasConnection ? (
-							<>
-								<p className="font-text text-sm">{summaryDetail}</p>
-								<NbButton
-									ref={toggleRef}
-									type="button"
-									variant="outline"
-									size="sm"
-									aria-expanded={open}
-									aria-controls={editorId}
-									disabled={isPending}
-									onClick={() => {
-										if (open && !methods.discord.leavePanel()) return;
-										if (!open) methods.resetChoice();
-										setEditing(!open);
-									}}
-								>
-									{/* Both labels share one cell so the button keeps its width when it flips. */}
-									<span className="grid">
-										<span className="memo-connection-label" aria-hidden={open}>
-											{t("connection.change")}
-										</span>
-										<span className="memo-connection-label" aria-hidden={!open}>
-											{t("connection.close")}
-										</span>
+							<NbButton
+								ref={toggleRef}
+								type="button"
+								variant="outline"
+								size="sm"
+								aria-expanded={open}
+								aria-controls={editorId}
+								disabled={isPending}
+								onClick={() => {
+									if (open && !methods.discord.leavePanel()) return;
+									if (!open) methods.resetChoice();
+									setEditing(!open);
+								}}
+							>
+								{/* Both labels share one cell so the button keeps its width when it flips. */}
+								<span className="grid">
+									<span className="memo-connection-label" aria-hidden={open}>
+										{t("connection.change")}
 									</span>
-									<ChevronDown aria-hidden="true" className="disclosure-chevron size-3.5" />
-								</NbButton>
-							</>
+									<span className="memo-connection-label" aria-hidden={!open}>
+										{t("connection.close")}
+									</span>
+								</span>
+								<ChevronDown aria-hidden="true" className="disclosure-chevron size-3.5" />
+							</NbButton>
 						) : (
 							<p className="font-text text-sm">{t("app.subtitle")}</p>
 						)}
@@ -233,6 +236,7 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 							savedGuildId={official && initialData.token ? initialData.guildId : undefined}
 						>
 							<form
+								className="space-y-4"
 								method="post"
 								onSubmit={(event) => {
 									event.preventDefault();
@@ -252,28 +256,25 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 									saving={isPending}
 									defaultWsUrl={DEFAULT_WS_URL}
 									inputClassName="border-2 border-input focus:border-foreground"
-									fixedActions={
-										<form.Subscribe selector={(s) => [s.isSubmitting, s.values] as const}>
-											{([isSubmitting, values]) => (
-												<Button
-													type="submit"
-													disabled={
-														isPending ||
-														isSubmitting ||
-														(values.expertMode
-															? !values.wsUrl || !values.guildId || !values.token
-															: !code.values)
-													}
-													className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full")}
-												>
-													{isPending || isSubmitting
-														? t("connection.saving")
-														: t("connection.save")}
-												</Button>
-											)}
-										</form.Subscribe>
-									}
+									expertModeFirst
 								/>
+								<form.Subscribe selector={(s) => [s.isSubmitting, s.values] as const}>
+									{([isSubmitting, values]) => (
+										<Button
+											type="submit"
+											disabled={
+												isPending ||
+												isSubmitting ||
+												(values.expertMode
+													? !values.wsUrl || !values.guildId || !values.token
+													: !code.values)
+											}
+											className={cn(NB_BTN_LG, NB_BTN_DISABLED, "w-full")}
+										>
+											{isPending || isSubmitting ? t("connection.saving") : t("connection.save")}
+										</Button>
+									)}
+								</form.Subscribe>
 							</form>
 						</ConnectionMethods>
 					</div>

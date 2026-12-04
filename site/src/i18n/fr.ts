@@ -4,7 +4,7 @@ export const fr: Translations = {
 	meta: {
 		title: "MemeOver",
 		description:
-			"Vos mèmes, GIFs, vidéos et sons Discord s'affichent en direct sur l'écran de vos amis grâce à une application desktop autonome. Gratuit et open source.",
+			"MemeOver, l’overlay Discord gratuit de Simon Hazard inspiré du LiveChat de la Cacabox. Affichez les mèmes de vos amis sur votre bureau ou dans OBS.",
 		imageAlt: "Logo MemeOver sur fond jaune, avec deux yeux dans le O et une ombre violette.",
 	},
 	nav: {
@@ -15,14 +15,21 @@ export const fr: Translations = {
 		github: "GitHub",
 	},
 	hero: {
-		badge: "Gratuit et open source",
 		title: "MemeOver",
-		subtitle: "Overlay inspiré du LiveChat de la Cacabox",
-		tagline: "Envoyez des mèmes sur l'écran de vos amis, en direct depuis Discord.",
-		description:
-			"Transformez un salon Discord en LiveChat : images, GIFs, vidéos, sons, réactions et textes s'affichent en overlay sur l'écran de chaque ami connecté. Pensé pour les soirées jeu, les watch parties et les groupes qui aiment le chaos bien réglé.",
-		cta_download: "Télécharger l'application",
+		description: "Envoyez des mèmes sur l’écran de vos amis, en direct depuis Discord.",
+		cta_download: "Télécharger l’app",
 		cta_invite: "Ajouter le bot à Discord",
+		platforms: "Gratuit sur Windows, macOS et Linux.",
+	},
+	preview: {
+		title: "Aperçu de l’overlay",
+		image: "Envoyer Memo",
+		imageDescription: "Memo déguisé en fantôme",
+		caption: "Bouh !",
+		message: "Message",
+		reaction: "Réaction",
+		example: "Quel timing !",
+		eyes: "Deux yeux qui regardent de côté",
 	},
 	howItWorks: {
 		title: "Comment ça marche",
@@ -31,13 +38,13 @@ export const fr: Translations = {
 				icon: "bot",
 				title: "Installez le bot",
 				description:
-					"Un administrateur ajoute MemeOver au serveur Discord et lance une fois /memeover setup pour l'enregistrer.",
+					"Un administrateur ajoute le bot MemeOver au serveur Discord et lance une fois /memeover setup pour l’enregistrer.",
 			},
 			{
 				icon: "download",
 				title: "Téléchargez l'app",
 				description:
-					"Chaque participant installe l'app desktop et la connecte avec le code obtenu via /memeover token.",
+					"Chaque ami installe l’app, puis choisit son serveur via la connexion Discord du bot officiel ou colle son code de configuration.",
 			},
 			{
 				icon: "send",
@@ -54,10 +61,9 @@ export const fr: Translations = {
 		],
 	},
 	useCases: {
-		kicker: "Pensé pour les écrans partagés",
-		title: "Un overlay Discord pour les moments que votre groupe crée déjà",
+		title: "Un salon Discord, plusieurs écrans",
 		description:
-			"MemeOver garde la blague dans Discord tout en l'affichant sur chaque app desktop connectée, avec des réglages pour rester fun sans devenir envahissant.",
+			"Chaque ami choisit où les médias apparaissent sur son bureau, combien de temps ils restent et à quel volume ils sont lus.",
 		items: [
 			{
 				icon: "gamepad",
@@ -69,13 +75,13 @@ export const fr: Translations = {
 				icon: "party",
 				title: "Watch parties",
 				description:
-					"Laissez vos amis envoyer mèmes, sons et commentaires qui apparaissent en direct pendant que le groupe regarde ensemble.",
+					"Laissez vos amis envoyer des images, des sons et des commentaires en direct pendant que vous regardez ensemble.",
 			},
 			{
 				icon: "broadcast",
-				title: "Setups streaming",
+				title: "En stream avec OBS",
 				description:
-					"Utilisez un overlay desktop léger pour les médias Discord sans reconstruire toute votre scène de stream.",
+					"Ajoutez la source navigateur de MemeOver à votre scène OBS. Le mode « Stream uniquement » réserve les médias Discord à vos spectateurs.",
 			},
 		],
 	},
@@ -154,7 +160,7 @@ export const fr: Translations = {
 		commandsLink: "Voir toutes les commandes",
 		appStepTitle: "Installer l'application",
 		appStepDescription:
-			"Chaque participant installe l'application pour son système, lance /memeover token dans Discord et colle le code de configuration.",
+			"Avec le bot officiel, choisissez « Avec Discord » dans l’app et connectez votre serveur. Pour un bot auto-hébergé, collez le code obtenu avec /memeover token.",
 		detected: "Votre système",
 		otherFormats: "Autres formats :",
 		windows: "Windows",
@@ -233,15 +239,15 @@ export const fr: Translations = {
 		],
 	},
 	openSource: {
-		title: "Open Source",
+		title: "Du LiveChat de la Cacabox à MemeOver",
 		description:
-			"MemeOver est open source sous licence MIT. Vous pouvez l'inspecter, l'auto-héberger, signaler des problèmes et aider à choisir la suite.",
+			"Le LiveChat de la Cacabox m’a inspiré MemeOver il y a quelques années. Au départ, j’ai créé l’app pour m’amuser avec mes amis. J’ai eu envie de lui donner un nouvel élan en la rendant plus simple à installer et à utiliser, pour partager avec vous le plaisir que je prends à la développer et à m’en servir au quotidien.",
 		viewOnGithub: "Voir sur GitHub",
 		joinDiscord: "Rejoignez le Discord",
 		reportBug: "Signaler un bug",
 		supportOnKofi: "Soutenir sur Ko-fi",
 		contribute:
-			"Forkez le dépôt, ouvrez une PR — chaque contribution compte. Jetez un œil aux issues pour des idées !",
+			"Le code de l’application et du bot est ouvert sous licence MIT. Retrouvez le projet sur GitHub ou passez sur Discord pour échanger avec la communauté.",
 	},
 	footer: {
 		community: "Discord",
@@ -331,6 +337,10 @@ export const fr: Translations = {
 		description: "Historique des versions du dépôt. Les notes de version sont rédigées en anglais.",
 	},
 	menu: {
+		skip: "Aller au contenu",
+		theme: "Mode sombre",
+		language: "Passer en anglais",
+
 		toggle: "Ouvrir ou fermer le menu",
 		label: "Navigation principale",
 		footerLabel: "Navigation du pied de page",

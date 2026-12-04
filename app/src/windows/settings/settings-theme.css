@@ -75,7 +75,7 @@
 }
 
 .memo-dashboard {
-	width: min(100%, 112rem);
+	width: min(100%, 96rem);
 	margin-inline: auto;
 	padding: 1rem clamp(1rem, 3.8vw, 3.5rem) 2rem;
 }
@@ -85,6 +85,14 @@
 	grid-template-columns: minmax(0, 1fr);
 	gap: clamp(1.05rem, 2.5vw, 2.5rem);
 	align-items: start;
+}
+
+.memo-dashboard-section {
+	min-width: 0;
+}
+
+.memo-dashboard-section > * + * {
+	margin-block-start: 0.75rem;
 }
 
 .memo-club {
@@ -387,7 +395,7 @@
 	padding: clamp(0.65rem, 2vw, 1.5rem);
 }
 
-@media (min-width: 46rem) and (max-width: 81.99rem) and (max-height: 46rem) {
+@media (min-width: 46rem) and (max-width: 71.99rem) and (max-height: 46rem) {
 	.memo-club-copy {
 		gap: 0.45rem;
 	}
@@ -401,22 +409,84 @@
 	}
 }
 
-@media (min-width: 82rem) {
+@media (min-width: 72rem) {
 	.memo-dashboard-layout {
-		grid-template-columns: minmax(18rem, 0.82fr) minmax(0, 2fr);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem clamp(1.5rem, 2vw, 2rem);
+		align-items: stretch;
+	}
+
+	.memo-dashboard-section {
+		display: grid;
+		grid-row: span 2;
+		grid-template-rows: auto 1fr;
+
+		@supports (grid-template-rows: subgrid) {
+			grid-template-rows: subgrid;
+		}
+	}
+
+	.memo-dashboard-section > * + * {
+		margin-block-start: 0;
+	}
+
+	.memo-history-reel {
+		display: grid;
+	}
+
+	.memo-reel-empty {
+		display: grid;
+		align-content: center;
+	}
+
+	.memo-club {
+		container-type: inline-size;
+	}
+
+	.memo-club-poster {
+		--memo-club-padding: clamp(1rem, 4cqi, 1.5rem);
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas:
+			"mascot count"
+			"copy copy";
+		align-items: center;
+		row-gap: 0.9rem;
+	}
+
+	.memo-club:not([data-editor-open]) .memo-club-poster {
+		flex: 1;
+		align-content: center;
+	}
+
+	.memo-club-mascot {
+		width: 2.75rem;
+	}
+
+	.memo-club-name {
+		font-size: clamp(1.5rem, 1rem + 4cqi, 2.5rem);
+	}
+
+	.memo-club-name-fallback {
+		font-size: clamp(1.25rem, 0.8rem + 3cqi, 1.875rem);
+	}
+
+	.memo-projection {
+		--memo-projection-height: clamp(9rem, 20dvh, 12rem);
+	}
+
+	.memo-projected-item {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
-@media (min-width: 82rem), (max-width: 35rem) {
+@media (max-width: 35rem) {
 	.memo-club-poster {
 		grid-template-columns: auto minmax(0, 1fr);
 		grid-template-areas:
 			"mascot copy"
 			"count count";
 	}
-}
 
-@media (max-width: 35rem) {
 	.memo-club-count > div {
 		gap: 0.35rem;
 		padding-inline: 0.4rem;

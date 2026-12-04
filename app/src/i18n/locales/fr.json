@@ -111,6 +111,7 @@
 		"connection_notifications_enabled": "Notifier la connexion d’un utilisateur",
 		"connection_notification_position": "Position des notifications",
 		"connection_notification_duration": "Durée des notifications",
+		"connection_notification_test": "Test",
 		"size": "Taille du média",
 		"duration": "Durée d'affichage",
 		"duration_unit": "s",
@@ -180,7 +181,7 @@
 		"group_placement": "Placement",
 		"group_placement_hint": "Où s'affiche l'overlay et à quelle taille",
 		"group_timing": "Durée & son",
-		"group_timing_hint": "Combien de temps il reste et à quel volume",
+		"group_timing_hint": "Durée d’affichage et volume du média",
 		"group_appearance": "Apparence",
 		"group_appearance_hint": "Opacité du média, texte et légendes, arrière-plan, bordure",
 		"group_text": "Texte",
@@ -633,6 +634,14 @@
 		"linkError": "Impossible d’ouvrir le journal complet.",
 		"close": "C’est noté",
 		"releases": {
+			"1_16": {
+				"title": "Memo rejoint MemeOver",
+				"items": [
+					"Retrouvez Memo sur le tableau de bord et dans la nouvelle icône de l’application.",
+					"Parcourez vos derniers envois dans la bobine de l’historique.",
+					"Dans l’onglet Overlay, gardez l’aperçu à portée de main pendant que vous ajustez vos réglages."
+				]
+			},
 			"1_15": {
 				"title": "Tableau de bord et paramètres",
 				"items": [
@@ -680,6 +689,19 @@
 		"stay": "Continuer à modifier",
 		"discard": "Abandonner",
 		"saveAndLeave": "Sauvegarder et continuer"
+	},
+	"overlaySample": {
+		"title": "Tester sur mon écran",
+		"description": "Affichez une image de Memo sur l’overlay du bureau avec vos réglages enregistrés.",
+		"ghost": "Memo fantôme",
+		"headphones": "Memo au casque",
+		"caption": "Image de démonstration",
+		"closed": "Affichez l’overlay du bureau pour lancer un essai.",
+		"streamOnly": "Pour tester sur votre écran, activez l’affichage sur le bureau dans l’onglet Stream.",
+		"queueFull": "La file est pleine. Attendez la fin d’un média pour lancer un essai.",
+		"queued": "L’image de test a été ajoutée à la file.",
+		"openError": "Impossible d’afficher l’overlay.",
+		"playError": "Impossible de lancer l’essai sur l’écran."
 	},
 	"devOverlay": {
 		"title": "Banc de test local de l’overlay",

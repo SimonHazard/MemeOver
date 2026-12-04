@@ -88,6 +88,10 @@ MemeOver est une application autonome qui fonctionne sans streamer.
 4. Envoyez un média, un message ou une réaction dans un salon surveillé.
 5. Le contenu apparaît sur les overlays connectés.
 
+Dans **Overlay → Tester sur mon écran**, choisissez **Memo fantôme** ou **Memo au casque** pour
+voir une image de démonstration sur votre bureau avec vos réglages enregistrés. L’essai fonctionne
+sans bot et reste hors de l’historique.
+
 Après **Continuer avec Discord**, autorisez l’accès dans votre navigateur puis cliquez sur **Connecter**
 à côté d’un serveur déjà configuré. Une fois connecté, le tableau de bord résume la connexion sur une ligne ; **Changer** la rouvre. Actualisez la liste après la configuration d’un serveur. Reconnectez-vous à Discord pour
 voir un nouveau serveur commun ou de nouveaux droits. L’app garde la session du bot officiel sur
@@ -329,6 +333,10 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 3. In the **Dashboard** or setup wizard, open the **With Discord** tab and click **Continue with Discord** for the official bot, or paste the code from the bot in the **Setup code** tab.
 4. Send media, text or reactions in a watched Discord channel.
 5. The content appears as an overlay on connected screens.
+
+Under **Overlay → Test on my screen**, choose **Ghost Memo** or **Memo with headphones** to see a
+demo image on your desktop with your saved settings. The test works without a bot and stays out
+of your history.
 
 After **Continue with Discord**, approve access in your browser and click **Connect** next to a
 configured server. Once connected, the dashboard sums up the connection on one line; **Change** reopens it. Refresh

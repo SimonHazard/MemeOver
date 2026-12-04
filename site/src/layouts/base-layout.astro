@@ -27,6 +27,7 @@ const githubUrl = "https://github.com/SimonHazard/MemeOver";
 const releaseUrl = "https://github.com/SimonHazard/MemeOver/releases/latest";
 const locale = lang === "fr" ? "fr_FR" : "en_US";
 const alternateLocale = lang === "fr" ? "en_US" : "fr_FR";
+const isHome = ["/", "/fr/"].includes(canonicalUrl.pathname);
 const structuredData = [
 	{
 		"@context": "https://schema.org",
@@ -41,7 +42,6 @@ const structuredData = [
 		isAccessibleForFree: true,
 		license: "https://github.com/SimonHazard/MemeOver/blob/main/LICENSE",
 		downloadUrl: releaseUrl,
-		codeRepository: githubUrl,
 		inLanguage: ["en", "fr"],
 		image: ogImage.toString(),
 		featureList: dict.features.items.map((item) => item.title),
@@ -56,7 +56,7 @@ const structuredData = [
 			priceCurrency: "USD",
 			url: releaseUrl,
 		},
-		sameAs: [githubUrl, "https://www.simonhazard.com/"],
+		sameAs: [githubUrl],
 	},
 	{
 		"@context": "https://schema.org",
@@ -74,24 +74,28 @@ const structuredData = [
 ---
 
 <!doctype html>
-<html lang={lang} class="motion-safe:scroll-smooth">
+<html lang={lang}>
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="generator" content={Astro.generator} />
+		<meta name="theme-color" content="#fbfbf8" data-light="#fbfbf8" data-dark="#0a0a07" />
 		<link rel="preload" href="/fonts/Bungee.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="preload" href="/fonts/Poppins-Regular.woff2" as="font" type="font/woff2" crossorigin />
 
 		<!-- Anti-FOUC: apply dark mode before any rendering -->
 		<script is:inline>
 			(function () {
-				const theme = localStorage.getItem("theme");
-				if (
-					theme === "dark" ||
-					(!theme && window.matchMedia("(prefers-color-scheme: dark)").matches)
-				) {
-					document.documentElement.classList.add("dark");
+				let dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+				try {
+					const theme = localStorage.getItem("theme");
+					if (theme === "dark" || theme === "light") dark = theme === "dark";
+				} catch {
+					// Use the system theme when storage is disabled.
 				}
+				document.documentElement.classList.toggle("dark", dark);
+				const chrome = document.querySelector('meta[name="theme-color"]');
+				chrome.content = dark ? chrome.dataset.dark : chrome.dataset.light;
 			})();
 		</script>
 
@@ -100,7 +104,6 @@ const structuredData = [
 		<meta name="description" content={pageDescription} />
 		<meta name="author" content="Simon Hazard" />
 		<meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow"} />
-		<meta name="theme-color" content="#f8c63d" />
 		<link rel="canonical" href={canonicalUrl} />
 		{!noindex && (
 			<>
@@ -131,33 +134,24 @@ const structuredData = [
 		<meta name="twitter:image:alt" content={ogImageAlt} />
 
 		<!-- Favicon -->
-		<link rel="icon" type="image/png" href="/icon.png" />
-		<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+		<link rel="icon" type="image/svg+xml" sizes="any" href="/memo-face.svg" />
 		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-		{!noindex && (
+		{isHome && !noindex && (
 			<script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 		)}
 	</head>
 	<body class="bg-background text-foreground font-sans antialiased">
 		<a
 			href="#content"
-			class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-40 focus:rounded-lg focus:border-2 focus:border-foreground focus:bg-background focus:px-4 focus:py-2 focus:font-display focus:text-sm focus:shadow-[2px_2px_0px_0px_var(--nb-shadow)]"
+			class="sr-only focus:not-sr-only focus:fixed focus:left-[calc(1rem+env(safe-area-inset-left,0px))] focus:top-[calc(1rem+env(safe-area-inset-top,0px))] focus:z-40 focus:rounded-lg focus:border-2 focus:border-foreground focus:bg-background focus:px-4 focus:py-2 focus:font-display focus:text-sm focus:shadow-[2px_2px_0px_0px_var(--nb-shadow)]"
 		>
-			Skip to content
+			{dict.menu.skip}
 		</a>
 		<Navbar lang={lang} />
-		<main id="content">
+		<main id="content" tabindex={-1} class="[overflow-wrap:anywhere]">
 			<slot />
 		</main>
 		<Footer lang={lang} />
-	<script>
- if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const targets = document.querySelectorAll("[data-reveal]");
-  const observer = new IntersectionObserver(entries => { for (const entry of entries) if (entry.isIntersecting) { entry.target.setAttribute("data-revealed", ""); observer.unobserve(entry.target); } }, { rootMargin: "0px 0px -100px 0px" });
-  document.documentElement.classList.add("js");
-  for (const target of targets) observer.observe(target);
- }
-</script>
-</body>
+	</body>
 </html>

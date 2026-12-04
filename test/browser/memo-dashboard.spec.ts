@@ -1,5 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import {
+	demoServerName,
+	longAuthorName,
+	longServerName,
+	rtlAuthorName,
+} from "../../app/test/browser/fixtures/memo-dashboard-data";
 
 const history = [
 	{ message_id: "m1", queueId: "first", author_username: "Alex", text: "First projection" },
@@ -14,6 +20,92 @@ const history = [
 }));
 
 test.use({ viewport: { width: 960, height: 668 }, reducedMotion: "reduce" });
+
+test.describe("dashboard extreme data", () => {
+	test.skip(process.env.BROWSER_PRODUCTION === "1", "Dashboard data switch is development-only");
+
+	test("wide dashboard aligns equally sized cards while keeping the reel compact", async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1740, height: 760 });
+		await page.goto("/test/browser/settings.html?data=demo&lang=fr");
+		const name = page.locator(".memo-club-name");
+		await expect(name).toHaveText(demoServerName);
+		await expect(name).not.toHaveAttribute("data-name-overflows");
+		const club = await page.locator(".memo-club").boundingBox();
+		const reel = await page.locator(".memo-reel").boundingBox();
+		expect(club).not.toBeNull();
+		expect(reel).not.toBeNull();
+		expect(club?.width).toBeGreaterThan(500);
+		expect(reel?.width).toBeCloseTo(club?.width ?? 0, 0);
+		expect(reel?.height).toBeCloseTo(club?.height ?? 0, 0);
+		expect(reel?.y).toBeCloseTo(club?.y ?? 0, 0);
+		expect(reel?.x).toBeGreaterThan((club?.x ?? 0) + (club?.width ?? 0));
+		const projection = await page.locator(".memo-projection").boundingBox();
+		expect(projection?.height).toBeLessThan(250);
+		await expect(page.getByRole("button", { name: "Changer", exact: true })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Rejouer", exact: true })).toBeVisible();
+	});
+
+	test("long names scroll only on overflow and can be read with the keyboard", async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 844 });
+		await page.emulateMedia({ reducedMotion: "no-preference" });
+		await page.goto("/test/browser/settings.html?data=worst&lang=fr&theme=dark");
+		const server = page.locator(".memo-club-name");
+		const author = page.locator(".memo-frame-caption .memo-overflow-name");
+		await expect(server).toHaveText(longServerName);
+		await expect(author).toHaveText(longAuthorName);
+		await expect(page.locator(".memo-frame-caption [data-slot=avatar-fallback]")).toHaveText(
+			"👩🏽‍💻",
+		);
+		await expect(server).toHaveAttribute("data-name-overflows", "true");
+		await expect(author).toHaveAttribute("data-name-overflows", "true");
+		await expect(page.locator(".memo-club-copy .memo-club-name")).toHaveCount(1);
+		await expect
+			.poll(() =>
+				server.locator("span").evaluate((element) => {
+					const transform = getComputedStyle(element).transform;
+					return transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m41;
+				}),
+			)
+			.toBeLessThan(-2);
+		await expect(server.locator("span")).toHaveCSS("animation-name", "memo-read-name");
+
+		await server.focus();
+		await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(longServerName);
+		await expect(server.locator("span")).toHaveCSS("animation-name", "none");
+		await page.keyboard.press("Escape");
+		await expect(page.locator("[data-slot=tooltip-content]")).toHaveCount(0);
+
+		await page.emulateMedia({ reducedMotion: "reduce" });
+		await author.focus();
+		await expect(author.locator("span")).toHaveCSS("animation-name", "none");
+		await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(longAuthorName);
+		await page.getByRole("button", { name: new RegExp(rtlAuthorName) }).click();
+		await expect(author).toHaveText(rtlAuthorName);
+		await expect(author).toHaveCSS("direction", "rtl");
+		await expect(page.getByRole("button", { name: "Rejouer", exact: true })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Changer", exact: true })).toBeVisible();
+	});
+
+	test("large text, an empty reel and a one-letter server keep actions in view", async ({
+		page,
+	}) => {
+		await page.goto("/test/browser/settings.html?data=empty");
+		await expect(page.getByText(/^Server 111/)).toBeVisible();
+		await expect(page.getByText("No media received yet.")).toBeVisible();
+		await page.goto("/test/browser/settings.html?data=one");
+		await page.reload();
+		await expect(page).toHaveURL(/data=one/);
+		await page.evaluate(() => {
+			document.documentElement.style.fontSize = "200%";
+		});
+		await expect(page.locator(".memo-club-name")).toHaveText("J");
+		await expect(page.locator(".memo-club-name")).not.toHaveAttribute("data-name-overflows");
+		await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
+		await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeVisible();
+	});
+});
 
 test("the dashboard keeps its projection and focus coherent as history changes", async ({
 	page,
@@ -56,7 +148,9 @@ test("the dashboard keeps its projection and focus coherent as history changes",
 	await expect(reel.locator('[tabindex="-1"]')).toBeFocused();
 });
 
-test("expired frames explain why they cannot replace the projection", async ({ page }) => {
+test("expired frames remain selectable for moderation while replay is blocked", async ({
+	page,
+}) => {
 	await page.clock.install();
 	const art = await readFile("app/test/browser/fixtures/memo-demo-media.svg");
 	const seedHistory = [
@@ -126,11 +220,12 @@ test("expired frames explain why they cannot replace the projection", async ({ p
 	const projection = reel.locator(".memo-projection");
 	const hint = "This Discord link has expired. Discord media links last about 24 hours.";
 	const tooltip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: hint });
-	await expect(expired).toBeDisabled();
+	await expect(expired).toBeEnabled();
 	await expired.hover();
 	await expect(tooltip).toHaveText(hint);
-	await expired.click({ force: true });
-	await expect(first).toHaveAttribute("aria-pressed", "true");
+	await expired.click();
+	await expect(expired).toHaveAttribute("aria-pressed", "true");
+	await expect(reel.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
 	await first.focus();
 	await page.mouse.move(0, 0);
 	await expect(tooltip).toBeHidden();
@@ -139,7 +234,8 @@ test("expired frames explain why they cannot replace the projection", async ({ p
 	await expect(expired).toHaveAccessibleDescription(hint);
 	await expect(tooltip).toBeVisible();
 	await page.keyboard.press("Enter");
-	await expect(first).toHaveAttribute("aria-pressed", "true");
+	await expect(expired).toHaveAttribute("aria-pressed", "true");
+	await expect(reel.getByRole("button", { name: "Hide this author" })).toBeEnabled();
 	await page.keyboard.press("ArrowRight");
 	await expect(sound).toBeFocused();
 	await expect(sound).toHaveAttribute("aria-pressed", "true");
@@ -178,9 +274,11 @@ test("expired frames explain why they cannot replace the projection", async ({ p
 	await page.keyboard.press("Enter");
 	await page.clock.fastForward(61_000);
 	await expect(sound).toBeFocused();
-	await expect(sound).toBeDisabled();
-	await expect(first).toHaveAttribute("aria-pressed", "true");
-	await expect(reel.getByText("First projection", { exact: true })).toBeVisible();
+	await expect(sound).toHaveAttribute("aria-pressed", "true");
+	await expect(sound).toHaveAccessibleDescription(hint);
+	await expect(reel.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
+	await expect(reel.getByRole("button", { name: "Hide this author" })).toBeEnabled();
+	await expect(projection.getByText("Expired", { exact: true })).toBeVisible();
 });
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {

@@ -23,7 +23,7 @@ export function ServerPage() {
 					wsPort={server.wsPort}
 				/>
 
-				<div className="memo-server-grid grid gap-5 lg:grid-cols-[minmax(13rem,0.64fr)_minmax(0,1.8fr)]">
+				<div className="memo-server-grid grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
 					<div className="memo-server-progress min-w-0">
 						<ServerProgressCard
 							title={t("server.progress")}
@@ -32,7 +32,7 @@ export function ServerPage() {
 						/>
 					</div>
 
-					<div className="grid min-w-0 items-start gap-5 xl:grid-cols-2">
+					<div className="grid min-w-0 gap-5 xl:col-span-2 xl:grid-cols-subgrid">
 						<DiscordSetupCard
 							discordClientId={server.discordClientId}
 							discordToken={server.discordToken}

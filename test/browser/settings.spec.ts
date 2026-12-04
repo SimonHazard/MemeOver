@@ -755,8 +755,7 @@ test("profiles create, replace, apply, export, import and confirmed delete", asy
 });
 
 test("history replay, author mute/unmute, switches and confirmed clear", async ({ page }) => {
-	await page.goto("/test/browser/settings.html");
-	await page.evaluate(() =>
+	await page.addInitScript(() =>
 		localStorage.setItem(
 			"test-store:history.json",
 			JSON.stringify({
@@ -775,6 +774,7 @@ test("history replay, author mute/unmute, switches and confirmed clear", async (
 			}),
 		),
 	);
+	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await expect(page.getByText("Test history message", { exact: true })).toBeVisible();
 	const replay = page.getByRole("button", { name: "Replay", exact: true });
@@ -882,8 +882,8 @@ test("dashboard setup code, expert mode validation and autostart", async ({ page
 	const expertTop = await expert.evaluate(
 		(el) => el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
 	);
-	const saveTop = await save.evaluate(
-		(el) => el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
+	expect(await save.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(
+		await code.evaluate((el) => el.getBoundingClientRect().bottom),
 	);
 	await expert.press("Space");
 	await expect(expert).toBeFocused();
@@ -897,14 +897,9 @@ test("dashboard setup code, expert mode validation and autostart", async ({ page
 				el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
 		),
 	).toBe(expertTop);
-	expect(
-		await save.evaluate(
-			(el) =>
-				el.getBoundingClientRect().top - (el.closest("form")?.getBoundingClientRect().top ?? 0),
-		),
-	).toBe(saveTop);
-	expect(await expertUrl.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(
-		await save.evaluate((el) => el.getBoundingClientRect().bottom),
+	const expertToken = page.getByLabel("Token", { exact: true });
+	expect(await save.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(
+		await expertToken.evaluate((el) => el.getBoundingClientRect().bottom),
 	);
 	await expert.press("Space");
 	await expert.press("Space");
@@ -984,7 +979,10 @@ test("classic connection keeps keyboard focus and the draft after a delayed save
 	await expect(code).toHaveValue(draft);
 	await code.fill(draft.replace("test-only-token", "retry-test-token"));
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
-	await code.press("Enter");
+	await page.keyboard.press("Tab");
+	const save = page.getByRole("button", { name: "Save & connect", exact: true });
+	await expect(save).toBeFocused();
+	await page.keyboard.press("Enter");
 	await expect.poll(async () => (await settings(page)).token).toBe("retry-test-token");
 });
 
@@ -1199,7 +1197,7 @@ test("custom text color is announced with its value", async ({ page }) => {
 	await expect(custom).toHaveAttribute("aria-pressed", "true");
 });
 
-test("an all-expired reel explains itself without offering playback", async ({ page }) => {
+test("an expired item can still hide its author but cannot be replayed", async ({ page }) => {
 	// Seed before the app starts: the startup purge is asynchronous and would race a later
 	// write. Missing settings fields are filled by normalizeSettings, like an older file.
 	await page.addInitScript(() => {
@@ -1239,12 +1237,14 @@ test("an all-expired reel explains itself without offering playback", async ({ p
 	});
 	await page.goto("/test/browser/settings.html");
 	const expired = page.getByRole("button", { name: /^Test Author.*Expired/ });
-	await expect(expired).toBeDisabled();
+	await expect(expired).toHaveAttribute("aria-pressed", "true");
 	await expect(expired).toHaveAttribute("tabindex", "0");
 	await expect(expired).toHaveAccessibleDescription(
 		"This Discord link has expired. Discord media links last about 24 hours.",
 	);
-	await expect(page.getByRole("button", { name: "Replay", exact: true })).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
+	await page.getByRole("button", { name: "Hide this author", exact: true }).click();
+	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(1);
 });
 
 test("member count badge exposes its state to assistive technology", async ({ page }) => {

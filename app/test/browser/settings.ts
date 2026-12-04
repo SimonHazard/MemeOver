@@ -1,7 +1,9 @@
 import { emit, listen } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import appPackage from "../../package.json";
+import { useAppStore } from "../../src/shared/store";
 import { DEFAULT_SETTINGS } from "../../src/shared/types";
+import { dashboardData } from "./fixtures/memo-dashboard-data";
 
 // Isolated browser storage only. No native files, Discord or server processes are touched.
 const onboarding = new URLSearchParams(location.search).has("onboarding");
@@ -23,6 +25,27 @@ const discordGuilds = [
 	{ id: "222222222222222222", name: "Manager Server", status: "needs_setup", canManage: true },
 	{ id: "333333333333333333", name: "Member Server", status: "needs_setup", canManage: false },
 ];
+const query = new URLSearchParams(location.search);
+const data = query.get("data");
+if (
+	import.meta.env.DEV &&
+	(data === "demo" || data === "worst" || data === "empty" || data === "one")
+) {
+	const fixture = dashboardData[data];
+	const guildId = discordGuilds[0].id;
+	if (fixture.server) discordGuilds[0].name = fixture.server;
+	else discordGuilds.shift();
+	localStorage.setItem("test-discord-signed-in", "1");
+	localStorage.setItem("connection-method", "discord");
+	localStorage.setItem("lang", query.get("lang") === "fr" ? "fr" : "en");
+	localStorage.setItem("theme", query.get("theme") === "dark" ? "dark" : "light");
+	localStorage.setItem(
+		"test-store:settings.json",
+		JSON.stringify({ settings: { ...DEFAULT_SETTINGS, guildId, token: "test-only-token" } }),
+	);
+	localStorage.setItem("test-store:history.json", JSON.stringify({ history: fixture.history }));
+	useAppStore.setState({ wsStatus: "connected", memberCount: fixture.count });
+}
 let releaseDiscordConnection: (() => void) | undefined;
 let releaseDiscordStatus: (() => void) | undefined;
 let releaseSettingsLoad: (() => void) | undefined;

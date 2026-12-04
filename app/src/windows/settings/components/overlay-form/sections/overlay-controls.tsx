@@ -1,16 +1,15 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { Badge } from "@memeover/ui/components/ui/badge";
 import { Separator } from "@memeover/ui/components/ui/separator";
-import { EASE_OUT } from "@memeover/ui/lib/motion";
+import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
 import { cn } from "@memeover/ui/lib/utils";
 import { invoke } from "@tauri-apps/api/core";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ChevronDown, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatedNumber } from "@/components/motion/animated-number";
 import { StatusLabel } from "@/components/motion/status-label";
-import { overlayHealthVariant } from "@/shared/helpers";
 import {
 	clearQueue,
 	quitOverlay,
@@ -73,8 +72,10 @@ export function SkipButton() {
 /** Overlay status, opening the commands that do not need to stay on screen. */
 export function OverlayControls() {
 	const { t } = useTranslation();
+	const reduced = useReducedMotion();
 	const overlayHealth = useAppStore((s) => s.overlayHealth);
 	const overlayAlive = overlayHealth === "alive";
+	const statusLabel = t(`health.${overlayHealth}`);
 
 	const [devPreviewActive, setDevPreviewActive] = useState(false);
 
@@ -91,14 +92,34 @@ export function OverlayControls() {
 				<NbButton
 					type="button"
 					size="sm"
-					variant={overlayHealthVariant(overlayHealth)}
+					className={
+						overlayAlive
+							? "bg-emerald-400 text-black hover:bg-emerald-400/90"
+							: "bg-destructive/20 text-foreground hover:bg-destructive/30"
+					}
+					aria-label={statusLabel}
 					title={t("overlay.controls")}
 				/>
 			}
 			triggerContent={
 				<>
-					<StatusLabel status={overlayHealth} label={t(`health.${overlayHealth}`)} />
-					<ChevronDown aria-hidden="true" />
+					<span
+						aria-hidden="true"
+						className={cn(
+							"relative size-2 shrink-0 rounded-full bg-current",
+							overlayAlive ? "text-emerald-700" : "text-destructive",
+						)}
+					>
+						{overlayAlive && !reduced && (
+							<motion.span
+								className="absolute inset-0 rounded-full bg-current"
+								initial={{ opacity: 0.65, scale: 1 }}
+								animate={{ opacity: 0, scale: 2.25 }}
+								transition={{ duration: DURATION.modal, ease: EASE_OUT }}
+							/>
+						)}
+					</span>
+					<StatusLabel status={overlayHealth} label={statusLabel} />
 				</>
 			}
 		>
