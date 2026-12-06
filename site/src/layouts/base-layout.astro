@@ -1,5 +1,6 @@
 ---
 import "@/styles/global.css";
+import socialCard from "@/assets/memeover-social-card.png";
 import Footer from "@/components/footer.astro";
 import Navbar from "@/components/navbar.astro";
 import { getAlternateLocalePath, getLangFromUrl, getTranslations, t } from "@/i18n";
@@ -18,7 +19,7 @@ const pageTitle = title ?? t(lang, "meta.title");
 const pageDescription = description ?? t(lang, "meta.description");
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 const alternateLocaleUrl = new URL(getAlternateLocalePath(Astro.url.pathname), Astro.site);
-const ogImage = new URL("/memeover-discord-banner.png", Astro.site);
+const ogImage = new URL(socialCard.src, Astro.site);
 const ogImageAlt = t(lang, "meta.imageAlt");
 const siteUrl = new URL("/", Astro.site);
 const englishUrl = lang === "en" ? canonicalUrl : alternateLocaleUrl;
@@ -118,8 +119,8 @@ const structuredData = [
 		<meta property="og:title" content={pageTitle} />
 		<meta property="og:description" content={pageDescription} />
 		<meta property="og:image" content={ogImage} />
-		<meta property="og:image:width" content="960" />
-		<meta property="og:image:height" content="540" />
+		<meta property="og:image:width" content={String(socialCard.width)} />
+		<meta property="og:image:height" content={String(socialCard.height)} />
 		<meta property="og:image:alt" content={ogImageAlt} />
 		<meta property="og:url" content={canonicalUrl} />
 		<meta property="og:site_name" content="MemeOver" />

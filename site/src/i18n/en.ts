@@ -3,7 +3,7 @@ export const en = {
 		title: "MemeOver",
 		description:
 			"MemeOver is Simon Hazard’s free Discord meme overlay, inspired by Cacabox’s LiveChat. Send GIFs, sounds and reactions to your friends’ desktops or an OBS scene.",
-		imageAlt: "MemeOver logo on yellow, with a pair of eyes inside the O and a violet shadow.",
+		imageAlt: "Memo beside the MemeOver logo with a violet shadow on a yellow background.",
 	},
 	nav: {
 		howItWorks: "How it works",

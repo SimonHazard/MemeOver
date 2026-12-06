@@ -46,6 +46,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- App/site (1.17.2): use a new image URL for the Memo link preview so sharing services can fetch the refreshed banner.
+
 - App/site (1.17.1): show Memo’s frameless mascot variants next to the server name.
 - App/site (1.17.1): place the red Unlink Discord button inside the With Discord tab.
 

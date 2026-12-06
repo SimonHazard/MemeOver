@@ -5,7 +5,7 @@ export const fr: Translations = {
 		title: "MemeOver",
 		description:
 			"MemeOver, l’overlay Discord gratuit de Simon Hazard inspiré du LiveChat de la Cacabox. Affichez les mèmes de vos amis sur votre bureau ou dans OBS.",
-		imageAlt: "Logo MemeOver sur fond jaune, avec deux yeux dans le O et une ombre violette.",
+		imageAlt: "Memo à côté du logo MemeOver avec une ombre violette sur fond jaune.",
 	},
 	nav: {
 		howItWorks: "Comment ça marche",
