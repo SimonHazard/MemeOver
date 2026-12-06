@@ -239,17 +239,20 @@ printf 'unstaged user work\n' > "$fixture/app/user.ts"
 cp "$fixture/app/user.ts" "$fixture/expected-user"
 git -C "$fixture" show :app/user.ts > "$fixture/expected-index"
 printf 'agent work\n' > "$fixture/app/agent file.ts"
-cat > "$fixture/bin/bunx" <<'STUB'
+cat > "$fixture/bin/bun" <<'STUB'
 #!/usr/bin/env bash
 set -eu
+[ "$1" = run ]
+[ "$2" = check:fix ]
+[ "$3" = --no-errors-on-unmatched ]
+[ "$4" = --files-ignore-unknown=true ]
+[ "$5" = -- ]
 [ -n "${FORMAT_TEST_LOG:-}" ]
 printf 'called\n' >> "$FORMAT_TEST_LOG"
-while [ "$#" -gt 0 ] && [ "$1" != -- ]; do shift; done
-[ "$#" -gt 0 ]
-shift
+shift 5
 for file in "$@"; do printf 'formatted agent work\n' > "$file"; done
 STUB
-chmod +x "$fixture/bin/bunx"
+chmod +x "$fixture/bin/bun"
 export FORMAT_TEST_LOG="$fixture/formatter.log"
 printf '{}' | PATH="$fixture/bin:$PATH" CLAUDE_PROJECT_DIR="$fixture" bash "$root/.claude/hooks/format-touched.sh"
 [ ! -e "$FORMAT_TEST_LOG" ]
