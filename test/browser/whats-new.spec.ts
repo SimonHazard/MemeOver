@@ -1,14 +1,20 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import appPackage from "../../app/package.json";
 
-const dialog = (page: import("@playwright/test").Page) =>
-	page.getByRole("dialog", { name: "What’s new in MemeOver" });
+const dialog = (page: Page) => page.getByRole("dialog", { name: "What’s new in MemeOver" });
 
 /** The version query has resolved once the Settings page shows it; only then is silence meaningful. */
-async function expectNoNotes(page: import("@playwright/test").Page) {
+async function expectNoNotes(page: Page, version = appPackage.version) {
 	await page.getByRole("button", { name: "Settings", exact: true }).click();
-	await expect(page.getByText(`v${appPackage.version}`, { exact: true })).toBeVisible();
+	await expect(page.getByText(`v${version}`, { exact: true })).toBeVisible();
 	await expect(dialog(page)).toHaveCount(0);
+}
+
+function acknowledgedVersion(page: Page) {
+	return page.evaluate(() => {
+		const store = JSON.parse(localStorage.getItem("test-store:whats-new.json") ?? "{}");
+		return store["whats-new-seen"] ?? null;
+	});
 }
 
 test.beforeEach(async ({ page }) => {
@@ -24,17 +30,18 @@ test("a minor update shows the notes since the previous version once", async ({ 
 	await expect(dialog(page).getByRole("heading", { name: /Twitch, in alpha/ })).toHaveCount(0);
 	await dialog(page).getByRole("button", { name: "Got it" }).click();
 	await expect(dialog(page)).toHaveCount(0);
-	expect(await page.evaluate(() => localStorage.getItem("whats-new-seen"))).toBe(
-		appPackage.version,
-	);
-	await page.goto("/test/browser/settings.html");
+	await expect.poll(() => acknowledgedVersion(page)).toBe(appPackage.version);
+	await page.goto("/test/browser/settings.html?whats-new=");
 	await expectNoNotes(page);
+	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+	await expect(dialog(page)).toHaveCount(0);
 });
 
 test("a patch on the same release line stays silent", async ({ page }) => {
-	const [major, minor] = appPackage.version.split(".");
-	await page.goto(`/test/browser/settings.html?whats-new=${major}.${minor}.0`);
-	await expectNoNotes(page);
+	const patch = "1.17.1";
+	await page.addInitScript((version) => localStorage.setItem("test-app-version", version), patch);
+	await page.goto("/test/browser/settings.html?whats-new=1.17.0");
+	await expectNoNotes(page, patch);
 });
 
 test("an upgrade from before release notes lists every release", async ({ page }) => {
@@ -43,9 +50,27 @@ test("an upgrade from before release notes lists every release", async ({ page }
 	await expect(dialog(page).getByRole("heading", { name: /Twitch, in alpha/ })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(dialog(page)).toHaveCount(0);
-	expect(await page.evaluate(() => localStorage.getItem("whats-new-seen"))).toBe(
-		appPackage.version,
-	);
+	expect(await acknowledgedVersion(page)).toBeNull();
+	await page.reload();
+	await expect(dialog(page)).toBeVisible();
+});
+
+test("a new release announces its notes after a previously acknowledged version", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("test-app-version", "1.16.0");
+	});
+	await page.goto("/test/browser/settings.html?whats-new=1.15.0");
+	await expect(dialog(page).getByRole("heading", { name: /Memo joins MemeOver/ })).toBeVisible();
+	await dialog(page).getByRole("button", { name: "Got it" }).click();
+	await expect.poll(() => acknowledgedVersion(page)).toBe("1.16.0");
+
+	const next = await page.context().newPage();
+	await next.addInitScript(() => localStorage.removeItem("test-app-version"));
+	await next.goto("/test/browser/settings.html");
+	await expect(dialog(next).getByRole("heading", { name: /A new look for Memo/ })).toBeVisible();
+	await expect(dialog(next).getByRole("heading", { name: /Memo joins MemeOver/ })).toHaveCount(0);
 });
 
 test("a configured installation without an onboarding marker gets the notes after settings load", async ({
@@ -63,7 +88,7 @@ test("a configured installation without an onboarding marker gets the notes afte
 		.poll(() => page.evaluate(() => localStorage.getItem("test-app-version-requested")))
 		.toBe("1");
 	await expect(dialog(page)).toHaveCount(0);
-	expect(await page.evaluate(() => localStorage.getItem("whats-new-seen"))).toBeNull();
+	expect(await acknowledgedVersion(page)).toBeNull();
 	await page.evaluate(() =>
 		(window as unknown as { testSettingsReleaseLoad: () => void }).testSettingsReleaseLoad(),
 	);
@@ -76,18 +101,14 @@ test("a configured installation without an onboarding marker gets the notes afte
 
 test("a fresh install skips the notes for onboarding", async ({ page }) => {
 	await page.goto("/test/browser/settings.html?onboarding&whats-new=");
-	await expect
-		.poll(() => page.evaluate(() => localStorage.getItem("whats-new-seen")))
-		.toBe(appPackage.version);
+	await expect.poll(() => acknowledgedVersion(page)).toBe(appPackage.version);
 	await expect(dialog(page)).toHaveCount(0);
 	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
 });
 
 test("the welcome step stays visible if a version was seen before onboarding", async ({ page }) => {
 	await page.goto("/test/browser/settings.html?onboarding&whats-new=1.12.4");
-	await expect
-		.poll(() => page.evaluate(() => localStorage.getItem("whats-new-seen")))
-		.toBe(appPackage.version);
+	await expect.poll(() => acknowledgedVersion(page)).toBe(appPackage.version);
 	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
 	await expect(dialog(page)).toHaveCount(0);
 });

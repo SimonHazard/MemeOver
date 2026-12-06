@@ -1,7 +1,5 @@
 import { NbBadge } from "@memeover/ui/components/branded/nb-badge";
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
-import { useQuery } from "@tanstack/react-query";
-import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Bug, ExternalLink, FileText, Scale, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import type { ReactNode } from "react";
@@ -14,6 +12,7 @@ import { RegisterSection } from "@/windows/settings/components/register-section"
 import { ThemeToggle } from "@/windows/settings/components/theme-toggle";
 import { UpdateChecker } from "@/windows/settings/components/update-checker";
 import { WhatsNewButton } from "@/windows/settings/components/whats-new";
+import { useAppVersion } from "../hooks/use-app-version";
 
 const LEGAL_URL = "https://memeover.simonhazard.com/legal/";
 
@@ -49,11 +48,7 @@ function PreferenceRow({
 export function SettingsPage() {
 	const { t } = useTranslation();
 
-	const { data: appVersion } = useQuery({
-		queryKey: ["app-version"],
-		queryFn: getVersion,
-		staleTime: Number.POSITIVE_INFINITY,
-	});
+	const appVersion = useAppVersion();
 
 	return (
 		<div className="memo-page">

@@ -25,7 +25,9 @@
 		"retry": "Réessayer",
 		"accountLabel": "Connecté avec Discord",
 		"refresh": "Actualiser les serveurs",
-		"logout": "Se déconnecter",
+		"logout": "Dissocier Discord",
+		"unlinked": "Compte Discord dissocié. L’overlay reste connecté au serveur enregistré.",
+		"unlinkError": "Impossible de dissocier le compte Discord. Réessayez.",
 		"refreshHint": "L’actualisation met à jour les noms et l’état de configuration. Reconnectez-vous à Discord pour voir les nouveaux serveurs ou les changements de droits.",
 		"loadingGuilds": "Chargement de vos serveurs…",
 		"empty": "Vous n’avez aucun serveur en commun avec le bot officiel MemeOver.",
@@ -74,7 +76,8 @@
 		"viaDiscord": "Serveur choisi avec Discord",
 		"viaCode": "Ajouté avec un code de configuration",
 		"viaSelfHosted": "Bot auto-hébergé sur {{host}}",
-		"serverFallback": "Serveur {{id}}",
+		"serverFallback": "Serveur configuré",
+		"serverLoading": "Chargement du nom du serveur…",
 		"change": "Changer",
 		"close": "Fermer",
 		"quickPaste_ready": "Code reconnu pour le serveur {{id}}.",
@@ -632,8 +635,17 @@
 		"open": "Nouveautés",
 		"fullChangelog": "Journal complet",
 		"linkError": "Impossible d’ouvrir le journal complet.",
+		"saveError": "Impossible d’enregistrer votre confirmation. Réessayez.",
 		"close": "C’est noté",
 		"releases": {
+			"1_17": {
+				"title": "Un nouveau style pour Memo",
+				"items": [
+					"Retrouvez un autre style de Memo sur le Tableau de bord à chaque version majeure ou mineure.",
+					"Dissociez votre compte Discord depuis le Tableau de bord et continuez à utiliser le serveur enregistré.",
+					"Un espace réservé s’affiche pendant le chargement du nom du serveur."
+				]
+			},
 			"1_16": {
 				"title": "Memo rejoint MemeOver",
 				"items": [

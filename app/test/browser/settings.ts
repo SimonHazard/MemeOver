@@ -10,11 +10,12 @@ const onboarding = new URLSearchParams(location.search).has("onboarding");
 if (!onboarding) localStorage.setItem("onboarding-done", "1");
 // Suites see the release notes only when they ask for them; `?whats-new=1.13.0` simulates that update.
 const whatsNewSince = new URLSearchParams(location.search).get("whats-new");
+const installedVersion = localStorage.getItem("test-app-version") ?? appPackage.version;
 if (whatsNewSince !== null) {
 	if (whatsNewSince) localStorage.setItem("whats-new-seen", whatsNewSince);
 	else localStorage.removeItem("whats-new-seen");
 } else if (!localStorage.getItem("whats-new-seen")) {
-	localStorage.setItem("whats-new-seen", appPackage.version);
+	localStorage.setItem("whats-new-seen", installedVersion);
 }
 if (!localStorage.getItem("lang")) localStorage.setItem("lang", "en");
 const paths = new Map<number, string>();
@@ -173,6 +174,8 @@ mockIPC(
 			return connection;
 		}
 		if (cmd === "discord_login_logout") {
+			const error = localStorage.getItem("test-discord-logout-error");
+			if (error) throw error;
 			localStorage.removeItem("test-discord-signed-in");
 			return null;
 		}
@@ -264,7 +267,7 @@ mockIPC(
 			};
 		if (cmd === "plugin:app|version") {
 			localStorage.setItem("test-app-version-requested", "1");
-			return appPackage.version;
+			return installedVersion;
 		}
 		if (cmd === "plugin:updater|check") return null;
 		if (cmd === "plugin:window|is_visible") return true;

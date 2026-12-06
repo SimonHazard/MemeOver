@@ -25,7 +25,9 @@
 		"retry": "Try again",
 		"accountLabel": "Signed in with Discord",
 		"refresh": "Refresh servers",
-		"logout": "Sign out",
+		"logout": "Unlink Discord",
+		"unlinked": "Discord account unlinked. Your overlay stays connected to the saved server.",
+		"unlinkError": "Could not unlink your Discord account. Try again.",
 		"refreshHint": "Refreshing updates server names and setup status. Sign out and back in to see newly joined servers or permission changes.",
 		"loadingGuilds": "Loading your servers…",
 		"empty": "You have no servers in common with the official MemeOver bot.",
@@ -74,7 +76,8 @@
 		"viaDiscord": "Server picked with Discord",
 		"viaCode": "Added with a setup code",
 		"viaSelfHosted": "Self-hosted bot at {{host}}",
-		"serverFallback": "Server {{id}}",
+		"serverFallback": "Configured server",
+		"serverLoading": "Loading server name…",
 		"change": "Change",
 		"close": "Close",
 		"quickPaste_ready": "Code recognised for server {{id}}.",
@@ -632,8 +635,17 @@
 		"open": "What’s new",
 		"fullChangelog": "Full changelog",
 		"linkError": "Could not open the full changelog.",
+		"saveError": "Could not save your acknowledgement. Try again.",
 		"close": "Got it",
 		"releases": {
+			"1_17": {
+				"title": "A new look for Memo",
+				"items": [
+					"Meet a different Memo on the Dashboard with every major or minor release.",
+					"Unlink your Discord account directly from the Dashboard and keep using your saved server.",
+					"Server names show a loading placeholder while they’re retrieved."
+				]
+			},
 			"1_16": {
 				"title": "Memo joins MemeOver",
 				"items": [

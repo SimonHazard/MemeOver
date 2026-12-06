@@ -149,9 +149,13 @@ test("the French dashboard keeps the code draft and reconnects with a renewed se
 	expect(Object.keys(await savedConnection(page))).not.toContain("discordSession");
 	expect(JSON.stringify(await savedConnection(page))).not.toContain("discord-fixture-account");
 
-	// A folded editor takes its fields out of reach, leaving the history next.
+	// A folded editor leaves only the dashboard actions before history.
 	await toggle.focus();
 	await expect(toggle).toHaveAttribute("aria-expanded", "false");
+	await page.keyboard.press("Tab");
+	await expect(
+		page.locator(".memo-club-poster").getByRole("button", { name: "Dissocier Discord" }),
+	).toBeFocused();
 	await page.keyboard.press("Tab");
 	await expect(page.getByRole("button", { name: "Réglages de l'historique" })).toBeFocused();
 
@@ -277,7 +281,7 @@ test("the dashboard can retry outages, handles expiry, refreshes an empty list a
 	await page.getByRole("button", { name: "Refresh servers" }).click();
 	await expect(connect).toBeEnabled();
 	expect(await local(page, "test-discord-connect-request")).toBeNull();
-	await page.getByRole("button", { name: "Sign out" }).click();
+	await page.getByRole("button", { name: "Unlink Discord" }).click();
 	await expect(page.getByRole("button", { name: "Continue with Discord" })).toBeVisible();
 	expect(await local(page, "test-discord-signed-in")).toBeNull();
 
@@ -302,6 +306,66 @@ test("the dashboard can retry outages, handles expiry, refreshes an empty list a
 	await expect(page.locator("#connection-code")).toBeVisible();
 	await expect(page.getByRole("tablist")).toBeHidden();
 	await expect.poll(() => local(page, "discord-login-offered")).toBeNull();
+});
+
+test("the dashboard unlinks Discord without changing the saved overlay connection", async ({
+	page,
+}) => {
+	await offerDiscord(page, {
+		"test-discord-signed-in": "1",
+		"connection-method": "discord",
+		"test-discord-logout-error": "service_unavailable",
+	});
+	await page.goto("/test/browser/settings.html");
+	const unlink = page.getByRole("button", { name: "Unlink Discord" });
+	await expect(unlink).toBeEnabled();
+	const before = await savedConnection(page);
+
+	await unlink.click();
+	await expect(page.getByText("Could not unlink your Discord account. Try again.")).toBeVisible();
+	expect(await local(page, "test-discord-signed-in")).toBe("1");
+
+	await page.evaluate(() => localStorage.removeItem("test-discord-logout-error"));
+	await unlink.focus();
+	await page.keyboard.press("Enter");
+	await expect(page.getByText(/Discord account unlinked/)).toBeVisible();
+	await expect(unlink).toBeHidden();
+	await expect(editorToggle(page)).toBeFocused();
+	expect(await local(page, "test-discord-signed-in")).toBeNull();
+	expect(await savedConnection(page)).toEqual(before);
+	expect(await local(page, "test-overlay-reloads")).toBeNull();
+
+	await openEditor(page);
+	await expect(page.getByRole("button", { name: "Continue with Discord" })).toBeVisible();
+});
+
+test("returning to the dashboard shows a skeleton until the Discord server name loads", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await offerDiscord(page, {
+		"test-discord-signed-in": "1",
+		"test-store:settings.json": JSON.stringify({
+			settings: { guildId: readyGuild, token: "test-only-token" },
+		}),
+	});
+	await page.goto("/test/browser/settings.html");
+	const name = page.locator(".memo-club-name");
+	await expect(name).toHaveText("Ready Server");
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+	await expect(name).toHaveCount(0);
+	await page.evaluate(() => localStorage.setItem("test-discord-defer-status", "1"));
+	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+	const skeleton = name.locator('[data-slot="skeleton"]');
+	await expect(skeleton).toBeVisible();
+	await expect(skeleton).toHaveCSS("animation-name", "none");
+	await expect(name).not.toContainText(readyGuild);
+	await page.evaluate(() =>
+		(window as unknown as { testDiscordReleaseStatus: () => void }).testDiscordReleaseStatus(),
+	);
+	await expect(skeleton).toBeHidden();
+	await expect(name).toHaveText("Ready Server");
 });
 
 test("a self-hosted connection reaches the official bot only when asked and preselects nothing", async ({
