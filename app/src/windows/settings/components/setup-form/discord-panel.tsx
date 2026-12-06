@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { RefreshCw } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { CopyButton } from "@/components/motion/copy-button";
 import type { DiscordGuild, DiscordLogin } from "./use-discord-login";
@@ -55,6 +56,21 @@ export function DiscordPanel({
 	const reduced = useReducedMotion() === true;
 	const view = viewOf(discord);
 	const busy = saving || discord.action !== null;
+
+	async function unlink(button: HTMLButtonElement) {
+		if (discord.action === "logout") return;
+		const hadFocus = document.activeElement === button;
+		const unlinked = await discord.logout(() => {
+			if (
+				!hadFocus ||
+				(document.activeElement !== button && document.activeElement !== document.body)
+			)
+				return;
+			const tabId = button.closest('[role="tabpanel"]')?.getAttribute("aria-labelledby");
+			if (tabId) document.getElementById(tabId)?.focus();
+		});
+		if (unlinked) toast.success(t("discordLogin.unlinked"));
+	}
 
 	// Rows deal themselves in only right after a sign-in. Ordinary loads show them at once.
 	const [arrival, setArrival] = useState({ view, staggered: false });
@@ -168,6 +184,7 @@ export function DiscordPanel({
 							busy={busy}
 							reduced={reduced}
 							staggered={arrival.staggered}
+							onUnlink={unlink}
 						/>
 					)}
 				</motion.div>
@@ -194,12 +211,14 @@ function SignedIn({
 	busy,
 	reduced,
 	staggered,
+	onUnlink,
 }: {
 	discord: DiscordLogin;
 	savedGuildId?: string;
 	busy: boolean;
 	reduced: boolean;
 	staggered: boolean;
+	onUnlink: (button: HTMLButtonElement) => Promise<void>;
 }) {
 	const { t } = useTranslation();
 	const [requested, setRequested] = useState<string | null>(null);
@@ -234,10 +253,11 @@ function SignedIn({
 					<NbButton
 						type="button"
 						size="sm"
-						variant="outline"
-						className={ON_PANEL}
-						onClick={() => void discord.logout()}
-						disabled={busy}
+						variant="destructive"
+						className="dark:bg-red-600 dark:hover:bg-red-700"
+						aria-disabled={discord.action === "logout" || undefined}
+						disabled={busy && discord.action !== "logout"}
+						onClick={(event) => void onUnlink(event.currentTarget)}
 					>
 						{t("discordLogin.logout")}
 					</NbButton>

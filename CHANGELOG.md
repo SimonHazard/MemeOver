@@ -46,6 +46,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- App/site (1.17.1): show Memo’s frameless mascot variants next to the server name.
+- App/site (1.17.1): place the red Unlink Discord button inside the With Discord tab.
+
 - App/site (1.17.0): keep acknowledged release notes dismissed across app restarts and show new notes after an update when available.
 - App/site (1.17.0): show a placeholder while the Dashboard loads the server name and a short label when a name is unavailable.
 

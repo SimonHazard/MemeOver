@@ -53,7 +53,6 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 	const editorId = useId();
 	const editorRef = useRef<HTMLDivElement>(null);
 	const toggleRef = useRef<HTMLButtonElement>(null);
-	const unlinkRef = useRef<HTMLButtonElement>(null);
 	// Set when a save folds the editor around the focused control.
 	const returnFocus = useRef(false);
 
@@ -141,14 +140,6 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 			: t("connection.viaCode");
 	const open = !hasConnection || editing;
 
-	async function unlinkDiscord() {
-		if (discord.action === "logout") return;
-		const unlinked = await discord.logout(() => {
-			if (document.activeElement === unlinkRef.current) toggleRef.current?.focus();
-		});
-		if (unlinked) toast.success(t("discordLogin.unlinked"));
-		else if (unlinkRef.current) toast.error(t("discordLogin.unlinkError"));
-	}
 	// A first connection only shows its summary once the saved settings come back, so wait for it.
 	useEffect(() => {
 		if (open || isPending || !returnFocus.current || !toggleRef.current) return;
@@ -229,46 +220,31 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 						</div>
 
 						{hasConnection ? (
-							<div className="flex flex-wrap gap-2">
-								<NbButton
-									ref={toggleRef}
-									type="button"
-									variant="outline"
-									size="sm"
-									aria-expanded={open}
-									aria-controls={editorId}
-									disabled={isPending}
-									onClick={() => {
-										if (open && !methods.discord.leavePanel()) return;
-										if (!open) methods.resetChoice();
-										setEditing(!open);
-									}}
-								>
-									{/* Both labels share one cell so the button keeps its width when it flips. */}
-									<span className="grid">
-										<span className="memo-connection-label" aria-hidden={open}>
-											{t("connection.change")}
-										</span>
-										<span className="memo-connection-label" aria-hidden={!open}>
-											{t("connection.close")}
-										</span>
+							<NbButton
+								ref={toggleRef}
+								type="button"
+								variant="outline"
+								size="sm"
+								aria-expanded={open}
+								aria-controls={editorId}
+								disabled={isPending}
+								onClick={() => {
+									if (open && !methods.discord.leavePanel()) return;
+									if (!open) methods.resetChoice();
+									setEditing(!open);
+								}}
+							>
+								{/* Both labels share one cell so the button keeps its width when it flips. */}
+								<span className="grid">
+									<span className="memo-connection-label" aria-hidden={open}>
+										{t("connection.change")}
 									</span>
-									<ChevronDown aria-hidden="true" className="disclosure-chevron size-3.5" />
-								</NbButton>
-								{!open && discord.status === "signed_in" && (
-									<NbButton
-										ref={unlinkRef}
-										type="button"
-										variant="outline"
-										size="sm"
-										aria-disabled={discord.action === "logout" || undefined}
-										disabled={isPending || (discord.action !== null && discord.action !== "logout")}
-										onClick={unlinkDiscord}
-									>
-										{t("discordLogin.logout")}
-									</NbButton>
-								)}
-							</div>
+									<span className="memo-connection-label" aria-hidden={!open}>
+										{t("connection.close")}
+									</span>
+								</span>
+								<ChevronDown aria-hidden="true" className="disclosure-chevron size-3.5" />
+							</NbButton>
 						) : (
 							<p className="font-text text-sm">{t("app.subtitle")}</p>
 						)}

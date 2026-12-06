@@ -132,12 +132,25 @@ test("Memo changes with the release line and stays the same on patches", async (
 	await upgrade("1.17.0");
 	await expect(mascot).toHaveAttribute("src", /patchwork/);
 	await expect(mascot).not.toHaveAttribute("src", original ?? "");
-	await expect(mascot).toHaveJSProperty("naturalWidth", 256);
-	await upgrade("1.17.2");
+	await expect(mascot).toHaveJSProperty("naturalHeight", 531);
+	const alpha = await mascot.evaluate((image: HTMLImageElement) => {
+		const canvas = document.createElement("canvas");
+		canvas.width = 64;
+		canvas.height = 64;
+		const context = canvas.getContext("2d");
+		if (!context) throw new Error("Could not read the mascot pixels");
+		context.drawImage(image, 0, 0, 64, 64);
+		return {
+			corner: context.getImageData(5, 5, 1, 1).data[3],
+			face: context.getImageData(32, 32, 1, 1).data[3],
+		};
+	});
+	expect(alpha).toEqual({ corner: 0, face: 255 });
+	await upgrade("1.17.1");
 	await expect(mascot).toHaveAttribute("src", /patchwork/);
 	await upgrade("2.0.0");
 	await expect(mascot).toHaveAttribute("src", /halftone/);
-	await expect(mascot).toHaveJSProperty("naturalWidth", 256);
+	await expect(mascot).toHaveJSProperty("naturalHeight", 531);
 });
 
 test("the dashboard keeps its projection and focus coherent as history changes", async ({

@@ -149,13 +149,9 @@ test("the French dashboard keeps the code draft and reconnects with a renewed se
 	expect(Object.keys(await savedConnection(page))).not.toContain("discordSession");
 	expect(JSON.stringify(await savedConnection(page))).not.toContain("discord-fixture-account");
 
-	// A folded editor leaves only the dashboard actions before history.
+	// A folded editor takes its fields out of reach, leaving the history next.
 	await toggle.focus();
 	await expect(toggle).toHaveAttribute("aria-expanded", "false");
-	await page.keyboard.press("Tab");
-	await expect(
-		page.locator(".memo-club-poster").getByRole("button", { name: "Dissocier Discord" }),
-	).toBeFocused();
 	await page.keyboard.press("Tab");
 	await expect(page.getByRole("button", { name: "Réglages de l'historique" })).toBeFocused();
 
@@ -308,7 +304,7 @@ test("the dashboard can retry outages, handles expiry, refreshes an empty list a
 	await expect.poll(() => local(page, "discord-login-offered")).toBeNull();
 });
 
-test("the dashboard unlinks Discord without changing the saved overlay connection", async ({
+test("the red unlink button stays in the Discord tab and keeps the saved overlay connection", async ({
 	page,
 }) => {
 	await offerDiscord(page, {
@@ -317,12 +313,21 @@ test("the dashboard unlinks Discord without changing the saved overlay connectio
 		"test-discord-logout-error": "service_unavailable",
 	});
 	await page.goto("/test/browser/settings.html");
-	const unlink = page.getByRole("button", { name: "Unlink Discord" });
+	const unlinkButton = { name: "Unlink Discord", exact: true };
+	await expect(page.locator(".memo-club-poster").getByRole("button", unlinkButton)).toHaveCount(0);
+	const toggle = await openEditor(page);
+	await page.getByRole("tab", { name: "Setup code" }).click();
+	await expect(page.getByRole("button", unlinkButton)).toBeHidden();
+
+	await page.getByRole("tab", { name: "With Discord" }).click();
+	const panel = page.getByRole("tabpanel", { name: "With Discord" });
+	const unlink = panel.getByRole("button", unlinkButton);
 	await expect(unlink).toBeEnabled();
+	await expect(unlink).toHaveAttribute("data-variant", "destructive");
 	const before = await savedConnection(page);
 
 	await unlink.click();
-	await expect(page.getByText("Could not unlink your Discord account. Try again.")).toBeVisible();
+	await expect(panel.getByRole("alert")).toBeVisible();
 	expect(await local(page, "test-discord-signed-in")).toBe("1");
 
 	await page.evaluate(() => localStorage.removeItem("test-discord-logout-error"));
@@ -330,13 +335,12 @@ test("the dashboard unlinks Discord without changing the saved overlay connectio
 	await page.keyboard.press("Enter");
 	await expect(page.getByText(/Discord account unlinked/)).toBeVisible();
 	await expect(unlink).toBeHidden();
-	await expect(editorToggle(page)).toBeFocused();
+	await expect(toggle).toHaveAttribute("aria-expanded", "true");
+	await expect(page.getByRole("tab", { name: "With Discord" })).toBeFocused();
+	await expect(panel.getByRole("button", { name: "Continue with Discord" })).toBeEnabled();
 	expect(await local(page, "test-discord-signed-in")).toBeNull();
 	expect(await savedConnection(page)).toEqual(before);
 	expect(await local(page, "test-overlay-reloads")).toBeNull();
-
-	await openEditor(page);
-	await expect(page.getByRole("button", { name: "Continue with Discord" })).toBeVisible();
 });
 
 test("returning to the dashboard shows a skeleton until the Discord server name loads", async ({
