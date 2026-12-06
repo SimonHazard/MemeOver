@@ -1,7 +1,6 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import {
 	Dialog,
-	DialogClose,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
@@ -12,15 +11,16 @@ import { SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
 import { NB_SHADOW_MD } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { getVersion } from "@tauri-apps/api/app";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { Store } from "@tauri-apps/plugin-store";
 import { motion, useReducedMotion } from "framer-motion";
 import { ExternalLink, Sparkles } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { loadSettings } from "@/shared/settings";
 import { decideWhatsNew, releaseKeysBetween, WHATS_NEW_SEEN_KEY } from "@/shared/whats-new";
+import { useAppVersion } from "../hooks/use-app-version";
 import { isFirstInstall } from "../onboarding-state";
 
 const CHANGELOG_URL = {
@@ -33,13 +33,26 @@ interface ReleaseNote {
 	items: string[];
 }
 
-function useAppVersion() {
-	// Same key as the Settings page so both read one cached call.
-	return useQuery({
-		queryKey: ["app-version"],
-		queryFn: getVersion,
-		staleTime: Number.POSITIVE_INFINITY,
-	}).data;
+async function loadSeenVersion() {
+	const store = await Store.load("whats-new.json");
+	const saved = await store.get<string>(WHATS_NEW_SEEN_KEY);
+	if (saved) return saved;
+
+	const legacy = localStorage.getItem(WHATS_NEW_SEEN_KEY);
+	if (legacy) await saveSeenVersion(legacy);
+	return legacy;
+}
+
+async function saveSeenVersion(version: string) {
+	const store = await Store.load("whats-new.json");
+	const saved = (await store.get<string>(WHATS_NEW_SEEN_KEY)) ?? null;
+	// Opening the notes after a downgrade must not overwrite the latest acknowledgement.
+	if (decideWhatsNew(version, saved, true).show) {
+		await store.set(WHATS_NEW_SEEN_KEY, version);
+	} else if (saved !== version) {
+		return;
+	}
+	await store.save();
 }
 
 function useReleaseNotes(): Record<string, ReleaseNote> {
@@ -80,6 +93,19 @@ export function WhatsNewDialog({
 }) {
 	const { t, i18n } = useTranslation();
 	const notes = useReleaseNotes();
+	const [acknowledging, setAcknowledging] = useState(false);
+
+	async function acknowledge() {
+		setAcknowledging(true);
+		try {
+			await saveSeenVersion(current);
+			onOpenChange(false);
+		} catch {
+			toast.error(t("whatsNew.saveError"));
+		} finally {
+			setAcknowledging(false);
+		}
+	}
 	const keys = releaseKeysBetween(Object.keys(notes), current, since);
 	const language = i18n.language.startsWith("fr") ? "fr" : "en";
 
@@ -105,7 +131,7 @@ export function WhatsNewDialog({
 							>
 								<h3 id={`whats-new-${key}`} className="flex items-baseline gap-2">
 									<span className="shrink-0 border-2 border-foreground px-1.5 font-display text-xs tracking-wide tabular-nums">
-										v{key.replace("_", ".")}
+										v{key.replace(/_/g, ".")}
 									</span>
 									<span className="font-display text-sm tracking-wide">{note.title}</span>
 								</h3>
@@ -137,14 +163,16 @@ export function WhatsNewDialog({
 						<ExternalLink className="size-3.5" aria-hidden="true" />
 						{t("whatsNew.fullChangelog")}
 					</NbButton>
-					<DialogClose render={<NbButton size="sm" />}>{t("whatsNew.close")}</DialogClose>
+					<NbButton size="sm" onClick={acknowledge} disabled={acknowledging}>
+						{t("whatsNew.close")}
+					</NbButton>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
 }
 
-/** Opens once after a minor or major update; patches are recorded silently. */
+/** Announces unread notes once per launch, until the installed version is acknowledged. */
 export function WhatsNewOnUpdate() {
 	const { i18n } = useTranslation();
 	const current = useAppVersion();
@@ -153,38 +181,44 @@ export function WhatsNewOnUpdate() {
 		queryFn: loadSettings,
 		select: (settings) => settings.guildId,
 	});
-	const [since, setSince] = useState<string | null>(null);
-	const [open, setOpen] = useState(false);
-	const [decidedVersion, setDecidedVersion] = useState<string | null>(null);
+	const checkedVersion = useRef<string | null>(null);
+	const [announcement, setAnnouncement] = useState<{ since: string | null } | null>(null);
 
 	useEffect(() => {
-		if (!current || guildId === undefined || decidedVersion === current) return;
-		setDecidedVersion(current);
-		const decision = decideWhatsNew(
-			current,
-			localStorage.getItem(WHATS_NEW_SEEN_KEY),
-			!isFirstInstall({ guildId }),
-		);
-		const notes = i18n.t("whatsNew.releases", { returnObjects: true });
-		const keys = notes && typeof notes === "object" ? Object.keys(notes) : [];
-		// A release line without notes has nothing to announce.
-		if (decision.show && releaseKeysBetween(keys, current, decision.since).length > 0) {
-			setSince(decision.since);
-			setOpen(true);
-		} else {
-			localStorage.setItem(WHATS_NEW_SEEN_KEY, current);
-		}
-	}, [current, decidedVersion, guildId, i18n]);
+		if (!current || guildId === undefined || checkedVersion.current === current) return;
+		let cancelled = false;
 
-	if (!current) return null;
+		async function check(version: string, savedGuildId: string) {
+			const seen = await loadSeenVersion().catch(() => localStorage.getItem(WHATS_NEW_SEEN_KEY));
+			if (cancelled) return;
+			checkedVersion.current = version;
+			if (isFirstInstall({ guildId: savedGuildId })) {
+				await saveSeenVersion(version);
+				return;
+			}
+			const decision = decideWhatsNew(version, seen, true);
+			if (!decision.show) return;
+			const notes = i18n.t("whatsNew.releases", { returnObjects: true });
+			const keys = notes && typeof notes === "object" ? Object.keys(notes) : [];
+			if (releaseKeysBetween(keys, version, decision.since).length > 0) {
+				setAnnouncement({ since: decision.since });
+			}
+		}
+
+		void check(current, guildId).catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	}, [current, guildId, i18n]);
+
+	if (!current || !announcement) return null;
 	return (
 		<WhatsNewDialog
-			open={open}
+			open
 			current={current}
-			since={since}
+			since={announcement.since}
 			onOpenChange={(next) => {
-				setOpen(next);
-				if (!next) localStorage.setItem(WHATS_NEW_SEEN_KEY, current);
+				if (!next) setAnnouncement(null);
 			}}
 		/>
 	);

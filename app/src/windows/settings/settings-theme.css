@@ -120,6 +120,8 @@
 	align-self: center;
 	width: clamp(2.2rem, 6vw, 3.5rem);
 	height: auto;
+	aspect-ratio: 56 / 59;
+	object-fit: contain;
 }
 
 .memo-club[data-editor-open] .memo-club-poster {

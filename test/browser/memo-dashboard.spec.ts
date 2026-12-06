@@ -92,9 +92,10 @@ test.describe("dashboard extreme data", () => {
 		page,
 	}) => {
 		await page.goto("/test/browser/settings.html?data=empty");
-		await expect(page.getByText(/^Server 111/)).toBeVisible();
+		await expect(page.getByText("Configured server", { exact: true })).toBeVisible();
 		await expect(page.getByText("No media received yet.")).toBeVisible();
 		await page.goto("/test/browser/settings.html?data=one");
+		await expect(page.locator(".memo-club-name")).toHaveText("J");
 		await page.reload();
 		await expect(page).toHaveURL(/data=one/);
 		await page.evaluate(() => {
@@ -105,6 +106,38 @@ test.describe("dashboard extreme data", () => {
 		await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
 		await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeVisible();
 	});
+});
+
+test("Memo changes with the release line and stays the same on patches", async ({ page }) => {
+	await page.addInitScript(() => {
+		const version = localStorage.getItem("test-app-version") ?? "1.16.0";
+		localStorage.setItem("test-app-version", version);
+		localStorage.setItem(
+			"test-store:whats-new.json",
+			JSON.stringify({ "whats-new-seen": version }),
+		);
+	});
+	const mascot = page.locator(".memo-club-mascot");
+	await page.goto("/test/browser/settings.html");
+	await expect(mascot).toBeVisible();
+	await expect
+		.poll(() => mascot.evaluate((image: HTMLImageElement) => image.naturalWidth))
+		.toBeGreaterThan(0);
+	const original = await mascot.getAttribute("src");
+
+	async function upgrade(version: string) {
+		await page.evaluate((next) => localStorage.setItem("test-app-version", next), version);
+		await page.reload();
+	}
+	await upgrade("1.17.0");
+	await expect(mascot).toHaveAttribute("src", /patchwork/);
+	await expect(mascot).not.toHaveAttribute("src", original ?? "");
+	await expect(mascot).toHaveJSProperty("naturalWidth", 256);
+	await upgrade("1.17.2");
+	await expect(mascot).toHaveAttribute("src", /patchwork/);
+	await upgrade("2.0.0");
+	await expect(mascot).toHaveAttribute("src", /halftone/);
+	await expect(mascot).toHaveJSProperty("naturalWidth", 256);
 });
 
 test("the dashboard keeps its projection and focus coherent as history changes", async ({
@@ -118,7 +151,7 @@ test("the dashboard keeps its projection and focus coherent as history changes",
 	const first = reel.getByRole("button", { name: /^Alex/ });
 	const second = reel.getByRole("button", { name: /^Sam/ });
 	await expect(first).toHaveAttribute("aria-pressed", "true");
-	await expect(page.getByText(/^Server 123/)).toBeInViewport();
+	await expect(page.getByText("Configured server", { exact: true })).toBeInViewport();
 	await expect(reel.getByText("First projection", { exact: true })).toBeInViewport();
 	await first.focus();
 	await page.keyboard.press("ArrowRight");

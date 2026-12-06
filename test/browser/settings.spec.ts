@@ -852,7 +852,7 @@ test("invalid profile import and failed creation show errors without crashing", 
 test("dashboard setup code, expert mode validation and autostart", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
 	const change = page.getByRole("button", { name: /^(Change|Close)$/ });
-	await expect(page.getByText("Server 123456789012345678", { exact: true })).toBeVisible();
+	await expect(page.getByText("Configured server", { exact: true })).toBeVisible();
 	await expect(page.locator("#connection-code")).toBeHidden();
 	await change.click();
 	await expect(change).toHaveAttribute("aria-expanded", "true");
@@ -871,7 +871,7 @@ test("dashboard setup code, expert mode validation and autostart", async ({ page
 	await code.press("Enter");
 	await expect.poll(async () => (await settings(page)).token).toBe("pasted-test-token");
 	expect((await settings(page)).guildId).toBe("123456789012345679");
-	await expect(page.getByText("Server 123456789012345679", { exact: true })).toBeVisible();
+	await expect(page.getByText("Configured server", { exact: true })).toBeVisible();
 	await expect(code).toBeHidden();
 
 	// Expert mode trades the code for the address, server ID and token fields.
@@ -1019,7 +1019,7 @@ test("onboarding advances, handles save errors, returns and finishes", async ({ 
 	await code.press("Enter");
 	await page.getByRole("button", { name: "Get started", exact: true }).click();
 	expect((await settings(page)).wsUrl).toBe("wss://bot-memeover.simonhazard.com/ws");
-	await expect(page.getByText("Server 123456789012345678", { exact: true })).toBeVisible();
+	await expect(page.getByText("Configured server", { exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
 });
 

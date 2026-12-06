@@ -89,15 +89,17 @@ export function useDiscordLogin(
 
 	const run = useCallback(
 		async (kind: Action, work: (signal: AbortSignal) => Promise<void>) => {
-			if (operation.current) return;
+			if (operation.current) return false;
 			const controller = new AbortController();
 			operation.current = { kind, controller };
 			setAction(kind);
 			setError(null);
 			try {
 				await work(controller.signal);
+				return !controller.signal.aborted;
 			} catch (problem) {
 				if (!controller.signal.aborted) reportError(problem);
+				return false;
 			} finally {
 				if (operation.current?.controller === controller) {
 					operation.current = null;
@@ -239,10 +241,11 @@ export function useDiscordLogin(
 		});
 	}
 
-	function logout() {
-		void run("logout", async (signal) => {
+	function logout(onSuccess?: () => void) {
+		return run("logout", async (signal) => {
 			await invoke("discord_login_logout");
 			if (signal.aborted) return;
+			onSuccess?.();
 			setStatus("available");
 			setAccount(null);
 			setGuilds([]);

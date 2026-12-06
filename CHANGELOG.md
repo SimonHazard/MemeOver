@@ -8,6 +8,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- App/site (1.17.0): discover a different style of Memo on the Dashboard with each major or minor release.
+- App/site (1.17.0): unlink your Discord account directly from the Dashboard while keeping your saved overlay connection.
+
 - App/site (1.16.0): try a Memo sample on your desktop using your saved overlay settings, or try an image, message and reaction on the website. Desktop samples stay out of history and are unavailable in Stream only mode.
 
 - App/site (1.15.0): see a summary of new features after a major or minor update, and reopen it from Settings.
@@ -42,6 +45,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 - App/site (1.13.3), bot (1.6.31): update dependencies to the latest compatible patch and minor versions (including React 19.3, Vite 8.4, Astro 7.4, Tauri 2.12.7, discord.js 14.28, Biome 2.6 and Effect 4.1.6), with no breaking change for the APIs in use.
 
 ### Fixed
+
+- App/site (1.17.0): keep acknowledged release notes dismissed across app restarts and show new notes after an update when available.
+- App/site (1.17.0): show a placeholder while the Dashboard loads the server name and a short label when a name is unavailable.
 
 - App (1.16.0): keep overlay placement controls clickable in narrow windows and preserve the existing launch-at-login setting when updating to the new macOS app name.
 

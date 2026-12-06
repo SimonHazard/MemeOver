@@ -236,7 +236,7 @@ function SignedIn({
 						size="sm"
 						variant="outline"
 						className={ON_PANEL}
-						onClick={discord.logout}
+						onClick={() => void discord.logout()}
 						disabled={busy}
 					>
 						{t("discordLogin.logout")}
