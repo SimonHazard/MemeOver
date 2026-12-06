@@ -27,7 +27,6 @@
 		"refresh": "Refresh servers",
 		"logout": "Unlink Discord",
 		"unlinked": "Discord account unlinked. Your overlay stays connected to the saved server.",
-		"unlinkError": "Could not unlink your Discord account. Try again.",
 		"refreshHint": "Refreshing updates server names and setup status. Sign out and back in to see newly joined servers or permission changes.",
 		"loadingGuilds": "Loading your servers…",
 		"empty": "You have no servers in common with the official MemeOver bot.",
@@ -642,7 +641,7 @@
 				"title": "A new look for Memo",
 				"items": [
 					"Meet a different Memo on the Dashboard with every major or minor release.",
-					"Unlink your Discord account directly from the Dashboard and keep using your saved server.",
+					"Unlink your Discord account in the With Discord tab and keep using your saved server.",
 					"Server names show a loading placeholder while they’re retrieved."
 				]
 			},
