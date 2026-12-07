@@ -184,6 +184,8 @@ le mixeur.
 
 ## Développement
 
+Le [guide de contribution](CONTRIBUTING.md#français) indique les premiers scénarios à vérifier avec des données fictives.
+
 Les [idées produit](docs/feature-ideas.md) restent hors du périmètre à développer tant qu'elles ne font pas l'objet d'une demande explicite.
 
 ### Prérequis
@@ -426,6 +428,8 @@ sound can have its own mixer entry.
 | `/memeover help` | Everyone | List available commands |
 
 ## Development
+
+The [contribution guide](CONTRIBUTING.md#english) lists the first scenarios to verify with synthetic data.
 
 The [product ideas](docs/feature-ideas.md) remain outside the implementation scope until explicitly requested.
 

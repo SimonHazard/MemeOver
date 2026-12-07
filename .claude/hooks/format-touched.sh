@@ -12,4 +12,4 @@ for file in "$@"; do
   esac
 done
 [ "${#files[@]}" -gt 0 ] || exit 0
-bunx biome check --write --no-errors-on-unmatched --files-ignore-unknown=true -- "${files[@]}"
+bun run check:fix --no-errors-on-unmatched --files-ignore-unknown=true -- "${files[@]}"

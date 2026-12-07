@@ -104,10 +104,7 @@ jobs:
           key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
-      - run: bunx biome ci --reporter=github
-      - run: bun run check:versions
-      - run: bun run typecheck
-      - run: bun run test
+      - run: bun run verify
 
   app:
     needs: changes
