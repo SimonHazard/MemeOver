@@ -15,7 +15,7 @@ use tauri::{AppHandle, Manager};
 
 const REPO_URL: &str = "https://github.com/SimonHazard/MemeOver";
 // Keep aligned with package.json's packageManager and Dockerfile.bot.
-const MIN_BUN_VERSION: &str = "1.4.2";
+const MIN_BUN_VERSION: &str = "1.4.5";
 const LOG_LIMIT: usize = 500;
 const TOOL_PROBE_TTL: Duration = Duration::from_secs(30);
 const INSTALL_METADATA_FILE: &str = ".memeover-server-creator.json";
@@ -928,23 +928,23 @@ mod tests {
     #[test]
     fn standalone_requires_a_supported_bun_release() {
         for version in [
-            "1.4.2",
-            "1.4.3",
+            "1.4.5",
+            "1.4.6",
             "1.4.10",
             "1.5.0",
             "2.0.0",
-            " 1.4.2\n",
-            "1.4.2+build",
+            " 1.4.5\n",
+            "1.4.5+build",
         ] {
             assert!(bun_version_supported(version), "should accept {version}");
         }
         for version in [
             "1.3.12",
-            "1.4.1",
+            "1.4.4",
             "0.9.0",
-            "1.4.2-canary",
+            "1.4.5-canary",
             "1.4",
-            "1.4.2.1",
+            "1.4.5.1",
             "",
             "unknown",
         ] {
@@ -1049,7 +1049,7 @@ mod tests {
     #[test]
     fn validated_bun_is_used_for_install_and_start_with_an_older_home_installation() {
         let root = unique_temp_root("bun-two-installations");
-        let supported = create_synthetic_bun(&root.join("path-bin"), "1.4.2");
+        let supported = create_synthetic_bun(&root.join("path-bin"), "1.4.5");
         let old_home = create_synthetic_bun(&root.join("home/.bun/bin"), "1.3.12");
         let search_path = env::join_paths([supported.parent().unwrap()]).unwrap();
         let selected = bun_command_from(&search_path, Some(old_home.clone()))
@@ -1065,7 +1065,7 @@ mod tests {
             .lock()
             .unwrap()
             .iter()
-            .any(|line| line == "1.4.2 install"));
+            .any(|line| line == "1.4.5 install"));
 
         // Even with an older runtime first, the bot and its nested commands use
         // the validated installation. No process-wide PATH or HOME is changed.
@@ -1080,7 +1080,7 @@ mod tests {
         assert!(output.status.success());
         assert_eq!(
             String::from_utf8_lossy(&output.stdout),
-            "1.4.2 run\n1.4.2\n"
+            "1.4.5 run\n1.4.5\n"
         );
 
         fs::remove_dir_all(root).unwrap();
@@ -1091,7 +1091,7 @@ mod tests {
     fn bun_resolution_checks_fallback_and_rejects_unsupported_installations() {
         let root = unique_temp_root("bun-fallback");
         let unsupported = create_synthetic_bun(&root.join("path-bin"), "1.3.12");
-        let fallback = create_synthetic_bun(&root.join("home/.bun/bin"), "1.4.3");
+        let fallback = create_synthetic_bun(&root.join("home/.bun/bin"), "1.4.6");
         let search_path = env::join_paths([unsupported.parent().unwrap()]).unwrap();
 
         assert_eq!(

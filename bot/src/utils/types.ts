@@ -1,6 +1,6 @@
 // ─── WebSocket connection interface ───────────────────────────────────────────
 
-/** Minimal structural interface over ElysiaWS — avoids generic any params. */
+/** Socket ID and transport operations used by the bot. */
 export interface WSConnection {
 	readonly id: string;
 	send(data: string | BufferSource): unknown;

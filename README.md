@@ -190,8 +190,8 @@ Les [idées produit](docs/feature-ideas.md) restent hors du périmètre à déve
 
 ### Prérequis
 
-- [Bun](https://bun.sh/) 1.4.2+ (CI et Docker utilisent 1.4.2 ; l’application vérifie ce minimum pour le bot local)
-- [Rust](https://www.rust-lang.org/)
+- [Bun](https://bun.sh/) 1.4.5+ (CI et Docker utilisent 1.4.5 ; l’application vérifie ce minimum pour le bot local)
+- [Rust](https://www.rust-lang.org/) 1.94+
 
 ### Installation
 
@@ -302,8 +302,8 @@ diagnostics privés. La [procédure détaillée](bot/README.md#production) couvr
 le retour à une version précédente et les sauvegardes SQLite.
 
 Le bot lancé depuis
-l’onglet Serveur utilise les sources et une version stable de Bun 1.4.2 ou plus récente ;
-« Installer Bun » installe 1.4.2 si aucune version compatible n’est trouvée.
+l’onglet Serveur utilise les sources et une version stable de Bun 1.4.5 ou plus récente ;
+« Installer Bun » installe 1.4.5 si aucune version compatible n’est trouvée.
 
 ## Licence
 
@@ -435,8 +435,8 @@ The [product ideas](docs/feature-ideas.md) remain outside the implementation sco
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) 1.4.2+ (CI and Docker use 1.4.2; the app checks this minimum for the local bot)
-- [Rust](https://www.rust-lang.org/)
+- [Bun](https://bun.sh/) 1.4.5+ (CI and Docker use 1.4.5; the app checks this minimum for the local bot)
+- [Rust](https://www.rust-lang.org/) 1.94+
 
 ### Install
 
@@ -543,7 +543,7 @@ Keep logs and diagnostics private. The [detailed procedure](bot/README.md#produc
 also covers reverting to a previous revision and SQLite backups.
 
 The Server tab runs the bot
-from source with a stable Bun 1.4.2 or newer; "Install Bun" installs 1.4.2 when no
+from source with a stable Bun 1.4.5 or newer; "Install Bun" installs 1.4.5 when no
 compatible version is found.
 
 ## License

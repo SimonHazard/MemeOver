@@ -31,9 +31,9 @@ a lightweight WebSocket server.
 
 ## Development
 
-Use stable Bun 1.4.2 or newer. CI and Docker use exactly 1.4.2. The app's Server tab
+Use stable Bun 1.4.5 or newer. CI and Docker use exactly 1.4.5. The app's Server tab
 checks this minimum before installing or starting the bot; its Bun installer installs
-1.4.2 when no compatible version is found.
+1.4.5 when no compatible version is found.
 
 From the repository root:
 
