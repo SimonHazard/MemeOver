@@ -577,16 +577,13 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     });
 
     #[cfg(target_os = "macos")]
-    let icon = tauri::include_image!("icons/tray-macos.png");
+    let tray = TrayIconBuilder::new().icon_templated(tauri::include_image!("icons/tray-macos.png"));
     #[cfg(not(target_os = "macos"))]
-    let icon = app
-        .default_window_icon()
-        .cloned()
-        .expect("No app icon configured");
-
-    let tray = TrayIconBuilder::new().icon(icon);
-    #[cfg(target_os = "macos")]
-    let tray = tray.icon_as_template(true);
+    let tray = TrayIconBuilder::new().icon(
+        app.default_window_icon()
+            .cloned()
+            .expect("No app icon configured"),
+    );
 
     tray.menu(&menu)
         .show_menu_on_left_click(false) // left click → toggle via on_tray_icon_event

@@ -1,6 +1,6 @@
 # Browser regression tests
 
-Use Bun 1.4.2+, Google Chrome and Playwright's WebKit browser:
+Use Bun 1.4.5+, Google Chrome and Playwright's WebKit browser:
 
 ```sh
 bun install --frozen-lockfile

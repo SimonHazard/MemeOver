@@ -30,6 +30,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.17.4): update the desktop runtime to Tauri 2.13. Building from source requires Rust 1.94 or newer. The Server tab offers Bun 1.4.5 when the installed version is older.
+- Bot (1.7.4): update to Bun 1.4.5 and Elysia 2 RC. Connected overlays receive the shutdown notice and a normal WebSocket close when the bot stops. Source installations require Bun 1.4.5 or newer.
+
 - App/site (1.16.0): introduce Memo as the MemeOver mascot, refresh the app icons and bilingual website, and redesign the Dashboard and Overlay settings around the connection card, history reel and live settings preview.
 
 - Bot (1.7.2): use the shared expiration timestamp to check whether Discord media can still be displayed.

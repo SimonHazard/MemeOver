@@ -1,9 +1,10 @@
 [package]
 name = "memeover"
-version = "1.17.3"
+version = "1.17.4"
 description = "An overlay application that lets friends send memes to each other in real time from a Discord text channel."
 authors = ["Simon Hazard"]
 edition = "2021"
+rust-version = "1.94"
 
 # macOS uses the executable name in the Dock when Tauri runs without an app bundle.
 [[bin]]
@@ -23,14 +24,14 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["macos-private-api", "tray-icon"] }
+tauri = { version = "2.13.0", features = ["macos-private-api", "tray-icon"] }
 tauri-plugin-opener = "2"
 tauri-plugin-store = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
-tauri-plugin-dialog = "2"
+tauri-plugin-dialog = "2.9.0"
 # Loopback server for the opt-in browser source (see browser_source.rs).
 tiny_http = "0.12"
 # Native HTTP requests for the public IP and official Discord login.
@@ -42,11 +43,12 @@ hex = "0.4"
 sha2 = "0.10"
 tempfile = "3"
 raw-window-handle = "0.6"
-tauri-plugin-wdio-webdriver = { version = "1", optional = true }
+# This test-only release supports Tauri 2.13 and its GTK/WebKitGTK dependencies.
+tauri-plugin-wdio-webdriver = { version = "=2.0.0-next.1", optional = true }
 
 [dev-dependencies]
 # Mock runtime for the browser source integration test.
-tauri = { version = "2", features = ["test"] }
+tauri = { version = "2.13.0", features = ["test"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

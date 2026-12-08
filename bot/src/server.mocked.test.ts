@@ -260,6 +260,51 @@ test("six messages exceed the fixed socket quota", async () => {
 	});
 	await expect(c.next(undefined, 50)).rejects.toThrow("Timed out");
 });
+test("a burst preserves JOIN and LEAVE order and applies the socket quota", async () => {
+	const c = await client();
+	c.send({ type: "JOIN", guild_id: guildId, token });
+	c.send({ type: "LEAVE", guild_id: guildId });
+	for (let i = 0; i < 298; i++) c.send({ type: "PONG" });
+
+	expect(await c.next()).toMatchObject({ type: "JOIN_ACK", success: true });
+	expect(await c.next()).toMatchObject({ type: "GUILD_STATE" });
+	expect(await c.next()).toMatchObject({ type: "MEMBER_COUNT_UPDATE", count: 1 });
+	for (let i = 0; i < 295; i++) {
+		expect(await c.next()).toMatchObject({ type: "ERROR", code: "RATE_LIMITED" });
+	}
+	expect(store.getGuildMembers(guildId).size).toBe(0);
+	expect(c.socket.readyState).toBe(WebSocket.OPEN);
+});
+test("rejects a payload over 4 KiB before the protocol parser sees it", async () => {
+	const c = await client();
+	const parseErrors = stats.snapshot().errors.parseError;
+	c.send("x".repeat(4 * 1024 + 1));
+	expect((await c.closed).code).toBe(1009);
+	expect(stats.snapshot().errors.parseError).toBe(parseErrors);
+});
+test("graceful server stop delivers the notice and closes the socket normally", async () => {
+	const running = startServer(() => createServer(heartbeatRuntime));
+	try {
+		const c = await connect(running.wsUrl);
+		clients.push(c);
+		const [session] = store.getAllClients();
+		if (!session) throw new Error("Missing connected socket");
+		const notice = {
+			type: "ERROR",
+			code: "SERVER_SHUTDOWN",
+			message: "Server is shutting down",
+		};
+		session.ws_ref.send(JSON.stringify(notice));
+		session.ws_ref.close();
+		await running.app.stop();
+
+		expect(await c.next()).toEqual(notice);
+		expect(await c.closed).toEqual({ code: 1000, reason: "" });
+		expect(store.getClient(session.ws_id)).toBeUndefined();
+	} finally {
+		if (running.app.server) await running.stop();
+	}
+});
 test("PONG has no reply", async () => {
 	const c = await client();
 	c.send({ type: "PONG" });

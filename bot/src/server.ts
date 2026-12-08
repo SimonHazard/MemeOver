@@ -3,6 +3,7 @@ import type { JoinMessage, LeaveMessage, ServerMessage } from "@memeover/shared"
 import { ClientMessageSchema, JOIN_ACK_ERRORS, type SessionRevocationCode } from "@memeover/shared";
 import { Effect, type ManagedRuntime, Redacted } from "effect";
 import { Elysia } from "elysia";
+import { websocket } from "elysia/websocket";
 import {
 	type createDiscordLoginBroker,
 	DISCORD_LOGIN_BASE_PATH,
@@ -303,19 +304,18 @@ export function createServer(
 		guildId?: string,
 	) => discordLogin?.handle(route, request, guildId) ?? disabledDiscordLogin(route);
 	return new Elysia()
+		.use(websocket())
 		.group(DISCORD_LOGIN_BASE_PATH, (app) =>
 			app
 				.get("/capability", ({ request }) => login("capability", request))
-				.post("/start", ({ request }) => login("start", request), { parse: "none" })
+				.post("/start", { parse: "none" }, ({ request }) => login("start", request))
 				.get("/callback", ({ request }) => login("callback", request))
-				.post("/exchange", ({ request }) => login("exchange", request), { parse: "none" })
+				.post("/exchange", { parse: "none" }, ({ request }) => login("exchange", request))
 				.get("/guilds", ({ request }) => login("guilds", request))
-				.post(
-					"/guilds/:guildId/connection",
-					({ request, params }) => login("connection", request, params.guildId),
-					{ parse: "none" },
+				.post("/guilds/:guildId/connection", { parse: "none" }, ({ request, params }) =>
+					login("connection", request, params.guildId),
 				)
-				.delete("/session", ({ request }) => login("revoke", request), { parse: "none" }),
+				.delete("/session", { parse: "none" }, ({ request }) => login("revoke", request)),
 		)
 		.get("/health", (ctx) => {
 			const snapshot = stats.snapshot();
@@ -348,7 +348,14 @@ export function createServer(
 		.ws("/ws", {
 			// Bound incoming messages before parsing.
 			maxPayloadLength: 4 * 1024,
-			open(ws: WSConnection) {
+			open(socket) {
+				// Closing through Elysia waits for its close hook before sending the
+				// close frame. Bun must send that frame before app.stop() can terminate it.
+				const ws: WSConnection = {
+					id: socket.id,
+					send: socket.raw.send.bind(socket.raw),
+					close: socket.raw.close.bind(socket.raw),
+				};
 				store.addClient(ws.id, ws);
 				heartbeatStops.set(ws.id, () =>
 					runHeartbeat(Effect.flatMap(Heartbeats, (heartbeats) => heartbeats.stop(ws.id))),

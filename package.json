@@ -1,7 +1,7 @@
 {
   "name": "memeover",
   "private": true,
-  "packageManager": "bun@1.4.2",
+  "packageManager": "bun@1.4.5",
   "workspaces": ["bot", "app", "shared", "packages/ui", "site"],
   "scripts": {
     "dev:app": "bun run --cwd app tauri dev",
