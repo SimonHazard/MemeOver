@@ -30,6 +30,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.17.7): no behavior change. Split the Tauri desktop bootstrap into dedicated overlay, settings window and tray modules.
 - App/site (1.17.6), bot (1.7.5): move the MemeOver website and its links in the desktop app and Discord to memeover.app. Existing website links redirect to the same pages.
 - App/site (1.17.5): use ui-sdk for interactive controls. App notifications appear in the bottom-right corner.
 
