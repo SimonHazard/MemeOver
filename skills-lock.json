@@ -8,12 +8,12 @@
       "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
       "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba"
     },
-    "shadcn": {
-      "source": "shadcn/ui",
+    "ui-sdk": {
+      "source": "vercel-labs/ui",
       "sourceType": "github",
-      "skillPath": "skills/shadcn/SKILL.md",
-      "computedHash": "388962d16c7a4f13aaeee0d8f128e50a87df8553d42ef7988c39c0e1c74a40e8",
-      "commit": "c1ead5c92572ce6e95dc7bb3221feaf2b3aa59a7"
+      "skillPath": "packages/core/skills/ui-sdk/SKILL.md",
+      "computedHash": "b316d843f5df789e165e96480db271b85e0b76dbc597cf839f9fb48692068e41",
+      "commit": "39a8b845ddf903300d40c63c343e7658cd5d6a15"
     },
     "vercel-react-best-practices": {
       "source": "vercel-labs/agent-skills",
