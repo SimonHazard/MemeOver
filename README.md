@@ -216,7 +216,7 @@ Variables optionnelles :
 
 ```env
 WS_PORT=3001
-PUBLIC_WS_URL=wss://bot-memeover.simonhazard.com/ws
+PUBLIC_WS_URL=wss://bot.memeover.app/ws
 LOGTAIL_TOKEN=
 METRICS_TOKEN=
 PUBLIC_BOT_CLIENT_ID=
@@ -461,7 +461,7 @@ Optional variables:
 
 ```env
 WS_PORT=3001
-PUBLIC_WS_URL=wss://bot-memeover.simonhazard.com/ws
+PUBLIC_WS_URL=wss://bot.memeover.app/ws
 LOGTAIL_TOKEN=
 METRICS_TOKEN=
 PUBLIC_BOT_CLIENT_ID=

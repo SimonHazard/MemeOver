@@ -30,6 +30,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.17.11), bot (1.7.9): switch the official MemeOver bot address to `wss://bot.memeover.app/ws` and automatically rewrite saved settings, pasted setup codes, Discord login responses and browser source links that still reference `wss://bot-memeover.simonhazard.com/ws`.
 - App/site (1.17.8): bundle only the active release’s Memo mascot variant in desktop builds so unused SVG variants are excluded from the app package.
 - App/site (1.17.7): no behavior change. Split the Tauri desktop bootstrap into dedicated overlay, settings window and tray modules.
 - App/site (1.17.6), bot (1.7.5): move the MemeOver website and its links in the desktop app and Discord to memeover.app. Existing website links redirect to the same pages.

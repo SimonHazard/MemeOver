@@ -1,3 +1,4 @@
 {
-	"wsUrl": "wss://bot-memeover.simonhazard.com/ws"
+	"wsUrl": "wss://bot.memeover.app/ws",
+	"legacyWsUrls": ["wss://bot-memeover.simonhazard.com/ws"]
 }

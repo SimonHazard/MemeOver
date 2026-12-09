@@ -8,6 +8,8 @@ use super::LoginError;
 #[serde(rename_all = "camelCase")]
 struct OfficialBot {
     ws_url: String,
+    #[serde(default)]
+    legacy_ws_urls: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -71,6 +73,7 @@ pub struct Broker {
     http: Client,
     pub origin: String,
     ws: Url,
+    legacy_ws: Vec<Url>,
 }
 
 impl Broker {
@@ -78,10 +81,12 @@ impl Broker {
         let official: OfficialBot =
             serde_json::from_str(include_str!("../../../../shared/src/official-bot.json"))
                 .map_err(|_| LoginError::Unavailable)?;
-        let ws = Url::parse(&official.ws_url).map_err(|_| LoginError::Unavailable)?;
-        if ws.scheme() != "wss" || !ws.username().is_empty() || ws.password().is_some() {
-            return Err(LoginError::Unavailable);
-        }
+        let ws = parse_official_ws(&official.ws_url)?;
+        let legacy_ws = official
+            .legacy_ws_urls
+            .iter()
+            .map(|url| parse_official_ws(url))
+            .collect::<Result<Vec<_>, _>>()?;
         let host = ws.host_str().ok_or(LoginError::Unavailable)?;
         let origin = match ws.port() {
             Some(port) => format!("https://{host}:{port}"),
@@ -92,7 +97,20 @@ impl Broker {
             .timeout(Duration::from_secs(15))
             .build()
             .map_err(|_| LoginError::Unavailable)?;
-        Ok(Self { http, origin, ws })
+        Ok(Self {
+            http,
+            origin,
+            ws,
+            legacy_ws,
+        })
+    }
+
+    fn normalize_connection_ws(&self, raw: &str) -> Result<String, LoginError> {
+        let parsed = Url::parse(raw).map_err(|_| LoginError::Unavailable)?;
+        if parsed == self.ws || self.legacy_ws.contains(&parsed) {
+            return Ok(self.ws.to_string());
+        }
+        Err(LoginError::Unavailable)
     }
 
     fn request(&self, method: Method, path: &str) -> RequestBuilder {
@@ -159,15 +177,15 @@ impl Broker {
         {
             return Err(LoginError::InvalidRequest);
         }
-        let connection: Connection = Self::json(
+        let mut connection: Connection = Self::json(
             self.request(Method::POST, &format!("/guilds/{guild_id}/connection"))
                 .bearer_auth(token),
         )
         .await?;
-        let is_official = Url::parse(&connection.ws_url).ok().as_ref() == Some(&self.ws);
-        if connection.guild_id != guild_id || connection.token.is_empty() || !is_official {
+        if connection.guild_id != guild_id || connection.token.is_empty() {
             return Err(LoginError::Unavailable);
         }
+        connection.ws_url = self.normalize_connection_ws(&connection.ws_url)?;
         Ok(connection)
     }
 
@@ -182,6 +200,14 @@ pub fn valid_secret(value: &str) -> bool {
         && value
             .bytes()
             .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn parse_official_ws(value: &str) -> Result<Url, LoginError> {
+    let ws = Url::parse(value).map_err(|_| LoginError::Unavailable)?;
+    if ws.scheme() != "wss" || !ws.username().is_empty() || ws.password().is_some() {
+        return Err(LoginError::Unavailable);
+    }
+    Ok(ws)
 }
 
 fn authorization_url(value: &str) -> Result<Url, LoginError> {
@@ -215,5 +241,26 @@ mod tests {
         ] {
             assert!(authorization_url(input).is_err());
         }
+    }
+
+    #[test]
+    fn normalizes_official_and_legacy_bot_ws_urls() {
+        let broker = Broker::official().expect("official broker config");
+        assert_eq!(broker.origin, "https://bot.memeover.app");
+        assert_eq!(
+            broker
+                .normalize_connection_ws("wss://bot.memeover.app/ws")
+                .expect("current official URL"),
+            "wss://bot.memeover.app/ws"
+        );
+        assert_eq!(
+            broker
+                .normalize_connection_ws("wss://bot-memeover.simonhazard.com/ws")
+                .expect("legacy official URL"),
+            "wss://bot.memeover.app/ws"
+        );
+        assert!(broker
+            .normalize_connection_ws("wss://other.example/ws")
+            .is_err());
     }
 }

@@ -1,3 +1,4 @@
+import { normalizeOfficialBotWsUrl } from "@memeover/shared";
 import { DEFAULT_BROWSER_SOURCE_PORT, isValidBrowserSourcePort } from "./browser-source-port";
 import { normalizeMutedAuthors } from "./muted-authors";
 import { normalizeTwitchOptions } from "./twitch/options";
@@ -80,6 +81,11 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 		} else {
 			out.expertMode = false;
 		}
+	}
+	// Migrate retired official bot hosts (e.g. bot-memeover.simonhazard.com) to the current
+	// official endpoint so existing installs stay on the official bot seamlessly.
+	if (typeof out.wsUrl === "string") {
+		out.wsUrl = normalizeOfficialBotWsUrl(out.wsUrl);
 	}
 	// v2 → v3: introduce `floatingReactionsEnabled`. On by default — the feature
 	// is visually passive until a Discord reaction lands, so enabling-by-default
