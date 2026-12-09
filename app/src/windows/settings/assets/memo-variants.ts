@@ -1,5 +1,5 @@
-import { parseReleaseLine } from "@/shared/whats-new";
 import classic from "./memo-face.svg";
+import { type MemoVariantId, memoVariantForVersion } from "./memo-variant-selection";
 import acidwave from "./memo-variants/acidwave.svg";
 import dreamscape from "./memo-variants/dreamscape.svg";
 import halftone from "./memo-variants/halftone.svg";
@@ -12,18 +12,21 @@ import synthwave from "./memo-variants/synthwave.svg";
 import vectorSurrealism from "./memo-variants/vector-surrealism.svg";
 import y2k from "./memo-variants/y2k.svg";
 
-const styles = [
-	[classic, patchwork, acidwave, y2k, kDesign, dreamscape],
-	[halftone, hyperbloom, neoBrutalism, neoSwiss, synthwave, vectorSurrealism],
-] as const;
+const variants: Record<MemoVariantId, string> = {
+	classic,
+	patchwork,
+	acidwave,
+	y2k,
+	"k-design": kDesign,
+	dreamscape,
+	halftone,
+	hyperbloom,
+	"neo-brutalism": neoBrutalism,
+	"neo-swiss": neoSwiss,
+	synthwave,
+	"vector-surrealism": vectorSurrealism,
+};
 
-export function memoForVersion(version: string | undefined) {
-	const line = version && parseReleaseLine(version);
-	if (!line) return classic;
-	const [major, minor] = line;
-	// Alternate groups on major upgrades so resetting the minor version always changes the style.
-	const group = styles[major % 2 === 1 ? 0 : 1];
-	// The dashboard was introduced with classic Memo in 1.16.
-	const index = major === 1 ? minor - 16 : minor;
-	return group[((index % group.length) + group.length) % group.length];
+export function memoForVersion(version: string | undefined): string {
+	return variants[memoVariantForVersion(version)];
 }
