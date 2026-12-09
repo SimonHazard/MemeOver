@@ -85,6 +85,14 @@ test("unknown token lookup and rotation", () => {
 	expect(guildRegistry.rotateToken(g)).toBeNull();
 	expect(guildRegistry.verifyToken(g, "x")).toBe(false);
 });
+test("verifyToken rejects multi-byte UTF-8 token with same JS string length", () => {
+	const g = guild();
+	const stored = guildRegistry.register(g, null);
+	const multiByte = "é".repeat(stored.length);
+	expect(multiByte.length).toBe(stored.length);
+	expect(Buffer.byteLength(multiByte, "utf8")).not.toBe(Buffer.byteLength(stored, "utf8"));
+	expect(guildRegistry.verifyToken(g, multiByte)).toBe(false);
+});
 test("channel allowlist", () => {
 	const g = guild();
 	expect(guildRegistry.isChannelAllowed(g, "c")).toBe(false);

@@ -52,6 +52,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- Bot (1.7.6): compare overlay and metrics tokens by UTF-8 byte length so non-ASCII tokens return a normal rejection instead of an internal error, contain transient SQLite activity write failures during `JOIN`, and drop sockets whose `JOIN_ACK` or `GUILD_STATE` cannot be delivered.
 - App/site (1.17.5): prevent flashes when closing a dialog during its entrance, keep connection notifications inside the overlay, and keep the queue count next to Skip in narrow settings windows.
 
 - App/site (1.17.2): use a new image URL for the Memo link preview so sharing services can fetch the refreshed banner.

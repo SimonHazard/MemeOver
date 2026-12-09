@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, mock, spyOn, test } from "bun:test";
+import { JOIN_ACK_ERRORS } from "@memeover/shared";
 import { Layer, ManagedRuntime, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import pino from "pino";
@@ -97,6 +98,14 @@ for (const auth of [undefined, "Bearer wrong", "Bearer test-metrics-token"])
 				"uptime",
 			]);
 	});
+test("metrics rejects multi-byte UTF-8 bearer token with same string length", async () => {
+	const multiByteToken = "é".repeat("test-metrics-token".length);
+	const response = await fetch(`${server.baseUrl}/metrics`, {
+		headers: { authorization: `Bearer ${multiByteToken}` },
+	});
+	expect(response.status).toBe(401);
+	expect(await response.json()).toEqual({ error: "Unauthorized" });
+});
 test("unknown guild rejects JOIN and leaves socket open", async () => {
 	const c = await client();
 	expect(await joinGuild(c, "999999999999999999", token)).toMatchObject({
@@ -111,6 +120,70 @@ test("wrong token", async () =>
 		success: false,
 		error: "Invalid token",
 	}));
+test("multi-byte UTF-8 token with same length rejects JOIN cleanly", async () => {
+	const c = await client();
+	const multiByteToken = "é".repeat(token.length);
+	expect(multiByteToken.length).toBe(token.length);
+	expect(await joinGuild(c, guildId, multiByteToken)).toMatchObject({
+		success: false,
+		error: JOIN_ACK_ERRORS.invalidToken,
+	});
+});
+test("a failed client activity write still lets a client join", async () => {
+	const c = await client();
+	const activity = spyOn(guildRegistry, "recordClientActivity").mockImplementation(() => {
+		throw new Error("Fixture disk failure");
+	});
+	try {
+		c.send({ type: "JOIN", guild_id: guildId, token, client_id: "install-disk-fail" });
+		expect(await c.next((m) => m.type === "JOIN_ACK")).toMatchObject({
+			success: true,
+			features: ["guild_state"],
+		});
+		expect(await c.next((m) => m.type === "GUILD_STATE")).toMatchObject({
+			type: "GUILD_STATE",
+			guild_id: guildId,
+			paused_until: null,
+		});
+		expect(await c.next((m) => m.type === "MEMBER_COUNT_UPDATE")).toMatchObject({
+			type: "MEMBER_COUNT_UPDATE",
+			guild_id: guildId,
+			count: 1,
+		});
+		expect(store.getGuildMembers(guildId).size).toBe(1);
+		expect(activity.mock.calls).toEqual([[guildId, "install-disk-fail"]]);
+	} finally {
+		activity.mockRestore();
+	}
+});
+for (const failedMessage of ["JOIN_ACK", "GUILD_STATE"] as const) {
+	test(`dropped ${failedMessage} during JOIN cleans up the session without leaving a ghost member`, async () => {
+		const staying = await joined();
+		const stayingId = [...store.getGuildMembers(guildId)][0];
+		if (!stayingId) throw new Error("Missing staying client");
+		const joining = await client();
+		const joiningSession = store.getAllClients().find((entry) => entry.ws_id !== stayingId);
+		if (!joiningSession) throw new Error("Missing joining client");
+		const joinsBefore = stats.snapshot().joins.success;
+		const originalSend = joiningSession.ws_ref.send;
+		const send = spyOn(joiningSession.ws_ref, "send").mockImplementation((payload) => {
+			if (typeof payload === "string" && payload.includes(`"type":"${failedMessage}"`)) {
+				return 0;
+			}
+			return originalSend(payload);
+		});
+		try {
+			joining.send({ type: "JOIN", guild_id: guildId, token });
+			await joining.closed;
+			expect(store.getClient(joiningSession.ws_id)).toBeUndefined();
+			expect(store.getGuildMembers(guildId)).toEqual(new Set([stayingId]));
+			expect(stats.snapshot().joins.success).toBe(joinsBefore);
+			await expect(staying.next(undefined, 50)).rejects.toThrow("Timed out");
+		} finally {
+			send.mockRestore();
+		}
+	});
+}
 test("JOIN is idempotent", async () => {
 	const c = await joined();
 	expect(await joinGuild(c, guildId, token)).toMatchObject({
