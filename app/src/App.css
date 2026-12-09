@@ -1,11 +1,17 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 /* Bundle Sonner styles: the overlay CSP nonce blocks the library's runtime <style> injection. */
 @import "sonner/dist/styles.css";
 @import "../../packages/ui/src/theme.css";
+@import "../../packages/ui/src/components/ui/popup-motion.css";
+@import "../../packages/ui/src/components/ui/select.css";
 
 @source "../../packages/ui/src/**/*.{ts,tsx}";
+
+@custom-variant data-open (&:where([data-open]:not([data-open="false"])));
+@custom-variant data-disabled (&:where([data-disabled]:not([data-disabled="false"])));
+@custom-variant data-checked (&:where([data-checked]:not([data-checked="false"])));
+@custom-variant data-unchecked (&:where([data-unchecked]:not([data-unchecked="false"])));
 
 /* ─── Local fonts (bundled in app — no CDN dependency) ───────────────────── */
 @font-face {
@@ -78,18 +84,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.animate-in,
-	.animate-out {
-		--tw-enter-scale: 1 !important;
-		--tw-exit-scale: 1 !important;
-		--tw-enter-translate-x: 0 !important;
-		--tw-enter-translate-y: 0 !important;
-		--tw-exit-translate-x: 0 !important;
-		--tw-exit-translate-y: 0 !important;
-		--tw-enter-rotate: 0 !important;
-		--tw-exit-rotate: 0 !important;
-	}
-
 	.overlay-audio-equalizer-bar {
 		animation: none;
 	}
@@ -163,6 +157,14 @@
 .overlay-connection-toaster,
 .overlay-connection-toaster [data-sonner-toast] {
 	pointer-events: none !important;
+}
+
+/* Keep the edge inset while toasts fade in or out. Sonner still moves the stack
+   as its height changes, but a notification itself no longer slides offscreen. */
+[data-window="overlay"]
+	.overlay-connection-toaster
+	[data-sonner-toast]:is([data-mounted="false"], [data-removed="true"]) {
+	transform: translateY(calc(var(--lift) * var(--offset, 0px)));
 }
 
 /* Compact overlay notifications; settings toasts keep the shared dimensions. */

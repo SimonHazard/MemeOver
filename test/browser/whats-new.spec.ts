@@ -125,3 +125,36 @@ test("the Settings page reopens the notes in French", async ({ page }) => {
 	await notes.getByRole("button", { name: "C’est noté" }).click();
 	await expect(notes).toHaveCount(0);
 });
+
+for (const source of ["manual", "automatic"] as const) {
+	test(`the ${source} notes stay transparent at the end of the exit transition`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: "no-preference" });
+		await page.goto(
+			`/test/browser/settings.html${source === "automatic" ? "?whats-new=1.16.0" : ""}`,
+		);
+		if (source === "manual") {
+			await page.getByRole("button", { name: "Settings", exact: true }).click();
+			await page.getByRole("button", { name: "What’s new", exact: true }).click();
+		}
+		const notes = dialog(page);
+		await expect(notes).toHaveCSS("opacity", "1");
+		// Once the dialog is gone, a visibility check can't detect a flash on its last frame.
+		await notes.evaluate((element) => {
+			element.addEventListener("transitionend", (event) => {
+				if (
+					event instanceof TransitionEvent &&
+					event.target === element &&
+					event.propertyName === "opacity" &&
+					element.hasAttribute("data-closed")
+				) {
+					document.documentElement.dataset.notesExitOpacity = getComputedStyle(element).opacity;
+				}
+			});
+		});
+		await notes.getByRole("button", { name: "Got it" }).click();
+		await expect(page.locator("html")).toHaveAttribute("data-notes-exit-opacity", "0");
+		await expect(notes).toHaveCount(0);
+	});
+}

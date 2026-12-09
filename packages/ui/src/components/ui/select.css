@@ -1,0 +1,43 @@
+.memo-select-content {
+	transition-property: opacity, scale, translate;
+	transition-duration: 150ms;
+	transition-timing-function: ease-out;
+}
+
+/* Keep the viewport height stable when a scroll arrow appears at either end. */
+.memo-select-content:has(
+	> [data-slot="select-scroll-up-arrow"],
+	> [data-slot="select-scroll-down-arrow"]
+) {
+	padding-block: 1.5rem;
+}
+
+.memo-select-content:is([data-starting-style], [data-ending-style]) {
+	opacity: 0;
+}
+
+.memo-select-content[data-ending-style] {
+	transition-duration: 100ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.memo-select-content:is([data-starting-style], [data-ending-style]) {
+		scale: 0.95;
+	}
+
+	.memo-select-content[data-starting-style][data-side="bottom"] {
+		translate: 0 -0.5rem;
+	}
+
+	.memo-select-content[data-starting-style][data-side="left"] {
+		translate: 0.5rem 0;
+	}
+
+	.memo-select-content[data-starting-style][data-side="right"] {
+		translate: -0.5rem 0;
+	}
+
+	.memo-select-content[data-starting-style][data-side="top"] {
+		translate: 0 0.5rem;
+	}
+}

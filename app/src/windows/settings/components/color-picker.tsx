@@ -122,7 +122,7 @@ export function ColorPicker({ value, onChange, onReset }: ColorPickerProps) {
 								onClick={() => inputRef.current?.click()}
 								style={isCustom ? { backgroundColor: value } : undefined}
 								className={cn(swatchBase, isCustom && swatchSelected)}
-								// Base UI tooltips are visual only: the custom value must be in the name.
+								// Keep the custom value in the accessible name when the tooltip is hidden.
 								aria-label={
 									isCustom
 										? `${t("display.color_custom")} ${value.toUpperCase()}`

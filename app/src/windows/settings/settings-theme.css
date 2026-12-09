@@ -138,7 +138,7 @@
 	gap: 0.6rem;
 }
 
-.memo-connection-methods [data-slot="nb-tabs-list"] {
+.memo-connection-methods [data-slot="tabs-list"][data-variant="nb"] {
 	align-items: stretch;
 	align-self: flex-start;
 	max-width: 100%;
@@ -149,7 +149,7 @@
 	background: var(--muted);
 }
 
-.memo-connection-methods [data-slot="nb-tabs-trigger"] {
+.memo-connection-methods [data-slot="tabs-tab"][data-variant="nb"] {
 	height: auto;
 	min-height: 2.15rem;
 	justify-content: center;
@@ -163,7 +163,7 @@
 	white-space: normal;
 }
 
-.memo-connection-methods [data-slot="nb-tabs-trigger"][data-active] {
+.memo-connection-methods [data-slot="tabs-tab"][data-variant="nb"][data-selected] {
 	background: var(--memo-pill);
 	color: var(--memo-pill-text);
 }

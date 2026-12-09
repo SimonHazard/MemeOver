@@ -72,15 +72,15 @@ test.describe("dashboard extreme data", () => {
 		await expect(server.locator("span")).toHaveCSS("animation-name", "memo-read-name");
 
 		await server.focus();
-		await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(longServerName);
+		await expect(page.locator("[data-slot=tooltip-content]:visible")).toHaveText(longServerName);
 		await expect(server.locator("span")).toHaveCSS("animation-name", "none");
 		await page.keyboard.press("Escape");
-		await expect(page.locator("[data-slot=tooltip-content]")).toHaveCount(0);
+		await expect(page.locator("[data-slot=tooltip-content]:visible")).toHaveCount(0);
 
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		await author.focus();
 		await expect(author.locator("span")).toHaveCSS("animation-name", "none");
-		await expect(page.locator("[data-slot=tooltip-content]")).toHaveText(longAuthorName);
+		await expect(page.locator("[data-slot=tooltip-content]:visible")).toHaveText(longAuthorName);
 		await page.getByRole("button", { name: new RegExp(rtlAuthorName) }).click();
 		await expect(author).toHaveText(rtlAuthorName);
 		await expect(author).toHaveCSS("direction", "rtl");
@@ -268,7 +268,7 @@ test("expired frames remain selectable for moderation while replay is blocked", 
 	const tooltip = page.locator('[data-slot="tooltip-content"]').filter({ hasText: hint });
 	await expect(expired).toBeEnabled();
 	await expired.hover();
-	await expect(tooltip).toHaveText(hint);
+	await expect(tooltip).toBeVisible();
 	await expired.click();
 	await expect(expired).toHaveAttribute("aria-pressed", "true");
 	await expect(reel.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();

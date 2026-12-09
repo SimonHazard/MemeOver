@@ -46,7 +46,7 @@ test("shared primitives work with pointer, keyboard, disabled states and focus",
 	await inputs.first().focus();
 	await page.keyboard.press("ArrowRight");
 	await expect(page.locator("#range")).toHaveText("21,80");
-	await expect(page.locator('[data-slot="slider"]').nth(1).locator("input")).toBeDisabled();
+	await expect(page.getByRole("slider", { name: "Disabled slider" })).toBeDisabled();
 	await page.getByRole("tab", { name: "Tab B" }).click();
 	await expect(page.getByRole("tabpanel", { name: "Tab B" })).toHaveText("Panel B");
 	await page.getByRole("tab", { name: "Tab B" }).focus();
@@ -76,9 +76,10 @@ test("shared primitives work with pointer, keyboard, disabled states and focus",
 	await page.getByRole("button", { name: "Done", exact: true }).click();
 	await expect(dialog).toBeHidden();
 	await page.getByRole("button", { name: "Tooltip target" }).hover();
-	await expect(page.locator('[data-slot="tooltip-content"]')).toContainText("Helpful information");
+	const tip = page.getByRole("tooltip").filter({ hasText: "Helpful information" });
+	await expect(tip).toBeVisible();
 	await page.mouse.move(0, 0);
-	await expect(page.locator('[data-slot="tooltip-content"]')).toBeHidden();
+	await expect(tip).toBeHidden();
 	await page.getByRole("button", { name: "Red", exact: true }).click();
 	await expect(page.locator("#color")).toHaveText("#ef4444");
 	await page.getByRole("button", { name: "Reset color" }).click();
@@ -103,7 +104,7 @@ test("shared primitives work with pointer, keyboard, disabled states and focus",
 	expect(errors).toEqual([]);
 });
 
-test("shared state styles and Base UI accordion animations are compiled", async ({ page }) => {
+test("tabs keep their selected style and accordion panels animate", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await page.goto("/test/browser/components.html");
 	const tabA = page.getByRole("tab", { name: "Tab A" });
@@ -117,10 +118,10 @@ test("shared state styles and Base UI accordion animations are compiled", async 
 	await expect.poll(() => background(tabB)).not.toBe("rgba(0, 0, 0, 0)");
 
 	const trigger = page.getByRole("button", { name: "Accordion A" });
-	const panel = page.locator('[data-slot="accordion-content"]').first();
+	const panel = page.locator('[data-slot="accordion-panel"]').first();
 	await trigger.click();
-	await expect(panel).toHaveCSS("animation-name", "accordion-down");
-	// A missing Base UI keyframe fallback can leave the content at zero height.
+	await expect(panel).toHaveCSS("transition-property", "height");
+	// A missing panel height variable can leave the open content at zero height.
 	await expect
 		.poll(() => panel.evaluate((element) => element.getBoundingClientRect().height))
 		.toBeGreaterThan(20);
@@ -169,6 +170,59 @@ test("button hover lifts both sizes and respects reduced motion", async ({ page 
 			.toBe(0);
 	}
 });
+
+for (const { role, triggerName, closeName } of [
+	{ role: "dialog", triggerName: "Open dialog", closeName: "Done" },
+	{ role: "alertdialog", triggerName: "Delete", closeName: "Cancel" },
+] as const) {
+	test(`${role} fades from its current opacity when closed during its entrance`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion: "no-preference" });
+		await page.goto("/test/browser/components.html");
+		const trigger = page.getByRole("button", { name: triggerName, exact: true });
+		const animation = await trigger.evaluateHandle(
+			(button, { role, closeName }) => ({
+				frames: new Promise<number[]>((resolve) => {
+					button.addEventListener(
+						"click",
+						() => {
+							const deadline = performance.now() + 500;
+							const opacities: number[] = [];
+							function sample(now: number) {
+								const panel = document.querySelector(`[role="${role}"]`);
+								if (panel && getComputedStyle(panel).display !== "none") {
+									const opacity = Number(getComputedStyle(panel).opacity);
+									if (opacities.length) opacities.push(opacity);
+									else if (opacity > 0.02 && opacity < 0.9) {
+										const close = Array.from(panel.querySelectorAll("button")).find(
+											(candidate) => candidate.textContent?.trim() === closeName,
+										);
+										if (close) {
+											opacities.push(opacity);
+											close.click();
+										}
+									}
+								}
+								if (now >= deadline) resolve(opacities);
+								else requestAnimationFrame(sample);
+							}
+							requestAnimationFrame(sample);
+						},
+						{ once: true },
+					);
+				}),
+			}),
+			{ role, closeName },
+		);
+		await trigger.click();
+		const frames = await animation.evaluate(({ frames }) => frames);
+		expect(frames.length).toBeGreaterThan(1);
+		expect(Math.max(...frames)).toBeLessThanOrEqual(frames[0] + 0.05);
+		await expect(page.getByRole(role)).toBeHidden();
+		await expect(trigger).toBeFocused();
+	});
+}
 
 test("destructive actions ask for confirmation in an alert dialog", async ({ page }) => {
 	await page.goto("/test/browser/components.html");

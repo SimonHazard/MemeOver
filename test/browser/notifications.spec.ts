@@ -75,6 +75,44 @@ for (const corner of ["top-left", "top-right", "bottom-left", "bottom-right"]) {
 	});
 }
 
+test("three connection notifications stay inside the bottom edge while appearing and expiring", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 800, height: 570 });
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	const connection = await notifications(page, "corner=bottom-right&duration=1&lang=fr");
+	const recording = await page.evaluateHandle(() => ({
+		result: new Promise<{ minBottomInset: number; count: number; sawExit: boolean }>((resolve) => {
+			const deadline = performance.now() + 3000;
+			let minBottomInset = Infinity;
+			let count = 0;
+			let sawExit = false;
+			function nextFrame(now: number) {
+				const toasts = document.querySelectorAll<HTMLElement>("[data-sonner-toast]");
+				count = Math.max(count, toasts.length);
+				for (const toast of toasts) {
+					sawExit ||= toast.dataset.removed === "true";
+					minBottomInset = Math.min(
+						minBottomInset,
+						innerHeight - toast.getBoundingClientRect().bottom,
+					);
+				}
+				if ((count >= 3 && !toasts.length) || now >= deadline) {
+					resolve({ minBottomInset, count, sawExit });
+				} else {
+					requestAnimationFrame(nextFrame);
+				}
+			}
+			requestAnimationFrame(nextFrame);
+		}),
+	}));
+	for (const count of [9, 10, 11]) connection.count(count);
+	const result = await recording.evaluate(({ result }) => result);
+	expect(result.count).toBe(3);
+	expect(result.sawExit).toBe(true);
+	expect(result.minBottomInset).toBeGreaterThanOrEqual(4);
+});
+
 for (const corner of ["top-left", "top-right", "bottom-left", "bottom-right"]) {
 	test(`a ${corner} connection toast works during a pause without a pause banner`, async ({
 		page,

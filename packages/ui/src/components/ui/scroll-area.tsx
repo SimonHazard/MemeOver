@@ -1,23 +1,27 @@
-import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
-
 import { cn } from "@memeover/ui/lib/utils";
+import {
+	ScrollAreaContent,
+	ScrollAreaCorner,
+	ScrollArea as ScrollAreaPrimitive,
+	ScrollAreaScrollbar,
+	ScrollAreaThumb,
+	ScrollAreaViewport,
+} from "@ui-sdk/react/scroll-area";
+import type { ComponentProps } from "react";
 
-function ScrollArea({ className, children, ...props }: ScrollAreaPrimitive.Root.Props) {
+function ScrollArea({ className, children, ...props }: ComponentProps<typeof ScrollAreaPrimitive>) {
 	return (
-		<ScrollAreaPrimitive.Root
-			data-slot="scroll-area"
+		<ScrollAreaPrimitive
+			type="auto"
 			className={cn("relative overflow-hidden", className)}
 			{...props}
 		>
-			<ScrollAreaPrimitive.Viewport
-				data-slot="scroll-area-viewport"
-				className="focus-visible:ring-ring h-full w-full rounded-[inherit] transition-[color,box-shadow] focus-visible:outline-1 focus-visible:ring-[3px]"
-			>
-				{children}
-			</ScrollAreaPrimitive.Viewport>
+			<ScrollAreaViewport className="focus-visible:ring-ring h-full w-full rounded-[inherit] transition-[color,box-shadow] focus-visible:outline-1 focus-visible:ring-[3px]">
+				<ScrollAreaContent>{children}</ScrollAreaContent>
+			</ScrollAreaViewport>
 			<ScrollBar />
-			<ScrollAreaPrimitive.Corner />
-		</ScrollAreaPrimitive.Root>
+			<ScrollAreaCorner />
+		</ScrollAreaPrimitive>
 	);
 }
 
@@ -25,24 +29,20 @@ function ScrollBar({
 	className,
 	orientation = "vertical",
 	...props
-}: ScrollAreaPrimitive.Scrollbar.Props) {
+}: ComponentProps<typeof ScrollAreaScrollbar>) {
 	return (
-		<ScrollAreaPrimitive.Scrollbar
-			data-slot="scroll-area-scrollbar"
+		<ScrollAreaScrollbar
 			orientation={orientation}
 			className={cn(
-				"flex touch-none p-px transition-colors select-none",
+				"invisible flex touch-none p-px transition-colors select-none data-[visible]:visible",
 				orientation === "vertical" && "h-full w-2.5 border-l border-l-transparent",
 				orientation === "horizontal" && "h-2.5 flex-col border-t border-t-transparent",
 				className,
 			)}
 			{...props}
 		>
-			<ScrollAreaPrimitive.Thumb
-				data-slot="scroll-area-thumb"
-				className="bg-border relative flex-1 rounded-full"
-			/>
-		</ScrollAreaPrimitive.Scrollbar>
+			<ScrollAreaThumb className="bg-border relative flex-1 rounded-full" />
+		</ScrollAreaScrollbar>
 	);
 }
 

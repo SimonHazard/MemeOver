@@ -28,7 +28,7 @@ function RootLayout() {
 	return (
 		<ThemeProvider>
 			<QueryClientProvider client={queryClient}>
-				<ThemedToaster richColors closeButton position="bottom-left" />
+				<ThemedToaster richColors closeButton position="bottom-right" />
 				<WhatsNewOnUpdate />
 				<main className="flex min-h-screen flex-col bg-background">
 					<TabNav />

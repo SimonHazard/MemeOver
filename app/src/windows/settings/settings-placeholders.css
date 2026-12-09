@@ -1,0 +1,11 @@
+@reference "tailwindcss";
+@reference "@skeletonlabs/skeleton";
+
+/* A separate Tailwind entry keeps Skeleton’s theme tokens out of the app stylesheet. */
+@layer components {
+	.memo-placeholder {
+		@apply placeholder;
+		--color-surface-200-800: var(--accent);
+		min-height: 0;
+	}
+}

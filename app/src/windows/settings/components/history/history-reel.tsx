@@ -142,9 +142,8 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 					<ol className="memo-filmstrip" aria-labelledby="history-title">
 						{frames.map(({ item, key, expired }, index) => (
 							<li key={key}>
-								<Tooltip disabled={!expired}>
+								<Tooltip disabled={!expired} closeOnPress={false}>
 									<TooltipTrigger
-										closeOnClick={false}
 										type="button"
 										className="memo-film-frame"
 										aria-describedby={expired ? expiredHintId : undefined}

@@ -5,7 +5,7 @@ import type { HistoryItem } from "../../shared/history";
 import type { MediaQueueItem } from "../../shared/types";
 import { HistoryReel } from "./components/history/history-reel";
 
-// Isolate navigation/native APIs; keep the real settings root and Base UI components.
+// Isolate navigation/native APIs; keep the real settings root and shared UI components.
 mock.module("../../routeTree.gen", () => ({ routeTree: {} }));
 let currentItem: HistoryItem;
 const RouterProvider = () => (

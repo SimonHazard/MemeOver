@@ -1,14 +1,15 @@
 "use client";
 
-import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
-import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
-import { toggleVariants } from "@memeover/ui/components/ui/toggle";
+import { type ToggleVariants, toggleVariants } from "@memeover/ui/components/ui/toggle";
 import { cn } from "@memeover/ui/lib/utils";
-import type { VariantProps } from "class-variance-authority";
+import {
+	ToggleGroup as ToggleGroupPrimitive,
+	Toggle as TogglePrimitive,
+} from "@ui-sdk/react/toggle";
 import * as React from "react";
 
 const ToggleGroupContext = React.createContext<
-	VariantProps<typeof toggleVariants> & {
+	ToggleVariants & {
 		spacing?: number;
 	}
 >({
@@ -17,8 +18,7 @@ const ToggleGroupContext = React.createContext<
 	spacing: 0,
 });
 
-// Every Base UI Toggle sets aria-pressed; data-slot is replaced when an item is the
-// render target of another component (e.g. a TooltipTrigger).
+// The outer trigger can supply its own slot when a toggle also opens a tooltip.
 const ITEM_SELECTOR = "[aria-pressed]:not([data-disabled])";
 
 function ToggleGroup<Value extends string>({
@@ -27,19 +27,20 @@ function ToggleGroup<Value extends string>({
 	size,
 	spacing = 0,
 	children,
+	loopFocus,
 	onFocus,
 	onKeyDown,
 	onPointerDown,
 	...props
-}: ToggleGroupPrimitive.Props<Value> &
-	VariantProps<typeof toggleVariants> & {
+}: Omit<React.ComponentProps<typeof ToggleGroupPrimitive<Value>>, "className" | "children"> &
+	ToggleVariants & {
+		children?: React.ReactNode;
+		className?: string;
+		loopFocus?: boolean;
 		spacing?: number;
 	}) {
-	// Base UI starts the roving tab stop on the first item and, when horizontal, ignores
-	// ArrowUp/ArrowDown. A single-choice group behaves as a radio group (WAI-ARIA APG):
-	// entering it from the keyboard focuses the selected item; multiple-choice groups keep
-	// the toolbar rule (first item). Up/Down move like Left/Right, as under Radix and as
-	// the APG allows. A click keeps focus on the clicked item.
+	// Single-choice groups return focus to the selected value on keyboard re-entry.
+	// Up/Down also move within horizontal groups, matching the shipped shortcut.
 	const pointerFocus = React.useRef(false);
 	const handlePointerDown: typeof onPointerDown = (event) => {
 		onPointerDown?.(event);
@@ -66,13 +67,13 @@ function ToggleGroup<Value extends string>({
 		if (index === -1) return;
 		event.preventDefault();
 		const next = index + (event.key === "ArrowDown" ? 1 : -1);
-		if (props.loopFocus === false && (next < 0 || next >= items.length)) return;
+		if ((props.loop ?? loopFocus) === false && (next < 0 || next >= items.length)) return;
 		items[(next + items.length) % items.length]?.focus();
 	};
 
 	return (
 		<ToggleGroupPrimitive
-			data-slot="toggle-group"
+			loop={loopFocus}
 			data-variant={variant}
 			data-size={size}
 			data-spacing={spacing}
@@ -99,12 +100,12 @@ function ToggleGroupItem({
 	variant,
 	size,
 	...props
-}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
+}: Omit<React.ComponentProps<typeof TogglePrimitive>, "className"> &
+	ToggleVariants & { className?: string }) {
 	const context = React.useContext(ToggleGroupContext);
 
 	return (
 		<TogglePrimitive
-			data-slot="toggle-group-item"
 			data-variant={context.variant || variant}
 			data-size={context.size || size}
 			data-spacing={context.spacing}

@@ -30,6 +30,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.17.5): use ui-sdk for interactive controls and Skeleton for loading placeholders. App notifications appear in the bottom-right corner.
+
 - App/site (1.17.4): update the desktop runtime to Tauri 2.13. Building from source requires Rust 1.94 or newer. The Server tab offers Bun 1.4.5 when the installed version is older.
 - Bot (1.7.4): update to Bun 1.4.5 and Elysia 2 RC. Connected overlays receive the shutdown notice and a normal WebSocket close when the bot stops. Source installations require Bun 1.4.5 or newer.
 
@@ -48,6 +50,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 - App/site (1.13.3), bot (1.6.31): update dependencies to the latest compatible patch and minor versions (including React 19.3, Vite 8.4, Astro 7.4, Tauri 2.12.7, discord.js 14.28, Biome 2.6 and Effect 4.1.6), with no breaking change for the APIs in use.
 
 ### Fixed
+
+- App/site (1.17.5): prevent flashes when closing a dialog during its entrance, keep connection notifications inside the overlay, and keep the queue count next to Skip in narrow settings windows.
 
 - App/site (1.17.2): use a new image URL for the Memo link preview so sharing services can fetch the refreshed banner.
 

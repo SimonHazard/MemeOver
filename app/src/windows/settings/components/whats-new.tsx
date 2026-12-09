@@ -182,7 +182,9 @@ export function WhatsNewOnUpdate() {
 		select: (settings) => settings.guildId,
 	});
 	const checkedVersion = useRef<string | null>(null);
-	const [announcement, setAnnouncement] = useState<{ since: string | null } | null>(null);
+	const [announcement, setAnnouncement] = useState<{ since: string | null; open: boolean } | null>(
+		null,
+	);
 
 	useEffect(() => {
 		if (!current || guildId === undefined || checkedVersion.current === current) return;
@@ -201,7 +203,7 @@ export function WhatsNewOnUpdate() {
 			const notes = i18n.t("whatsNew.releases", { returnObjects: true });
 			const keys = notes && typeof notes === "object" ? Object.keys(notes) : [];
 			if (releaseKeysBetween(keys, version, decision.since).length > 0) {
-				setAnnouncement({ since: decision.since });
+				setAnnouncement({ since: decision.since, open: true });
 			}
 		}
 
@@ -212,13 +214,14 @@ export function WhatsNewOnUpdate() {
 	}, [current, guildId, i18n]);
 
 	if (!current || !announcement) return null;
+	// Let the dialog finish its exit before its content is removed.
 	return (
 		<WhatsNewDialog
-			open
+			open={announcement.open}
 			current={current}
 			since={announcement.since}
-			onOpenChange={(next) => {
-				if (!next) setAnnouncement(null);
+			onOpenChange={(open) => {
+				setAnnouncement((current) => current && { ...current, open });
 			}}
 		/>
 	);

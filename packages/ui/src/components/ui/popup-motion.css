@@ -1,0 +1,60 @@
+@keyframes memo-popup-enter {
+	from {
+		opacity: 0;
+		transform: scale(var(--memo-popup-hidden-scale, 1));
+	}
+}
+
+@keyframes memo-popup-exit {
+	to {
+		opacity: 0;
+		transform: scale(var(--memo-popup-hidden-scale, 1));
+	}
+}
+
+.memo-dialog-motion {
+	transition: opacity 220ms var(--ease-out);
+}
+
+.memo-dialog-zoom {
+	--memo-dialog-hidden-scale: 0.97;
+	scale: 1;
+	transition-property: opacity, scale;
+}
+
+/* Transitions reverse from the current frame if the dialog closes while opening. */
+.memo-dialog-motion:is([data-starting-style], [data-closed]) {
+	opacity: 0;
+	scale: var(--memo-dialog-hidden-scale, 1);
+}
+
+.memo-dialog-motion[data-ending-style] {
+	transition-duration: 130ms;
+	transition-timing-function: var(--ease-in-out);
+}
+
+.memo-tooltip-motion {
+	--memo-popup-hidden-scale: 0.97;
+}
+
+.memo-tooltip-motion[data-open] {
+	animation: memo-popup-enter 130ms ease-out;
+}
+
+.memo-tooltip-motion[data-open][data-instant] {
+	animation-duration: 0ms;
+}
+
+.memo-tooltip-motion[data-closed] {
+	animation: memo-popup-exit 125ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.memo-dialog-motion {
+		transition: none;
+	}
+
+	.memo-tooltip-motion {
+		--memo-popup-hidden-scale: 1;
+	}
+}
