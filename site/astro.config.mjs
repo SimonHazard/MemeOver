@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig({
-	site: "https://memeover.simonhazard.com",
+	site: "https://memeover.app",
 	output: "static",
 	integrations: [react(), sitemap()],
 	i18n: {

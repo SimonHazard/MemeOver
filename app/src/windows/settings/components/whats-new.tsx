@@ -24,8 +24,8 @@ import { useAppVersion } from "../hooks/use-app-version";
 import { isFirstInstall } from "../onboarding-state";
 
 const CHANGELOG_URL = {
-	en: "https://memeover.simonhazard.com/changelog/",
-	fr: "https://memeover.simonhazard.com/fr/changelog/",
+	en: "https://memeover.app/changelog/",
+	fr: "https://memeover.app/fr/changelog/",
 } as const;
 
 interface ReleaseNote {

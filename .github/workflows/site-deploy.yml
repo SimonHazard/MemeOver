@@ -154,7 +154,7 @@ jobs:
     timeout-minutes: 15
     environment:
       name: production
-      url: https://memeover.simonhazard.com
+      url: https://memeover.app
 
     steps:
       - name: Checkout
