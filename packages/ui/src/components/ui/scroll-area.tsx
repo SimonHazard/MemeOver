@@ -7,9 +7,16 @@ import {
 	ScrollAreaThumb,
 	ScrollAreaViewport,
 } from "@ui-sdk/react/scroll-area";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-function ScrollArea({ className, children, ...props }: ComponentProps<typeof ScrollAreaPrimitive>) {
+function ScrollArea({
+	className,
+	children,
+	...props
+}: Omit<ComponentProps<typeof ScrollAreaPrimitive>, "className" | "children"> & {
+	className?: string;
+	children?: ReactNode;
+}) {
 	return (
 		<ScrollAreaPrimitive
 			type="auto"
@@ -29,7 +36,7 @@ function ScrollBar({
 	className,
 	orientation = "vertical",
 	...props
-}: ComponentProps<typeof ScrollAreaScrollbar>) {
+}: Omit<ComponentProps<typeof ScrollAreaScrollbar>, "className"> & { className?: string }) {
 	return (
 		<ScrollAreaScrollbar
 			orientation={orientation}

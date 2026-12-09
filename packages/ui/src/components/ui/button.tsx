@@ -52,9 +52,13 @@ function Button({
 				className,
 			)}
 			// Callers already own async pending state; the SDK infers it from the return value.
-			onClick={(event) => {
-				onClick?.(event as MouseEvent<HTMLButtonElement>);
-			}}
+			onClick={
+				onClick
+					? (event) => {
+							onClick(event as MouseEvent<HTMLButtonElement>);
+						}
+					: undefined
+			}
 			{...props}
 		/>
 	);

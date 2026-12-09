@@ -42,7 +42,6 @@
 		"zustand": "^5.1.0"
 	},
 	"devDependencies": {
-		"@skeletonlabs/skeleton": "5.0.7",
 		"@tailwindcss/vite": "^4.3.5",
 		"@tanstack/router-plugin": "^1.169.0",
 		"@tauri-apps/cli": "^2.13.0",

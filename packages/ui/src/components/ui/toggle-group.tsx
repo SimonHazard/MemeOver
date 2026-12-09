@@ -27,7 +27,6 @@ function ToggleGroup<Value extends string>({
 	size,
 	spacing = 0,
 	children,
-	loopFocus,
 	onFocus,
 	onKeyDown,
 	onPointerDown,
@@ -36,7 +35,6 @@ function ToggleGroup<Value extends string>({
 	ToggleVariants & {
 		children?: React.ReactNode;
 		className?: string;
-		loopFocus?: boolean;
 		spacing?: number;
 	}) {
 	// Single-choice groups return focus to the selected value on keyboard re-entry.
@@ -67,13 +65,12 @@ function ToggleGroup<Value extends string>({
 		if (index === -1) return;
 		event.preventDefault();
 		const next = index + (event.key === "ArrowDown" ? 1 : -1);
-		if ((props.loop ?? loopFocus) === false && (next < 0 || next >= items.length)) return;
+		if (props.loop === false && (next < 0 || next >= items.length)) return;
 		items[(next + items.length) % items.length]?.focus();
 	};
 
 	return (
 		<ToggleGroupPrimitive
-			loop={loopFocus}
 			data-variant={variant}
 			data-size={size}
 			data-spacing={spacing}
@@ -87,9 +84,7 @@ function ToggleGroup<Value extends string>({
 			onPointerDown={handlePointerDown}
 			{...props}
 		>
-			<ToggleGroupContext.Provider value={{ variant, size, spacing }}>
-				{children}
-			</ToggleGroupContext.Provider>
+			<ToggleGroupContext value={{ variant, size, spacing }}>{children}</ToggleGroupContext>
 		</ToggleGroupPrimitive>
 	);
 }

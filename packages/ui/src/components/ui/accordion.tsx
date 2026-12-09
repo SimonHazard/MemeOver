@@ -9,7 +9,10 @@ import {
 import { ChevronDownIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-function AccordionItem({ className, ...props }: ComponentProps<typeof AccordionItemPrimitive>) {
+function AccordionItem({
+	className,
+	...props
+}: Omit<ComponentProps<typeof AccordionItemPrimitive>, "className"> & { className?: string }) {
 	return (
 		<AccordionItemPrimitive className={cn("border-b last:border-b-0", className)} {...props} />
 	);
@@ -19,7 +22,10 @@ function AccordionTrigger({
 	className,
 	children,
 	...props
-}: Omit<ComponentProps<typeof AccordionTriggerPrimitive>, "children"> & { children?: ReactNode }) {
+}: Omit<ComponentProps<typeof AccordionTriggerPrimitive>, "className" | "children"> & {
+	className?: string;
+	children?: ReactNode;
+}) {
 	return (
 		<AccordionHeader className="flex">
 			<AccordionTriggerPrimitive
@@ -30,7 +36,10 @@ function AccordionTrigger({
 				{...props}
 			>
 				{children}
-				<ChevronDownIcon className="pointer-events-none size-4 shrink-0 translate-y-0.5 text-muted-foreground transition-[rotate] duration-200 ease-out motion-reduce:transition-none" />
+				<ChevronDownIcon
+					aria-hidden="true"
+					className="pointer-events-none size-4 shrink-0 translate-y-0.5 text-muted-foreground transition-[rotate] duration-200 ease-out motion-reduce:transition-none"
+				/>
 			</AccordionTriggerPrimitive>
 		</AccordionHeader>
 	);
@@ -40,10 +49,13 @@ function AccordionContent({
 	className,
 	children,
 	...props
-}: Omit<ComponentProps<typeof AccordionPanel>, "children"> & { children?: ReactNode }) {
+}: Omit<ComponentProps<typeof AccordionPanel>, "className" | "children"> & {
+	className?: string;
+	children?: ReactNode;
+}) {
 	return (
 		<AccordionPanel
-			className="h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-200 ease-[ease-out] data-[starting-style]:h-0 data-[ending-style]:h-0 motion-reduce:transition-none"
+			className="h-(--accordion-panel-height) overflow-hidden text-sm transition-[height] duration-200 ease-out data-[starting-style]:h-0 data-[ending-style]:h-0 motion-reduce:transition-none"
 			{...props}
 		>
 			<div className={cn("pt-0 pb-4", className)}>{children}</div>

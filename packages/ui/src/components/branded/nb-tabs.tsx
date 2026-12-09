@@ -12,7 +12,7 @@ import type * as React from "react";
 function NbTabsList({
 	className,
 	...props
-}: React.ComponentProps<typeof TabsList> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof TabsList>, "className"> & { className?: string }) {
 	return (
 		<TabsList
 			data-variant="nb"
@@ -26,7 +26,7 @@ function NbTabsList({
 function NbTabsTrigger({
 	className,
 	...props
-}: React.ComponentProps<typeof TabsTab> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof TabsTab>, "className"> & { className?: string }) {
 	return (
 		<TabsTab
 			data-variant="nb"

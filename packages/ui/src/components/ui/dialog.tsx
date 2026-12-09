@@ -17,7 +17,7 @@ import type * as React from "react";
 function DialogOverlay({
 	className,
 	...props
-}: React.ComponentProps<typeof DialogBackdrop> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof DialogBackdrop>, "className"> & { className?: string }) {
 	return (
 		<DialogBackdrop
 			className={cn(
@@ -35,7 +35,7 @@ function DialogContent({
 	showCloseButton = true,
 	keepMounted = false,
 	...props
-}: React.ComponentProps<typeof DialogPrimitiveContent> & {
+}: Omit<React.ComponentProps<typeof DialogPrimitiveContent>, "className" | "children"> & {
 	className?: string;
 	children?: React.ReactNode;
 	showCloseButton?: boolean;
@@ -58,7 +58,7 @@ function DialogContent({
 					<DialogClose
 						render={<Button variant="ghost" className="absolute top-4 right-4" size="icon-sm" />}
 					>
-						<XIcon />
+						<XIcon aria-hidden="true" />
 						<span className="sr-only">Close</span>
 					</DialogClose>
 				)}
@@ -96,7 +96,7 @@ function DialogFooter({
 function DialogTitle({
 	className,
 	...props
-}: React.ComponentProps<typeof DialogPrimitiveTitle> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof DialogPrimitiveTitle>, "className"> & { className?: string }) {
 	return (
 		<DialogPrimitiveTitle
 			className={cn("font-display text-base leading-none tracking-wide", className)}
@@ -108,7 +108,9 @@ function DialogTitle({
 function DialogDescription({
 	className,
 	...props
-}: React.ComponentProps<typeof DialogPrimitiveDescription> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof DialogPrimitiveDescription>, "className"> & {
+	className?: string;
+}) {
 	return (
 		<DialogPrimitiveDescription
 			className={cn(

@@ -16,7 +16,7 @@ import type * as React from "react";
 function AlertDialogOverlay({
 	className,
 	...props
-}: React.ComponentProps<typeof AlertDialogBackdrop> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof AlertDialogBackdrop>, "className"> & { className?: string }) {
 	return (
 		<AlertDialogBackdrop
 			className={cn(
@@ -32,7 +32,7 @@ function AlertDialogContent({
 	className,
 	size = "default",
 	...props
-}: React.ComponentProps<typeof AlertDialogPrimitiveContent> & {
+}: Omit<React.ComponentProps<typeof AlertDialogPrimitiveContent>, "className"> & {
 	className?: string;
 	size?: "default" | "sm";
 }) {
@@ -93,7 +93,9 @@ function AlertDialogMedia({ className, ...props }: React.ComponentProps<"div">) 
 function AlertDialogTitle({
 	className,
 	...props
-}: React.ComponentProps<typeof AlertDialogPrimitiveTitle> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof AlertDialogPrimitiveTitle>, "className"> & {
+	className?: string;
+}) {
 	return (
 		<AlertDialogPrimitiveTitle
 			className={cn(
@@ -108,7 +110,9 @@ function AlertDialogTitle({
 function AlertDialogDescription({
 	className,
 	...props
-}: React.ComponentProps<typeof AlertDialogPrimitiveDescription> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof AlertDialogPrimitiveDescription>, "className"> & {
+	className?: string;
+}) {
 	return (
 		<AlertDialogPrimitiveDescription
 			className={cn(
@@ -121,7 +125,7 @@ function AlertDialogDescription({
 }
 
 function AlertDialogAction({ className, ...props }: React.ComponentProps<typeof Button>) {
-	return <Button data-slot="alert-dialog-action" className={cn(className)} {...props} />;
+	return <Button className={className} {...props} />;
 }
 
 function AlertDialogCancel({
@@ -129,13 +133,13 @@ function AlertDialogCancel({
 	variant = "outline",
 	size = "default",
 	...props
-}: React.ComponentProps<typeof AlertDialogClose> & { className?: string } & Pick<
+}: Omit<React.ComponentProps<typeof AlertDialogClose>, "className"> & { className?: string } & Pick<
 		React.ComponentProps<typeof Button>,
 		"variant" | "size"
 	>) {
 	return (
 		<AlertDialogClose
-			className={cn(className)}
+			className={className}
 			render={<Button variant={variant} size={size} />}
 			{...props}
 		/>

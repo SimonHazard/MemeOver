@@ -51,7 +51,7 @@ For a visual change, compare the same state before and after in the affected sur
 
 Use [motion tokens](packages/ui/src/lib/motion.ts), explicit transition properties (including `translate` and `scale` when used) and `ease-out` or `ease-in-out`. Provide a reduced-motion path. Preserve the media entrance from 0.3 to 1 with the 0.28 s, 0.2-bounce spring. Keep keyboard and frequent actions free of decorative motion.
 
-Keep interactive primitives in `packages/ui` and style them with the MemeOver theme. Loading placeholders use the Skeleton utility and notifications use Sonner.
+Keep interactive primitives in `packages/ui` and style them with the MemeOver theme. Loading placeholders use the local `Skeleton` component and notifications use Sonner.
 
 ## Running and checking
 

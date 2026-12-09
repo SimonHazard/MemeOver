@@ -2,14 +2,14 @@
 
 Les premières comparaisons de rendu ont été faites sur `cb6b248`. La branche de livraison repart de `origin/main` à `ae67052` avec Tauri 2.13 et Bun 1.4.5.
 
-Les primitives interactives de `packages/ui` utilisent ui-sdk avec le thème MemeOver. Les placeholders de chargement utilisent Skeleton, et les notifications continuent d’utiliser Sonner.
+Les primitives interactives de `packages/ui` utilisent ui-sdk avec le thème MemeOver. Les placeholders de chargement restent un composant Tailwind local (`Skeleton`), et les notifications continuent d’utiliser Sonner.
 
 | Lot | Périmètre |
 | --- | --- |
 | Contrôles de formulaire | Sélecteurs, curseurs, interrupteurs et groupes d’options, avec les raccourcis et les garanties de sauvegarde existants. |
 | Dialogues et onglets | Dialogues, confirmations, infobulles et onglets, avec le placement des panneaux, le focus et la navigation existants. |
 | Primitives partagées | Accordéons, avatars, boutons, badges, barres de progression, régions défilantes et séparateurs. |
-| Intégration | Compiler le placeholder Skeleton avec le thème Memo, supprimer les dépendances et la configuration shadcn et comparer les sorties sur la même base. |
+| Intégration | Conserver le composant local `Skeleton` en Tailwind pur, supprimer les dépendances et la configuration shadcn et comparer les sorties sur la même base. |
 
 ## Acceptation
 

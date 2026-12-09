@@ -10,7 +10,8 @@ function Avatar({
 	className,
 	size = "default",
 	...props
-}: React.ComponentProps<typeof AvatarPrimitive> & {
+}: Omit<React.ComponentProps<typeof AvatarPrimitive>, "className"> & {
+	className?: string;
 	size?: "default" | "sm" | "lg";
 }) {
 	return (
@@ -30,7 +31,7 @@ function AvatarImage({
 	src,
 	srcSet,
 	...props
-}: React.ComponentProps<typeof AvatarImagePrimitive>) {
+}: Omit<React.ComponentProps<typeof AvatarImagePrimitive>, "className"> & { className?: string }) {
 	if (!src && !srcSet) return null;
 
 	return (
@@ -46,7 +47,9 @@ function AvatarImage({
 function AvatarFallback({
 	className,
 	...props
-}: React.ComponentProps<typeof AvatarFallbackPrimitive>) {
+}: Omit<React.ComponentProps<typeof AvatarFallbackPrimitive>, "className"> & {
+	className?: string;
+}) {
 	return (
 		<AvatarFallbackPrimitive
 			className={cn(

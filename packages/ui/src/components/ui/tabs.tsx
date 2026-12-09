@@ -11,7 +11,7 @@ function Tabs<Value extends string>({
 	className,
 	orientation = "horizontal",
 	...props
-}: ComponentProps<typeof TabsRoot<Value>> & { className?: string }) {
+}: Omit<ComponentProps<typeof TabsRoot<Value>>, "className"> & { className?: string }) {
 	return (
 		<TabsRoot
 			activation="manual"
@@ -27,7 +27,7 @@ function TabsList({
 	className,
 	variant = "default",
 	...props
-}: ComponentProps<typeof TabsPrimitiveList> & {
+}: Omit<ComponentProps<typeof TabsPrimitiveList>, "className"> & {
 	className?: string;
 	variant?: "default" | "line";
 }) {
@@ -47,7 +47,7 @@ function TabsList({
 function TabsTrigger({
 	className,
 	...props
-}: ComponentProps<typeof TabsTab> & { className?: string }) {
+}: Omit<ComponentProps<typeof TabsTab>, "className"> & { className?: string }) {
 	return (
 		<TabsTab
 			className={cn(
@@ -65,7 +65,7 @@ function TabsTrigger({
 function TabsContent({
 	className,
 	...props
-}: ComponentProps<typeof TabsPanel> & { className?: string }) {
+}: Omit<ComponentProps<typeof TabsPanel>, "className"> & { className?: string }) {
 	return <TabsPanel className={cn("flex-1 outline-none", className)} {...props} />;
 }
 

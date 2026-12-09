@@ -28,7 +28,10 @@ function TooltipContent({
 	alignOffset = 0,
 	children,
 	...props
-}: ComponentProps<typeof TooltipPrimitiveContent> & { className?: string; children?: ReactNode }) {
+}: Omit<ComponentProps<typeof TooltipPrimitiveContent>, "className" | "children"> & {
+	className?: string;
+	children?: ReactNode;
+}) {
 	return (
 		<TooltipPrimitiveContent
 			side={side}

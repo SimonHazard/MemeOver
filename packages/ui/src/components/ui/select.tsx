@@ -112,7 +112,7 @@ function SelectItem<T = string>({
 		>
 			<span className="absolute right-2 flex size-3.5 items-center justify-center">
 				<SelectItemIndicator>
-					<CheckIcon className="size-4" />
+					<CheckIcon aria-hidden="true" className="size-4" />
 				</SelectItemIndicator>
 			</span>
 			<SelectItemText>{children}</SelectItemText>
@@ -144,7 +144,7 @@ function SelectScrollUpButton({
 			)}
 			{...props}
 		>
-			<ChevronUpIcon className="size-4" />
+			<ChevronUpIcon aria-hidden="true" className="size-4" />
 		</SelectScrollUpArrow>
 	);
 }
@@ -161,7 +161,7 @@ function SelectScrollDownButton({
 			)}
 			{...props}
 		>
-			<ChevronDownIcon className="size-4" />
+			<ChevronDownIcon aria-hidden="true" className="size-4" />
 		</SelectScrollDownArrow>
 	);
 }

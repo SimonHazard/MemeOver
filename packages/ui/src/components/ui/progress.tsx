@@ -6,7 +6,10 @@ import {
 } from "@ui-sdk/react/progress";
 import type { ComponentProps } from "react";
 
-function Progress({ className, ...props }: ComponentProps<typeof ProgressPrimitive>) {
+function Progress({
+	className,
+	...props
+}: Omit<ComponentProps<typeof ProgressPrimitive>, "className"> & { className?: string }) {
 	return (
 		<ProgressPrimitive
 			className={cn("bg-primary/20 relative h-2 w-full overflow-hidden rounded-full", className)}
