@@ -2,6 +2,13 @@
 
 Start with the requested outcome and the current checkout. [CONTEXT.md](CONTEXT.md) explains what each player can display and which settings travel with it. The [README](README.md) describes what users can do today.
 
+## Clean up local builds before handing off
+
+- Run the checks required for the change. Reuse build output in the same checkout while iterating and keep temporary builds in a task-specific directory.
+- After verification, stop the preview or test process and remove the disposable build output this task no longer needs, including Rust/Tauri targets (especially `target/native-e2e` and temporary `CARGO_TARGET_DIR` paths), frontend bundles and temporary dependency caches. Keep deliverables and evidence needed for review. Check for active builds before removing output from other checkouts.
+- Use `docker run --rm` for one-off checks. For scratch containers that need explicit teardown, use `docker rm -v` after stopping them so their anonymous volumes are removed too. Use a dedicated Compose project for disposable test stacks and run `docker compose down --volumes` only when all its volumes are disposable. Remove the task's unused test images. Preserve persistent data such as `bot-data` and avoid global Docker prunes.
+- Include any large artifacts deliberately kept and their location in the handoff.
+
 ## Picking up work
 
 - Keep analysis-only requests read-only. For a review, inspect the current implementation and explain the concrete gain, cost and observed regressions. Identify what already worked on the base branch before crediting a change.
@@ -20,6 +27,7 @@ Start with the requested outcome and the current checkout. [CONTEXT.md](CONTEXT.
 | WebSocket message or capability | [add-protocol-message](.agents/skills/add-protocol-message/SKILL.md) |
 | Discord command | [add-bot-subcommand](.agents/skills/add-bot-subcommand/SKILL.md) |
 | Bot runtime, services or lifecycle tests | [bot conventions](bot/AGENTS.md) |
+| Elysia HTTP or WebSocket server | [elysia](.agents/skills/elysia/SKILL.md) |
 | CI filters, merge or release workflows | [workflow constraints](.github/workflows/AGENTS.md) |
 | Preparing a PR, including a draft or operator handoff | [prepare-pr](.agents/skills/prepare-pr/SKILL.md) for gates, mandatory per-product versions and French PR copy |
 | Preparing or verifying a desktop release | [release](.agents/skills/release/SKILL.md) |
@@ -38,7 +46,7 @@ Before introducing a library call, permission or CLI flag, find the resolved ver
 - Before using ui-sdk, follow the `ui-sdk` skill if it is installed and read `packages/ui/node_modules/@ui-sdk/react/docs/llms.txt`. To build a new ui-sdk component, search `core.md` by heading and read `rendering.md` in the same directory.
 - Use the `discord-docs` MCP for Discord developer APIs and the `astro-docs` MCP for Astro. Codex loads [project settings](.codex/config.toml) in a trusted checkout. Claude Code asks for approval for each [project server](.mcp.json). Check availability with `codex mcp list` or `claude mcp list`. Both public docs services accept queries without credentials. Keep tokens, private Discord data and full browser-source links out of queries. If a server is unavailable, use [Discord Developer Documentation](https://docs.discord.com/llms.txt) or [Astro Docs](https://docs.astro.build/).
 - For TanStack work, run `bun run intent list` from the workspace root and `bun run intent load '<package>#<skill>'` for the matching guide. Intent resolves the guide from the installed package. For Query and Form, use [TanStack CLI's documentation commands](https://tanstack.com/cli/latest/docs/cli-reference#tanstack-doc) when Intent has no guide. For example, run `bunx @tanstack/cli@0.72.16 doc query framework/react/overview --docs-version v5` or `bunx @tanstack/cli@0.72.16 search-docs 'form validation' --library form --framework react`. Verify APIs against the installed versions.
-- For Elysia WebSocket or HTTP work, use the [Elysia 2 RC migration guidance](https://next.elysiajs.com/blog/elysia-20-rc/), [Elysia 2 documentation](https://next.elysiajs.com/llms.txt) and [bot conventions](bot/AGENTS.md). Check the installed Elysia exports and types against the version in the lockfile.
+- For Elysia WebSocket or HTTP work, use the [elysia](.agents/skills/elysia/SKILL.md) skill, the [Elysia 2 RC migration guidance](https://next.elysiajs.com/blog/elysia-20-rc/) and [bot conventions](bot/AGENTS.md). Check the installed Elysia exports and types against the version in the lockfile.
 - For interactive web checks, use [Playwright CLI](test/browser/README.md#interactive-browser-checks) from the installed Playwright version. Use the [browser suite](test/browser/README.md) for repeatable regression checks. To check the real desktop windows, run the [native smoke test](test/browser/README.md#native-desktop-smoke-test).
 
 ## Interface changes
@@ -55,7 +63,7 @@ Keep interactive primitives in `packages/ui` and style them with the MemeOver th
 
 ## Running and checking
 
-Use the Bun version in the root `package.json`. Bun 1.3.12 can hang on server-initiated WebSocket shutdown. Run `bun install --frozen-lockfile` in the worktree. Start the needed surface with `bun run dev:app`, `dev:bot` or `dev:site`. Local bot development reads `bot/.env` and Compose reads the root `.env`.
+Use the Bun version in the root `package.json`. Run `bun install --frozen-lockfile` in the worktree. Start the needed surface with `bun run dev:app`, `dev:bot` or `dev:site`. Local bot development reads `bot/.env` and Compose reads the root `.env`.
 
 - Before launching a MemeOver desktop preview or a native smoke test, quit any already running MemeOver desktop instance. If a process stays alive, stop it and verify it has exited before starting the new instance.
 - After relevant source changes run `bun run verify` and the affected builds. `verify` runs the same Biome, version, type and Bun test checks as CI. Biome uses tabs, double quotes and 100 columns. App frontend build is `bun run --cwd app build`. For site, shared or shared UI changes also run `bun run build:site` and `bun run --cwd site check`. For Rust, build the app frontend first so Tauri can resolve `frontendDist`, then run `cargo check --manifest-path app/src-tauri/Cargo.toml` and the relevant Rust tests.
@@ -64,8 +72,8 @@ Use the Bun version in the root `package.json`. Bun 1.3.12 can hang on server-in
 
 ## Local boundaries
 
-Keep ordinary edits out of `.env*`, every `data/` directory (including registry and WAL), `app/src-tauri/target/` and `.claude/settings.local.json`. Redact setup codes, full browser-source links and tokens from shared output.
+Keep ordinary edits out of `.env*` (except `.env.example`), runtime `data/` directories (outside `src/`, including registry and WAL) and `.claude/settings.local.json`. Treat `app/src-tauri/target/` as generated output (no direct edits; shell cleanup allowed). Redact setup codes, full browser-source links and tokens from shared output.
 
-The [Claude hooks](.claude/settings.json) guard common writes and format the named file. The Stop hook selects TypeScript checks for bot, app, shared, UI and browser tests. For Astro changes run `bun run --cwd site check` explicitly. Shell detection is heuristic. Outside Claude Code, apply the same boundaries yourself. To format your own edits, pass explicit paths to `bun run check:fix -- <files…>`. After a hook change run `bash .claude/hooks/test-hooks.sh`.
+The [Claude hooks](.claude/settings.json) guard common writes and format the named file. The Stop hook selects TypeScript checks for bot, app, shared, UI, browser tests and scripts, propagating shared and UI changes to their TypeScript dependents. For Astro changes run `bun run --cwd site check` explicitly. Shell detection is heuristic. Outside Claude Code, apply the same boundaries yourself. To format your own edits, pass explicit paths to `bun run check:fix -- <files…>`. After a hook change run `bash .claude/hooks/test-hooks.sh`.
 
 Edit project skills under `.agents/skills/`. The other agent directories link there. Keep vendored skill provenance in `skills-lock.json`.
