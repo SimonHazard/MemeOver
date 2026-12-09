@@ -127,9 +127,7 @@ test("the Settings page reopens the notes in French", async ({ page }) => {
 });
 
 for (const source of ["manual", "automatic"] as const) {
-	test(`the ${source} notes stay transparent at the end of the exit transition`, async ({
-		page,
-	}) => {
+	test(`the ${source} notes fade out without flashing`, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: "no-preference" });
 		await page.goto(
 			`/test/browser/settings.html${source === "automatic" ? "?whats-new=1.16.0" : ""}`,
@@ -140,21 +138,37 @@ for (const source of ["manual", "automatic"] as const) {
 		}
 		const notes = dialog(page);
 		await expect(notes).toHaveCSS("opacity", "1");
-		// Once the dialog is gone, a visibility check can't detect a flash on its last frame.
-		await notes.evaluate((element) => {
-			element.addEventListener("transitionend", (event) => {
-				if (
-					event instanceof TransitionEvent &&
-					event.target === element &&
-					event.propertyName === "opacity" &&
-					element.hasAttribute("data-closed")
-				) {
-					document.documentElement.dataset.notesExitOpacity = getComputedStyle(element).opacity;
-				}
-			});
+		// Sample visible frames even when the SDK removes the node before transitionend.
+		await page.addStyleTag({
+			content:
+				".memo-dialog-motion { transition-duration: 800ms !important; animation-duration: 800ms !important; }",
 		});
+		const fade = await notes.evaluateHandle((element) => ({
+			frames: new Promise<number[]>((resolve) => {
+				element.addEventListener(
+					"click",
+					() => {
+						const deadline = performance.now() + 2000;
+						const opacities: number[] = [];
+						function sample(now: number) {
+							if (!element.isConnected || now >= deadline) {
+								resolve(opacities);
+								return;
+							}
+							const style = getComputedStyle(element);
+							if (style.display !== "none") opacities.push(Number(style.opacity));
+							requestAnimationFrame(sample);
+						}
+						requestAnimationFrame(sample);
+					},
+					{ capture: true, once: true },
+				);
+			}),
+		}));
 		await notes.getByRole("button", { name: "Got it" }).click();
-		await expect(page.locator("html")).toHaveAttribute("data-notes-exit-opacity", "0");
+		const frames = await fade.evaluate(({ frames }) => frames);
+		expect(frames.some((opacity) => opacity > 0.01 && opacity < 0.99)).toBe(true);
+		expect(frames.every((opacity, i) => i === 0 || opacity <= frames[i - 1] + 0.01)).toBe(true);
 		await expect(notes).toHaveCount(0);
 	});
 }

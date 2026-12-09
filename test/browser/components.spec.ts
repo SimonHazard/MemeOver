@@ -180,46 +180,66 @@ for (const { role, triggerName, closeName } of [
 	}) => {
 		await page.emulateMedia({ reducedMotion: "no-preference" });
 		await page.goto("/test/browser/components.html");
+		// Hold the entrance at a known point even when the runner skips frames.
+		await page.addStyleTag({
+			content: `
+				.memo-dialog-motion[data-open] {
+					transition-duration: 3s !important;
+					animation-duration: 3s !important;
+				}
+				.memo-dialog-motion[data-closed] {
+					transition-duration: 800ms !important;
+					animation-duration: 800ms !important;
+				}
+			`,
+		});
 		const trigger = page.getByRole("button", { name: triggerName, exact: true });
-		const animation = await trigger.evaluateHandle(
-			(button, { role, closeName }) => ({
-				frames: new Promise<number[]>((resolve) => {
-					button.addEventListener(
-						"click",
-						() => {
-							const deadline = performance.now() + 500;
-							const opacities: number[] = [];
-							function sample(now: number) {
-								const panel = document.querySelector(`[role="${role}"]`);
-								if (panel && getComputedStyle(panel).display !== "none") {
-									const opacity = Number(getComputedStyle(panel).opacity);
-									if (opacities.length) opacities.push(opacity);
-									else if (opacity > 0.02 && opacity < 0.9) {
-										const close = Array.from(panel.querySelectorAll("button")).find(
-											(candidate) => candidate.textContent?.trim() === closeName,
-										);
-										if (close) {
-											opacities.push(opacity);
-											close.click();
-										}
-									}
-								}
-								if (now >= deadline) resolve(opacities);
-								else requestAnimationFrame(sample);
-							}
-							requestAnimationFrame(sample);
-						},
-						{ once: true },
-					);
-				}),
-			}),
-			{ role, closeName },
-		);
+		const dialog = page.getByRole(role);
 		await trigger.click();
-		const frames = await animation.evaluate(({ frames }) => frames);
-		expect(frames.length).toBeGreaterThan(1);
+		const frames = await dialog.evaluate(async (panel, closeName) => {
+			const deadline = performance.now() + 2000;
+			let entrance: Animation | undefined;
+			while (!entrance && performance.now() < deadline) {
+				entrance = panel
+					.getAnimations()
+					.find(
+						({ effect }) =>
+							effect instanceof KeyframeEffect &&
+							effect.getKeyframes().some((frame) => "opacity" in frame),
+					);
+				if (!entrance) await new Promise((resolve) => requestAnimationFrame(resolve));
+			}
+			if (!entrance) throw new Error("Missing dialog entrance animation");
+
+			entrance.pause();
+			entrance.currentTime = 300;
+			await entrance.ready;
+			const close = Array.from(panel.querySelectorAll("button")).find(
+				(button) => button.textContent?.trim() === closeName,
+			);
+			if (!close) throw new Error("Missing dialog close button");
+			const opacities = [Number(getComputedStyle(panel).opacity)];
+			close.click();
+
+			return new Promise<number[]>((resolve) => {
+				const exitDeadline = performance.now() + 2000;
+				function sample(now: number) {
+					if (!panel.isConnected || now >= exitDeadline) {
+						resolve(opacities);
+						return;
+					}
+					const style = getComputedStyle(panel);
+					if (style.display !== "none") opacities.push(Number(style.opacity));
+					requestAnimationFrame(sample);
+				}
+				requestAnimationFrame(sample);
+			});
+		}, closeName);
+		expect(frames[0]).toBeGreaterThan(0.1);
+		expect(frames[0]).toBeLessThan(0.75);
+		expect(frames.some((opacity) => opacity < frames[0] - 0.05)).toBe(true);
 		expect(Math.max(...frames)).toBeLessThanOrEqual(frames[0] + 0.05);
-		await expect(page.getByRole(role)).toBeHidden();
+		await expect(dialog).toBeHidden();
 		await expect(trigger).toBeFocused();
 	});
 }
