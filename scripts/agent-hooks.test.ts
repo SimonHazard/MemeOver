@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 test("agent hooks protect paths and preserve unrelated edits", () => {
-	const result = Bun.spawnSync(["bash", ".claude/hooks/test-hooks.sh"], {
+	const result = Bun.spawnSync(["bash", ".agents/hooks/test-hooks.sh"], {
 		cwd: root,
 		stdout: "pipe",
 		stderr: "pipe",

@@ -18,7 +18,7 @@
 			"!**/routeTree.gen.ts",
 			"app/test/browser/**",
 			"playwright.config.ts",
-			".claude/hooks/protected-paths.mjs"
+			".agents/hooks/protected-paths.mjs"
 		]
 	},
 	"formatter": {
