@@ -220,6 +220,10 @@ describe("browser source URL", () => {
 		expect(parseBrowserSourceFragment(fragmentWith({ w: "ws://localhost:3001/ws" }))?.wsUrl).toBe(
 			"ws://localhost:3001/ws",
 		);
+		expect(
+			parseBrowserSourceFragment(fragmentWith({ w: "wss://bot-memeover.simonhazard.com/ws" }))
+				?.wsUrl,
+		).toBe("wss://bot.memeover.app/ws");
 	});
 
 	test("masking hides the fragment", () => {

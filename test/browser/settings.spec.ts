@@ -904,9 +904,11 @@ test("dashboard setup code, expert mode validation and autostart", async ({ page
 		"memeover://setup?guild_id=123456789012345679&token=pasted-test-token&ws_url=wss%3A%2F%2Fbot-memeover.simonhazard.com%2Fws",
 	);
 	await expect(page.getByText("Code recognised for server 123456789012345679.")).toBeVisible();
+	await expect(page.getByText("Bot address: bot.memeover.app")).toBeVisible();
 	await code.press("Enter");
 	await expect.poll(async () => (await settings(page)).token).toBe("pasted-test-token");
 	expect((await settings(page)).guildId).toBe("123456789012345679");
+	expect((await settings(page)).wsUrl).toBe("wss://bot.memeover.app/ws");
 	await expect(page.getByText("Configured server", { exact: true })).toBeVisible();
 	await expect(code).toBeHidden();
 
@@ -1040,7 +1042,7 @@ test("onboarding advances, handles save errors, returns and finishes", async ({ 
 	await expect(next).toBeDisabled();
 	const draft = "memeover://setup?guild_id=123456789012345678&token=test-only-token";
 	await code.fill(draft);
-	await expect(page.getByText("Bot address: bot-memeover.simonhazard.com")).toBeVisible();
+	await expect(page.getByText("Bot address: bot.memeover.app")).toBeVisible();
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
 	await next.click();
 	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
@@ -1054,7 +1056,7 @@ test("onboarding advances, handles save errors, returns and finishes", async ({ 
 	await expect(next).toBeEnabled();
 	await code.press("Enter");
 	await page.getByRole("button", { name: "Get started", exact: true }).click();
-	expect((await settings(page)).wsUrl).toBe("wss://bot-memeover.simonhazard.com/ws");
+	expect((await settings(page)).wsUrl).toBe("wss://bot.memeover.app/ws");
 	await expect(page.getByText("Configured server", { exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
 });

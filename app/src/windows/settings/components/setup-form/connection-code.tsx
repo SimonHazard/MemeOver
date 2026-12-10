@@ -1,4 +1,4 @@
-import { parseConnectionCode, tryParseUrl } from "@memeover/shared";
+import { normalizeOfficialBotWsUrl, parseConnectionCode, tryParseUrl } from "@memeover/shared";
 import { Input } from "@memeover/ui/components/ui/input";
 import { cn } from "@memeover/ui/lib/utils";
 import { CircleCheck } from "lucide-react";
@@ -20,7 +20,7 @@ export function useConnectionCode(savedWsUrl: string) {
 		parsed && !needsNewCode
 			? SetupSchema.safeParse({
 					...parsed,
-					wsUrl: parsed.wsUrl ?? savedWsUrl,
+					wsUrl: normalizeOfficialBotWsUrl(parsed.wsUrl ?? savedWsUrl),
 					expertMode: false,
 				})
 			: null;

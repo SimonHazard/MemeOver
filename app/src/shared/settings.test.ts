@@ -333,6 +333,15 @@ for (const [name, saved, expected] of [
 		{ wsUrl: DEFAULT_SETTINGS.wsUrl, expertMode: false },
 	],
 	[
+		"retired official bot host rewrite",
+		{
+			schemaVersion: DEFAULT_SETTINGS.schemaVersion,
+			wsUrl: "wss://bot-memeover.simonhazard.com/ws",
+			expertMode: false,
+		},
+		{ wsUrl: "wss://bot.memeover.app/ws", expertMode: false },
+	],
+	[
 		"custom URL",
 		{ schemaVersion: 1, wsUrl: "wss://custom.test/ws" },
 		{ wsUrl: "wss://custom.test/ws", expertMode: true },

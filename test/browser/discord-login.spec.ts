@@ -40,7 +40,7 @@ async function nativeProgress(
 }
 
 function setupCode(guildId: string, token: string) {
-	return `memeover://setup?guild_id=${guildId}&token=${token}&ws_url=wss%3A%2F%2Fbot-memeover.simonhazard.com%2Fws`;
+	return `memeover://setup?guild_id=${guildId}&token=${token}&ws_url=wss%3A%2F%2Fbot.memeover.app%2Fws`;
 }
 
 async function releaseDiscordConnection(page: Page) {
@@ -590,7 +590,7 @@ for (const explicitAddress of [false, true]) {
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		const selfHosted = "wss://self-hosted.example/ws";
 		const explicit = "wss://another-bot.example:8443/ws";
-		const official = "wss://bot-memeover.simonhazard.com/ws";
+		const official = "wss://bot.memeover.app/ws";
 		await offerDiscord(page, {
 			"test-discord-signed-in": "1",
 			"test-store:settings.json": JSON.stringify({
@@ -626,7 +626,7 @@ for (const explicitAddress of [false, true]) {
 			expect((await savedConnection(page)).token).toBe("self-hosted-test-token");
 		} else {
 			await expect(code).toHaveAccessibleDescription(
-				"The bot address changed. Clear this field, then paste a code for bot-memeover.simonhazard.com.",
+				"The bot address changed. Clear this field, then paste a code for bot.memeover.app.",
 			);
 			await expect(code).toHaveAttribute("aria-invalid", "true");
 			await expect(submit).toBeDisabled();
@@ -639,7 +639,7 @@ for (const explicitAddress of [false, true]) {
 			expect((await savedConnection(page)).wsUrl).toBe(official);
 			await code.clear();
 			await code.fill(newCode);
-			await expect(page.getByText("Bot address: bot-memeover.simonhazard.com")).toBeVisible();
+			await expect(page.getByText("Bot address: bot.memeover.app")).toBeVisible();
 			await expect(submit).toBeEnabled();
 			await code.press("Enter");
 			await expect

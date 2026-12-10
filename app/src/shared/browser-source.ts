@@ -1,4 +1,4 @@
-import { DISCORD_SNOWFLAKE_REGEX } from "@memeover/shared";
+import { DISCORD_SNOWFLAKE_REGEX, normalizeOfficialBotWsUrl } from "@memeover/shared";
 import { BROWSER_SOURCE_HEARTBEAT_PREFIX, BROWSER_SOURCE_PATH } from "./browser-source-contract";
 import { normalizeMutedAuthors } from "./muted-authors";
 import {
@@ -172,10 +172,11 @@ export function parseBrowserSourceFragment(hash: string): BrowserSourceConfig | 
 	}
 	const guildId = params.get("g") ?? "";
 	const token = params.get("t") ?? "";
-	const wsUrl = params.get("w") ?? "";
+	const rawWsUrl = params.get("w") ?? "";
 	if (!DISCORD_SNOWFLAKE_REGEX.test(guildId)) return null;
 	if (token.length === 0 || token.length > MAX_TOKEN_LENGTH) return null;
-	if (!isWebSocketUrl(wsUrl)) return null;
+	if (!isWebSocketUrl(rawWsUrl)) return null;
+	const wsUrl = normalizeOfficialBotWsUrl(rawWsUrl);
 	return {
 		guildId,
 		token,

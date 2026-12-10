@@ -1,9 +1,29 @@
 import { z } from "zod";
 import officialBot from "./official-bot.json";
+import { tryParseUrl } from "./url";
 
 // ─── Shared constants ────────────────────────────────────────────────────────
 
 export const DEFAULT_PUBLIC_WS_URL = officialBot.wsUrl;
+export const LEGACY_PUBLIC_WS_URLS: readonly string[] = officialBot.legacyWsUrls;
+
+const LEGACY_PUBLIC_WS_HREFS = new Set(
+	LEGACY_PUBLIC_WS_URLS.map((url) => tryParseUrl(url)?.href).filter(
+		(href): href is string => href !== undefined,
+	),
+);
+
+/**
+ * Rewrites retired official bot WebSocket URLs (such as bot-memeover.simonhazard.com) to the
+ * current official endpoint while leaving self-hosted and malformed addresses untouched.
+ */
+export function normalizeOfficialBotWsUrl(value: string): string {
+	const parsed = tryParseUrl(value);
+	if (parsed && LEGACY_PUBLIC_WS_HREFS.has(parsed.href)) {
+		return DEFAULT_PUBLIC_WS_URL;
+	}
+	return value;
+}
 export const DISCORD_SNOWFLAKE_REGEX = /^\d{17,20}$/;
 export const DISCORD_SNOWFLAKE_SEARCH_REGEX = /\b\d{17,20}\b/;
 
