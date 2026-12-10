@@ -1,0 +1,27 @@
+{
+	"hooks": {
+		"PreToolUse": [
+			{
+				"matcher": "Bash",
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bash .agents/hooks/guard-protected-bash.sh",
+						"timeout": 15
+					}
+				]
+			}
+		],
+		"Stop": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "bash .agents/hooks/typecheck-touched.sh",
+						"timeout": 60
+					}
+				]
+			}
+		]
+	}
+}
