@@ -310,15 +310,34 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+// The two synchronous Tauri commands calling this function run on the UI thread.
+#[cfg(target_os = "linux")]
+fn apply_overlay_click_through(win: &tauri::WebviewWindow, ignore: bool) -> tauri::Result<()> {
+    use gtk::{cairo, prelude::WidgetExt};
+
+    let widget = win.gtk_window()?;
+    // GTK retains the input region until the hidden overlay has a GDK window.
+    // Use the same region as tao to keep the overlay's hit testing consistent.
+    let region =
+        ignore.then(|| cairo::Region::create_rectangle(&cairo::RectangleInt::new(0, 0, 1, 1)));
+    widget.input_shape_combine_region(region.as_ref());
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn apply_overlay_click_through(win: &tauri::WebviewWindow, ignore: bool) -> tauri::Result<()> {
+    win.set_ignore_cursor_events(ignore)
+}
+
 // ─── Tauri commands ───────────────────────────────────────────────────────────
 
 /// Enable or disable click-through on the overlay window.
 #[tauri::command]
 pub fn set_overlay_click_through(app: tauri::AppHandle, ignore: bool) -> Result<(), String> {
-    app.get_webview_window("overlay")
-        .ok_or_else(|| "Overlay window not found".to_string())?
-        .set_ignore_cursor_events(ignore)
-        .map_err(|e| e.to_string())
+    let win = app
+        .get_webview_window("overlay")
+        .ok_or_else(|| "Overlay window not found".to_string())?;
+    apply_overlay_click_through(&win, ignore).map_err(|e| e.to_string())
 }
 
 /// Force a JavaScript reload of the overlay window without destroying it.
@@ -437,11 +456,9 @@ pub fn toggle_overlay_preview_mode(app: tauri::AppHandle, enabled: bool) -> Resu
         fit_overlay_to_current_monitor(&win).map_err(|e| e.to_string())?;
         win.set_background_color(Some(tauri::utils::config::Color(0, 0, 0, 0)))
             .map_err(|e| e.to_string())?;
-        win.set_ignore_cursor_events(true)
-            .map_err(|e| e.to_string())?;
+        apply_overlay_click_through(&win, true).map_err(|e| e.to_string())?;
     } else {
-        win.set_ignore_cursor_events(false)
-            .map_err(|e| e.to_string())?;
+        apply_overlay_click_through(&win, false).map_err(|e| e.to_string())?;
         win.set_background_color(None).map_err(|e| e.to_string())?;
         win.set_size(tauri::LogicalSize::new(800.0, 600.0))
             .map_err(|e| e.to_string())?;
