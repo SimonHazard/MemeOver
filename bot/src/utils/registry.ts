@@ -179,8 +179,10 @@ export function createGuildRegistry(dataDir: string) {
 		verifyToken(guildId: string, token: string): boolean {
 			const stored = registry[guildId]?.token;
 			if (!stored) return false;
-			if (stored.length !== token.length) return false;
-			return timingSafeEqual(Buffer.from(stored), Buffer.from(token));
+			const storedBuf = Buffer.from(stored, "utf8");
+			const tokenBuf = Buffer.from(token, "utf8");
+			if (storedBuf.length !== tokenBuf.length) return false;
+			return timingSafeEqual(storedBuf, tokenBuf);
 		},
 
 		isChannelAllowed(guildId: string, channelId: string): boolean {

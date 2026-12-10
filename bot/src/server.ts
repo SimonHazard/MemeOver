@@ -26,7 +26,7 @@ import type { WSConnection } from "./utils/types";
 const log = logger.child({ module: "server" });
 
 const metricsTokenBuf = config.metricsToken
-	? Buffer.from(Redacted.value(config.metricsToken))
+	? Buffer.from(Redacted.value(config.metricsToken), "utf8")
 	: null;
 
 // ─── Broadcast ────────────────────────────────────────────────────────────────
@@ -170,6 +170,18 @@ function recordGuildActivitySafely(guildId: string): void {
 	}
 }
 
+/** Activity only feeds retention and install stats: losing one update must not block JOIN. */
+function recordClientActivitySafely(guildId: string, clientId: string, wsId: string): void {
+	try {
+		guildRegistry.recordClientActivity(guildId, clientId);
+	} catch (err) {
+		log.error(
+			{ ...discordRefLogFields({ guildId, wsId }), event: "activity_write_failed", err },
+			"Could not record client activity",
+		);
+	}
+}
+
 function removeClientSession(wsId: string): void {
 	clearHeartbeat(wsId);
 	rateLimiters.delete(wsId);
@@ -202,9 +214,10 @@ function dropClient(ws: WSConnection): void {
 
 // ─── Handlers ─────────────────────────────────────────────────────────────────
 
-function sendGuildState(ws: WSConnection, guildId: string): void {
+function sendGuildState(ws: WSConnection, guildId: string): boolean {
 	const cfg = guildRegistry.getConfig(guildId);
-	ws.send(
+	return delivered(
+		ws,
 		JSON.stringify({
 			type: "GUILD_STATE",
 			guild_id: guildId,
@@ -217,60 +230,70 @@ function handleJoin(ws: WSConnection, msg: JoinMessage): void {
 	const wsLog = log.child(discordRefLogFields({ wsId: ws.id, guildId: msg.guild_id }));
 
 	if (!guildRegistry.isRegistered(msg.guild_id)) {
-		ws.send(
-			JSON.stringify({
-				type: "JOIN_ACK",
-				guild_id: msg.guild_id,
-				success: false,
-				error: JOIN_ACK_ERRORS.unknownGuild,
-			} satisfies ServerMessage),
-		);
 		wsLog.warn({ event: "join_rejected", reason: "unknown_guild" }, "Join rejected: unknown guild");
 		stats.joinRejected();
+		if (
+			!delivered(
+				ws,
+				JSON.stringify({
+					type: "JOIN_ACK",
+					guild_id: msg.guild_id,
+					success: false,
+					error: JOIN_ACK_ERRORS.unknownGuild,
+				} satisfies ServerMessage),
+			)
+		) {
+			dropClient(ws);
+		}
 		return;
 	}
 
 	if (!guildRegistry.verifyToken(msg.guild_id, msg.token)) {
-		ws.send(
-			JSON.stringify({
-				type: "JOIN_ACK",
-				guild_id: msg.guild_id,
-				success: false,
-				error: JOIN_ACK_ERRORS.invalidToken,
-			} satisfies ServerMessage),
-		);
 		wsLog.warn({ event: "join_rejected", reason: "invalid_token" }, "Join rejected: invalid token");
 		stats.joinRejected();
+		if (
+			!delivered(
+				ws,
+				JSON.stringify({
+					type: "JOIN_ACK",
+					guild_id: msg.guild_id,
+					success: false,
+					error: JOIN_ACK_ERRORS.invalidToken,
+				} satisfies ServerMessage),
+			)
+		) {
+			dropClient(ws);
+		}
 		return;
 	}
 
-	guildRegistry.recordClientActivity(msg.guild_id, msg.client_id ?? ws.id);
+	const ackPayload = JSON.stringify({
+		type: "JOIN_ACK",
+		guild_id: msg.guild_id,
+		success: true,
+		features: [...SERVER_FEATURES],
+	} satisfies ServerMessage);
 
 	// Idempotent: already joined → just ACK
 	if (store.isClientInGuild(ws.id, msg.guild_id)) {
-		ws.send(
-			JSON.stringify({
-				type: "JOIN_ACK",
-				guild_id: msg.guild_id,
-				success: true,
-				features: [...SERVER_FEATURES],
-			} satisfies ServerMessage),
-		);
-		sendGuildState(ws, msg.guild_id);
+		if (!delivered(ws, ackPayload) || !sendGuildState(ws, msg.guild_id)) {
+			wsLog.warn({ event: "send_failed" }, "Failed to send JOIN response, removing client");
+			dropClient(ws);
+			return;
+		}
+		recordClientActivitySafely(msg.guild_id, msg.client_id ?? ws.id, ws.id);
+		return;
+	}
+
+	if (!delivered(ws, ackPayload) || !sendGuildState(ws, msg.guild_id)) {
+		wsLog.warn({ event: "send_failed" }, "Failed to send JOIN response, removing client");
+		dropClient(ws);
 		return;
 	}
 
 	store.joinGuild(ws.id, msg.guild_id);
 	store.setClientId(ws.id, msg.client_id);
-	ws.send(
-		JSON.stringify({
-			type: "JOIN_ACK",
-			guild_id: msg.guild_id,
-			success: true,
-			features: [...SERVER_FEATURES],
-		} satisfies ServerMessage),
-	);
-	sendGuildState(ws, msg.guild_id);
+	recordClientActivitySafely(msg.guild_id, msg.client_id ?? ws.id, ws.id);
 	wsLog.info({ event: "join_success" }, "Client joined guild");
 	stats.joinSuccess();
 	broadcastMemberCount(msg.guild_id);
@@ -335,10 +358,11 @@ export function createServer(
 			}
 			const auth = ctx.headers.authorization as string | undefined;
 			const token = auth?.startsWith("Bearer ") ? auth.slice(7) : undefined;
+			const tokenBuf = token !== undefined ? Buffer.from(token, "utf8") : undefined;
 			const valid =
-				token !== undefined &&
-				token.length === metricsTokenBuf.length &&
-				timingSafeEqual(Buffer.from(token), metricsTokenBuf);
+				tokenBuf !== undefined &&
+				tokenBuf.length === metricsTokenBuf.length &&
+				timingSafeEqual(tokenBuf, metricsTokenBuf);
 			if (!valid) {
 				ctx.set.status = 401;
 				return { error: "Unauthorized" };
@@ -385,19 +409,28 @@ export function createServer(
 			},
 
 			message(ws: WSConnection, raw: unknown) {
-				if (!checkRateLimit(ws.id)) {
-					ws.send(
-						JSON.stringify({
-							type: "ERROR",
-							code: "RATE_LIMITED",
-							message: "Too many messages — max 5 per second",
-						} satisfies ServerMessage),
-					);
+				const client = store.getClient(ws.id);
+				if (!client) return;
+				const conn = client.ws_ref;
+
+				if (!checkRateLimit(conn.id)) {
 					stats.errorRateLimit();
 					log.warn(
-						{ ...discordRefLogFields({ wsId: ws.id }), event: "rate_limited" },
+						{ ...discordRefLogFields({ wsId: conn.id }), event: "rate_limited" },
 						"Client rate limited",
 					);
+					if (
+						!delivered(
+							conn,
+							JSON.stringify({
+								type: "ERROR",
+								code: "RATE_LIMITED",
+								message: "Too many messages — max 5 per second",
+							} satisfies ServerMessage),
+						)
+					) {
+						dropClient(conn);
+					}
 					return;
 				}
 
@@ -406,35 +439,45 @@ export function createServer(
 					const text = typeof raw === "string" ? raw : JSON.stringify(raw);
 					parsed = JSON.parse(text);
 				} catch {
-					ws.send(
-						JSON.stringify({
-							type: "ERROR",
-							code: "PARSE_ERROR",
-							message: "Invalid JSON",
-						} satisfies ServerMessage),
-					);
 					stats.errorParse();
 					log.warn(
-						{ ...discordRefLogFields({ wsId: ws.id }), event: "parse_error" },
+						{ ...discordRefLogFields({ wsId: conn.id }), event: "parse_error" },
 						"Invalid JSON from client",
 					);
+					if (
+						!delivered(
+							conn,
+							JSON.stringify({
+								type: "ERROR",
+								code: "PARSE_ERROR",
+								message: "Invalid JSON",
+							} satisfies ServerMessage),
+						)
+					) {
+						dropClient(conn);
+					}
 					return;
 				}
 
 				const result = ClientMessageSchema.safeParse(parsed);
 				if (!result.success) {
-					ws.send(
-						JSON.stringify({
-							type: "ERROR",
-							code: "VALIDATION_ERROR",
-							message: "Invalid message format",
-						} satisfies ServerMessage),
-					);
 					stats.errorValidation();
 					log.warn(
-						{ ...discordRefLogFields({ wsId: ws.id }), event: "validation_error" },
+						{ ...discordRefLogFields({ wsId: conn.id }), event: "validation_error" },
 						"Invalid message format from client",
 					);
+					if (
+						!delivered(
+							conn,
+							JSON.stringify({
+								type: "ERROR",
+								code: "VALIDATION_ERROR",
+								message: "Invalid message format",
+							} satisfies ServerMessage),
+						)
+					) {
+						dropClient(conn);
+					}
 					return;
 				}
 
@@ -442,13 +485,13 @@ export function createServer(
 
 				switch (msg.type) {
 					case "JOIN":
-						handleJoin(ws, msg);
+						handleJoin(conn, msg);
 						break;
 					case "LEAVE":
-						handleLeave(ws, msg);
+						handleLeave(conn, msg);
 						break;
 					case "PONG": {
-						runHeartbeat(Effect.flatMap(Heartbeats, (heartbeats) => heartbeats.pong(ws.id)));
+						runHeartbeat(Effect.flatMap(Heartbeats, (heartbeats) => heartbeats.pong(conn.id)));
 						break;
 					}
 					default: {
