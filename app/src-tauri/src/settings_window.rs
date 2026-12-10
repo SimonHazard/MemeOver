@@ -3,17 +3,32 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
-use tauri::{Emitter, Listener, Manager};
+use tauri::{Emitter, Listener, Manager, UserAttentionType, WebviewWindow};
 
 /// How long the settings page has to acknowledge a close request before Rust hides
 /// the window itself (page still loading, crashed or frozen).
 const SETTINGS_CLOSE_ACK_TIMEOUT: Duration = Duration::from_millis(1500);
+
+pub fn focus(win: &WebviewWindow) {
+    #[cfg(target_os = "macos")]
+    let _ = win
+        .app_handle()
+        .set_activation_policy(tauri::ActivationPolicy::Regular);
+
+    let _ = win.unminimize();
+    let _ = win.show();
+    let _ = win.set_focus();
+    if !win.is_focused().unwrap_or(false) {
+        let _ = win.request_user_attention(Some(UserAttentionType::Informational));
+    }
+}
 
 pub fn show(app: &tauri::AppHandle) {
     #[cfg(target_os = "macos")]
     let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
 
     if let Some(win) = app.get_webview_window("settings") {
+        let _ = win.unminimize();
         let _ = win.show();
         let _ = win.set_focus();
     }

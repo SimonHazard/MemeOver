@@ -325,7 +325,7 @@ export function createServer(
 		route: Parameters<typeof disabledDiscordLogin>[0],
 		request: Request,
 		guildId?: string,
-	) => discordLogin?.handle(route, request, guildId) ?? disabledDiscordLogin(route);
+	) => discordLogin?.handle(route, request, guildId) ?? disabledDiscordLogin(route, request);
 	return new Elysia()
 		.use(websocket())
 		.group(DISCORD_LOGIN_BASE_PATH, (app) =>
