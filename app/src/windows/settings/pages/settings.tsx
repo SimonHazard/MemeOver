@@ -14,7 +14,7 @@ import { UpdateChecker } from "@/windows/settings/components/update-checker";
 import { WhatsNewButton } from "@/windows/settings/components/whats-new";
 import { useAppVersion } from "../hooks/use-app-version";
 
-const LEGAL_URL = "https://memeover.simonhazard.com/legal/";
+const LEGAL_URL = "https://memeover.app/legal/";
 
 function PreferenceRow({
 	label,

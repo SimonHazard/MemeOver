@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://memeover.simonhazard.com/sitemap-index.xml
+Sitemap: https://memeover.app/sitemap-index.xml

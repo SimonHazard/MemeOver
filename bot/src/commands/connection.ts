@@ -10,7 +10,7 @@ import { config as botConfig } from "../utils/config";
 import type { GuildConfig } from "../utils/registry";
 import { errorResponse, type PanelField, panelResponse, panelUpdate } from "./response-panel";
 
-const MEMEOVER_SITE_URL = "https://memeover.simonhazard.com";
+const MEMEOVER_SITE_URL = "https://memeover.app";
 
 function codeBlock(value: string): string {
 	return `\`\`\`\n${value}\n\`\`\``;

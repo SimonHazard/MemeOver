@@ -30,6 +30,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.17.6), bot (1.7.5): move the MemeOver website and its links in the desktop app and Discord to memeover.app. Existing website links redirect to the same pages.
 - App/site (1.17.5): use ui-sdk for interactive controls. App notifications appear in the bottom-right corner.
 
 - App/site (1.17.4): update the desktop runtime to Tauri 2.13. Building from source requires Rust 1.94 or newer. The Server tab offers Bun 1.4.5 when the installed version is older.
