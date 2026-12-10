@@ -109,6 +109,37 @@
 	padding-block: 0.5rem;
 }
 
+.memo-overlay-bar-actions {
+	margin-inline-start: auto;
+	justify-content: flex-end;
+}
+
+/* Skip and the queue count describe the same player, so they wrap together. */
+.memo-overlay-bar-playback {
+	display: flex;
+	align-items: center;
+	gap: inherit;
+}
+
+@media (48rem <= width < 62rem) {
+	/* Use the page gutters before wrapping the live controls and save actions. */
+	.memo-overlay-bar {
+		margin-inline: -0.75rem;
+		padding-inline: 0.25rem;
+		column-gap: 0.5rem;
+	}
+}
+
+@media (width < 62rem) {
+	.memo-overlay-bar-group {
+		gap: 0.375rem;
+	}
+
+	:is(.memo-overlay-bar-group, .memo-overlay-bar-playback) > button[data-size="sm"] {
+		padding-inline: 0.3125rem;
+	}
+}
+
 .memo-overlay-bar-pause {
 	flex-basis: 100%;
 	padding-bottom: 0.5rem;

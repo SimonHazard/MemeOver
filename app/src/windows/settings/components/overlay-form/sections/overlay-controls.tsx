@@ -30,6 +30,7 @@ export function QueueBadge() {
 		<AnimatePresence initial={false}>
 			{queueSize > 0 && (
 				<motion.span
+					className="inline-flex"
 					initial={{ opacity: 0, scale: reduced ? 1 : 0.95 }}
 					animate={{ opacity: 1, scale: 1, transition: { duration: 0.15, ease: EASE_OUT } }}
 					exit={{
@@ -61,6 +62,7 @@ export function SkipButton() {
 			type="button"
 			variant="outline"
 			size="sm"
+			className="disabled:transition-none"
 			disabled={!sourceLoaded && (!overlayAlive || (!isDisplaying && queueSize === 0))}
 			onClick={() => void skipCurrentItem()}
 		>

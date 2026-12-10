@@ -31,11 +31,11 @@ Start with the requested outcome and the current checkout. [CONTEXT.md](CONTEXT.
 Before introducing a library call, permission or CLI flag, find the resolved version in `bun.lock` or `app/src-tauri/Cargo.lock`. Consult the installed CLI’s help or the library’s documentation MCP when available. Match the result to that version and the project configuration. If the tool lacks the answer, check the versioned upstream reference or the installed types and source. Verify the specific call in its consuming workspace. If a runtime behavior is still uncertain, say which part needs a live check.
 
 - Tauri commands and flags: run `bun run --cwd app tauri --version` and the relevant subcommand’s `--help`, for example `bun run --cwd app tauri permission --help`. For API signatures use the [JavaScript reference](https://v2.tauri.app/reference/javascript/api/) or the Rust crate documentation for the locked version.
-- shadcn components: run `bun run --cwd packages/ui shadcn docs button` (replace `button` with the component). Open the returned docs for the configured base, then check the component MemeOver actually ships under `packages/ui/src/`.
 - Astro site APIs: use the [Astro Docs MCP](https://docs.astro.build/en/guides/build-with-ai/) when connected. Its index follows the latest release, so check that the API exists in the installed Astro version.
 
 ## Agent tools
 
+- Before using ui-sdk, follow the `ui-sdk` skill if it is installed and read `packages/ui/node_modules/@ui-sdk/react/docs/llms.txt`. To build a new ui-sdk component, search `core.md` by heading and read `rendering.md` in the same directory.
 - Use the `discord-docs` MCP for Discord developer APIs and the `astro-docs` MCP for Astro. Codex loads [project settings](.codex/config.toml) in a trusted checkout. Claude Code asks for approval for each [project server](.mcp.json). Check availability with `codex mcp list` or `claude mcp list`. Both public docs services accept queries without credentials. Keep tokens, private Discord data and full browser-source links out of queries. If a server is unavailable, use [Discord Developer Documentation](https://docs.discord.com/llms.txt) or [Astro Docs](https://docs.astro.build/).
 - For TanStack work, run `bun run intent list` from the workspace root and `bun run intent load '<package>#<skill>'` for the matching guide. Intent resolves the guide from the installed package. For Query and Form, use [TanStack CLI's documentation commands](https://tanstack.com/cli/latest/docs/cli-reference#tanstack-doc) when Intent has no guide. For example, run `bunx @tanstack/cli@0.72.16 doc query framework/react/overview --docs-version v5` or `bunx @tanstack/cli@0.72.16 search-docs 'form validation' --library form --framework react`. Verify APIs against the installed versions.
 - For Elysia WebSocket or HTTP work, use the [Elysia 2 RC migration guidance](https://next.elysiajs.com/blog/elysia-20-rc/), [Elysia 2 documentation](https://next.elysiajs.com/llms.txt) and [bot conventions](bot/AGENTS.md). Check the installed Elysia exports and types against the version in the lockfile.
@@ -51,7 +51,7 @@ For a visual change, compare the same state before and after in the affected sur
 
 Use [motion tokens](packages/ui/src/lib/motion.ts), explicit transition properties (including `translate` and `scale` when used) and `ease-out` or `ease-in-out`. Provide a reduced-motion path. Preserve the media entrance from 0.3 to 1 with the 0.28 s, 0.2-bounce spring. Keep keyboard and frequent actions free of decorative motion.
 
-For shadcn changes, run `bunx --bun shadcn@latest add <name>` from `app/` or `packages/ui/`. Preview updates with `--dry-run` and `--diff`. The app imports the root shadcn package’s CSS at build time.
+Keep interactive primitives in `packages/ui` and style them with the MemeOver theme. Loading placeholders use the local `Skeleton` component and notifications use Sonner.
 
 ## Running and checking
 

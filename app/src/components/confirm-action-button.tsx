@@ -16,7 +16,6 @@ import { Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-// NbButton styling applied to the shadcn alert dialog buttons.
 const NB_DIALOG_BUTTON = cn(NB_BTN_BASE, NB_BTN_DISABLED);
 
 interface ConfirmActionButtonProps {
@@ -65,7 +64,7 @@ export function ConfirmActionButton({
 				<Trash2 data-icon="inline-start" aria-hidden="true" />
 				{label}
 			</AlertDialogTrigger>
-			<AlertDialogContent initialFocus={cancelRef}>
+			<AlertDialogContent initialFocus={() => cancelRef.current}>
 				<AlertDialogHeader>
 					<AlertDialogTitle>{title}</AlertDialogTitle>
 					<AlertDialogDescription>{description}</AlertDialogDescription>
@@ -78,7 +77,6 @@ export function ConfirmActionButton({
 						variant="destructive"
 						className={NB_DIALOG_BUTTON}
 						onClick={() => {
-							// The Base UI flavour of AlertDialogAction is a plain button: close explicitly.
 							setOpen(false);
 							onConfirm();
 						}}

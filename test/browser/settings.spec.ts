@@ -43,7 +43,7 @@ test("all settings sliders support pointer, keyboard, bounds and persistence", a
 		await input.focus();
 		await page.keyboard.press("Home");
 		await expect(input).toHaveValue(String(min));
-		const box = await slider.locator("[data-base-ui-slider-control]").boundingBox();
+		const box = await slider.locator('[data-slot="slider-control"]').boundingBox();
 		if (!box) throw new Error("Slider control has no bounding box");
 		await page.mouse.click(box.x + box.width * 0.7, box.y + box.height / 2);
 		const clicked = Number(await input.inputValue());
@@ -362,6 +362,42 @@ test("the browser source is opt-in and copies a link with credentials only after
 	expect((await settings(page)).browserSourceEnabled).toBe(false);
 	await page.getByRole("button", { name: "Restart MemeOver" }).click();
 	await expect.poll(() => page.evaluate(() => localStorage.getItem("test-restarted"))).toBe("1");
+});
+
+test("the first and last Stream profiles can be clicked in a scrollable menu", async ({ page }) => {
+	await page.setViewportSize({ width: 680, height: 520 });
+	await page.addInitScript(() => {
+		const profiles = Array.from({ length: 36 }, (_, index) => ({
+			id: `profile-${index}`,
+			name: `Profile ${index}`,
+			settings: { mediaSize: 40 },
+			createdAt: index + 1,
+			updatedAt: index + 1,
+		}));
+		localStorage.setItem("test-store:overlay-profiles.json", JSON.stringify({ profiles }));
+	});
+	await streamTab(page);
+	await page.getByRole("switch", { name: "Browser source" }).click();
+
+	const trigger = page.getByRole("combobox", { name: "Display profile to embed" });
+	const list = page.getByRole("listbox");
+
+	async function clickEdge(openOn: string, key: "Home" | "End", target: string) {
+		await trigger.press("ArrowDown");
+		await expect(list.getByRole("option", { name: openOn, exact: true })).toBeFocused();
+		await page.keyboard.press(key);
+		const option = list.getByRole("option", { name: target, exact: true });
+		await expect(option).toBeFocused();
+		// Click the label in place: locator.click() can scroll an obscured option into view.
+		const box = await option.boundingBox();
+		if (!box) throw new Error(`The option "${target}" has no bounding box`);
+		await page.mouse.click(box.x + 18, box.y + box.height / 2);
+		await expect(list).toBeHidden();
+		await expect(trigger).toHaveText(target);
+	}
+
+	await clickEdge("Current settings", "End", "Default settings");
+	await clickEdge("Default settings", "Home", "Current settings");
 });
 
 test("the source's profile select shows names, and the link follows it and muted authors", async ({
@@ -1140,7 +1176,7 @@ test("settings compatibility dialog and update check", async ({ page }) => {
 	await expect(confirm).toBeHidden();
 });
 
-test("toggle groups keep the Radix keyboard model: pressed tab stop and vertical arrows", async ({
+test("toggle groups keep focus on the pressed option and support vertical arrows", async ({
 	page,
 }) => {
 	await overlay(page);
@@ -1158,7 +1194,7 @@ test("toggle groups keep the Radix keyboard model: pressed tab stop and vertical
 	await expect(grid.getByLabel("Center", { exact: true })).toHaveAttribute("aria-pressed", "true");
 	await page.keyboard.press("ArrowDown");
 	await expect(grid.getByLabel("Middle right", { exact: true })).toBeFocused();
-	// Base UI's own navigation continues from the item focused by ArrowDown.
+	// Horizontal navigation continues from the item focused by ArrowDown.
 	await page.keyboard.press("ArrowRight");
 	await expect(grid.getByLabel("Bottom left", { exact: true })).toBeFocused();
 	await page.keyboard.press("ArrowUp");

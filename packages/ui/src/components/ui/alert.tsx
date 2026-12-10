@@ -1,33 +1,26 @@
 import { cn } from "@memeover/ui/lib/utils";
-import { cva, type VariantProps } from "class-variance-authority";
 import type * as React from "react";
 
-const alertVariants = cva(
-	"relative w-full rounded-lg border px-4 py-3 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-3 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
-	{
-		variants: {
-			variant: {
-				default: "bg-card text-card-foreground",
-				destructive:
-					"text-destructive bg-card [&>svg]:text-current *:data-[slot=alert-description]:text-destructive/90",
-			},
-		},
-		defaultVariants: {
-			variant: "default",
-		},
-	},
-);
+const alertVariants = {
+	default: "bg-card text-card-foreground",
+	destructive:
+		"text-destructive bg-card [&>svg]:text-current *:data-[slot=alert-description]:text-destructive/90",
+};
 
 function Alert({
 	className,
-	variant,
+	variant = "default",
 	...props
-}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
+}: React.ComponentProps<"div"> & { variant?: keyof typeof alertVariants | null }) {
 	return (
 		<div
 			data-slot="alert"
 			role="alert"
-			className={cn(alertVariants({ variant }), className)}
+			className={cn(
+				"relative w-full rounded-lg border px-4 py-3 text-sm grid has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-3 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+				variant === null ? undefined : alertVariants[variant],
+				className,
+			)}
 			{...props}
 		/>
 	);

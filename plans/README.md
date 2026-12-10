@@ -7,6 +7,7 @@
 | [081 · Choix du serveur dans l’app](081-app-discord-login-and-server-picker.md) | Intégré à l’assistant et à la carte de connexion du tableau de bord | Vérifier le retour réel de Discord avec les applications macOS et Windows avant l’activation officielle. |
 | 082 · Associer un overlay à un compte Discord | Piste | Reprendre après 080 et 081 si une fonctionnalité concrète nécessite de cibler l’overlay d’un membre. |
 | [083 · Sortie de l’identité Memo](083-memo-rebranding-release-acceptance.md) | Version candidate | Valider la mise à jour, les fenêtres natives et OBS avant la sortie. |
+| [084 · Primitives ui-sdk et chargement Skeleton](084-ui-sdk-skeleton.md) | Vérifié localement | Pour une sortie, compléter la recette sur Windows, Linux et OBS en direct. |
 
 Les fiches numérotées décrivent le travail ouvert à la contribution. Le [contexte produit](../CONTEXT.md) décrit le comportement livré. À la reprise d’une fiche, indiquer la révision de départ et le critère à vérifier. À la clôture, reporter les décisions durables dans la documentation concernée et retirer la fiche de cet index.
 

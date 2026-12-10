@@ -445,6 +445,62 @@ test("the preview sample follows the draft before it is saved", async ({ page })
 		.toBe(0);
 });
 
+test("the French overlay toolbar fits a full queue at 904px and Skip disables cleanly", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 904, height: 623 });
+	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+	await page.goto(fixture);
+	await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
+	const toolbar = page.locator(".memo-overlay-bar");
+	const skip = toolbar.getByRole("button", { name: fr.actions.skipCurrent, exact: true });
+	await expect(skip).toBeDisabled();
+	await page.evaluate(() =>
+		(window as unknown as { testEmit: (name: string, value: number) => Promise<void> }).testEmit(
+			"queue-size-changed",
+			50,
+		),
+	);
+	await expect(skip).toBeEnabled();
+	await expect(toolbar.getByText("en attente").filter({ visible: true })).toBeVisible();
+	await page.evaluate(() => document.fonts.ready);
+	const centers = await toolbar.getByRole("button").evaluateAll((buttons) =>
+		buttons.map((button) => {
+			const box = button.getBoundingClientRect();
+			return box.y + box.height / 2;
+		}),
+	);
+	expect(centers).toHaveLength(5);
+	expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
+
+	await page.setViewportSize({ width: 390, height: 650 });
+	const playback = toolbar.locator(".memo-overlay-bar-playback");
+	const queueCount = playback.getByText("en attente");
+	const [skipBox, queueBox] = await Promise.all([skip.boundingBox(), queueCount.boundingBox()]);
+	if (!skipBox || !queueBox) throw new Error("Missing live playback control");
+	expect(Math.abs(skipBox.y + skipBox.height / 2 - queueBox.y - queueBox.height / 2)).toBeLessThan(
+		1,
+	);
+
+	const disabled = await skip.evaluate(async (button: HTMLButtonElement) => {
+		await (
+			window as unknown as { testEmit: (name: string, value: number) => Promise<void> }
+		).testEmit("queue-size-changed", 0);
+		return new Promise<{ opacity: string; transition: string }>((resolve) => {
+			function inspectFirstDisabledFrame() {
+				if (button.disabled) {
+					const style = getComputedStyle(button);
+					resolve({ opacity: style.opacity, transition: style.transitionProperty });
+				} else {
+					requestAnimationFrame(inspectFirstDisabledFrame);
+				}
+			}
+			requestAnimationFrame(inspectFirstDisabledFrame);
+		});
+	});
+	expect(disabled).toEqual({ opacity: "0.4", transition: "none" });
+});
+
 test("the compact toolbar keeps profile drafts, live commands and save within reach", async ({
 	page,
 }) => {
@@ -492,7 +548,10 @@ test("the compact toolbar keeps profile drafts, live commands and save within re
 	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 	await expect(save).toBeInViewport({ ratio: 1 });
 	await save.click();
-	await expect(page.getByText(en.toast.settingsError, { exact: true })).toBeVisible();
+	const toaster = page.locator(".settings-toaster[data-sonner-toaster]");
+	await expect(toaster.getByText(en.toast.settingsError, { exact: true })).toBeVisible();
+	await expect(toaster).toHaveAttribute("data-x-position", "right");
+	await expect(toaster).toHaveAttribute("data-y-position", "bottom");
 	await expect(size).toHaveValue("89");
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
 	await save.click();

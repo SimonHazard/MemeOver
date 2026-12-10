@@ -32,8 +32,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@playwright/test": "^1.65.1",
-    "@tanstack/intent": "0.5.6",
-    "shadcn": "^4.23.1"
+    "@tanstack/intent": "0.5.6"
   },
   "intent": {
     "skills": ["@tanstack/router-core", "@tanstack/router-plugin", "@tanstack/virtual-file-routes"]

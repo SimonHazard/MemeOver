@@ -125,3 +125,50 @@ test("the Settings page reopens the notes in French", async ({ page }) => {
 	await notes.getByRole("button", { name: "C’est noté" }).click();
 	await expect(notes).toHaveCount(0);
 });
+
+for (const source of ["manual", "automatic"] as const) {
+	test(`the ${source} notes fade out without flashing`, async ({ page }) => {
+		await page.emulateMedia({ reducedMotion: "no-preference" });
+		await page.goto(
+			`/test/browser/settings.html${source === "automatic" ? "?whats-new=1.16.0" : ""}`,
+		);
+		if (source === "manual") {
+			await page.getByRole("button", { name: "Settings", exact: true }).click();
+			await page.getByRole("button", { name: "What’s new", exact: true }).click();
+		}
+		const notes = dialog(page);
+		await expect(notes).toHaveCSS("opacity", "1");
+		// Sample visible frames even when the SDK removes the node before transitionend.
+		await page.addStyleTag({
+			content:
+				".memo-dialog-motion { transition-duration: 800ms !important; animation-duration: 800ms !important; }",
+		});
+		const fade = await notes.evaluateHandle((element) => ({
+			frames: new Promise<number[]>((resolve) => {
+				element.addEventListener(
+					"click",
+					() => {
+						const deadline = performance.now() + 2000;
+						const opacities: number[] = [];
+						function sample(now: number) {
+							if (!element.isConnected || now >= deadline) {
+								resolve(opacities);
+								return;
+							}
+							const style = getComputedStyle(element);
+							if (style.display !== "none") opacities.push(Number(style.opacity));
+							requestAnimationFrame(sample);
+						}
+						requestAnimationFrame(sample);
+					},
+					{ capture: true, once: true },
+				);
+			}),
+		}));
+		await notes.getByRole("button", { name: "Got it" }).click();
+		const frames = await fade.evaluate(({ frames }) => frames);
+		expect(frames.some((opacity) => opacity > 0.01 && opacity < 0.99)).toBe(true);
+		expect(frames.every((opacity, i) => i === 0 || opacity <= frames[i - 1] + 0.01)).toBe(true);
+		await expect(notes).toHaveCount(0);
+	});
+}

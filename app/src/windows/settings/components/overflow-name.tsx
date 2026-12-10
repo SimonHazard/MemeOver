@@ -6,10 +6,15 @@ import "./overflow-name.css";
 export function OverflowName({ text, className }: { text: string; className?: string }) {
 	const viewport = useRef<HTMLParagraphElement>(null);
 	const [overflow, setOverflow] = useState(0);
+	const [tooltipOpen, setTooltipOpen] = useState(false);
 	useEffect(() => {
 		const node = viewport.current;
 		if (!node) return;
-		const measure = () => setOverflow(text ? Math.max(0, node.scrollWidth - node.clientWidth) : 0);
+		const measure = () => {
+			const next = text ? Math.max(0, node.scrollWidth - node.clientWidth) : 0;
+			setOverflow(next);
+			if (next === 0) setTooltipOpen(false);
+		};
 		const observer = new ResizeObserver(measure);
 		observer.observe(node);
 		document.fonts.addEventListener("loadingdone", measure);
@@ -21,9 +26,15 @@ export function OverflowName({ text, className }: { text: string; className?: st
 	}, [text]);
 
 	return (
-		<Tooltip>
+		<Tooltip disabled={overflow === 0} open={tooltipOpen} onOpenChange={setTooltipOpen}>
 			<TooltipTrigger
-				disabled={overflow === 0}
+				// Programmatic focus can be focus-visible before the SDK has seen a keyboard event.
+				onFocus={(event) => {
+					if (overflow > 0 && event.currentTarget.matches(":focus-visible")) {
+						setTooltipOpen(true);
+					}
+				}}
+				onBlur={() => setTooltipOpen(false)}
 				render={
 					<p
 						ref={viewport}
@@ -38,13 +49,15 @@ export function OverflowName({ text, className }: { text: string; className?: st
 			>
 				<span key={text}>{text}</span>
 			</TooltipTrigger>
-			<TooltipContent
-				aria-hidden="true"
-				dir="auto"
-				className="max-w-[min(30rem,85vw)] wrap-anywhere"
-			>
-				{text}
-			</TooltipContent>
+			{overflow > 0 && (
+				<TooltipContent
+					aria-hidden="true"
+					dir="auto"
+					className="max-w-[min(30rem,85vw)] wrap-anywhere"
+				>
+					{text}
+				</TooltipContent>
+			)}
 		</Tooltip>
 	);
 }

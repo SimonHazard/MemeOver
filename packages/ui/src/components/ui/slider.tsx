@@ -1,10 +1,16 @@
 "use client";
 
-import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { cn } from "@memeover/ui/lib/utils";
+import {
+	SliderControl,
+	SliderIndicator,
+	Slider as SliderPrimitive,
+	SliderThumb,
+	SliderTrack,
+} from "@ui-sdk/react/slider";
 import * as React from "react";
 
-function Slider<Value extends number | readonly number[]>({
+function Slider<Value extends number | number[]>({
 	className,
 	"aria-label": ariaLabel,
 	"aria-labelledby": ariaLabelledBy,
@@ -13,7 +19,9 @@ function Slider<Value extends number | readonly number[]>({
 	min = 0,
 	max = 100,
 	...props
-}: SliderPrimitive.Root.Props<Value>) {
+}: Omit<React.ComponentProps<typeof SliderPrimitive<Value>>, "className"> & {
+	className?: string;
+}) {
 	const _values = React.useMemo(() => {
 		const current = value ?? defaultValue;
 		if (Array.isArray(current)) return current;
@@ -21,8 +29,7 @@ function Slider<Value extends number | readonly number[]>({
 	}, [value, defaultValue, min]);
 
 	return (
-		<SliderPrimitive.Root
-			data-slot="slider"
+		<SliderPrimitive
 			aria-label={ariaLabel}
 			aria-labelledby={ariaLabelledBy}
 			defaultValue={defaultValue}
@@ -36,9 +43,8 @@ function Slider<Value extends number | readonly number[]>({
 			)}
 			{...props}
 		>
-			<SliderPrimitive.Control
-				// Base UI focuses a native range input, on which Enter implicitly submits the
-				// enclosing form. Keep Enter inert on sliders, as with the previous slider role.
+			<SliderControl
+				// Enter on the native range input must leave the settings draft unsaved.
 				onKeyDown={(event) => {
 					if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
 						event.preventDefault();
@@ -46,27 +52,22 @@ function Slider<Value extends number | readonly number[]>({
 				}}
 				className="relative flex w-full touch-none items-center select-none data-[disabled]:opacity-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col"
 			>
-				<SliderPrimitive.Track
-					data-slot="slider-track"
-					className="bg-muted relative grow overflow-hidden rounded-full data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5"
-				>
-					<SliderPrimitive.Indicator
-						data-slot="slider-range"
-						className="bg-primary data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
-					/>
-				</SliderPrimitive.Track>
-				{Array.from({ length: _values.length }, (_, index) => (
-					<SliderPrimitive.Thumb
-						data-slot="slider-thumb"
-						key={index}
-						index={index}
-						aria-label={ariaLabel}
-						aria-labelledby={ariaLabelledBy}
-						className="border-primary ring-ring/50 block size-4 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
-					/>
-				))}
-			</SliderPrimitive.Control>
-		</SliderPrimitive.Root>
+				<SliderTrack className="bg-muted relative grow rounded-full data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5">
+					<div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+						<SliderIndicator className="bg-primary data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full" />
+					</div>
+					{Array.from({ length: _values.length }, (_, index) => (
+						<SliderThumb
+							key={index}
+							index={index}
+							aria-label={ariaLabel}
+							aria-labelledby={ariaLabelledBy}
+							className="border-primary ring-ring/50 block size-4 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow] hover:ring-4 has-focus-visible:ring-4 has-focus-visible:outline-hidden data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+						/>
+					))}
+				</SliderTrack>
+			</SliderControl>
+		</SliderPrimitive>
 	);
 }
 

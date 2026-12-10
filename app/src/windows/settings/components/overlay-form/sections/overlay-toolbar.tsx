@@ -42,8 +42,10 @@ export function OverlayToolbar({
 		<div ref={bar} className="memo-overlay-bar">
 			<div className="memo-overlay-bar-group">
 				<OverlayControls />
-				<SkipButton />
-				<QueueBadge />
+				<div className="memo-overlay-bar-playback">
+					<SkipButton />
+					<QueueBadge />
+				</div>
 				<OverlaySamples desktopEnabled={desktopEnabled} />
 			</div>
 			<div ref={actions} className="memo-overlay-bar-group memo-overlay-bar-actions">

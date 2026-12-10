@@ -1,17 +1,21 @@
-import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar";
 import { cn } from "@memeover/ui/lib/utils";
+import {
+	AvatarFallback as AvatarFallbackPrimitive,
+	AvatarImage as AvatarImagePrimitive,
+	Avatar as AvatarPrimitive,
+} from "@ui-sdk/react/avatar";
 import type * as React from "react";
 
 function Avatar({
 	className,
 	size = "default",
 	...props
-}: AvatarPrimitive.Root.Props & {
+}: Omit<React.ComponentProps<typeof AvatarPrimitive>, "className"> & {
+	className?: string;
 	size?: "default" | "sm" | "lg";
 }) {
 	return (
-		<AvatarPrimitive.Root
-			data-slot="avatar"
+		<AvatarPrimitive
 			data-size={size}
 			className={cn(
 				"group/avatar relative flex size-8 shrink-0 overflow-hidden rounded-full select-none data-[size=lg]:size-10 data-[size=sm]:size-6",
@@ -22,20 +26,32 @@ function Avatar({
 	);
 }
 
-function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
+function AvatarImage({
+	className,
+	src,
+	srcSet,
+	...props
+}: Omit<React.ComponentProps<typeof AvatarImagePrimitive>, "className"> & { className?: string }) {
+	if (!src && !srcSet) return null;
+
 	return (
-		<AvatarPrimitive.Image
-			data-slot="avatar-image"
+		<AvatarImagePrimitive
+			src={src || undefined}
+			srcSet={srcSet}
 			className={cn("aspect-square size-full", className)}
 			{...props}
 		/>
 	);
 }
 
-function AvatarFallback({ className, ...props }: AvatarPrimitive.Fallback.Props) {
+function AvatarFallback({
+	className,
+	...props
+}: Omit<React.ComponentProps<typeof AvatarFallbackPrimitive>, "className"> & {
+	className?: string;
+}) {
 	return (
-		<AvatarPrimitive.Fallback
-			data-slot="avatar-fallback"
+		<AvatarFallbackPrimitive
 			className={cn(
 				"bg-muted text-muted-foreground flex size-full items-center justify-center rounded-full text-sm group-data-[size=sm]/avatar:text-xs",
 				className,

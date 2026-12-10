@@ -1,21 +1,24 @@
-import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
-
 import { cn } from "@memeover/ui/lib/utils";
+import {
+	ProgressIndicator,
+	Progress as ProgressPrimitive,
+	ProgressTrack,
+} from "@ui-sdk/react/progress";
+import type { ComponentProps } from "react";
 
-function Progress({ className, ...props }: ProgressPrimitive.Root.Props) {
+function Progress({
+	className,
+	...props
+}: Omit<ComponentProps<typeof ProgressPrimitive>, "className"> & { className?: string }) {
 	return (
-		<ProgressPrimitive.Root
-			data-slot="progress"
+		<ProgressPrimitive
 			className={cn("bg-primary/20 relative h-2 w-full overflow-hidden rounded-full", className)}
 			{...props}
 		>
-			<ProgressPrimitive.Track data-slot="progress-track" className="size-full">
-				<ProgressPrimitive.Indicator
-					data-slot="progress-indicator"
-					className="bg-primary h-full transition-[width] duration-200 ease-out"
-				/>
-			</ProgressPrimitive.Track>
-		</ProgressPrimitive.Root>
+			<ProgressTrack className="size-full">
+				<ProgressIndicator className="bg-primary h-full transition-[width] duration-200 ease-out" />
+			</ProgressTrack>
+		</ProgressPrimitive>
 	);
 }
 
