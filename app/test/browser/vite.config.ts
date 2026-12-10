@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { mergeConfig } from "vite";
-import appConfig from "../../vite.config.ts";
+import { createAppConfig } from "../../vite.config.ts";
 
-export default mergeConfig(appConfig, {
+export default mergeConfig(createAppConfig({ bundleAllMemoVariants: true }), {
 	build: {
 		rolldownOptions: {
 			input: {
