@@ -1,7 +1,9 @@
 mod broker;
 mod local;
+mod page;
 
 use broker::{Account, Broker, Connection, Exchange, Guilds};
+use page::{CallbackOutcome, Locale, Theme};
 use serde::{Deserialize, Serialize};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -97,6 +99,8 @@ pub fn discord_login_start(
     window: WebviewWindow,
     state: State<'_, DiscordLoginState>,
     request_id: String,
+    locale: Option<String>,
+    theme: Option<String>,
 ) -> Result<(), LoginError> {
     if request_id.len() != 36
         || !request_id
@@ -116,7 +120,11 @@ pub fn discord_login_start(
         cancelled: cancelled.clone(),
         exchange: None,
     });
-    tauri::async_runtime::spawn(login(window, broker, request_id, cancelled));
+    let app_locale = Locale::from_app(locale.as_deref());
+    let app_theme = Theme::from_app(theme.as_deref());
+    tauri::async_runtime::spawn(login(
+        window, broker, request_id, cancelled, app_locale, app_theme,
+    ));
     Ok(())
 }
 
@@ -136,8 +144,11 @@ async fn login(
     broker: Broker,
     request_id: String,
     cancelled: Arc<AtomicBool>,
+    locale: Option<Locale>,
+    theme: Theme,
 ) {
-    let mut result = receive_exchange(&window, &broker, &request_id, cancelled).await;
+    let mut result =
+        receive_exchange(&window, &broker, &request_id, cancelled, locale, theme).await;
     let state = window.state::<DiscordLoginState>();
     // Recheck ownership after network and browser work. A stale return may only be revoked.
     let event = state.lock().ok().and_then(|mut current| {
@@ -166,6 +177,8 @@ async fn receive_exchange(
     broker: &Broker,
     request_id: &str,
     cancelled: Arc<AtomicBool>,
+    locale: Option<Locale>,
+    theme: Theme,
 ) -> Result<Exchange, LoginError> {
     let loopback = Loopback::bind()?;
     let mut random = [0; 32];
@@ -182,10 +195,28 @@ async fn receive_exchange(
         .open_url(authorization.to_string(), None::<&str>)
         .map_err(|_| LoginError::Unavailable)?;
     progress(window, request_id, Progress::BrowserOpened);
-    let code = tauri::async_runtime::spawn_blocking(move || loopback.receive(&cancelled))
-        .await
-        .map_err(|_| LoginError::Unavailable)??;
-    broker.exchange(code, verifier).await
+    let handoff = {
+        let cancelled = cancelled.clone();
+        tauri::async_runtime::spawn_blocking(move || loopback.receive(&cancelled, locale, theme))
+            .await
+            .map_err(|_| LoginError::Unavailable)??
+    };
+    if !cancelled.load(Ordering::Relaxed) {
+        crate::settings_window::focus(window);
+    }
+    let result = broker.exchange(handoff.code, verifier).await;
+    let outcome = if cancelled.load(Ordering::Relaxed) {
+        CallbackOutcome::Cancelled
+    } else {
+        match &result {
+            Ok(_) => CallbackOutcome::Success,
+            Err(LoginError::AccessDenied | LoginError::Cancelled) => CallbackOutcome::Cancelled,
+            Err(_) => CallbackOutcome::Failed,
+        }
+    };
+    let responder = handoff.responder;
+    let _ = tauri::async_runtime::spawn_blocking(move || responder.finish(outcome)).await;
+    result
 }
 
 #[tauri::command]

@@ -2,6 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { useIsPresent } from "framer-motion";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "@/components/theme";
 import { settingsCloseRequests } from "../../settings-close";
 import type { SetupValues } from "./schema";
 
@@ -66,6 +68,8 @@ export function useDiscordLogin(
 	enabled: boolean,
 	onConnect: (connection: DiscordConnection) => Promise<void>,
 ) {
+	const { i18n } = useTranslation();
+	const { theme } = useTheme();
 	const present = useIsPresent();
 	const [status, setStatus] = useState<LoginStatus | null>(null);
 	const [account, setAccount] = useState<Account | null>(null);
@@ -217,7 +221,11 @@ export function useDiscordLogin(
 				request.unlisten();
 				return;
 			}
-			await invoke("discord_login_start", { requestId: request.id });
+			await invoke("discord_login_start", {
+				requestId: request.id,
+				locale: i18n.resolvedLanguage ?? i18n.language,
+				theme,
+			});
 			// A very quick cancel can run before the native start command claims the request.
 			if (request.cancelled) await cancelNative(request.id);
 		} catch (problem) {

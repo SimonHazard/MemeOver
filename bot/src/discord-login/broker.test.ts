@@ -492,4 +492,39 @@ describe("official Discord login HTTP broker", () => {
 		release.resolve(Response.json({ user: ACCOUNT }));
 		await expectError(await pendingConnection, 401, "session_expired");
 	});
+
+	test("renders a branded HTML error page for browser navigations on callback failures", async () => {
+		const disabledServer = createServer();
+		const disabledHtml = await send(disabledServer, "/callback?state=invalid&code=abc", {
+			headers: { accept: "text/html,application/xhtml+xml", "accept-language": "fr-FR,fr;q=0.9" },
+		});
+		expect(disabledHtml.status).toBe(503);
+		expect(disabledHtml.headers.get("content-type")).toBe("text/html; charset=utf-8");
+		expect(disabledHtml.headers.get("cache-control")).toBe("no-store");
+		expect(disabledHtml.headers.get("referrer-policy")).toBe("no-referrer");
+		expect(disabledHtml.headers.get("content-security-policy")).toContain("default-src 'none'");
+		const disabledBody = await disabledHtml.text();
+		expect(disabledBody).toContain('lang="fr"');
+		expect(disabledBody).toContain("Connexion Discord indisponible");
+		expect(disabledBody.toLowerCase()).not.toContain("<script");
+
+		const f = fixture();
+		const { server } = f.boot();
+		const { state } = await begin(server);
+		f.time.now += 5 * 60 * 1000;
+		const expiredHtml = await send(server, `/callback?state=${state}&code=${DISCORD_CODE}`, {
+			headers: {
+				accept: "text/html,application/xhtml+xml",
+				"accept-language": "en-US,en;q=0.9,fr;q=0.8",
+			},
+		});
+		expect(expiredHtml.status).toBe(400);
+		expect(expiredHtml.headers.get("content-type")).toBe("text/html; charset=utf-8");
+		expect(expiredHtml.headers.get("location")).toBeNull();
+		const expiredBody = await expiredHtml.text();
+		expect(expiredBody).toContain('lang="en"');
+		expect(expiredBody).toContain("This sign-in link is no longer valid");
+		expect(expiredBody).not.toContain(DISCORD_CODE);
+		expect(expiredBody).not.toContain(state ?? "");
+	});
 });

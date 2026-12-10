@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { type DiscordLoginProvider, DiscordLoginUnavailable, SNOWFLAKE } from "./discord";
+import { acceptsHtml, type CallbackErrorKind, renderCallbackErrorPage } from "./page";
 import type { openSessionStore } from "./session-store";
 
 export const DISCORD_LOGIN_BASE_PATH = "/v1/discord-login";
@@ -95,8 +96,17 @@ async function readObject(request: Request): Promise<Record<string, unknown>> {
 	}
 }
 
-export function disabledDiscordLogin(route: Route): Response {
-	return route === "capability" ? json({ enabled: false }) : failure("disabled");
+function callbackFailure(error: CallbackErrorKind, request?: Request): Response {
+	if (acceptsHtml(request)) {
+		return renderCallbackErrorPage(error, ERRORS[error], request);
+	}
+	return failure(error);
+}
+
+export function disabledDiscordLogin(route: Route, request?: Request): Response {
+	if (route === "capability") return json({ enabled: false });
+	if (route === "callback") return callbackFailure("disabled", request);
+	return failure("disabled");
 }
 
 export function createDiscordLoginBroker(options: BrokerOptions) {
@@ -170,14 +180,14 @@ export function createDiscordLoginBroker(options: BrokerOptions) {
 			searchParams.getAll(denial ? "error" : "code").length !== 1 ||
 			(!denial && searchParams.has("error"))
 		) {
-			return failure("invalid_return");
+			return callbackFailure("invalid_return", request);
 		}
 		const key = fingerprint(state);
 		const pending = authorizations.get(key);
-		if (!pending) return failure("invalid_return");
+		if (!pending) return callbackFailure("invalid_return", request);
 		authorizations.delete(key);
 		const at = now();
-		if (at >= pending.expiresAt) return failure("invalid_return");
+		if (at >= pending.expiresAt) return callbackFailure("invalid_return", request);
 
 		const code = issueToken();
 		handoffs.set(fingerprint(code), {
@@ -301,7 +311,7 @@ export function createDiscordLoginBroker(options: BrokerOptions) {
 
 	return {
 		async handle(route: Route, request: Request, guildId?: string): Promise<Response> {
-			if (closed) return disabledDiscordLogin(route);
+			if (closed) return disabledDiscordLogin(route, request);
 			try {
 				switch (route) {
 					case "capability":
@@ -319,10 +329,14 @@ export function createDiscordLoginBroker(options: BrokerOptions) {
 				// Upstream errors may carry a URL, authorization header or response body.
 				if (error instanceof DiscordLoginUnavailable) {
 					reportFailure("discord_login_discord_unavailable");
-					return failure("discord_unavailable");
+					return route === "callback"
+						? callbackFailure("discord_unavailable", request)
+						: failure("discord_unavailable");
 				}
 				reportFailure("discord_login_failed");
-				return failure("service_unavailable");
+				return route === "callback"
+					? callbackFailure("service_unavailable", request)
+					: failure("service_unavailable");
 			}
 		},
 		purge() {
