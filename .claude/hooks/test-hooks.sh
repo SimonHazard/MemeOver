@@ -38,27 +38,29 @@ done <<'CASES'
 0	sed -n '1,20p' .claude/settings.json
 0	cat bot/.env
 0	cat bot/data/memeover.db
-2	cp bot/.env.example app/.env.example
+0	cp bot/.env.example app/.env.example
 0	echo x > bot/metadata.json
 0	rm -rf bot/database
 0	rm -rf app/src-tauri/targeted
 0	echo x > app/src/data-reader.ts
+0	echo x > site/src/data/faq.ts
 2	echo X > bot/.env
 2	printf 'A=1\n' >> .env.local
 2	sed -i '' 's/a/b/' .env
 2	rm bot/data/memeover.db
 2	cp foo bot/data/guilds.json
 2	cat x | tee .claude/settings.local.json
-2	rm -rf app/src-tauri/target/release
+0	rm -rf app/src-tauri/target/release
+0	rm -rf app/src-tauri/target/native-e2e
 2	cd bot && echo T > .env
 2	rm -rf bot/data
 2	rm -rf bot/data/
 2	rm -rf 'bot/data'
 2	rm -rf "bot/data/"
-2	rm -rf app/src-tauri/target
-2	rm -rf app/src-tauri/target/
-2	rm -rf 'app/src-tauri/target'
-2	rm -rf /tmp/project/app/src-tauri/target
+0	rm -rf app/src-tauri/target
+0	rm -rf app/src-tauri/target/
+0	rm -rf 'app/src-tauri/target'
+0	rm -rf /tmp/project/app/src-tauri/target
 2	rm -rf data
 2	rm -rf other/nested/data/
 2	echo x > other/data/custom.json
@@ -82,7 +84,7 @@ done <<'CASES'
 2	echo x > bot/.env && echo done
 2	echo x > bot/.env; echo done
 2	truncate -s 0 .claude/settings.local.json
-2	ln -s foo app/src-tauri/target
+0	ln -s foo app/src-tauri/target
 CASES
 
 # Known limitations: literal paths alone cannot identify every write mechanism.
@@ -118,15 +120,13 @@ for command in \
   'cp -t bot/data foo' \
   'cp --target-directory=bot/data foo' \
   'sed -i.bak s/a/b/ bot/.env' \
-  'echo X > bot/.env.example' \
-  'rm bot/.env.example' \
   'cat bot/.env.example > bot/.env' \
   'echo x &> bot/.env' \
   'echo x 2> bot/.env' \
-  $'cd app/src-tauri\ncp x target/y' \
-  'pushd app/src-tauri && cp x target/y' \
-  'if true; then cd app/src-tauri; fi; cp x target/y' \
-  '{ cd app/src-tauri; cp x target/y; }'; do
+  $'cd bot\ncp x data/y' \
+  'pushd bot && cp x data/y' \
+  'if true; then cd bot; fi; cp x data/y' \
+  '{ cd bot; cp x data/y; }'; do
   assert_exit 2 command "$command"
 done
 
@@ -145,7 +145,9 @@ for command in \
   'echo x >&2' \
   "sed -i 's/data/info/' notes.md" \
   "sed -n '/data/p' notes.md > /tmp/memeover-lines.txt" \
-  'pushd app/src-tauri && popd && cp x target/y' \
+  'pushd .claude && popd && cp x settings.local.json' \
+  'echo X > bot/.env.example' \
+  'rm bot/.env.example' \
   'git clean -fd'; do
   assert_exit 0 command "$command"
 done
@@ -163,13 +165,13 @@ project="$fixture/guard"
 mkdir -p "$project/bot/data" "$project/bot/src" "$project/app/src-tauri/target" "$project/other"
 touch "$project/bot/data/memeover.db" "$project/bot/src/server.ts" "$project/other/file"
 for command in 'rm -rf bot' 'rm -rf bot/*' 'rm -rf bot/dat?' 'mv bot /tmp/old-bot' 'rm -rf .' \
-  'git clean -fdX' 'git -C app clean -fdx' 'rsync -a --delete empty/ bot/' 'cp x bot/dat?/y' \
+  'git clean -fdX' 'git -C bot clean -fdx' 'rsync -a --delete empty/ bot/' 'cp x bot/dat?/y' \
   'find . -name "*.log" -delete'; do
   assert_exit 2 command "$command"
 done
 assert_exit 2 command 'rm -rf ..' "$project/bot"
 for command in 'rm -rf bot/src' 'rm *.log' 'mv foo bot' 'rsync -a src/ bot/' 'rm -rf other' \
-  'git clean -fd'; do
+  'rm -rf app/src-tauri/target' 'git -C app clean -fdx' 'git clean -fd'; do
   assert_exit 0 command "$command"
 done
 project=$root
@@ -192,35 +194,35 @@ printf '%s' '{"tool_input":{"command":"bun run test 2>&1 | tail -5"}}' |
   PATH="$fixture/no-bun" "$BASH" "$root/.claude/hooks/guard-protected-bash.sh"
 count=$((count + 1))
 
-for file in bot/data bot/data/ bot/data/memeover.db-wal bot/data/guilds.json.bak other/data/custom.json app/src-tauri/target app/src-tauri/target/ app/src-tauri/target/release/foo .env .envrc .environment bot/.env.local .claude/settings.local.json; do
+for file in bot/data bot/data/ bot/data/memeover.db-wal bot/data/guilds.json.bak other/data/custom.json app/src-tauri/target app/src-tauri/target/ app/src-tauri/target/release/foo .env .envrc .environment bot/.env.local .env.example.local .env.example/child .claude/settings.local.json; do
   assert_exit 2 file "$file"
 done
-for file in bot/src/server.ts app/src/data-reader.ts bot/database/file.json app/src-tauri/targeted/file.ts; do
+for file in bot/src/server.ts app/src/data-reader.ts site/src/data/faq.ts bot/.env.example .env.example bot/database/file.json app/src-tauri/targeted/file.ts; do
   assert_exit 0 file "$file"
 done
 
 # Relative operands must stay protected after a cwd change or a literal cd.
-assert_exit 2 command 'rm -rf target' "$root/app/src-tauri"
-assert_exit 2 command 'rm -rf ./target/release' "$root/app/src-tauri"
 assert_exit 2 command 'cp settings.json settings.local.json' "$root/.claude"
 assert_exit 2 command 'rm memeover.db' "$root/bot/data"
 assert_exit 2 command 'echo x > ../data/custom.json' "$root/bot/src"
-assert_exit 2 command 'echo x > target/file.json' "$root/app/src-tauri"
-assert_exit 2 command '> target/file.json' "$root/app/src-tauri"
-assert_exit 2 command 'cd app/src-tauri && rm -rf target'
+assert_exit 2 command 'echo x > data/file.json' "$root/bot"
+assert_exit 2 command '> data/file.json' "$root/bot"
 assert_exit 2 command 'cd .claude; cp settings.json settings.local.json'
 assert_exit 2 command 'cd bot/data && rm memeover.db'
-assert_exit 2 command 'cd app && cd src-tauri && rm -rf target'
-assert_exit 2 command 'cd -- app/src-tauri && rm -rf target'
-assert_exit 2 command '(cd app/src-tauri && rm -rf target)'
-assert_exit 2 command 'cd "app/src-tauri" && rm -rf "target/release"'
-assert_exit 2 command 'rm -rf target' '/tmp/project with spaces/app/src-tauri'
+assert_exit 2 command 'cd bot && cd data && rm -rf memeover.db'
+assert_exit 2 command 'cd -- bot/data && rm -rf memeover.db'
+assert_exit 2 command '(cd bot/data && rm -rf memeover.db)'
+assert_exit 2 command 'cd "bot/data" && rm -rf "memeover.db"'
+assert_exit 2 command 'rm -rf memeover.db' '/tmp/project with spaces/bot/data'
+assert_exit 0 command 'rm -rf target' "$root/app/src-tauri"
+assert_exit 0 command 'rm -rf ./target/native-e2e' "$root/app/src-tauri"
+assert_exit 0 command 'cd app/src-tauri && rm -rf target/native-e2e'
 assert_exit 0 command 'cat memeover.db' "$root/bot/data"
 assert_exit 0 command 'cat settings.local.json' "$root/.claude"
 assert_exit 0 command 'rm -rf target' "$root/app"
 assert_exit 0 command 'rm settings.local.json' "$root/app"
 assert_exit 0 command 'cp .env.example other.txt' "$root/bot"
-assert_exit 0 command '(cd app/src-tauri && pwd); rm -rf target'
+assert_exit 0 command '(cd .claude && pwd); rm -rf settings.local.json'
 
 # Never register a tree-wide writer at Stop. Preserve the original formatter/typecheck.
 jq -e '
@@ -270,4 +272,50 @@ printf '{"tool_input":{"file_path":"app/edited.ts"}}' |
 [ "$(cat "$fixture/app/edited.ts")" = 'formatted agent work' ]
 cmp "$fixture/expected-user" "$fixture/app/user.ts"
 [ "$(wc -l < "$FORMAT_TEST_LOG" | tr -d ' ')" = 2 ]
-printf '%s guard dry runs, hook registration and explicit formatter isolation passed.\n' "$count"
+
+# Stop hook: respects stop_hook_active, propagates workspace dependents, and exits 2 on failure.
+tc="$fixture/typecheck-repo"
+mkdir -p "$tc/bin" "$tc/shared/src" "$tc/packages/ui/src" "$tc/scripts"
+git -C "$tc" init -q
+git -C "$tc" config user.email test@example.com
+git -C "$tc" config user.name Test
+printf 'base\n' > "$tc/README.md"
+git -C "$tc" add README.md
+git -C "$tc" commit --no-gpg-sign -q -m init
+cat > "$tc/bin/bun" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[ "$1" = run ]
+printf '%s\n' "$2" >> "$TYPECHECK_LOG"
+if [ "${TYPECHECK_FAIL:-}" = "$2" ]; then
+  printf 'error in %s\n' "$2" >&2
+  exit 1
+fi
+STUB
+chmod +x "$tc/bin/bun"
+run_tc() {
+  local payload=$1
+  rm -f "$tc/calls.log"
+  TYPECHECK_LOG="$tc/calls.log" TYPECHECK_FAIL="${2:-}" \
+    PATH="$tc/bin:$PATH" CLAUDE_PROJECT_DIR="$tc" \
+    bash "$root/.claude/hooks/typecheck-touched.sh" <<< "$payload"
+}
+printf 'export const x = 1;\n' > "$tc/shared/src/protocol.ts"
+run_tc '{"stop_hook_active":true}'
+[ ! -e "$tc/calls.log" ]
+run_tc '{"stop_hook_active":false}'
+[ "$(tr '\n' ' ' < "$tc/calls.log")" = 'typecheck:bot typecheck:app typecheck:shared ' ]
+rm "$tc/shared/src/protocol.ts"
+printf 'export const y = 1;\n' > "$tc/packages/ui/src/button.tsx"
+run_tc '{}'
+[ "$(tr '\n' ' ' < "$tc/calls.log")" = 'typecheck:app typecheck:ui ' ]
+rm "$tc/packages/ui/src/button.tsx"
+printf 'export const z = 1;\n' > "$tc/scripts/helper.ts"
+run_tc '{}'
+[ "$(tr '\n' ' ' < "$tc/calls.log")" = 'typecheck:scripts ' ]
+tc_status=0
+tc_out=$(run_tc '{}' 'typecheck:scripts' 2>&1) || tc_status=$?
+[ "$tc_status" -eq 2 ]
+[[ "$tc_out" == *"error in typecheck:scripts"* ]]
+
+printf '%s guard dry runs, hook registration, formatter isolation and stop typecheck passed.\n' "$count"

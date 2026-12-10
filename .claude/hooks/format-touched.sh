@@ -8,7 +8,7 @@ cd "${CLAUDE_PROJECT_DIR:-$(pwd)}"
 files=()
 for file in "$@"; do
   case "$file" in
-    *.ts|*.tsx|*.json|*.css|*.astro) [ -f "$file" ] && files+=("$file") ;;
+    *.ts|*.tsx|*.mjs|*.json|*.css|*.astro) [ -f "$file" ] && files+=("$file") ;;
   esac
 done
 [ "${#files[@]}" -gt 0 ] || exit 0

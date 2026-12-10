@@ -21,7 +21,7 @@ function filterEntries(workflow: string, name: string): string[] {
 
 test("the rust filter watches every file its tests embed", () => {
 	const rustDir = "app/src-tauri/src";
-	const embedded = readdirSync(join(root, rustDir), { recursive: true })
+	const embedded = readdirSync(join(root, rustDir), { recursive: true, encoding: "utf8" })
 		.filter((file) => file.endsWith(".rs"))
 		.flatMap((file) =>
 			[...read(join(rustDir, file)).matchAll(/include_str!\("([^"]+)"\)/g)].map((match) =>

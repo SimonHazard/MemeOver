@@ -18,14 +18,22 @@ const real = (path) => {
 const isOutside = (rel) => rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
 const split = (path) => path.split("/").filter((segment) => segment && segment !== ".");
 
-// `.env*`, every `data` directory, the Tauri build cache and personal Claude settings.
+// `.env*` (except exact `.env.example`), runtime `data` directories (outside `src/`),
+// and personal Claude settings.
 function isProtected(segments) {
 	return segments.some(
 		(segment, i) =>
-			segment === "data" ||
-			segment.startsWith(".env") ||
-			(segment === "app" && segments[i + 1] === "src-tauri" && segments[i + 2] === "target") ||
+			(segment === "data" && !segments.slice(0, i).includes("src")) ||
+			(segment.startsWith(".env") && !(segment === ".env.example" && i === segments.length - 1)) ||
 			(segment === ".claude" && segments[i + 1] === "settings.local.json"),
+	);
+}
+
+// Generated Rust build output: direct edits are blocked, shell cleanup is allowed.
+function isGeneratedOutput(segments) {
+	return segments.some(
+		(segment, i) =>
+			segment === "app" && segments[i + 1] === "src-tauri" && segments[i + 2] === "target",
 	);
 }
 
@@ -117,7 +125,8 @@ function literal(word) {
 // null when the path depends on an expansion or an unknown working directory.
 function resolveWord(word, cwd) {
 	if (word.dynamic) return null;
-	const text = word.text === "~" || word.text.startsWith("~/") ? homedir() + word.text.slice(1) : word.text;
+	const text =
+		word.text === "~" || word.text.startsWith("~/") ? homedir() + word.text.slice(1) : word.text;
 	if (isAbsolute(text)) return resolve(text);
 	return cwd === null ? null : resolve(cwd, text);
 }
@@ -154,7 +163,8 @@ function parse(args, valued = "") {
 function destination(args, valued) {
 	const { options, operands } = parse(args, valued);
 	const target = options.find(
-		(option) => option.value && (/^-[A-Za-z]*t$/.test(option.name) || option.name === "target-directory"),
+		(option) =>
+			option.value && (/^-[A-Za-z]*t$/.test(option.name) || option.name === "target-directory"),
 	);
 	if (target) return { options, dest: target.value, sources: operands };
 	return { options, dest: operands.at(-1), sources: operands.slice(0, -1) };
@@ -205,7 +215,13 @@ const VERBS = new Map(
 		rsync: (ctx, args, cwd) => {
 			const { options, dest, sources } = destination(args, "ef");
 			const names = options.map((option) => option.name);
-			if (dest) check(ctx, dest, cwd, names.some((name) => name.startsWith("delete")));
+			if (dest)
+				check(
+					ctx,
+					dest,
+					cwd,
+					names.some((name) => name.startsWith("delete")),
+				);
 			if (names.includes("remove-source-files")) {
 				for (const source of sources) check(ctx, source, cwd, true);
 			}
@@ -231,7 +247,8 @@ const VERBS = new Map(
 			);
 			if (!inPlace) return cwd;
 			const scripted = options.some(
-				(option) => /^-[A-Za-z]*[ef]$/.test(option.name) || ["expression", "file"].includes(option.name),
+				(option) =>
+					/^-[A-Za-z]*[ef]$/.test(option.name) || ["expression", "file"].includes(option.name),
 			);
 			for (const word of operands.slice(scripted ? 0 : 1)) check(ctx, word, cwd, false);
 			return cwd;
@@ -266,7 +283,9 @@ const VERBS = new Map(
 			["bash", "sh", "zsh", "dash"].map((shell) => [
 				shell,
 				(ctx, args, cwd) => {
-					const script = parse(args, "c").options.find((option) => /^-[A-Za-z]*c$/.test(option.name));
+					const script = parse(args, "c").options.find((option) =>
+						/^-[A-Za-z]*c$/.test(option.name),
+					);
 					if (script?.value) analyze(ctx, script.value.text, cwd);
 					return cwd;
 				},
@@ -277,7 +296,9 @@ const VERBS = new Map(
 
 // Words that run the next word as the command.
 const PREFIXES = new Set(
-	"sudo command builtin exec env nice nohup time xargs if then else elif while until do { !".split(" "),
+	"sudo command builtin exec env nice nohup time xargs if then else elif while until do { !".split(
+		" ",
+	),
 );
 
 function runSimple(ctx, words, targets, cwd) {
@@ -302,7 +323,9 @@ function stripHeredocs(command) {
 		const bodyStart = text.indexOf("\n", operator.lastIndex) + 1;
 		if (bodyStart === 0) break;
 		const delimiter = match[3].replace(/[.-]/g, "\\$&");
-		const close = new RegExp(`^${match[1] ? "\\t*" : ""}${delimiter}$`, "m").exec(text.slice(bodyStart));
+		const close = new RegExp(`^${match[1] ? "\\t*" : ""}${delimiter}$`, "m").exec(
+			text.slice(bodyStart),
+		);
 		const bodyEnd = close ? bodyStart + close.index + close[0].length : text.length;
 		text = text.slice(0, bodyStart) + text.slice(bodyEnd);
 	}
@@ -360,8 +383,12 @@ if (mode === "path") {
 	const path = existsSync(absolute)
 		? real(absolute)
 		: join(real(dirname(absolute)), basename(absolute));
-	if (isProtected(segmentsBelowRoot(path, real(root)))) {
+	const segments = segmentsBelowRoot(path, real(root));
+	if (isProtected(segments)) {
 		fail("Protected project data or personal configuration: edit blocked.");
+	}
+	if (isGeneratedOutput(segments)) {
+		fail("Generated Rust build output: edit blocked.");
 	}
 } else if (mode === "command") {
 	const [command, cwd, root] = args;

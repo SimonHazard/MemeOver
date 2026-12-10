@@ -1,12 +1,13 @@
 {
 	"name": "@memeover/bot",
-	"version": "1.7.6",
+	"version": "1.7.7",
 	"engines": {
 		"bun": ">=1.4.5"
 	},
 	"scripts": {
 		"dev": "bun run --watch src/index.ts",
 		"typecheck": "tsc --noEmit",
+		"typecheck:scripts": "tsc --project ../tsconfig.scripts.json",
 		"test": "bun test src --path-ignore-patterns='**/*.mocked.test.{ts,tsx}'",
 		"start": "bun run src/index.ts"
 	},

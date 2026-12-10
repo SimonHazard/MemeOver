@@ -17,7 +17,7 @@
     "check:versions": "bun scripts/check-versions.ts",
     "check:fix": "biome check --write",
     "verify": "bun run check:ci && bun run check:versions && bun run typecheck && bun run test",
-    "typecheck": "bun run typecheck:bot && bun run typecheck:app && bun run typecheck:shared && bun run typecheck:ui && bun run typecheck:browser",
+    "typecheck": "bun run typecheck:bot && bun run typecheck:app && bun run typecheck:shared && bun run typecheck:ui && bun run typecheck:browser && bun run typecheck:scripts",
     "typecheck:bot": "bun run --cwd bot typecheck",
     "typecheck:app": "bun run --cwd app typecheck",
     "typecheck:shared": "bun run --cwd shared typecheck",
@@ -27,7 +27,8 @@
     "test:mocked": "bun scripts/run-mocked-tests.ts",
     "test:browser": "playwright test",
     "playwright:cli": "playwright cli",
-    "typecheck:browser": "bun run --cwd app typecheck:browser"
+    "typecheck:browser": "bun run --cwd app typecheck:browser",
+    "typecheck:scripts": "bun run --cwd bot typecheck:scripts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
@@ -35,7 +36,7 @@
     "@tanstack/intent": "0.5.6"
   },
   "intent": {
-    "skills": ["@tanstack/router-core", "@tanstack/router-plugin", "@tanstack/virtual-file-routes"]
+    "skills": ["@tanstack/react-router", "@tanstack/router-core", "@tanstack/router-plugin"]
   },
   "overrides": {
     "miniflare": {

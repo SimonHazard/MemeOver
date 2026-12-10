@@ -1,0 +1,9 @@
+{
+	"extends": "./bot/tsconfig.json",
+	"compilerOptions": {
+		"target": "ES2022",
+		"typeRoots": ["./bot/node_modules/@types", "./bot/node_modules"],
+		"noEmit": true
+	},
+	"include": ["scripts"]
+}
