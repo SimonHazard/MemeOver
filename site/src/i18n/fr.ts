@@ -2,9 +2,9 @@ import type { Translations } from "./en";
 
 export const fr: Translations = {
 	meta: {
-		title: "MemeOver",
+		title: "MemeOver — Overlay et LiveChat Discord gratuit (bureau & OBS)",
 		description:
-			"MemeOver, l’overlay Discord gratuit de Simon Hazard inspiré du LiveChat de la Cacabox. Affichez les mèmes de vos amis sur votre bureau ou dans OBS.",
+			"MemeOver, l’overlay et LiveChat Discord gratuit et open source. Affichez les mèmes, GIFs, sons et réactions de vos amis sur votre bureau ou dans OBS.",
 		imageAlt: "Memo à côté du logo MemeOver avec une ombre violette sur fond jaune.",
 	},
 	nav: {
@@ -16,6 +16,7 @@ export const fr: Translations = {
 	},
 	hero: {
 		title: "MemeOver",
+		heading: "MemeOver — Overlay et LiveChat Discord gratuit",
 		description: "Envoyez des mèmes sur l’écran de vos amis, en direct depuis Discord.",
 		cta_download: "Télécharger l’app",
 		cta_invite: "Ajouter le bot à Discord",
@@ -242,6 +243,7 @@ export const fr: Translations = {
 		title: "Du LiveChat de la Cacabox à MemeOver",
 		description:
 			"Le LiveChat de la Cacabox m’a inspiré MemeOver il y a quelques années. Au départ, j’ai créé l’app pour m’amuser avec mes amis. J’ai eu envie de lui donner un nouvel élan en la rendant plus simple à installer et à utiliser, pour partager avec vous le plaisir que je prends à la développer et à m’en servir au quotidien.",
+		livechatLink: "Découvrir le LiveChat Discord avec MemeOver →",
 		viewOnGithub: "Voir sur GitHub",
 		joinDiscord: "Rejoignez le Discord",
 		reportBug: "Signaler un bug",
@@ -335,6 +337,57 @@ export const fr: Translations = {
 	changelog: {
 		title: "Notes de version",
 		description: "Historique des versions du dépôt. Les notes de version sont rédigées en anglais.",
+	},
+	livechatDiscord: {
+		navLabel: "LiveChat Discord",
+		metaTitle: "LiveChat Discord entre amis (sans OBS) et en stream — MemeOver",
+		metaDescription:
+			"Transformez un salon Discord en LiveChat à l’écran entre amis. MemeOver est un overlay gratuit et open source qui fonctionne sur bureau sans OBS, et dans OBS.",
+		breadcrumbHome: "MemeOver",
+		kicker: "Overlay gratuit & open source",
+		title: "Un LiveChat Discord entre amis, sur bureau ou dans OBS",
+		intro:
+			"Envoyez des images, GIFs, vidéos, sons, messages courts ou réactions dans un salon Discord et voyez-les apparaître en direct à l’écran. Inspiré du concept de LiveChat popularisé par la Cacabox, MemeOver est un outil gratuit et open source pensé pour fonctionner directement sur le bureau entre amis, sans OBS ni stream — tout en proposant aussi une source navigateur OBS.",
+		disclaimer:
+			"MemeOver est un projet indépendant et open source créé par Simon Hazard, non affilié à un collectif de streamers.",
+		ctaDownload: "Télécharger MemeOver",
+		ctaInvite: "Ajouter le bot à Discord",
+		modesTitle: "Sur le bureau ou dans OBS",
+		modes: [
+			{
+				title: "Entre amis, sans OBS",
+				description:
+					"Chaque ami installe l’app sur Windows, macOS ou Linux. Les images, GIFs, vidéos, sons, textes et réactions envoyés sur Discord s’affichent directement sur son écran pendant vos soirées jeu ou watch parties.",
+			},
+			{
+				title: "En stream, avec OBS",
+				description:
+					"Activez la source navigateur locale de MemeOver dans votre scène OBS. Le mode « Stream uniquement » réserve les médias Discord à vos spectateurs tout en gardant votre bureau libre.",
+			},
+		],
+		setupTitle: "Installer un LiveChat Discord en 3 étapes",
+		setupSteps: [
+			{
+				title: "Ajoutez le bot Discord",
+				description:
+					"Invitez le bot officiel MemeOver sur votre serveur puis lancez /memeover setup une fois (sur tous les salons ou un salon précis).",
+			},
+			{
+				title: "Installez l’app sur chaque PC",
+				description:
+					"Chaque ami installe MemeOver sur Windows, macOS ou Linux et choisit le serveur via la connexion Discord ou /memeover token.",
+			},
+			{
+				title: "Envoyez des mèmes sur bureau ou OBS",
+				description:
+					"Postez une image, un GIF, une vidéo, un son, un texte ou une réaction sur Discord : tout le monde le voit en direct à l’écran ou dans la scène OBS.",
+			},
+		],
+		relatedTitle: "Pour aller plus loin",
+		commandsLink: "Voir toutes les commandes Discord",
+		selfHostLink: "Héberger votre propre bot",
+		faqLink: "Lire la FAQ complète",
+		homeLink: "Retour à la présentation de MemeOver",
 	},
 	menu: {
 		skip: "Aller au contenu",

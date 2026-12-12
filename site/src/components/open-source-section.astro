@@ -1,7 +1,7 @@
 ---
 import { Bug, Coffee, GitFork, MessageCircle } from "lucide-react";
 import type { Locale } from "@/i18n";
-import { getTranslations } from "@/i18n";
+import { getLocalizedPath, getTranslations } from "@/i18n";
 import { communityDiscordHref } from "@/lib/community";
 
 interface Props {
@@ -19,6 +19,14 @@ const dict = getTranslations(lang);
 		</h2>
 		<p class="mx-auto mb-5 max-w-2xl text-lg leading-relaxed">
 			{dict.openSource.description}
+		</p>
+		<p class="mb-5">
+			<a
+				href={getLocalizedPath(lang, "/livechat-discord")}
+				class="inline-block font-display text-sm tracking-wide underline decoration-foreground/40 underline-offset-4 transition-[color,text-decoration-color] duration-200 hover:text-primary-600 hover:decoration-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-100 dark:focus-visible:ring-offset-secondary-950"
+			>
+				{dict.openSource.livechatLink}
+			</a>
 		</p>
 		<p class="text-muted-foreground text-sm mb-10 max-w-lg mx-auto leading-relaxed">
 			{dict.openSource.contribute}

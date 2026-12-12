@@ -19,9 +19,11 @@ const action =
 	<div class="mx-auto grid max-w-6xl items-center gap-8 py-9 sm:gap-10 sm:py-16 lg:grid-cols-[1fr_1.04fr] lg:gap-14 lg:py-24">
 		<div class="min-w-0">
 			<h1>
+				<span class="sr-only">{hero.heading}</span>
 				<img
 					src="/memeover.svg"
-					alt={hero.title}
+					alt=""
+					aria-hidden="true"
 					width={480}
 					height={355}
 					fetchpriority="high"
