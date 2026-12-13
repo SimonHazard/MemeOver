@@ -55,6 +55,38 @@ export function normalizeCaption(raw: string | null | undefined): string | undef
 
 // ─── Extraction ───────────────────────────────────────────────────────────────
 
+export function extractEmbedMedia(embed: Message["embeds"][number]): ExtractedMedia | null {
+	if (embed.video?.url) {
+		if (isAllowedAndFresh(embed.video.url)) {
+			// Discord exposes animated GIF embeds as `gifv`: the transport is
+			// generally MP4/WebM, but the user-facing media type is still GIF.
+			const media_type: MediaType = embed.data?.type === "gifv" ? "gif" : "video";
+			return { url: embed.video.url, media_type };
+		}
+		return null;
+	}
+	if (embed.image?.url) {
+		if (isAllowedAndFresh(embed.image.url)) {
+			const mt = detectMediaType(embed.image.url) ?? "image";
+			return { url: embed.image.url, media_type: mt };
+		}
+		return null;
+	}
+	if (embed.thumbnail?.url) {
+		if (isAllowedAndFresh(embed.thumbnail.url)) {
+			const mt = detectMediaType(embed.thumbnail.url);
+			if (mt) return { url: embed.thumbnail.url, media_type: mt };
+		}
+	}
+	return null;
+}
+
+export function extractContentUrlMedia(url: string): ExtractedMedia | null {
+	const media_type = detectMediaType(url);
+	if (!media_type || !isAllowedAndFresh(url)) return null;
+	return { url, media_type };
+}
+
 /**
  * Extract all media items (images, GIFs, videos, audio) from a Discord message.
  * Checks attachments, embeds, and direct URLs in the message content.
@@ -72,24 +104,8 @@ export function extractMedia(message: Message | PartialMessage): ExtractedMedia[
 	}
 
 	for (const embed of message.embeds) {
-		if (embed.video?.url) {
-			if (isAllowedAndFresh(embed.video.url)) {
-				// Discord exposes animated GIF embeds as `gifv`: the transport is
-				// generally MP4/WebM, but the user-facing media type is still GIF.
-				const media_type: MediaType = embed.data.type === "gifv" ? "gif" : "video";
-				results.push({ url: embed.video.url, media_type });
-			}
-		} else if (embed.image?.url) {
-			if (isAllowedAndFresh(embed.image.url)) {
-				const mt = detectMediaType(embed.image.url) ?? "image";
-				results.push({ url: embed.image.url, media_type: mt });
-			}
-		} else if (embed.thumbnail?.url) {
-			if (isAllowedAndFresh(embed.thumbnail.url)) {
-				const mt = detectMediaType(embed.thumbnail.url);
-				if (mt) results.push({ url: embed.thumbnail.url, media_type: mt });
-			}
-		}
+		const item = extractEmbedMedia(embed);
+		if (item) results.push(item);
 	}
 
 	// Use pathname-based dedup: Discord CDN URLs for the same file may differ
@@ -97,12 +113,12 @@ export function extractMedia(message: Message | PartialMessage): ExtractedMedia[
 	const content = message.content ?? "";
 	const urlMatches = content.match(/https?:\/\/\S+/g) ?? [];
 	for (const url of urlMatches) {
-		const mt = detectMediaType(url);
-		if (mt && isAllowedAndFresh(url)) {
-			const normalizedPath = urlPathname(url);
+		const item = extractContentUrlMedia(url);
+		if (item) {
+			const normalizedPath = urlPathname(item.url);
 			const alreadyCaptured = results.some((r) => urlPathname(r.url) === normalizedPath);
 			if (!alreadyCaptured) {
-				results.push({ url, media_type: mt });
+				results.push(item);
 			}
 		}
 	}

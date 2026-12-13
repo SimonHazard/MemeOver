@@ -288,6 +288,68 @@ test("embed resolution update requires a cached message without embeds", () => {
 	expect(isEmbedResolutionUpdate(uncachedBefore, resolved)).toBe(false);
 	expect(isEmbedResolutionUpdate(alreadyEmbedded, resolved)).toBe(false);
 });
+test("expired Discord CDN content URL followed by a refreshed Discord embed delivers once", () => {
+	const freshHex = Math.floor((Date.now() + 3_600_000) / 1000).toString(16);
+	const expiredContentUrl =
+		"https://media.discordapp.net/attachments/100/200/favorite.gif?ex=1&is=1&hm=old";
+	const refreshedEmbedUrl = `https://media.discordapp.net/attachments/100/200/favorite.gif?ex=${freshHex}&is=60000000&hm=fresh`;
+
+	const initial = makeMessage({ content: expiredContentUrl, embeds: [] });
+	dispatchMedia(initial, true);
+	expect(broadcasts).toHaveLength(0);
+
+	const updated = Object.assign(
+		makeMessage({
+			content: expiredContentUrl,
+			embeds: [{ thumbnail: { url: refreshedEmbedUrl } }],
+		}),
+		{ id: initial.id },
+	);
+	expect(isEmbedResolutionUpdate(initial, updated)).toBe(true);
+	dispatchMedia(updated, false);
+
+	expect(broadcasts).toHaveLength(1);
+	expect(broadcasts[0]?.event).toMatchObject({
+		type: "MEDIA",
+		media_type: "gif",
+		media_url: refreshedEmbedUrl,
+	});
+});
+test("fresh Discord CDN content URL followed by its preview embed delivers once", () => {
+	const freshHex = Math.floor((Date.now() + 3_600_000) / 1000).toString(16);
+	const freshContentUrl = `https://media.discordapp.net/attachments/100/200/image.png?ex=${freshHex}&format=webp&quality=lossless`;
+	const previewEmbedUrl = `https://media.discordapp.net/attachments/100/200/image.png?ex=${freshHex}&format=webp`;
+
+	const initial = makeMessage({ content: freshContentUrl, embeds: [] });
+	dispatchMedia(initial, true);
+	expect(broadcasts).toHaveLength(1);
+
+	const updated = Object.assign(
+		makeMessage({
+			content: freshContentUrl,
+			embeds: [{ thumbnail: { url: previewEmbedUrl } }],
+		}),
+		{ id: initial.id },
+	);
+	expect(isEmbedResolutionUpdate(initial, updated)).toBe(false);
+	expect(broadcasts).toHaveLength(1);
+});
+test("unsupported external embed resolution updates are ignored", () => {
+	const initial = makeMessage({
+		content: "https://x.com/example/status/1000000000000000001",
+		embeds: [],
+	});
+	const updated = Object.assign(
+		makeMessage({
+			content: "https://x.com/example/status/1000000000000000001",
+			embeds: [{ image: { url: "https://jf.x.com/images/media-preview/1000000000000000001" } }],
+		}),
+		{ id: initial.id },
+	);
+
+	expect(hasNewEmbedMedia(updated)).toBe(false);
+	expect(isEmbedResolutionUpdate(initial, updated)).toBe(false);
+});
 function makePartialReaction(): { reaction: MessageReaction; fetch: ReturnType<typeof mock> } {
 	const reaction = makeReaction();
 	const fetch = mock(async () => reaction);

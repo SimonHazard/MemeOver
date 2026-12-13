@@ -6,7 +6,14 @@ import { logger } from "../utils/logger";
 import { guildRegistry } from "../utils/registry";
 import { admitGuildEvent } from "./admission";
 import { shouldDispatch } from "./dedup";
-import { extractMedia, extractStickers, extractText, urlPathname } from "./extractor";
+import {
+	extractContentUrlMedia,
+	extractEmbedMedia,
+	extractMedia,
+	extractStickers,
+	extractText,
+	urlPathname,
+} from "./extractor";
 import { classifyMessageSource, sourceField } from "./source";
 
 const log = logger.child({ module: "dispatcher" });
@@ -145,18 +152,20 @@ export function dispatchMedia(message: Message | PartialMessage, includeText: bo
 }
 
 /**
- * Check whether a message update contains genuinely new embed media
- * that wasn't already present as a URL in the message content.
- * Used to avoid duplicate dispatches when Discord populates embeds
- * after the initial message creation (e.g. Tenor/Giphy links).
+ * Check whether a message update contains genuinely new admissible embed media
+ * that wasn't already accepted as a direct URL in the message content.
+ * Rejected or expired content URLs are excluded so a refreshed Discord CDN
+ * preview (such as a >24h-old favorited GIF) can still be delivered once.
  */
 export function hasNewEmbedMedia(message: Message | PartialMessage): boolean {
 	const contentPathnames = new Set(
-		((message.content ?? "").match(/https?:\/\/\S+/g) ?? []).map(urlPathname),
+		((message.content ?? "").match(/https?:\/\/\S+/g) ?? [])
+			.filter((url) => extractContentUrlMedia(url) !== null)
+			.map(urlPathname),
 	);
 	return message.embeds.some((embed) => {
-		const url = embed.video?.url ?? embed.image?.url ?? embed.thumbnail?.url;
-		return url !== undefined && !contentPathnames.has(urlPathname(url));
+		const item = extractEmbedMedia(embed);
+		return item !== null && !contentPathnames.has(urlPathname(item.url));
 	});
 }
 
