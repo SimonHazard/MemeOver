@@ -41,6 +41,8 @@ for (const [path, other] of [
 	["/fr/legal", "/legal/"],
 	["/legal/", "/fr/legal/"],
 	["/fr/commands/", "/commands/"],
+	["/livechat-discord/", "/fr/livechat-discord/"],
+	["/fr/livechat-discord/", "/livechat-discord/"],
 	["/foo", "/fr/foo/"],
 ])
 	test(`alternate ${path}`, () => expect(getAlternateLocalePath(path)).toBe(other));

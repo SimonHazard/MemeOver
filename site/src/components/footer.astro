@@ -60,7 +60,16 @@ const downloadHref = `${getLocalizedPath(lang, "/")}#download`;
 					</a>
 				</>
 			)}
-			{[ ["/commands",dict.commands.title], ["/self-host",dict.selfHost.title], ["/changelog",dict.changelog.title] ].map(([path,label]) => <a href={getLocalizedPath(lang, path)} class="underline-offset-4 hover:underline">{label}</a>)}
+			{[
+				["/livechat-discord", dict.livechatDiscord.navLabel],
+				["/commands", dict.commands.title],
+				["/self-host", dict.selfHost.title],
+				["/changelog", dict.changelog.title],
+			].map(([path, label]) => (
+				<a href={getLocalizedPath(lang, path)} class="underline-offset-4 hover:underline">
+					{label}
+				</a>
+			))}
  <span class="text-foreground/20">·</span>
  <a href={legalHref}
 				class="transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"

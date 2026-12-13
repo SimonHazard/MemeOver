@@ -4,17 +4,24 @@ import socialCard from "@/assets/memeover-social-card.png";
 import Footer from "@/components/footer.astro";
 import Navbar from "@/components/navbar.astro";
 import { getAlternateLocalePath, getLangFromUrl, getTranslations, t } from "@/i18n";
+import { buildFaqSchema } from "@/lib/structured-data";
 import appPackage from "../../../app/package.json";
 
 interface Props {
 	title?: string;
 	description?: string;
 	noindex?: boolean;
+	structuredData?: ReadonlyArray<Record<string, unknown>>;
 }
 
 const lang = getLangFromUrl(Astro.url);
 const dict = getTranslations(lang);
-const { title, description, noindex = false } = Astro.props;
+const {
+	title,
+	description,
+	noindex = false,
+	structuredData: extraStructuredData = [],
+} = Astro.props;
 const pageTitle = title ?? t(lang, "meta.title");
 const pageDescription = description ?? t(lang, "meta.description");
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
@@ -29,49 +36,53 @@ const releaseUrl = "https://github.com/SimonHazard/MemeOver/releases/latest";
 const locale = lang === "fr" ? "fr_FR" : "en_US";
 const alternateLocale = lang === "fr" ? "en_US" : "fr_FR";
 const isHome = ["/", "/fr/"].includes(canonicalUrl.pathname);
-const structuredData = [
-	{
-		"@context": "https://schema.org",
-		"@type": "SoftwareApplication",
-		name: "MemeOver",
-		alternateName: "Meme Over",
-		url: siteUrl.toString(),
-		description: pageDescription,
-		applicationCategory: "MultimediaApplication",
-		operatingSystem: "Windows, macOS, Linux",
-		softwareVersion: appPackage.version,
-		isAccessibleForFree: true,
-		license: "https://github.com/SimonHazard/MemeOver/blob/main/LICENSE",
-		downloadUrl: releaseUrl,
-		inLanguage: ["en", "fr"],
-		image: ogImage.toString(),
-		featureList: dict.features.items.map((item) => item.title),
-		author: {
-			"@type": "Person",
-			name: "Simon Hazard",
-			url: "https://www.simonhazard.com/",
-		},
-		offers: {
-			"@type": "Offer",
-			price: "0",
-			priceCurrency: "USD",
-			url: releaseUrl,
-		},
-		sameAs: [githubUrl],
-	},
-	{
-		"@context": "https://schema.org",
-		"@type": "WebSite",
-		name: "MemeOver",
-		alternateName: "Meme Over",
-		url: siteUrl.toString(),
-		inLanguage: ["en", "fr"],
-		publisher: {
-			"@type": "Person",
-			name: "Simon Hazard",
-		},
-	},
-];
+const homeStructuredData = isHome
+	? [
+			{
+				"@context": "https://schema.org",
+				"@type": "SoftwareApplication",
+				name: "MemeOver",
+				alternateName: "Meme Over",
+				url: siteUrl.toString(),
+				description: pageDescription,
+				applicationCategory: "MultimediaApplication",
+				operatingSystem: "Windows, macOS, Linux",
+				softwareVersion: appPackage.version,
+				isAccessibleForFree: true,
+				license: "https://github.com/SimonHazard/MemeOver/blob/main/LICENSE",
+				downloadUrl: releaseUrl,
+				inLanguage: ["en", "fr"],
+				image: ogImage.toString(),
+				featureList: dict.features.items.map((item) => item.title),
+				author: {
+					"@type": "Person",
+					name: "Simon Hazard",
+					url: "https://www.simonhazard.com/",
+				},
+				offers: {
+					"@type": "Offer",
+					price: "0",
+					priceCurrency: "USD",
+					url: releaseUrl,
+				},
+				sameAs: [githubUrl],
+			},
+			{
+				"@context": "https://schema.org",
+				"@type": "WebSite",
+				name: "MemeOver",
+				alternateName: "Meme Over",
+				url: siteUrl.toString(),
+				inLanguage: ["en", "fr"],
+				publisher: {
+					"@type": "Person",
+					name: "Simon Hazard",
+				},
+			},
+			buildFaqSchema(dict.faq.items),
+		]
+	: [];
+const structuredData = [...homeStructuredData, ...extraStructuredData];
 ---
 
 <!doctype html>
@@ -138,7 +149,7 @@ const structuredData = [
 		<link rel="icon" type="image/svg+xml" sizes="any" href="/memo-face.svg" />
 		<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
-		{isHome && !noindex && (
+		{structuredData.length > 0 && !noindex && (
 			<script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 		)}
 	</head>

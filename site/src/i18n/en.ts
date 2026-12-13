@@ -1,8 +1,8 @@
 export const en = {
 	meta: {
-		title: "MemeOver",
+		title: "MemeOver — Free Discord Meme Overlay & LiveChat (Desktop & OBS)",
 		description:
-			"MemeOver is Simon Hazard’s free Discord meme overlay, inspired by Cacabox’s LiveChat. Send GIFs, sounds and reactions to your friends’ desktops or an OBS scene.",
+			"MemeOver is a free, open-source Discord meme overlay and LiveChat. Show your friends’ GIFs, videos, sounds and reactions on desktop or OBS.",
 		imageAlt: "Memo beside the MemeOver logo with a violet shadow on a yellow background.",
 	},
 	nav: {
@@ -14,6 +14,7 @@ export const en = {
 	},
 	hero: {
 		title: "MemeOver",
+		heading: "MemeOver — Free Discord meme overlay and LiveChat",
 		description: "Send memes to your friends’ screens, live from Discord.",
 		cta_download: "Download the app",
 		cta_invite: "Add the bot to Discord",
@@ -234,6 +235,7 @@ export const en = {
 		title: "From Cacabox’s LiveChat to MemeOver",
 		description:
 			"Cacabox’s LiveChat inspired me to build MemeOver a few years ago. I started it to have fun with my friends. I wanted to give the project a fresh start by making it easier to install and use, so I could share some of the fun I’ve had building it and using it every day.",
+		livechatLink: "Explore Discord LiveChat with MemeOver →",
 		viewOnGithub: "View on GitHub",
 		joinDiscord: "Join the Discord",
 		reportBug: "Report a bug",
@@ -328,6 +330,57 @@ export const en = {
 		title: "Changelog",
 		description:
 			"Release history from the project repository. Release entries are maintained in English.",
+	},
+	livechatDiscord: {
+		navLabel: "Discord LiveChat",
+		metaTitle: "Discord LiveChat for Friends (No OBS Needed) & OBS — MemeOver",
+		metaDescription:
+			"Turn a Discord channel into a live overlay for friends. MemeOver is a free, open-source Discord LiveChat that works on desktop without OBS, and in OBS.",
+		breadcrumbHome: "MemeOver",
+		kicker: "Free & open-source overlay",
+		title: "A Discord LiveChat for friends, on desktop or OBS",
+		intro:
+			"Drop images, GIFs, videos, sounds, short messages or reactions in a Discord channel and watch them appear live on screen. Inspired by the LiveChat format popularized in France by Cacabox, MemeOver is a free, open-source app built to work directly on each friend’s desktop without OBS or a livestream — while also offering an OBS browser source.",
+		disclaimer:
+			"MemeOver is an independent, open-source project by Simon Hazard and is not affiliated with any streamer collective.",
+		ctaDownload: "Download MemeOver",
+		ctaInvite: "Add the bot to Discord",
+		modesTitle: "Desktop first, OBS ready",
+		modes: [
+			{
+				title: "With friends, no OBS needed",
+				description:
+					"Each friend installs the desktop app on Windows, macOS or Linux. Images, GIFs, videos, sounds, text and reactions from Discord appear directly on screen during game nights or watch parties.",
+			},
+			{
+				title: "On stream, with OBS",
+				description:
+					"Enable MemeOver’s local browser source and add it to your OBS scene. Switch to Stream only to show Discord media to viewers while keeping your own desktop clear.",
+			},
+		],
+		setupTitle: "Set up your Discord LiveChat in 3 steps",
+		setupSteps: [
+			{
+				title: "Add the Discord bot",
+				description:
+					"Invite the official MemeOver bot to your server and run /memeover setup once (optionally targeting a single channel).",
+			},
+			{
+				title: "Install the app on each computer",
+				description:
+					"Each friend installs MemeOver on Windows, macOS or Linux and connects via Discord sign-in or /memeover token.",
+			},
+			{
+				title: "Send memes on desktop or OBS",
+				description:
+					"Post an image, GIF, video, sound, message or reaction in Discord — everyone sees it live on screen, or inside your OBS scene.",
+			},
+		],
+		relatedTitle: "Go further",
+		commandsLink: "See all Discord commands",
+		selfHostLink: "Run your own bot",
+		faqLink: "Read the full FAQ",
+		homeLink: "Back to MemeOver overview",
 	},
 	menu: {
 		skip: "Skip to content",
