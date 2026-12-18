@@ -30,6 +30,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.17.14): reduce repeated overlay work while reactions and media are on screen.
+- Bot (1.7.12): reduce repeated URL parsing when messages combine media previews and direct links.
+
 - App/site (1.17.13), bot (1.7.10): replace the plain-text Discord sign-in return page with a branded MemeOver page that updates with the final sign-in outcome, bring MemeOver back to the foreground on return and render matching HTML error pages when a browser hits a failed callback link.
 - App/site (1.17.11), bot (1.7.9): switch the official MemeOver bot address to `wss://bot.memeover.app/ws` and automatically rewrite saved settings, pasted setup codes, Discord login responses and browser source links that still reference `wss://bot-memeover.simonhazard.com/ws`.
 - App/site (1.17.8): bundle only the active release’s Memo mascot variant in desktop builds so unused SVG variants are excluded from the app package.

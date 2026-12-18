@@ -58,6 +58,32 @@ test("joined count deduplicates sockets across rooms", () => {
 	store.joinGuild(id, `${id}-2`);
 	expect(store.getJoinedClientCount()).toBe(before + 1);
 });
+test("joined count changes only when a socket enters its first or leaves its last room", () => {
+	const before = store.getJoinedClientCount();
+	const staying = client();
+	const leaving = client();
+	const guild = crypto.randomUUID();
+	const other = crypto.randomUUID();
+	store.leaveGuild(leaving, guild);
+	expect(store.getJoinedClientCount()).toBe(before);
+
+	store.joinGuild(staying, guild);
+	store.joinGuild(leaving, guild);
+	store.joinGuild(leaving, guild);
+	store.joinGuild(leaving, other);
+	expect(store.getJoinedClientCount()).toBe(before + 2);
+
+	store.leaveGuild(leaving, other);
+	expect(store.getJoinedClientCount()).toBe(before + 2);
+	store.leaveGuild(leaving, guild);
+	store.leaveGuild(leaving, guild);
+	store.removeClient(leaving);
+	expect(store.getGuildMembers(guild)).toEqual(new Set([staying]));
+	expect(store.getJoinedClientCount()).toBe(before + 1);
+
+	store.removeClient(staying);
+	expect(store.getJoinedClientCount()).toBe(before);
+});
 test("presence counts one install per client_id and legacy sockets individually", () => {
 	const guild = crypto.randomUUID();
 	const stale = client(),

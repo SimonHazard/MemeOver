@@ -113,14 +113,16 @@ export function extractMedia(message: Message | PartialMessage, now?: number): E
 
 	// Use pathname-based dedup: Discord CDN URLs for the same file may differ
 	// only in query params (time-limited tokens).
+	let seenPaths: Set<string> | undefined;
 	const content = message.content ?? "";
 	const urlMatches = content.match(/https?:\/\/\S+/g) ?? [];
 	for (const url of urlMatches) {
 		const item = extractContentUrlMedia(url, now);
 		if (item) {
+			seenPaths ??= new Set(results.map((result) => urlPathname(result.url)));
 			const normalizedPath = urlPathname(item.url);
-			const alreadyCaptured = results.some((r) => urlPathname(r.url) === normalizedPath);
-			if (!alreadyCaptured) {
+			if (!seenPaths.has(normalizedPath)) {
+				seenPaths.add(normalizedPath);
 				results.push(item);
 			}
 		}
