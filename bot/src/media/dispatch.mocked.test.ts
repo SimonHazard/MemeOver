@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { Message, MessageReaction, User } from "discord.js";
 
 type Broadcast = {
@@ -47,7 +47,7 @@ mock.module("../utils/reaction-rate-limit", () => ({
 	canFetchReaction,
 }));
 
-const { dispatchMedia, hasNewEmbedMedia, isEmbedResolutionUpdate } = await import("./dispatcher");
+const { dispatchEmbedResolution, dispatchMedia } = await import("./dispatcher");
 const { dispatchReaction } = await import("./reactions");
 
 function makeAuthor(bot: boolean): Pick<User, "bot" | "displayAvatarURL" | "id" | "username"> {
@@ -62,12 +62,14 @@ function makeAuthor(bot: boolean): Pick<User, "bot" | "displayAvatarURL" | "id" 
 function makeMessage({
 	bot = false,
 	content = "hello from discord",
+	createdTimestamp = Date.now(),
 	attachments = new Map(),
 	stickers = new Map(),
 	embeds = [],
 }: {
 	bot?: boolean;
 	content?: string;
+	createdTimestamp?: number;
 	attachments?: Map<string, { contentType: string; url: string }>;
 	stickers?: Map<string, { format: number; url: string }>;
 	embeds?: Record<string, unknown>[];
@@ -78,6 +80,7 @@ function makeMessage({
 		author: makeAuthor(bot),
 		channelId: "channel-1",
 		content,
+		createdTimestamp,
 		embeds,
 		guildId: "guild-1",
 		id: `message-${crypto.randomUUID()}-${nextMessageId++}`,
@@ -253,40 +256,32 @@ test("embed on an unsupported host emits nothing", () => {
 	);
 	expect(broadcasts).toEqual([]);
 });
-test("new embed pathname detection", () => {
-	expect(
-		hasNewEmbedMedia(
-			makeMessage({
-				content: "",
-				embeds: [{ image: { url: "https://cdn.discordapp.com/a.png?x=1" } }],
-			}),
-		),
-	).toBe(true);
-	expect(
-		hasNewEmbedMedia(
-			makeMessage({
-				content: "https://cdn.discordapp.com/a.png?x=2",
-				embeds: [{ image: { url: "https://cdn.discordapp.com/a.png?x=1" } }],
-			}),
-		),
-	).toBe(false);
+test("embed resolution deduplicates a fresh link by pathname", () => {
+	const content = "https://cdn.discordapp.com/a.png?x=2";
+	const initial = makeMessage({ content });
+	const resolved = makeMessage({
+		content,
+		embeds: [{ image: { url: "https://cdn.discordapp.com/a.png?x=1" } }],
+	});
+	dispatchEmbedResolution(initial, resolved);
+	expect(broadcasts).toHaveLength(0);
 });
 test("embed resolution update requires a cached message without embeds", () => {
-	const resolved = makeMessage({
-		content: "https://tenor.com/view/cat-123",
-		embeds: [{ video: { url: "https://media.tenor.com/abc/cat.mp4" } }],
-	});
-	const cachedBefore = makeMessage({ content: "https://tenor.com/view/cat-123" });
+	const content = "https://tenor.com/view/cat-123";
+	const mediaUrl = "https://media.tenor.com/abc/cat.mp4";
+	const embeds = [{ video: { url: mediaUrl } }];
+	const resolved = makeMessage({ content, embeds });
+	const cachedBefore = makeMessage({ content });
 	const uncachedBefore = Object.assign(makeMessage({ content: "" }), { partial: true });
-	const alreadyEmbedded = makeMessage({
-		content: "https://tenor.com/view/cat-123",
-		embeds: [{ video: { url: "https://media.tenor.com/abc/cat.mp4" } }],
-	});
+	const alreadyEmbedded = makeMessage({ content, embeds });
 
-	expect(isEmbedResolutionUpdate(cachedBefore, resolved)).toBe(true);
-	// Edits of messages that fell out of the cache must not rebroadcast old media.
-	expect(isEmbedResolutionUpdate(uncachedBefore, resolved)).toBe(false);
-	expect(isEmbedResolutionUpdate(alreadyEmbedded, resolved)).toBe(false);
+	dispatchEmbedResolution(uncachedBefore, resolved);
+	dispatchEmbedResolution(alreadyEmbedded, resolved);
+	expect(broadcasts).toHaveLength(0);
+
+	dispatchEmbedResolution(cachedBefore, resolved);
+	expect(broadcasts).toHaveLength(1);
+	expect(broadcasts[0]?.event.media_url).toBe(mediaUrl);
 });
 test("expired Discord CDN content URL followed by a refreshed Discord embed delivers once", () => {
 	const freshHex = Math.floor((Date.now() + 3_600_000) / 1000).toString(16);
@@ -305,8 +300,7 @@ test("expired Discord CDN content URL followed by a refreshed Discord embed deli
 		}),
 		{ id: initial.id },
 	);
-	expect(isEmbedResolutionUpdate(initial, updated)).toBe(true);
-	dispatchMedia(updated, false);
+	dispatchEmbedResolution(initial, updated);
 
 	expect(broadcasts).toHaveLength(1);
 	expect(broadcasts[0]?.event).toMatchObject({
@@ -331,9 +325,46 @@ test("fresh Discord CDN content URL followed by its preview embed delivers once"
 		}),
 		{ id: initial.id },
 	);
-	expect(isEmbedResolutionUpdate(initial, updated)).toBe(false);
+	dispatchEmbedResolution(initial, updated);
 	expect(broadcasts).toHaveLength(1);
 });
+test.each([false, true])(
+	"a late refreshed preview does not replay delivered media (other preview: %s)",
+	(includeOtherPreview) => {
+		const createdTimestamp = Date.now();
+		const path = "https://media.discordapp.net/attachments/100/200/item.gif";
+		const expires = Math.floor((createdTimestamp + 30_000) / 1000).toString(16);
+		const renewed = Math.floor((createdTimestamp + 3_600_000) / 1000).toString(16);
+		const originalUrl = `${path}?ex=${expires}`;
+		const refreshedUrl = `${path}?ex=${renewed}`;
+		const otherUrl = "https://cdn.discordapp.com/attachments/100/201/other.png";
+		const attachmentUrl = "https://cdn.discordapp.com/attachments/100/202/attachment.png";
+		const attachments = new Map([["attachment", { contentType: "image/png", url: attachmentUrl }]]);
+		const initial = makeMessage({ content: originalUrl, createdTimestamp, attachments });
+		const now = spyOn(Date, "now").mockReturnValue(createdTimestamp);
+		try {
+			dispatchMedia(initial, true);
+			expect(broadcasts.map(({ event }) => event.media_url)).toEqual([attachmentUrl, originalUrl]);
+
+			now.mockReturnValue(createdTimestamp + 61_000);
+			const embeds = [{ thumbnail: { url: refreshedUrl } }];
+			if (includeOtherPreview) embeds.push({ thumbnail: { url: otherUrl } });
+			const updated = Object.assign(
+				makeMessage({ content: originalUrl, createdTimestamp, attachments, embeds }),
+				{ id: initial.id },
+			);
+			dispatchEmbedResolution(initial, updated);
+
+			expect(broadcasts.map(({ event }) => event.media_url)).toEqual([
+				attachmentUrl,
+				originalUrl,
+				...(includeOtherPreview ? [otherUrl] : []),
+			]);
+		} finally {
+			now.mockRestore();
+		}
+	},
+);
 test("unsupported external embed resolution updates are ignored", () => {
 	const initial = makeMessage({
 		content: "https://x.com/example/status/1000000000000000001",
@@ -347,8 +378,8 @@ test("unsupported external embed resolution updates are ignored", () => {
 		{ id: initial.id },
 	);
 
-	expect(hasNewEmbedMedia(updated)).toBe(false);
-	expect(isEmbedResolutionUpdate(initial, updated)).toBe(false);
+	dispatchEmbedResolution(initial, updated);
+	expect(broadcasts).toHaveLength(0);
 });
 function makePartialReaction(): { reaction: MessageReaction; fetch: ReturnType<typeof mock> } {
 	const reaction = makeReaction();

@@ -15,4 +15,4 @@ MemeOver a besoin d’une identité reconnaissable dans la fenêtre de réglages
 
 ## Conséquences
 
-Les corrections avant sortie répondent à un écart observé, à un problème d’accessibilité ou à un défaut de cohérence entre les surfaces. Les nouvelles variantes visuelles et idées de présentation pourront être reprises après cette sortie. Les comportements de référence et les validations de livraison sont décrits dans le [contexte produit](../../CONTEXT.md), les [tests navigateur](../../test/browser/README.md) et la [procédure de release desktop](../../.agents/skills/release/SKILL.md).
+Les corrections avant sortie répondent à un écart observé, à un problème d’accessibilité ou à un défaut de cohérence entre les surfaces. Les nouvelles variantes visuelles et idées de présentation pourront être reprises après cette sortie. Les comportements de référence et les validations de livraison sont décrits dans le [contexte produit](../../CONTEXT.md) et le [plan d’acceptation](../../plans/083-memo-rebranding-release-acceptance.md).

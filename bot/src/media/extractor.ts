@@ -55,9 +55,12 @@ export function normalizeCaption(raw: string | null | undefined): string | undef
 
 // ─── Extraction ───────────────────────────────────────────────────────────────
 
-export function extractEmbedMedia(embed: Message["embeds"][number]): ExtractedMedia | null {
+export function extractEmbedMedia(
+	embed: Message["embeds"][number],
+	now?: number,
+): ExtractedMedia | null {
 	if (embed.video?.url) {
-		if (isAllowedAndFresh(embed.video.url)) {
+		if (isAllowedAndFresh(embed.video.url, now)) {
 			// Discord exposes animated GIF embeds as `gifv`: the transport is
 			// generally MP4/WebM, but the user-facing media type is still GIF.
 			const media_type: MediaType = embed.data?.type === "gifv" ? "gif" : "video";
@@ -66,14 +69,14 @@ export function extractEmbedMedia(embed: Message["embeds"][number]): ExtractedMe
 		return null;
 	}
 	if (embed.image?.url) {
-		if (isAllowedAndFresh(embed.image.url)) {
+		if (isAllowedAndFresh(embed.image.url, now)) {
 			const mt = detectMediaType(embed.image.url) ?? "image";
 			return { url: embed.image.url, media_type: mt };
 		}
 		return null;
 	}
 	if (embed.thumbnail?.url) {
-		if (isAllowedAndFresh(embed.thumbnail.url)) {
+		if (isAllowedAndFresh(embed.thumbnail.url, now)) {
 			const mt = detectMediaType(embed.thumbnail.url);
 			if (mt) return { url: embed.thumbnail.url, media_type: mt };
 		}
@@ -81,9 +84,9 @@ export function extractEmbedMedia(embed: Message["embeds"][number]): ExtractedMe
 	return null;
 }
 
-export function extractContentUrlMedia(url: string): ExtractedMedia | null {
+export function extractContentUrlMedia(url: string, now?: number): ExtractedMedia | null {
 	const media_type = detectMediaType(url);
-	if (!media_type || !isAllowedAndFresh(url)) return null;
+	if (!media_type || !isAllowedAndFresh(url, now)) return null;
 	return { url, media_type };
 }
 
@@ -91,11 +94,11 @@ export function extractContentUrlMedia(url: string): ExtractedMedia | null {
  * Extract all media items (images, GIFs, videos, audio) from a Discord message.
  * Checks attachments, embeds, and direct URLs in the message content.
  */
-export function extractMedia(message: Message | PartialMessage): ExtractedMedia[] {
+export function extractMedia(message: Message | PartialMessage, now?: number): ExtractedMedia[] {
 	const results: ExtractedMedia[] = [];
 
 	for (const attachment of message.attachments.values()) {
-		if (isCdnUrlExpired(attachment.url)) continue;
+		if (isCdnUrlExpired(attachment.url, now)) continue;
 		const media_type = detectAttachmentMediaType(attachment.contentType, attachment.url);
 
 		if (media_type) {
@@ -104,7 +107,7 @@ export function extractMedia(message: Message | PartialMessage): ExtractedMedia[
 	}
 
 	for (const embed of message.embeds) {
-		const item = extractEmbedMedia(embed);
+		const item = extractEmbedMedia(embed, now);
 		if (item) results.push(item);
 	}
 
@@ -113,7 +116,7 @@ export function extractMedia(message: Message | PartialMessage): ExtractedMedia[
 	const content = message.content ?? "";
 	const urlMatches = content.match(/https?:\/\/\S+/g) ?? [];
 	for (const url of urlMatches) {
-		const item = extractContentUrlMedia(url);
+		const item = extractContentUrlMedia(url, now);
 		if (item) {
 			const normalizedPath = urlPathname(item.url);
 			const alreadyCaptured = results.some((r) => urlPathname(r.url) === normalizedPath);
