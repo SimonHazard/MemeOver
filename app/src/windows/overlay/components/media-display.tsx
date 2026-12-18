@@ -1,4 +1,5 @@
 import type React from "react";
+import { useMemo } from "react";
 import type { DisplayQueueItem, Settings, TextPosition } from "@/shared/types";
 import { isVideoBackedGif } from "../media/media-kind";
 import { AudioEqualizer } from "./audio-equalizer";
@@ -179,19 +180,29 @@ export function MediaDisplay({
 		textColor,
 	} = settings;
 
-	const bgWrapperStyle: React.CSSProperties = bgEnabled
-		? {
-				backgroundColor: hexToRgba(bgColor, bgOpacity),
-				borderColor: hexToRgba(bgBorderColor, bgBorderOpacity),
-				borderWidth: bgBorderWidth,
-				borderStyle: "solid",
-				borderRadius: bgBorderRadius,
-				padding: bgPadding,
-				maxWidth: "95vw",
-				maxHeight: "95vh",
-				boxSizing: "border-box",
-			}
-		: {};
+	const bgWrapperStyle: React.CSSProperties = useMemo(() => {
+		if (!bgEnabled) return {};
+		return {
+			backgroundColor: hexToRgba(bgColor, bgOpacity),
+			borderColor: hexToRgba(bgBorderColor, bgBorderOpacity),
+			borderWidth: bgBorderWidth,
+			borderStyle: "solid",
+			borderRadius: bgBorderRadius,
+			padding: bgPadding,
+			maxWidth: "95vw",
+			maxHeight: "95vh",
+			boxSizing: "border-box",
+		};
+	}, [
+		bgEnabled,
+		bgColor,
+		bgOpacity,
+		bgBorderColor,
+		bgBorderOpacity,
+		bgBorderWidth,
+		bgBorderRadius,
+		bgPadding,
+	]);
 
 	// The author has its own readable pill; the configurable background belongs
 	// only to the content, avoiding two stacked backgrounds around the badge.
