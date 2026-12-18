@@ -1,5 +1,11 @@
 # 073 · Deliver media from resolved Discord embeds
 
+## Current status
+
+The bot regression tests cover a refreshed preview for a Discord CDN link that was already expired when posted. Still to verify with a test guild: repost an expired favorite GIF, confirm it plays once in the native Tauri WebView, and confirm a fresh link followed by its preview plays once. The existing allowlist and CSP still apply.
+
+The original proxy expansion below is on hold. Observed X and Instagram previews were static thumbnails, and YouTube supplied a thumbnail or an embedded player. Resume only if the entry gate is met.
+
 ## Entry gate
 
 A direct embed URL already passes through `isAllowedAndFresh` in [the extractor](../bot/src/media/extractor.ts). The missing path is Discord’s proxied media when the original host is rejected. Before changing extraction or the CSP, the operator supplies nine sanitized fixtures under `bot/src/media/__fixtures__/embeds/`.

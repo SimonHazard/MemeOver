@@ -6,8 +6,16 @@ import { logger } from "../utils/logger";
 import { guildRegistry } from "../utils/registry";
 import { admitGuildEvent } from "./admission";
 import { shouldDispatch } from "./dedup";
-import { extractMedia, extractStickers, extractText, urlPathname } from "./extractor";
+import {
+	extractContentUrlMedia,
+	extractEmbedMedia,
+	extractMedia,
+	extractStickers,
+	extractText,
+	urlPathname,
+} from "./extractor";
 import { classifyMessageSource, sourceField } from "./source";
+import type { ExtractedMedia } from "./types";
 
 const log = logger.child({ module: "dispatcher" });
 
@@ -51,8 +59,13 @@ function extractAuthorInfo(message: Message | PartialMessage): AuthorInfo | null
  *
  * @param message    The Discord message (or partial) to process
  * @param includeText  Whether to extract and attach caption text to events
+ * @param resolvedEmbeds  The media selection for a Discord preview-only update
  */
-export function dispatchMedia(message: Message | PartialMessage, includeText: boolean): void {
+export function dispatchMedia(
+	message: Message | PartialMessage,
+	includeText: boolean,
+	resolvedEmbeds?: ExtractedMedia[],
+): void {
 	if (!message.guildId || !message.channelId || !message.author) return;
 
 	const guildId = message.guildId;
@@ -84,7 +97,7 @@ export function dispatchMedia(message: Message | PartialMessage, includeText: bo
 	const authorInfo = extractAuthorInfo(message);
 	if (!authorInfo) return;
 
-	const mediaItems = extractMedia(message);
+	const mediaItems = resolvedEmbeds ?? extractMedia(message);
 	const activeItems = mediaItems.length > 0 ? mediaItems : extractStickers(message);
 
 	if (activeItems.length === 0 && !includeText) return;
@@ -145,32 +158,27 @@ export function dispatchMedia(message: Message | PartialMessage, includeText: bo
 }
 
 /**
- * Check whether a message update contains genuinely new embed media
- * that wasn't already present as a URL in the message content.
- * Used to avoid duplicate dispatches when Discord populates embeds
- * after the initial message creation (e.g. Tenor/Giphy links).
+ * Discord can add previews after creation. Dispatch only newly resolved media, since
+ * the ordinary dispatch dedup cache may have expired by the time the preview arrives.
  */
-export function hasNewEmbedMedia(message: Message | PartialMessage): boolean {
-	const contentPathnames = new Set(
-		((message.content ?? "").match(/https?:\/\/\S+/g) ?? []).map(urlPathname),
-	);
-	return message.embeds.some((embed) => {
-		const url = embed.video?.url ?? embed.image?.url ?? embed.thumbnail?.url;
-		return url !== undefined && !contentPathnames.has(urlPathname(url));
-	});
-}
-
-/**
- * Whether a messageUpdate is Discord resolving a Tenor/Giphy embed seconds after the post.
- * An uncached (partial) old message has no embeds to compare against, so an edit of an older
- * message would look like a fresh embed and rebroadcast media long after it was posted.
- */
-export function isEmbedResolutionUpdate(
+export function dispatchEmbedResolution(
 	oldMessage: Message | PartialMessage,
 	newMessage: Message | PartialMessage,
-): boolean {
-	if (oldMessage.partial) return false;
-	return (
-		oldMessage.embeds.length === 0 && newMessage.embeds.length > 0 && hasNewEmbedMedia(newMessage)
+): void {
+	if (oldMessage.partial || oldMessage.embeds.length > 0 || newMessage.embeds.length === 0) return;
+
+	// Use the original creation time to distinguish links that started out expired
+	// from links that expired after they could already have played.
+	const knownPaths = new Set(
+		extractMedia(oldMessage, oldMessage.createdTimestamp).map(({ url }) => urlPathname(url)),
 	);
+	for (const url of (newMessage.content ?? "").match(/https?:\/\/\S+/g) ?? []) {
+		if (extractContentUrlMedia(url)) knownPaths.add(urlPathname(url));
+	}
+
+	const resolved = newMessage.embeds.flatMap((embed) => {
+		const item = extractEmbedMedia(embed);
+		return item && !knownPaths.has(urlPathname(item.url)) ? [item] : [];
+	});
+	if (resolved.length > 0) dispatchMedia(newMessage, false, resolved);
 }

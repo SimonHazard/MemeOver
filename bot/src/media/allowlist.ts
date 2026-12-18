@@ -12,11 +12,11 @@ export const ALLOWED_MEDIA_HOSTS: ReadonlySet<string> = new Set([
 
 /** Host in allowlist AND (for Discord CDN URLs) the `ex=` expiry param is fresh.
  *  Ref: https://discord.com/developers/docs/reference#cdn-formatting */
-export function isAllowedAndFresh(url: string): boolean {
+export function isAllowedAndFresh(url: string, now?: number): boolean {
 	const parsed = tryParseUrl(url);
 	if (!parsed) return false;
 	if (parsed.protocol !== "https:" || parsed.port !== "") return false;
 	if (!ALLOWED_MEDIA_HOSTS.has(parsed.hostname)) return false;
-	if (isCdnUrlExpired(url)) return false;
+	if (isCdnUrlExpired(url, now)) return false;
 	return true;
 }
