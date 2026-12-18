@@ -6,6 +6,9 @@ const clients = new Map<string, ClientState>();
 // guildId → Set<wsId> (inverse index for O(1) broadcast lookup)
 const guildRooms = new Map<string, Set<string>>();
 
+// Number of distinct sockets that have joined at least one guild.
+let joinedClientCount = 0;
+
 function removeRoomMember(guildId: string, wsId: string): void {
 	const room = guildRooms.get(guildId);
 	if (!room) return;
@@ -29,6 +32,7 @@ export const store = {
 		const client = clients.get(wsId);
 		if (!client) return;
 
+		if (client.joined_guilds.size > 0) joinedClientCount--;
 		for (const guildId of client.joined_guilds) {
 			removeRoomMember(guildId, wsId);
 		}
@@ -40,6 +44,7 @@ export const store = {
 		const client = clients.get(wsId);
 		if (!client) return;
 
+		if (client.joined_guilds.size === 0) joinedClientCount++;
 		client.joined_guilds.add(guildId);
 
 		let room = guildRooms.get(guildId);
@@ -55,6 +60,7 @@ export const store = {
 		if (!client) return;
 
 		client.joined_guilds.delete(guildId);
+		if (client.joined_guilds.size === 0) joinedClientCount--;
 
 		removeRoomMember(guildId, wsId);
 	},
@@ -94,13 +100,7 @@ export const store = {
 	},
 
 	getJoinedClientCount(): number {
-		const wsIds = new Set<string>();
-		for (const room of guildRooms.values()) {
-			for (const wsId of room) {
-				wsIds.add(wsId);
-			}
-		}
-		return wsIds.size;
+		return joinedClientCount;
 	},
 
 	getAllGuildIds(): string[] {
