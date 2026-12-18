@@ -7,12 +7,11 @@ export function canEnqueue(
 	if (queue.length >= opts.maxQueue) return "queue_full";
 	// Anonymous memes share one sentinel author_id across every sender: capping them
 	// per author would throttle unrelated people together. Only the global cap applies.
-	if (
-		!opts.isReplay &&
-		!item.anonymous &&
-		opts.maxPerAuthor > 0 &&
-		queue.filter((q) => q.author_id === item.author_id).length >= opts.maxPerAuthor
-	)
-		return "author_limit";
+	if (!opts.isReplay && !item.anonymous && opts.maxPerAuthor > 0) {
+		let count = 0;
+		for (const q of queue) {
+			if (q.author_id === item.author_id && ++count >= opts.maxPerAuthor) return "author_limit";
+		}
+	}
 	return null;
 }
