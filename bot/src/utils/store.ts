@@ -59,7 +59,7 @@ export const store = {
 		const client = clients.get(wsId);
 		if (!client) return;
 
-		client.joined_guilds.delete(guildId);
+		if (!client.joined_guilds.delete(guildId)) return;
 		if (client.joined_guilds.size === 0) joinedClientCount--;
 
 		removeRoomMember(guildId, wsId);

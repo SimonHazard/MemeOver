@@ -94,12 +94,13 @@ export function extractMedia(message: Message | PartialMessage): ExtractedMedia[
 
 	// Use pathname-based dedup: Discord CDN URLs for the same file may differ
 	// only in query params (time-limited tokens).
-	const seenPaths = new Set(results.map((r) => urlPathname(r.url)));
+	let seenPaths: Set<string> | undefined;
 	const content = message.content ?? "";
 	const urlMatches = content.match(/https?:\/\/\S+/g) ?? [];
 	for (const url of urlMatches) {
 		const mt = detectMediaType(url);
 		if (mt && isAllowedAndFresh(url)) {
+			seenPaths ??= new Set(results.map((item) => urlPathname(item.url)));
 			const normalizedPath = urlPathname(url);
 			if (!seenPaths.has(normalizedPath)) {
 				seenPaths.add(normalizedPath);
