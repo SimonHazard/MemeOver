@@ -12,7 +12,7 @@ import { Redacted } from "effect";
 import { handleInteraction } from "./commands/commands";
 import { errorResponse } from "./commands/response-panel";
 import { interactionLocale, t } from "./i18n";
-import { dispatchMedia, isEmbedResolutionUpdate } from "./media/dispatcher";
+import { dispatchEmbedResolution, dispatchMedia } from "./media/dispatcher";
 import { dispatchReaction } from "./media/reactions";
 import { startGuildCleanupScheduler, unregisterRemovedGuild } from "./utils/cleanup";
 import { config } from "./utils/config";
@@ -78,9 +78,7 @@ discordClient.on(Events.MessageCreate, (message: Message) => {
 discordClient.on(
 	Events.MessageUpdate,
 	(oldMessage: Message | PartialMessage, newMessage: Message | PartialMessage) => {
-		if (isEmbedResolutionUpdate(oldMessage, newMessage)) {
-			dispatchMedia(newMessage, false);
-		}
+		dispatchEmbedResolution(oldMessage, newMessage);
 	},
 );
 

@@ -1,10 +1,9 @@
 # Idées produit en réserve
 
-Décision du 22 octobre 2026 : les deux fonctionnalités ci-dessous restent des
-idées. Elles ne font partie ni du produit livré, ni du périmètre de la prochaine
-version, ni d'un plan d'implémentation actif. Ne pas les développer sans demande
-explicite de l'utilisateur. Aucun code, protocole ou réglage ne doit être conservé
-par anticipation.
+Les deux premières idées ont été mises en réserve le 22 octobre 2026. Ce registre
+recense des pistes à réexaminer. Leur développement exige une demande explicite
+de l'utilisateur. Aucun code, protocole ou réglage ne doit être conservé par
+anticipation.
 
 ## Aide au diagnostic d'un overlay sans contenu
 
@@ -35,3 +34,33 @@ avant affichage ne sont pas des choix techniques validés pour une future versio
 vrais médias et comparer le résultat sur les mêmes scénarios. Une proposition
 devrait démontrer le gain, borner la mémoire et les téléchargements, et vérifier
 la lecture audio/vidéo, les restrictions réseau et la libération des ressources.
+
+## Téléchargement de médias avec une instance Cobalt locale
+
+**Besoin.** Télécharger un média depuis un lien YouTube, Instagram, TikTok ou une
+autre plateforme compatible, directement depuis MemeOver. L'onglet fonctionne
+aussi sans connexion Discord. Son résultat est un fichier enregistré sur le poste.
+
+**Parcours proposé.** Au premier clic sur **Activer les téléchargements**,
+MemeOver installe et démarre Cobalt en arrière-plan. Dans l'onglet
+**Téléchargements**, l'utilisateur colle une URL, choisit **Vidéo** ou **Audio**
+selon le média et indique où enregistrer le fichier. Si le lien contient plusieurs
+médias, il peut choisir lesquels télécharger. L'onglet affiche la progression et
+permet d'annuler ou d'ouvrir le dossier de destination. [API Cobalt](https://github.com/imputnet/cobalt/blob/a636575/docs/api.md)
+
+**Fonctionnement proposé.** MemeOver présente sa propre interface et gère le
+processus Cobalt, qui écoute uniquement sur `127.0.0.1`. Un téléchargement peut
+continuer pendant que l'utilisateur change d'onglet. MemeOver arrête Cobalt à la
+désactivation de la fonction ou à la fermeture de l'application. À l'activation,
+préciser que les téléchargements utilisent la connexion de l'utilisateur et
+qu'il lui revient de vérifier qu'il est autorisé à enregistrer le contenu.
+[Configuration Cobalt](https://github.com/imputnet/cobalt/blob/a636575/api/src/core/env.js#L56-L62)
+
+**À valider.** Utiliser l'image Docker officielle pour un premier essai, puis
+évaluer une installation gérée par MemeOver avec Node.js et FFmpeg sur Windows,
+macOS et Linux. Vérifier l'installation sur un poste vierge, le téléchargement
+complet d'une vidéo YouTube avec son, la sélection d'un média dans une publication
+Instagram et la libération des ressources après annulation ou fermeture. Des
+fichiers YouTube vides ont été signalés en auto-hébergement. Vérifier les
+obligations de redistribution de l'API AGPL si elle est fournie par MemeOver.
+[Guide d'installation](https://github.com/imputnet/cobalt/blob/a636575/docs/run-an-instance.md) · [Incident YouTube](https://github.com/imputnet/cobalt/issues/1455) · [Licence de l'API](https://github.com/imputnet/cobalt/blob/main/api/LICENSE)

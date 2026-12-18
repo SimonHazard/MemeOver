@@ -44,6 +44,66 @@ describe("GIF extraction", () => {
 		expect(extractMedia(message)).toEqual([{ url, media_type: "gif" }]);
 	});
 
+	test("resolves a KLIPY GIF page message once its static2 gifv embed arrives", () => {
+		const pageUrl = "https://klipy.com/gifs/example-loop";
+		const mp4Url = "https://static2.klipy.com/ii/example/loop.mp4";
+		const thumbUrl = "https://static2.klipy.com/ii/example/loop.webp";
+		const message = makeMessage({
+			content: pageUrl,
+			embeds: [
+				{
+					data: { type: "gifv" },
+					url: pageUrl,
+					video: { url: mp4Url },
+					thumbnail: { url: thumbUrl },
+				},
+			],
+		});
+
+		expect(extractMedia(makeMessage({ content: pageUrl }))).toEqual([]);
+		expect(extractMedia(message)).toEqual([{ url: mp4Url, media_type: "gif" }]);
+	});
+
+	test("accepts fresh Discord media proxy WebP query links and QuickTime mov links", () => {
+		const freshHex = Math.floor((Date.now() + 3_600_000) / 1000).toString(16);
+		const webpProxyUrl = `https://media.discordapp.net/attachments/100/200/image.png?ex=${freshHex}&is=60000000&hm=deadbeef&format=webp&quality=lossless`;
+		const movCdnUrl = `https://cdn.discordapp.com/attachments/100/201/clip.mov?ex=${freshHex}&is=60000000&hm=deadbeef&`;
+
+		expect(extractMedia(makeMessage({ content: webpProxyUrl }))).toEqual([
+			{ url: webpProxyUrl, media_type: "image" },
+		]);
+		expect(extractMedia(makeMessage({ content: movCdnUrl }))).toEqual([
+			{ url: movCdnUrl, media_type: "video" },
+		]);
+	});
+
+	test("rejects X, Instagram and YouTube page links and their external embeds", () => {
+		const socialCases = [
+			{
+				content: "https://x.com/example/status/1000000000000000001?s=20",
+				embeds: [{ image: { url: "https://jf.x.com/images/media-preview/1000000000000000001" } }],
+			},
+			{
+				content: "https://www.instagram.com/reel/ExampleReel/?utm_source=ig_web_copy_link",
+				embeds: [{ image: { url: "https://scontent-cdg4-3.cdninstagram.com/v/thumb.jpg" } }],
+			},
+			{
+				content: "https://www.youtube.com/watch?v=ExampleVid1",
+				embeds: [
+					{
+						data: { type: "video" },
+						video: { url: "https://www.youtube.com/embed/ExampleVid1" },
+						thumbnail: { url: "https://i.ytimg.com/vi/ExampleVid1/maxresdefault.jpg" },
+					},
+				],
+			},
+		];
+
+		for (const socialCase of socialCases) {
+			expect(extractMedia(makeMessage(socialCase))).toEqual([]);
+		}
+	});
+
 	test("keeps ordinary video embeds in the video category", () => {
 		const url = "https://cdn.discordapp.com/attachments/example/video.mp4";
 		const message = makeMessage({
