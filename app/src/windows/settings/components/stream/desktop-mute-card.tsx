@@ -1,7 +1,6 @@
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { NbSwitch } from "@memeover/ui/components/branded/nb-switch";
 import { Label } from "@memeover/ui/components/ui/label";
-import { NB_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Info, TriangleAlert, Volume2, VolumeX } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -35,9 +34,7 @@ export function DesktopMuteCard() {
 		<NbCard className="memo-stream-mute">
 			<div className="space-y-3">
 				<div className="flex items-start gap-4">
-					<div className={`p-2.5 border-2 border-foreground ${NB_SHADOW_SM} shrink-0`}>
-						<Icon className="size-5" aria-hidden="true" />
-					</div>
+					<Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
 					<div className="min-w-0 flex-1">
 						<div className="flex items-start justify-between gap-4">
 							<h2 className="font-display text-base tracking-wide">

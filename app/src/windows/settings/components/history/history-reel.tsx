@@ -182,10 +182,12 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 				<div
 					ref={emptyState}
 					tabIndex={-1}
-					className="memo-reel-empty rounded-lg border-2 border-dashed border-foreground/30 px-4 py-8 text-center"
+					className="memo-reel-empty border-l-4 border-primary bg-card px-4 py-4"
 				>
-					<p className="font-text text-sm">{t("history.empty")}</p>
-					<p className="mt-1 font-text text-xs text-muted-foreground">{t("history.emptyHint")}</p>
+					<p className="font-text text-sm font-semibold">{t("history.empty")}</p>
+					{!disabled && (
+						<p className="mt-1 font-text text-sm text-muted-foreground">{t("history.emptyHint")}</p>
+					)}
 				</div>
 			)}
 		</div>

@@ -1,50 +1,26 @@
 ---
-import { Gamepad2, PartyPopper, Radio } from "lucide-react";
-import type { Locale } from "@/i18n";
-import { getTranslations } from "@/i18n";
+import { getTranslations, type Locale } from "@/i18n";
 
 interface Props {
 	lang: Locale;
 }
 
-const { lang } = Astro.props;
-const dict = getTranslations(lang);
-
-const iconMap: Record<string, typeof Gamepad2> = {
-	gamepad: Gamepad2,
-	party: PartyPopper,
-	broadcast: Radio,
-};
+const { useCases } = getTranslations(Astro.props.lang);
 ---
 
-<section id="use-cases" tabindex={-1} class="scroll-mt-24 px-4 py-20">
-	<div class="mx-auto grid max-w-6xl grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:items-start">
-		<div class="flex flex-col gap-4">
-			<h2 class="text-balance font-display text-3xl tracking-wide sm:text-4xl">
-				{dict.useCases.title}
-			</h2>
-			<p class="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-				{dict.useCases.description}
-			</p>
+<section id="use-cases" tabindex={-1} class="scroll-mt-20 px-5 py-12 sm:px-8 sm:py-16">
+	<div class="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[2fr_3fr] lg:gap-16">
+		<div>
+			<h2 class="text-balance font-display text-3xl sm:text-4xl">{useCases.title}</h2>
+			<p class="mt-4 max-w-xl leading-relaxed text-muted-foreground sm:text-lg">{useCases.description}</p>
 		</div>
-
-		<div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-4">
-			{dict.useCases.items.map((item) => {
-				const Icon = iconMap[item.icon] ?? Gamepad2;
-				return (
-					<article class="flex min-h-60 flex-col justify-between gap-6 rounded-2xl border-2 border-foreground bg-card p-5 shadow-[3px_3px_0px_0px_var(--nb-shadow)]">
-						<div class="flex size-12 items-center justify-center rounded-xl border-2 border-foreground bg-secondary text-secondary-foreground shadow-[2px_2px_0px_0px_var(--nb-shadow)]">
-							<Icon className="size-6" aria-hidden="true" />
-						</div>
-						<div class="flex flex-col gap-2">
-							<h3 class="font-display text-lg tracking-wide">{item.title}</h3>
-							<p class="text-sm leading-relaxed text-muted-foreground">
-								{item.description}
-							</p>
-						</div>
-					</article>
-				);
-			})}
-		</div>
+		<dl class="space-y-6">
+			{useCases.items.map((item) => (
+				<div class="grid gap-1 sm:grid-cols-[9rem_1fr] sm:gap-5">
+					<dt class="font-display">{item.title}</dt>
+					<dd class="leading-relaxed">{item.description}</dd>
+				</div>
+			))}
+		</dl>
 	</div>
 </section>

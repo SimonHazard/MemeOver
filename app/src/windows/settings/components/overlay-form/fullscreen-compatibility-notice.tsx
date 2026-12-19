@@ -1,7 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from "@memeover/ui/components/ui/alert";
 import { Button } from "@memeover/ui/components/ui/button";
 import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
-import { NB_SHADOW_LG } from "@memeover/ui/lib/nb-classes";
 import { Gamepad2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,11 +8,6 @@ import { Collapsible } from "@/components/motion/collapsible";
 
 const STORAGE_KEY = "memeover_fullscreen_notice_dismissed";
 
-/**
- * Friendly, non-technical notice explaining that exclusive-fullscreen games
- * on Windows may block the overlay, with a simple fix (borderless mode).
- * Dismissed state is persisted in localStorage so it only shows once.
- */
 export function FullscreenCompatibilityNotice() {
 	const { t } = useTranslation();
 
@@ -31,20 +25,16 @@ export function FullscreenCompatibilityNotice() {
 			sizeTransition={{ duration: DURATION.modal, ease: EASE_OUT }}
 		>
 			<div className="memo-overlay-notice pb-5">
-				<Alert
-					className={`relative border-2 border-foreground bg-amber-50 dark:bg-amber-950/25 ${NB_SHADOW_LG} pr-10 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400`}
-				>
+				<Alert className="relative border-border bg-card pr-10">
 					<Gamepad2 />
 
 					<AlertTitle className="font-display tracking-wide">
 						{t("notice.fullscreen_title")}
 					</AlertTitle>
 
-					<AlertDescription className="space-y-1.5">
-						<p>{t("notice.fullscreen_body")}</p>
-						<p className="text-amber-700 dark:text-amber-400 font-medium">
-							{t("notice.fullscreen_fix")}
-						</p>
+					<AlertDescription className="block leading-relaxed">
+						{t("notice.fullscreen_body")}{" "}
+						<span className="text-foreground font-medium">{t("notice.fullscreen_fix")}</span>
 					</AlertDescription>
 
 					<Button

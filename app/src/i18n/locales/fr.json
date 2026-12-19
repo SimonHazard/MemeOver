@@ -15,7 +15,7 @@
 	},
 	"discordLogin": {
 		"title": "Choisissez votre serveur avec Discord",
-		"officialBot": "Connectez-vous avec Discord, puis choisissez un serveur du bot officiel MemeOver. Aucun code à copier.",
+		"officialBot": "Après la connexion, vous verrez les serveurs qui utilisent le bot officiel MemeOver.",
 		"continue": "Continuer avec Discord",
 		"checking": "Vérification de la connexion Discord…",
 		"starting": "Ouverture de Discord…",
@@ -64,7 +64,7 @@
 		"token": "Token",
 		"quickPaste": "Code fourni par le bot",
 		"quickPaste_placeholder": "Collez le code memeover://setup…",
-		"quickPaste_hint": "Copiez le bloc « ⚡ Code de configuration app » (« App setup code » si votre Discord est en anglais) depuis /memeover setup ou /memeover token.",
+		"quickPaste_hint": "Dans Discord, lancez /memeover token et copiez le code de configuration. Le code de /memeover setup fonctionne aussi.",
 		"save": "Sauvegarder et connecter",
 		"saving": "Sauvegarde…",
 		"tokenRotated": "Le jeton de ce serveur a changé dans Discord. Collez le nouveau code de configuration pour vous reconnecter.",
@@ -109,7 +109,7 @@
 	},
 	"display": {
 		"group_notifications": "Notifications de connexion",
-		"group_notifications_hint": "Affiche un toast lorsqu’un autre utilisateur se connecte à ce serveur.",
+		"group_notifications_hint": "Une notification apparaît quand une autre personne rejoint le serveur avec MemeOver.",
 		"connection_notifications_enabled": "Notifier la connexion d’un utilisateur",
 		"connection_notification_position": "Position des notifications",
 		"connection_notification_duration": "Durée des notifications",
@@ -169,7 +169,7 @@
 		"aspect_square": "Carré (1:1)",
 		"size_readout": "≈ {{px}} px · écran {{width}}×{{height}}",
 		"syncMediaDuration": "Synchroniser avec la durée du média (vidéo/audio)",
-		"syncMediaDuration_hint": "Maintient l'overlay ouvert jusqu'à la fin de la vidéo ou de l'audio, sans tenir compte du timer de durée.",
+		"syncMediaDuration_hint": "Laissez les vidéos et les sons se terminer, quelle que soit la durée choisie.",
 		"opacity": "Opacité du média",
 		"bg_enabled": "Arrière-plan global",
 		"bg_enabled_hint": "Encadre le média et sa légende dans un conteneur personnalisable. Le badge auteur conserve son propre fond.",
@@ -181,21 +181,16 @@
 		"bg_border_opacity": "Opacité de bordure",
 		"bg_border_radius": "Arrondi des angles",
 		"group_placement": "Placement",
-		"group_placement_hint": "Où s'affiche l'overlay et à quelle taille",
 		"group_timing": "Durée & son",
-		"group_timing_hint": "Durée d’affichage et volume du média",
 		"group_appearance": "Apparence",
-		"group_appearance_hint": "Opacité du média, texte et légendes, arrière-plan, bordure",
 		"group_text": "Texte",
 		"group_text_hint": "Mise en forme des messages textes",
 		"group_types": "Types de médias activés",
-		"group_types_hint": "Quels messages déclenchent l'affichage",
 		"bot_app_sources": "Afficher les bots & apps",
 		"bot_app_sources_hint": "Affiche les événements venant des bots Discord, apps et webhooks quand le serveur les autorise.",
 		"group_reactions": "Réactions flottantes",
-		"group_reactions_hint": "Emojis translucides qui montent à l'écran quand quelqu'un réagit à un meme",
 		"group_profiles": "Profils d'overlay",
-		"group_profiles_hint": "Sauvegardez, appliquez et partagez des presets visuels sans inclure vos identifiants Discord",
+		"group_profiles_hint": "Enregistrez vos réglages d’affichage ou partagez-les sans vos identifiants Discord.",
 		"profile_name": "Nom du profil",
 		"profile_name_placeholder": "Mode stream discret…",
 		"profile_save": "Créer",
@@ -211,12 +206,12 @@
 		"profile_delete_title": "Supprimer ce profil ?",
 		"profile_delete_desc": "“{{name}}” sera retiré de vos profils locaux. Vos réglages actuels ne changeront pas.",
 		"reactions_enabled": "Afficher les réactions",
-		"reactions_enabled_hint": "Les emojis (standards) ajoutés sur un message dans un salon surveillé flottent de bas en haut, en translucide.",
+		"reactions_enabled_hint": "Les réactions ajoutées dans les salons surveillés apparaissent à l’écran. Seuls les emojis standard sont pris en charge.",
 		"reactions_preset": "Style de mouvement",
 		"reactions_preset_serpentine": "Serpentin",
 		"reactions_preset_serpentine_hint": "Une montée douce avec de grands arrondis.",
 		"reactions_preset_straight": "Ligne droite",
-		"reactions_preset_straight_hint": "Le mouvement classique, simple et lisible.",
+		"reactions_preset_straight_hint": "L’emoji monte en ligne droite.",
 		"reactions_preset_bounce": "Rebond latéral",
 		"reactions_preset_bounce_hint": "La réaction arrive d'un côté, rebondit en bas, puis ressort de l'autre.",
 		"reactions_preset_confetti": "Confettis à la dérive",
@@ -234,11 +229,10 @@
 		"customize_border": "Personnaliser la bordure",
 		"preview_summary": "{{size}}% · {{position}} · {{duration}}s · opacité {{opacity}}%",
 		"monitor": "Écran de l'overlay",
-		"monitor_hint": "Choisissez sur quel écran l'overlay s'affiche.",
 		"monitor_primary": "Principal",
 		"monitor_disconnected": "L'écran sélectionné n'est plus connecté — l'overlay a été déplacé sur le principal.",
 		"monitor_screen": "Écran {{number}}",
-		"monitor_notice": "Le changement d'écran peut varier selon certaines configurations multi-écrans.",
+		"monitor_notice": "Si l’overlay apparaît sur le mauvais écran, vérifiez la disposition des écrans dans les réglages du système.",
 		"maxQueuedPerAuthor": "Mèmes en attente par personne",
 		"maxQueuedPerAuthor_unlimited": "Illimité",
 		"maxQueuedPerAuthor_hint": "Mèmes en attente par personne. Les replays ne sont pas limités."
@@ -246,11 +240,10 @@
 	"onboarding": {
 		"step": "Étape {{current}} sur {{total}}",
 		"step1_title": "Bienvenue sur MemeOver",
-		"step1_desc": "MemeOver affiche les médias de votre Discord directement sur votre écran. Suivez ces étapes pour configurer votre overlay.",
-		"step2_title": "Configurez la connexion",
-		"step2_desc": "Choisissez comment connecter l’overlay à votre serveur Discord.",
-		"step3_title": "Tout est prêt !",
-		"step3_desc": "L'overlay est maintenant configuré. Envoyez une image ou un GIF dans un salon surveillé par le bot pour tester !",
+		"step1_desc": "Quand un ami envoie un GIF sur Discord, vous le voyez par-dessus votre jeu. Pour commencer, choisissez votre serveur.",
+		"step2_title": "Connexion au serveur",
+		"step3_title": "Essayez avec un GIF",
+		"step3_desc": "Envoyez un GIF dans un salon que le bot surveille. Il devrait apparaître sur votre écran.",
 		"next": "Suivant",
 		"prev": "Précédent",
 		"finish": "Commencer",
@@ -309,30 +302,28 @@
 	"stream": {
 		"beta": {
 			"badge": "Bêta",
-			"title": "Onglet en test",
-			"text": "Son contenu peut changer, et il peut disparaître à tout moment."
+			"text": "Cet onglet peut changer ou disparaître à tout moment."
 		},
 		"issues": {
 			"title": "Streamer avec MemeOver",
-			"desc": "MemeOver affiche les memes dans une fenêtre transparente, séparée de votre jeu. Selon votre logiciel de stream et votre configuration, ils peuvent manquer à l'image ou au son. Voici les problèmes connus et quelques pistes.",
-			"hintLabel": "Piste :",
-			"videoTitle": "Les memes n'apparaissent pas en stream",
+			"desc": "Votre jeu et l’overlay occupent deux fenêtres différentes. Vérifiez ce que votre logiciel capture avant de lancer le direct.",
+			"videoTitle": "Les mèmes n’apparaissent pas en stream",
 			"videoProblem": "Une capture limitée au jeu ne voit pas l'overlay.",
-			"videoHint": "Capturez l'écran entier où MemeOver affiche les memes (onglet Overlay → Écran de l'overlay). Tout ce qui s'affiche sur cet écran devient alors visible : notifications, messages, fenêtres ouvertes.",
-			"fullscreenTitle": "Les memes n'apparaissent pas sur votre écran",
+			"videoHint": "Ajoutez la source navigateur à votre scène ou capturez tout l’écran de l’overlay. Une capture d’écran montre aussi vos notifications, messages et fenêtres ouvertes.",
+			"fullscreenTitle": "Les mèmes n’apparaissent pas sur votre écran",
 			"fullscreenProblem": "Le plein écran exclusif de certains jeux peut bloquer l'overlay, sur votre écran comme en stream.",
 			"fullscreenHint": "Passez votre jeu en mode sans bordure ou fenêtré plein écran.",
-			"mixedTitle": "Le son des memes arrive avec tous les autres sons",
+			"mixedTitle": "Le son des mèmes se mélange aux autres sons",
 			"mixedProblem": "Capturer le son du bureau inclut MemeOver, mais aussi tout ce que joue votre ordinateur.",
-			"mixedHint": "C'est le réglage le plus simple. Si le niveau ne convient pas, ajustez « Volume des médias » dans l'onglet Overlay.",
+			"mixedHint": "Ajustez « Volume des médias » dans l’onglet Overlay.",
 			"isolateTitle": "Le son de MemeOver est difficile à isoler",
 			"isolateProblem": "Selon votre système, il peut ne pas apparaître sous le nom MemeOver, et une capture par application peut ne pas le trouver.",
 			"isolateHint": "Un câble audio virtuel peut aider, mais c'est une manipulation avancée : elle peut toucher d'autres applications et les rendre muettes quand votre logiciel de stream est fermé.",
-			"testTip": "Avant de passer en direct, faites un enregistrement d'essai avec un meme qui a du son."
+			"testTip": "Avant le direct, enregistrez un essai avec un mème sonore."
 		},
 		"browserSource": {
 			"title": "Source navigateur",
-			"desc": "Affiche les memes dans votre logiciel de stream, au-dessus de n'importe quelle scène, capture de jeu comprise. Une fois activée, MemeOver sert la page sur cet ordinateur uniquement (127.0.0.1).",
+			"desc": "Ajoutez les mèmes Discord à votre scène, même en capture de jeu. Le lien fonctionne uniquement sur cet ordinateur (127.0.0.1).",
 			"destinationLabel": "Afficher les memes sur",
 			"destinationBoth": "Bureau et stream",
 			"destinationStream": "Stream uniquement",
@@ -372,7 +363,7 @@
 		},
 		"twitch": {
 			"title": "Twitch",
-			"desc": "Connectez votre chaîne pour afficher le chat et les événements sur votre overlay de bureau.",
+			"desc": "Affichez le chat et les événements Twitch sur le bureau. La source navigateur ne les reçoit pas.",
 			"alphaTitle": "L’intégration Twitch est en alpha",
 			"alphaNotice": "Cette intégration expérimentale peut être modifiée ou retirée à tout moment.",
 			"connect": "Connecter Twitch",
@@ -438,14 +429,14 @@
 		},
 		"desktopMute": {
 			"title": "Couper le son de l'overlay",
-			"desc": "Coupe le son des memes sur votre écran uniquement. La source navigateur garde son son. Aussi disponible depuis le menu de la barre système.",
+			"desc": "La source navigateur conserve le son. Vous pouvez aussi couper le son de l’overlay depuis la zone de notification.",
 			"stateHidden": "Le bureau est masqué. Ce réglage de son s'appliquera à son retour.",
-			"doubleHint": "Avec la source navigateur activée, vous risquez d'entendre les memes deux fois et de les envoyer deux fois au stream : coupez le son de l'overlay."
+			"doubleHint": "Si vous entendez les mèmes deux fois, coupez le son de l’overlay pour éviter le doublon en stream."
 		}
 	},
 	"server": {
 		"title": "Serveur self-hosted",
-		"subtitle": "Créez votre bot Discord, installez le serveur local et gérez son lancement depuis MemeOver. Les fichiers techniques restent invisibles.",
+		"subtitle": "Pour que vos amis reçoivent les mèmes, laissez le serveur en marche sur cet ordinateur.",
 		"progress": "Progression",
 		"copy": "Copier",
 		"steps": {
@@ -474,16 +465,16 @@
 		},
 		"discord": {
 			"title": "Créer le bot Discord",
-			"desc": "Suivez le portail Discord, puis collez le token et le Client ID ici.",
+			"desc": "Dans le portail Discord, ouvrez votre application. Copiez l’Application ID depuis General Information et le token depuis Bot.",
 			"portal": "Portail",
 			"invite": "Inviter le bot",
 			"adminInvite": "Invitation administrateur",
-			"adminInviteHint": "Plus simple si les permissions de salon bloquent, mais moins minimal.",
-			"instructions": "Dans le Developer Portal : créez ou sélectionnez l'application, puis Bot > Reset Token. Dans Bot > Privileged Gateway Intents, activez Message Content Intent et sauvegardez. Copiez l'Application ID dans General Information, puis invitez le bot avec le bouton ci-dessus. Permissions recommandées : View Channels, Send Messages, Read Message History."
+			"adminInviteHint": "Cette option donne au bot tous les droits sur le serveur, y compris dans les salons privés.",
+			"instructions": "Dans Bot, activez Message Content Intent et enregistrez. Pour l’invitation, les permissions recommandées sont View Channels, Send Messages et Read Message History."
 		},
 		"config": {
 			"title": "Configuration locale",
-			"desc": "Choisissez où installer le serveur et quelle URL vos amis utiliseront.",
+			"desc": "Choisissez le dossier d’installation et l’adresse que vos amis utiliseront pour se connecter.",
 			"networkHint": "Pour les amis hors réseau local, ouvrez le port TCP choisi dans votre pare-feu et dans la redirection NAT/PAT de votre box vers cette machine."
 		},
 		"install": {
@@ -495,7 +486,7 @@
 			"installing": "Installation…",
 			"repair": "Réparer",
 			"gitMissing": "Git est requis pour télécharger MemeOver. Installez Git, puis relancez cette étape.",
-			"securityNote": "Le token du bot est enregistré en clair dans le dossier d'installation (bot/.env) — toute personne ayant accès à cet ordinateur peut le lire. « Installer Bun » exécute l'installeur officiel depuis bun.com."
+			"securityNote": "Le dossier d’installation contient le token en clair dans bot/.env. Toute personne qui peut lire ce fichier peut utiliser le token. « Installer Bun » lance l’installeur officiel de bun.com."
 		},
 		"run": {
 			"title": "Gérer le serveur",
@@ -511,7 +502,7 @@
 		},
 		"share": {
 			"title": "Partager aux amis",
-			"desc": "Une fois /memeover setup appliqué, envoyez ce code à vos amis.",
+			"desc": "Envoyez ce code en privé aux amis que vous souhaitez connecter.",
 			"empty": "Le code ami apparaîtra ici après la connexion locale.",
 			"copy": "Copier le code"
 		},
@@ -537,54 +528,54 @@
 			"stopFailed": "Arrêt du serveur impossible",
 			"restartFailed": "Redémarrage du serveur impossible",
 			"ipDetectFailed": "Détection de l'IP publique impossible"
-		}
+		},
+		"done": "Étape terminée"
 	},
 	"about": {
 		"preferences": "Préférences",
 		"language": "Langue",
 		"theme": "Thème",
 		"privacyTitle": "Confidentialité & données locales",
-		"privacyDesc": "MemeOver est un passe-plat open source : le bot transmet les événements Discord aux overlays connectés et les journaux techniques sont minimisés.",
-		"privacyLocal": "Sur cet appareil : paramètres, token, profils et historique local limité aux 50 derniers éléments affichés.",
-		"privacyHosted": "Côté bot hébergé : configuration du serveur et journaux techniques Better Stack sans URL média complète, texte de message ni token.",
+		"privacyDesc": "Le bot transmet les messages et les réactions Discord aux overlays connectés.",
+		"privacyLocal": "Cet appareil conserve vos réglages, votre token, vos profils et les 50 derniers éléments affichés sur le bureau.",
+		"privacyHosted": "Le bot officiel conserve la configuration du serveur. Ses journaux Better Stack excluent les liens complets des médias, le texte des messages et les tokens.",
 		"privacyPolicy": "Politique de confidentialité",
 		"legalNotice": "Mentions légales",
 		"clearLocalHistory": "Effacer l'historique local",
 		"bugReportTitle": "Un problème ?",
-		"bugReportDesc": "Si vous rencontrez un comportement inattendu, n'hésitez pas à nous le faire savoir.",
+		"bugReportDesc": "Indiquez votre système, la version de MemeOver et les étapes pour reproduire le problème. Gardez vos codes et liens de connexion privés.",
 		"bugReportButton": "Signaler un bug"
 	},
 	"settings": {
 		"autostart": "Lancer au démarrage",
-		"autostart_hint": "Lance MemeOver dans la zone de notification à l’ouverture de session.",
-		"title": "Paramètres",
-		"subtitle": "Préférences de l'application, historique local et confidentialité."
+		"autostart_hint": "MemeOver démarre dans la zone de notification à l’ouverture de session.",
+		"title": "Paramètres"
 	},
 	"history": {
 		"title": "Historique",
 		"empty": "Aucun média reçu pour l'instant.",
-		"localNote": "Cet historique reste sur cet appareil et conserve au maximum les 50 derniers éléments affichés pour permettre le replay.",
+		"localNote": "Les 50 derniers éléments affichés sur le bureau restent sur cet appareil.",
 		"replay": "Rejouer",
 		"clearConfirmTitle": "Effacer l'historique local ?",
-		"clearConfirmDesc": "Tous les médias enregistrés sur cet appareil seront supprimés. Cette action est irréversible.",
+		"clearConfirmDesc": "Cette action efface les entrées de l’historique sur cet appareil. Vous ne pourrez pas les récupérer.",
 		"expired": "Expiré",
 		"expiredHint": "Ce lien Discord a expiré. Les liens médias Discord durent environ 24 heures.",
 		"autoPurge": "Supprimer automatiquement les médias expirés",
-		"autoPurgeHint": "Nettoyer l’historique au démarrage et toutes les heures.",
+		"autoPurgeHint": "MemeOver vérifie les liens au démarrage puis toutes les heures.",
 		"cleanNow": "Nettoyer maintenant",
 		"nothingToPurge": "Aucun média expiré à supprimer",
 		"muteAuthor": "Masquer cet auteur",
 		"mutedAuthorsTitle": "Auteurs masqués",
-		"mutedAuthorsHint": "Ces préférences s'appliquent à votre overlay et, en quelques secondes, à une source navigateur chargée.",
+		"mutedAuthorsHint": "Vos choix s’appliquent au bureau et, après quelques secondes, à la source navigateur ouverte.",
 		"unmute": "Afficher à nouveau",
 		"mutedOn": "Masqué le {{date}}",
 		"hideAnonymous": "Masquer les mèmes anonymes /memeover secret",
 		"hideAnonymousHint": "Les mèmes anonymes ne peuvent pas être masqués par auteur.",
 		"streamOnlyNotice": "Le mode Stream uniquement est actif : l'historique n'enregistre rien et Rejouer est indisponible. Modifiez-le dans l'onglet Stream.",
 		"manage": "Réglages de l'historique",
-		"emptyHint": "Les médias affichés par l'overlay apparaîtront ici, prêts à être rejoués.",
+		"emptyHint": "Envoyez un GIF dans un salon surveillé. Une fois affiché sur votre bureau, vous pourrez le rejouer ici.",
 		"settingsTitle": "Historique et modération",
-		"mutedAuthorsEmpty": "Aucun auteur masqué. Masquez un auteur depuis l'historique du tableau de bord."
+		"mutedAuthorsEmpty": "Aucun auteur masqué. Pour en masquer un, ouvrez son message dans l’historique du tableau de bord."
 	},
 	"memberCount": {
 		"alone": "Seul",
@@ -595,9 +586,9 @@
 		"ariaOffline": "Non connecté au bot"
 	},
 	"notice": {
-		"fullscreen_title": "Un mot pour les joueurs",
-		"fullscreen_body": "MemeOver s'affiche par-dessus la plupart des applications — mais certains jeux en mode plein écran exclusif (courant sur Windows) peuvent bloquer l'overlay complètement. Les mèmes de vos amis pourraient ne pas apparaître pendant votre session.",
-		"fullscreen_fix": "Solution simple : dans les paramètres d'affichage de votre jeu, passez en mode \"Fenêtré (Plein écran)\" ou \"Sans bordure\". Les mèmes s'afficheront parfaitement sans impact sur les performances.",
+		"fullscreen_title": "L’overlay disparaît en jeu ?",
+		"fullscreen_body": "Le plein écran exclusif peut masquer l’overlay.",
+		"fullscreen_fix": "Dans les réglages du jeu, essayez le mode sans bordure ou fenêtré plein écran.",
 		"fullscreen_dismiss": "Compris, fermer",
 		"gaming_compat": "Compatibilité jeux",
 		"show_info": "En savoir plus"

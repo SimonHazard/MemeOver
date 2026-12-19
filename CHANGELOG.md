@@ -30,6 +30,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.17.15): follow shorter setup instructions in English and French, see more overlay controls at once, and try the interactive preview on the Discord LiveChat page.
+
 - App/site (1.17.14): reduce repeated overlay work while reactions and media are on screen.
 - Bot (1.7.12): reduce repeated URL parsing when messages combine media previews and direct links.
 

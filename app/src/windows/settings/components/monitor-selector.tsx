@@ -1,14 +1,8 @@
 import { Label } from "@memeover/ui/components/ui/label";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@memeover/ui/components/ui/tooltip";
 import { NB_BTN_DISABLED, NB_BTN_SM } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Info, Monitor } from "lucide-react";
+import { Monitor } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -68,23 +62,10 @@ export function MonitorSelector() {
 
 	return (
 		<div className="space-y-3">
-			<div className="space-y-0.5">
-				<div className="flex items-center gap-1.5">
-					<Label className="font-display tracking-wide text-xs">{t("display.monitor")}</Label>
-					<TooltipProvider>
-						<Tooltip>
-							<TooltipTrigger
-								render={<Info className="h-3 w-3 text-muted-foreground shrink-0 cursor-default" />}
-							/>
-							<TooltipContent side="right" className="max-w-56">
-								{t("display.monitor_notice")}
-							</TooltipContent>
-						</Tooltip>
-					</TooltipProvider>
-				</div>
-				<p className="text-xs text-muted-foreground">{t("display.monitor_hint")}</p>
+			<div className="space-y-1">
+				<Label className="font-display tracking-wide text-xs">{t("display.monitor")}</Label>
+				<p className="text-xs text-muted-foreground">{t("display.monitor_notice")}</p>
 			</div>
-
 			<div className="flex flex-wrap gap-2">
 				{monitors.map((monitor, index) => {
 					const active = isActive(index);

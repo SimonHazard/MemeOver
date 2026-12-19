@@ -1,10 +1,7 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { Alert, AlertDescription } from "@memeover/ui/components/ui/alert";
-import { NB_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
-import { cn } from "@memeover/ui/lib/utils";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { FlaskConical, MessageSquare } from "lucide-react";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -25,22 +22,14 @@ function ConfiguredTwitchCard() {
 	return (
 		<NbCard>
 			<div className="flex flex-col gap-3">
-				<div className="flex items-start gap-4">
-					<div className={cn("p-2.5 border-2 border-foreground shrink-0", NB_SHADOW_SM)}>
-						<MessageSquare className="size-5" aria-hidden="true" />
-					</div>
-					<div className="min-w-0 flex-1">
-						<h2 className="font-display text-base tracking-wide">{t("stream.twitch.title")}</h2>
-						<p className="mt-1 text-sm font-text text-muted-foreground">
-							{t("stream.twitch.desc")}
-						</p>
-					</div>
+				<div className="min-w-0 flex-1">
+					<h2 className="font-display text-base tracking-wide">{t("stream.twitch.title")}</h2>
+					<p className="mt-1 text-sm font-text text-muted-foreground">{t("stream.twitch.desc")}</p>
 				</div>
 				<Alert
 					role="note"
-					className="border-2 border-foreground bg-secondary-100 dark:bg-secondary-950"
+					className="block rounded-none border-0 border-l-4 border-secondary bg-secondary-100 dark:bg-secondary-950"
 				>
-					<FlaskConical aria-hidden="true" />
 					<AlertDescription id={alphaNoticeId} className="text-foreground">
 						<strong className="font-display">{t("stream.twitch.alphaTitle")}</strong>
 						<p>{t("stream.twitch.alphaNotice")}</p>

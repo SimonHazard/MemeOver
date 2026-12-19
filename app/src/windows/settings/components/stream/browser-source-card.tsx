@@ -19,10 +19,10 @@ import {
 } from "@memeover/ui/components/ui/select";
 import { Separator } from "@memeover/ui/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@memeover/ui/components/ui/toggle-group";
-import { NB_SHADOW_SM, NB_TOGGLE_ITEM } from "@memeover/ui/lib/nb-classes";
+import { NB_TOGGLE_ITEM } from "@memeover/ui/lib/nb-classes";
 import { useQuery } from "@tanstack/react-query";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { Eye, EyeOff, Info, MonitorPlay, RotateCcw, TriangleAlert } from "lucide-react";
+import { Eye, EyeOff, Info, RotateCcw, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -264,26 +264,21 @@ export function BrowserSourceCard() {
 	return (
 		<NbCard data-browser-source-enabled={enabled || undefined}>
 			<div className="space-y-4">
-				<div className="flex items-start gap-4">
-					<div className={`p-2.5 border-2 border-foreground ${NB_SHADOW_SM} shrink-0`}>
-						<MonitorPlay className="size-5" aria-hidden="true" />
+				<div>
+					<div className="flex items-start justify-between gap-4">
+						<h2 className="font-display text-base tracking-wide">
+							<Label htmlFor="browser-source-enabled">{t("stream.browserSource.title")}</Label>
+						</h2>
+						<NbSwitch
+							id="browser-source-enabled"
+							checked={enabled}
+							disabled={busy}
+							onCheckedChange={(checked) => void toggle(checked)}
+						/>
 					</div>
-					<div className="min-w-0 flex-1">
-						<div className="flex items-start justify-between gap-4">
-							<h2 className="font-display text-base tracking-wide">
-								<Label htmlFor="browser-source-enabled">{t("stream.browserSource.title")}</Label>
-							</h2>
-							<NbSwitch
-								id="browser-source-enabled"
-								checked={enabled}
-								disabled={busy}
-								onCheckedChange={(checked) => void toggle(checked)}
-							/>
-						</div>
-						<p className="text-sm font-text text-muted-foreground mt-1">
-							{t("stream.browserSource.desc")}
-						</p>
-					</div>
+					<p className="text-sm font-text text-muted-foreground mt-1">
+						{t("stream.browserSource.desc")}
+					</p>
 				</div>
 
 				{serving && (

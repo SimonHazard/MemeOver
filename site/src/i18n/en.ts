@@ -34,52 +34,41 @@ export const en = {
 		title: "How it works",
 		steps: [
 			{
-				icon: "bot",
-				title: "Install the bot",
+				title: "Add the bot",
 				description:
-					"A server admin adds the MemeOver bot to their Discord server and runs /memeover setup once to register it.",
+					"Someone with the Manage Server permission adds MemeOver to Discord and runs /memeover setup.",
 			},
 			{
-				icon: "download",
-				title: "Get the app",
+				title: "Connect the app",
 				description:
-					"Each friend installs the app, then picks their server through the official bot’s Discord sign-in or pastes a setup code.",
+					"Install MemeOver on your computer. With the official bot, sign in with Discord and pick your server. You can also paste a setup code.",
 			},
 			{
-				icon: "send",
-				title: "Send media",
+				title: "Send a GIF",
 				description:
-					"Drop an image, GIF, video, audio clip, reaction or message in a channel the bot watches.",
-			},
-			{
-				icon: "sparkles",
-				title: "Watch it land",
-				description:
-					"Everyone sees it appear on screen with timing, placement and replay controls.",
+					"Post a GIF in a channel the bot watches. Friends connected to that server through MemeOver see it on their screens.",
 			},
 		],
 	},
 	useCases: {
 		title: "One Discord channel, many screens",
 		description:
-			"Each friend chooses where media appears on their desktop, how long it stays and how loud it plays.",
+			"You see a GIF front and center. Your friend sees it tucked away in a corner. Each of you sets up your own overlay.",
 		items: [
 			{
-				icon: "gamepad",
-				title: "Game nights",
+				title: "In game",
 				description:
-					"Drop reactions, GIFs and quick messages onto the match without asking everyone to alt-tab.",
+					"A friend reacts to your Discord message. Their emoji floats across your screen mid-match.",
 			},
 			{
-				icon: "party",
-				title: "Watch parties",
-				description: "Let friends share images, sounds and comments live while you watch together.",
+				title: "Movie night",
+				description:
+					"Watching a film together? Turn down the clips your friends send so you can hear the dialogue.",
 			},
 			{
-				icon: "broadcast",
-				title: "Streaming with OBS",
+				title: "In OBS",
 				description:
-					"Add MemeOver’s browser source to an OBS scene. Choose Stream only to show Discord media to viewers while keeping your desktop clear.",
+					"Add MemeOver’s browser source to your scene. Choose “Stream only” to show memes to viewers while keeping them off your desktop.",
 			},
 		],
 	},
@@ -87,69 +76,57 @@ export const en = {
 		title: "Features",
 		items: [
 			{
-				icon: "zap",
-				title: "One-paste setup",
+				title: "Setup codes",
 				description:
-					"Managers run /memeover setup, everyone else runs /memeover token, then each person pastes the setup code into the app.",
+					"Run /memeover token in Discord and paste the code into the app. The code from /memeover setup works too.",
 			},
 			{
-				icon: "image",
-				title: "Images, GIFs & stickers",
-				description:
-					"Discord stickers and GIFs, including video-backed gifv, land alongside images, video and audio.",
+				title: "Discord media",
+				description: "The bot forwards images, GIFs, stickers, videos and audio files.",
 			},
 			{
-				icon: "message",
 				title: "Anonymous memes",
-				description: "Use /memeover secret to send a meme without displaying your author badge.",
+				description: "Send a meme with /memeover secret to hide your name on screen.",
 			},
 			{
-				icon: "message",
-				title: "Text & reactions",
-				description: "Short messages and floating reactions keep the conversation on screen.",
+				title: "Messages and reactions",
+				description: "Short messages appear on the overlay. Reactions float over the media.",
 			},
 			{
-				icon: "sliders",
-				title: "Placement that fits",
-				description: "Choose position, size, opacity, duration and sound for your screen.",
-			},
-			{
-				icon: "layers",
-				title: "Reusable profiles",
-				description: "Save and share overlay styles without sharing connection credentials.",
-			},
-			{
-				icon: "monitor",
-				title: "Tray & multi-screen",
-				description: "Start in the tray on login and choose the display for your overlay.",
-			},
-			{
-				icon: "history",
-				title: "History & replay",
+				title: "Display settings",
 				description:
-					"Find the last 50 displayed items and replay them while their media is available.",
+					"Set the position, size, opacity, duration and volume of media on your screen.",
 			},
 			{
-				icon: "layers",
-				title: "Your own bot",
-				description:
-					"The in-app Server tab helps you install, configure and run your bot instance.",
+				title: "Profiles",
+				description: "Share your display settings without sending anyone your login details.",
 			},
 			{
-				icon: "refresh",
-				title: "Automatic updates",
+				title: "Monitor selection",
+				description: "Pick a screen for the overlay and start the app in the system tray at login.",
+			},
+			{
+				title: "Desktop history",
 				description:
-					"Windows, macOS and AppImage builds update themselves; .deb and .rpm packages are updated by downloading the new release.",
+					"Find the last 50 items shown on your desktop and replay media that’s still available.",
+			},
+			{
+				title: "Self-hosted bot",
+				description: "Install, configure and run your bot from the Dedicated server tab.",
+			},
+			{
+				title: "Updates",
+				description:
+					"Windows, macOS and AppImage builds update automatically. For .deb and .rpm packages, download the new release.",
 			},
 		],
 	},
 	download: {
 		title: "Download",
-		description:
-			"MemeOver is set up in two steps: the bot is added to the Discord server once, then each participant installs the desktop app.",
+		description: "Already have the bot on your server? Skip ahead to the desktop app.",
 		botStepTitle: "Add the bot to your server",
 		botStepDescription:
-			"Done once by a member with the Manage Server permission, who then runs /memeover setup.",
+			"If you have the Manage Server permission, add the bot and run /memeover setup in Discord.",
 		botStepCta: "Add the bot to Discord",
 		commandsLink: "See all commands",
 		appStepTitle: "Install the app",
@@ -253,24 +230,26 @@ export const en = {
 	commands: {
 		title: "Discord commands",
 		description:
-			"Configure your server and send memes from Discord. Server management commands require Manage Server.",
+			"Type /memeover in Discord. If your server is already set up, use /memeover token to connect the app.",
 		commandLabel: "Command",
 		accessLabel: "Who can use it",
 		descriptionLabel: "What it does",
 		items: [
 			{
 				name: "/memeover setup",
-				description: "Register the server; omit the channel to watch all channels.",
+				description:
+					"Register the server. Pick one channel or leave it blank to watch all channels.",
 				access: "Manage Server",
 			},
 			{
 				name: "/memeover token",
-				description: "Show credentials and a setup code privately.",
+				description:
+					"Show your credentials and the code to paste into the app. Only you can see the reply.",
 				access: "Everyone",
 			},
 			{
 				name: "/memeover rotate",
-				description: "Confirm and regenerate the connection token.",
+				description: "Replace the token after confirmation. Old setup codes will stop working.",
 				access: "Manage Server",
 			},
 			{
@@ -285,7 +264,7 @@ export const en = {
 			},
 			{
 				name: "/memeover secret",
-				description: "Send media anonymously to connected overlays.",
+				description: "Show media on connected overlays without displaying your name.",
 				access: "Everyone",
 			},
 			{
@@ -312,24 +291,24 @@ export const en = {
 	},
 	selfHost: {
 		title: "Run your own bot",
-		description: "Choose the in-app assistant or run the repository with Docker.",
+		description:
+			"Use the Dedicated server tab to run the bot on your computer. You can also use Docker to host it on another machine.",
 		appTitle: "From the desktop app",
 		appSteps: [
-			"Open the Server tab and choose an installation folder.",
-			"Install the bot and Bun if needed.",
-			"Create a Discord application, paste its application ID and bot token, and enable Message Content Intent in the Developer Portal.",
-			"Invite the bot, save the configuration, start it and check its status.",
-			"Run /memeover setup in Discord and use the setup code to connect your friends.",
+			"Open Dedicated server, then the Discord Developer Portal. Create an application and enable Message Content Intent under Bot.",
+			"Enter the application ID and bot token in MemeOver. Invite the bot to your Discord server.",
+			"Choose an installation folder and an address your friends can reach. Install Bun if needed, then install the server.",
+			"Start the server. Once it’s running, use /memeover setup in Discord.",
+			"Paste the code into MemeOver. Send your friends the sharing code privately.",
 		],
 		dockerTitle: "With Docker",
 		dockerNote:
-			"Clone the repository. Copy bot/.env.example to .env at the repository root, fill in DISCORD_TOKEN and DISCORD_CLIENT_ID, and enable Message Content Intent. Configure PUBLIC_WS_URL with an address your friends can reach. Keep tokens private.",
+			"Clone the repository and copy bot/.env.example to .env at the root. Set DISCORD_TOKEN and DISCORD_CLIENT_ID. Set PUBLIC_WS_URL to an address your friends can reach. Enable Message Content Intent in Discord. Keep your tokens private.",
 		guideLabel: "Full setup guide",
 	},
 	changelog: {
 		title: "Changelog",
-		description:
-			"Release history from the project repository. Release entries are maintained in English.",
+		description: "Changes to the desktop app, website and Discord bot.",
 	},
 	livechatDiscord: {
 		navLabel: "Discord LiveChat",
@@ -337,50 +316,49 @@ export const en = {
 		metaDescription:
 			"Turn a Discord channel into a live overlay for friends. MemeOver is a free, open-source Discord LiveChat that works on desktop without OBS, and in OBS.",
 		breadcrumbHome: "MemeOver",
-		kicker: "Free & open-source overlay",
-		title: "A Discord LiveChat for friends, on desktop or OBS",
+		title: "Discord LiveChat on your screen",
 		intro:
-			"Drop images, GIFs, videos, sounds, short messages or reactions in a Discord channel and watch them appear live on screen. Inspired by the LiveChat format popularized in France by Cacabox, MemeOver is a free, open-source app built to work directly on each friend’s desktop without OBS or a livestream — while also offering an OBS browser source.",
+			"A friend posts a GIF on Discord and it appears over your game. Try it with Memo, a message or a reaction.",
 		disclaimer:
-			"MemeOver is an independent, open-source project by Simon Hazard and is not affiliated with any streamer collective.",
+			"Simon Hazard built MemeOver, inspired by the LiveChat format Cacabox popularized in France. The free, open-source project is independent of any streaming collective.",
 		ctaDownload: "Download MemeOver",
 		ctaInvite: "Add the bot to Discord",
-		modesTitle: "Desktop first, OBS ready",
+		modesTitle: "Who sees the memes?",
 		modes: [
 			{
-				title: "With friends, no OBS needed",
+				title: "On desktop",
 				description:
-					"Each friend installs the desktop app on Windows, macOS or Linux. Images, GIFs, videos, sounds, text and reactions from Discord appear directly on screen during game nights or watch parties.",
+					"Friends connected through MemeOver see messages on their own screens and control the volume of videos and sounds. No OBS setup required.",
 			},
 			{
-				title: "On stream, with OBS",
+				title: "In OBS",
 				description:
-					"Enable MemeOver’s local browser source and add it to your OBS scene. Switch to Stream only to show Discord media to viewers while keeping your own desktop clear.",
+					"Enable the browser source in the Stream tab. Paste its link into your OBS scene. Choose “Stream only” to show memes to viewers and keep them off your desktop.",
 			},
 		],
-		setupTitle: "Set up your Discord LiveChat in 3 steps",
+		setupTitle: "Connect a Discord channel",
 		setupSteps: [
 			{
-				title: "Add the Discord bot",
+				title: "Invite the bot",
 				description:
-					"Invite the official MemeOver bot to your server and run /memeover setup once (optionally targeting a single channel).",
+					"Add the official bot and run /memeover setup. Pick a channel or leave the field blank to watch all channels.",
 			},
 			{
-				title: "Install the app on each computer",
+				title: "Pick your server",
 				description:
-					"Each friend installs MemeOver on Windows, macOS or Linux and connects via Discord sign-in or /memeover token.",
+					"Each friend installs MemeOver on Windows, macOS or Linux and signs in with Discord or pastes the code from /memeover token.",
 			},
 			{
-				title: "Send memes on desktop or OBS",
+				title: "Test the channel",
 				description:
-					"Post an image, GIF, video, sound, message or reaction in Discord — everyone sees it live on screen, or inside your OBS scene.",
+					"Post an image in the channel. Look for it on your desktop or in your OBS scene preview.",
 			},
 		],
-		relatedTitle: "Go further",
-		commandsLink: "See all Discord commands",
+		relatedTitle: "MemeOver guides",
+		commandsLink: "Discord commands",
 		selfHostLink: "Run your own bot",
-		faqLink: "Read the full FAQ",
-		homeLink: "Back to MemeOver overview",
+		faqLink: "FAQ",
+		breadcrumbLabel: "Breadcrumb",
 	},
 	menu: {
 		skip: "Skip to content",
@@ -392,7 +370,7 @@ export const en = {
 	},
 	notFound: {
 		title: "404",
-		description: "This page doesn't exist. It probably wandered off to find some memes.",
+		description: "Memo couldn’t find this page.",
 		backHome: "Back to home",
 	},
 } as const;

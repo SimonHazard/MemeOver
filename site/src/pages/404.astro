@@ -9,16 +9,12 @@ const dict = getTranslations(lang);
 <BaseLayout title={`${dict.notFound.title} - MemeOver`} description={dict.notFound.description} noindex>
 	<section class="min-h-[80svh] flex items-center justify-center px-4">
 		<div class="text-center flex flex-col items-center gap-6">
-			<h1 class="font-display text-8xl sm:text-9xl tracking-wide text-primary-400">
-				{dict.notFound.title}
+			<h1 class="flex items-center font-display text-8xl leading-none sm:text-9xl">
+				<span class="sr-only">{dict.notFound.title}</span>
+				<span aria-hidden="true">4</span>
+				<img src="/memo-face.svg" alt="" width={76} height={80} class="mx-1 h-[0.8em] w-auto dark:invert" />
+				<span aria-hidden="true">4</span>
 			</h1>
-			<img
-				src="/memo-face.svg"
-				alt=""
-				width={76}
-				height={80}
-				class="rotate-12 dark:drop-shadow-[0_0_1px_white]"
-			/>
 			<p class="text-lg text-muted-foreground max-w-md">
 				{dict.notFound.description}
 			</p>

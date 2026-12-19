@@ -1,28 +1,20 @@
 ---
 interface Props {
-	kicker: string;
 	title: string;
 	description: string;
 	updated: string;
 }
 
-const { kicker, title, description, updated } = Astro.props;
+const { title, description, updated } = Astro.props;
 ---
 
 <section class="bg-background px-4 pb-12 pt-28 sm:pb-16 sm:pt-32">
-	<div class="mx-auto max-w-3xl">
-		<div class="flex flex-col gap-5 border-b-2 border-foreground pb-8">
-			<div class="flex items-center">
-				<p class="font-display text-xs uppercase tracking-widest text-primary-700 dark:text-primary-300">
-					{kicker}
-				</p>
-			</div>
-			<div class="flex flex-col gap-3">
-				<h1 class="font-display text-3xl sm:text-4xl tracking-wide">{title}</h1>
-				<p class="font-text text-base leading-relaxed text-muted-foreground">{description}</p>
-				<p class="font-text text-sm text-muted-foreground">{updated}</p>
-			</div>
-		</div>
+	<div class="mx-auto max-w-3xl wrap-anywhere">
+		<header class="space-y-3 border-b-2 border-foreground pb-6">
+			<h1 class="font-display text-3xl sm:text-4xl">{title}</h1>
+			<p class="leading-relaxed">{description}</p>
+			<p class="text-sm text-muted-foreground">{updated}</p>
+		</header>
 
 		<article class="legal-document mt-8">
 			<slot />

@@ -28,6 +28,7 @@ export function ServerPage() {
 						<ServerProgressCard
 							title={t("server.progress")}
 							steps={server.steps}
+							doneLabel={t("server.done")}
 							progress={server.progress}
 						/>
 					</div>

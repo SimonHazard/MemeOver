@@ -1,8 +1,5 @@
 import { NbBadge } from "@memeover/ui/components/branded/nb-badge";
-import { Alert, AlertDescription, AlertTitle } from "@memeover/ui/components/ui/alert";
-import { NB_SHADOW_LG } from "@memeover/ui/lib/nb-classes";
 import { useQueryClient } from "@tanstack/react-query";
-import { FlaskConical } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useTauriEventVersion } from "@/hooks/useTauriEvent";
@@ -25,19 +22,10 @@ export function StreamPage() {
 	return (
 		<div className="memo-page">
 			<div className="mx-auto max-w-6xl space-y-5">
-				<Alert
-					role="note"
-					className={`border-2 border-foreground bg-secondary-100 dark:bg-secondary-950 ${NB_SHADOW_LG} pr-20 [&>svg]:text-secondary-600 dark:[&>svg]:text-secondary-300`}
-				>
-					<FlaskConical />
-					<AlertTitle className="font-display tracking-wide">{t("stream.beta.title")}</AlertTitle>
-					<AlertDescription className="text-foreground/80">
-						{t("stream.beta.text")}
-					</AlertDescription>
-					<NbBadge variant="secondary" className="absolute top-3 right-3">
-						{t("stream.beta.badge")}
-					</NbBadge>
-				</Alert>
+				<div role="note" className="flex items-center gap-3 text-sm text-muted-foreground">
+					<NbBadge variant="secondary">{t("stream.beta.badge")}</NbBadge>
+					<p>{t("stream.beta.text")}</p>
+				</div>
 				<div className="memo-stream-grid">
 					<BrowserSourceCard />
 					<TwitchCard />
