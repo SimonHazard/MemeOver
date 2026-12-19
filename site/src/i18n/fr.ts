@@ -36,53 +36,41 @@ export const fr: Translations = {
 		title: "Comment ça marche",
 		steps: [
 			{
-				icon: "bot",
-				title: "Installez le bot",
+				title: "Ajoutez le bot",
 				description:
-					"Un administrateur ajoute le bot MemeOver au serveur Discord et lance une fois /memeover setup pour l’enregistrer.",
+					"Avec la permission « Gérer le serveur », ajoutez MemeOver à Discord. Lancez ensuite /memeover setup.",
 			},
 			{
-				icon: "download",
-				title: "Téléchargez l'app",
+				title: "Connectez l’app",
 				description:
-					"Chaque ami installe l’app, puis choisit son serveur via la connexion Discord du bot officiel ou colle son code de configuration.",
+					"Installez MemeOver sur votre ordinateur. Avec le bot officiel, choisissez votre serveur via Discord. Vous pouvez aussi coller un code de configuration.",
 			},
 			{
-				icon: "send",
-				title: "Envoyez un média",
+				title: "Envoyez un GIF",
 				description:
-					"Envoyez une image, un GIF, une vidéo, un son, une réaction ou un message dans un salon surveillé par le bot.",
-			},
-			{
-				icon: "sparkles",
-				title: "Regardez l'effet",
-				description:
-					"Tout le monde le voit apparaître à l'écran, avec contrôle du timing, du placement et du replay.",
+					"Postez un GIF dans un salon que le bot surveille. Il apparaît sur les écrans des amis connectés à ce serveur avec MemeOver.",
 			},
 		],
 	},
 	useCases: {
 		title: "Un salon Discord, plusieurs écrans",
 		description:
-			"Chaque ami choisit où les médias apparaissent sur son bureau, combien de temps ils restent et à quel volume ils sont lus.",
+			"Chez vous, le GIF apparaît en grand au centre. Chez un ami, il tient dans un coin. Chacun règle son overlay.",
 		items: [
 			{
-				icon: "gamepad",
-				title: "Soirées jeu",
+				title: "En jeu",
 				description:
-					"Envoyez réactions, GIFs et messages courts pendant la partie sans demander à tout le monde d'alt-tab.",
+					"Un ami réagit à votre message sur Discord. Son emoji traverse votre écran en pleine partie.",
 			},
 			{
-				icon: "party",
-				title: "Watch parties",
+				title: "Soirée ciné",
 				description:
-					"Laissez vos amis envoyer des images, des sons et des commentaires en direct pendant que vous regardez ensemble.",
+					"Vous regardez un film ensemble ? Baissez le volume des sons envoyés sur Discord pour entendre les dialogues.",
 			},
 			{
-				icon: "broadcast",
-				title: "En stream avec OBS",
+				title: "Dans OBS",
 				description:
-					"Ajoutez la source navigateur de MemeOver à votre scène OBS. Le mode « Stream uniquement » réserve les médias Discord à vos spectateurs.",
+					"Ajoutez la source navigateur de MemeOver à votre scène. Avec « Stream uniquement », vos spectateurs voient les mèmes et votre bureau reste libre.",
 			},
 		],
 	},
@@ -90,73 +78,61 @@ export const fr: Translations = {
 		title: "Fonctionnalités",
 		items: [
 			{
-				icon: "zap",
-				title: "Un code à coller",
+				title: "Connexion par code",
 				description:
-					"Les gestionnaires lancent /memeover setup, les autres membres lancent /memeover token, puis chacun colle le code de configuration dans l’application.",
+					"Lancez /memeover token dans Discord et collez le code dans l’app. Le code de /memeover setup fonctionne aussi.",
 			},
 			{
-				icon: "image",
-				title: "Images, GIFs et stickers",
-				description:
-					"Les stickers Discord et GIFs, y compris les gifv vidéo, rejoignent images, vidéos et audios.",
+				title: "Médias Discord",
+				description: "Le bot transmet les images, GIF, stickers, vidéos et fichiers audio.",
 			},
 			{
-				icon: "message",
 				title: "Mèmes anonymes",
-				description:
-					"Utilisez /memeover secret pour envoyer un mème sans afficher votre badge auteur.",
+				description: "Envoyez un mème avec /memeover secret pour masquer votre nom à l’écran.",
 			},
 			{
-				icon: "message",
-				title: "Textes et réactions",
+				title: "Messages et réactions",
 				description:
-					"Les messages courts et réactions flottantes gardent la conversation à l’écran.",
+					"Les messages courts apparaissent sur l’overlay. Les réactions flottent par-dessus les médias.",
 			},
 			{
-				icon: "sliders",
-				title: "Un placement adapté",
-				description: "Choisissez position, taille, opacité, durée et son pour votre écran.",
+				title: "Affichage",
+				description:
+					"Réglez la position, la taille et l’opacité des médias, leur durée et leur volume.",
 			},
 			{
-				icon: "layers",
-				title: "Profils réutilisables",
+				title: "Profils",
 				description:
-					"Enregistrez et partagez vos styles d’overlay sans partager les identifiants de connexion.",
+					"Partagez vos réglages d’affichage sans transmettre vos identifiants de connexion.",
 			},
 			{
-				icon: "monitor",
-				title: "Tray et multi-écrans",
+				title: "Choix de l’écran",
 				description:
-					"Démarrez dans la zone de notification et choisissez l’écran de votre overlay.",
+					"Choisissez l’écran de l’overlay et lancez l’app dans la zone de notification à l’ouverture de session.",
 			},
 			{
-				icon: "history",
-				title: "Historique et replay",
+				title: "Historique du bureau",
 				description:
-					"Retrouvez les 50 derniers éléments affichés et rejouez les médias encore disponibles.",
+					"Retrouvez les 50 derniers éléments affichés sur votre bureau et rejouez les médias encore disponibles.",
 			},
 			{
-				icon: "layers",
-				title: "Votre propre bot",
-				description:
-					"L’onglet Serveur de l’application aide à installer, configurer et lancer votre instance de bot.",
+				title: "Bot auto-hébergé",
+				description: "Installez, configurez et lancez votre bot depuis l’onglet Serveur dédié.",
 			},
 			{
-				icon: "refresh",
-				title: "Mises à jour automatiques",
+				title: "Mises à jour",
 				description:
-					"Les versions Windows, macOS et AppImage se mettent à jour automatiquement ; pour les paquets .deb et .rpm, téléchargez la nouvelle version.",
+					"Les versions Windows, macOS et AppImage se mettent à jour automatiquement. Pour les paquets .deb et .rpm, téléchargez la nouvelle version.",
 			},
 		],
 	},
 	download: {
 		title: "Télécharger",
 		description:
-			"MemeOver s'installe en deux étapes : le bot est ajouté une fois au serveur Discord, puis chaque participant installe l'application desktop.",
+			"Le bot est déjà sur votre serveur ? Passez directement à l’installation de l’app.",
 		botStepTitle: "Ajouter le bot au serveur",
 		botStepDescription:
-			"À faire une seule fois par un membre ayant la permission Gérer le serveur, qui lance ensuite /memeover setup.",
+			"Si vous avez la permission « Gérer le serveur », ajoutez le bot puis lancez /memeover setup dans Discord.",
 		botStepCta: "Ajouter le bot à Discord",
 		commandsLink: "Voir toutes les commandes",
 		appStepTitle: "Installer l'application",
@@ -261,24 +237,26 @@ export const fr: Translations = {
 	commands: {
 		title: "Commandes Discord",
 		description:
-			"Configurez votre serveur et envoyez des mèmes depuis Discord. Les commandes de gestion nécessitent Gérer le serveur.",
+			"Tapez /memeover dans Discord. Pour connecter l’app à un serveur déjà configuré, utilisez /memeover token.",
 		commandLabel: "Commande",
 		accessLabel: "Accès",
 		descriptionLabel: "Action",
 		items: [
 			{
 				name: "/memeover setup",
-				description: "Enregistre le serveur ; sans salon, tous les salons sont surveillés.",
+				description:
+					"Enregistre le serveur. Précisez un salon ou laissez le bot surveiller tous les salons.",
 				access: "Gérer le serveur",
 			},
 			{
 				name: "/memeover token",
-				description: "Affiche les identifiants et le code de configuration en privé.",
+				description: "Vous seul voyez les identifiants et le code à coller dans l’app.",
 				access: "Tous",
 			},
 			{
 				name: "/memeover rotate",
-				description: "Demande confirmation puis renouvelle le token.",
+				description:
+					"Remplace le token après confirmation. Les anciens codes ne fonctionneront plus.",
 				access: "Gérer le serveur",
 			},
 			{
@@ -293,7 +271,7 @@ export const fr: Translations = {
 			},
 			{
 				name: "/memeover secret",
-				description: "Envoie un média anonyme aux overlays connectés.",
+				description: "Affiche un média sans votre nom sur les overlays connectés.",
 				access: "Tous",
 			},
 			{
@@ -320,23 +298,24 @@ export const fr: Translations = {
 	},
 	selfHost: {
 		title: "Héberger votre propre bot",
-		description: "Choisissez l’assistant intégré ou lancez le dépôt avec Docker.",
+		description:
+			"L’onglet Serveur dédié installe le bot sur votre ordinateur. Si vous hébergez le bot sur une autre machine, vous pouvez utiliser Docker.",
 		appTitle: "Depuis l’application",
 		appSteps: [
-			"Ouvrez l’onglet Serveur et choisissez un dossier d’installation.",
-			"Installez le bot et Bun si nécessaire.",
-			"Créez une application Discord, renseignez son ID et le token du bot, puis activez Message Content Intent dans le portail développeur.",
-			"Invitez le bot, enregistrez la configuration, lancez-le et vérifiez son état.",
-			"Lancez /memeover setup dans Discord et utilisez le code de configuration pour connecter vos amis.",
+			"Ouvrez Serveur dédié, puis le portail Discord. Créez une application et activez Message Content Intent dans la rubrique Bot.",
+			"Dans MemeOver, renseignez l’ID de l’application et le token du bot. Invitez le bot sur votre serveur Discord.",
+			"Choisissez un dossier d’installation et une adresse accessible à vos amis. Installez Bun si nécessaire, puis le serveur.",
+			"Lancez le serveur. Quand son état passe à « En cours », lancez /memeover setup dans Discord.",
+			"Collez le code dans MemeOver. Envoyez ensuite le code de partage à vos amis en privé.",
 		],
 		dockerTitle: "Avec Docker",
 		dockerNote:
-			"Clonez le dépôt. Copiez bot/.env.example vers .env à la racine, renseignez DISCORD_TOKEN et DISCORD_CLIENT_ID et activez Message Content Intent. Configurez PUBLIC_WS_URL avec une adresse accessible à vos amis. Gardez les tokens privés.",
+			"Clonez le dépôt et copiez bot/.env.example dans le fichier .env à la racine. Renseignez DISCORD_TOKEN et DISCORD_CLIENT_ID. Indiquez dans PUBLIC_WS_URL une adresse accessible à vos amis. Activez Message Content Intent dans Discord. Gardez vos tokens privés.",
 		guideLabel: "Guide complet",
 	},
 	changelog: {
 		title: "Notes de version",
-		description: "Historique des versions du dépôt. Les notes de version sont rédigées en anglais.",
+		description: "Les changements de l’app, du site et du bot sont publiés en anglais.",
 	},
 	livechatDiscord: {
 		navLabel: "LiveChat Discord",
@@ -344,63 +323,61 @@ export const fr: Translations = {
 		metaDescription:
 			"Transformez un salon Discord en LiveChat à l’écran entre amis. MemeOver est un overlay gratuit et open source qui fonctionne sur bureau sans OBS, et dans OBS.",
 		breadcrumbHome: "MemeOver",
-		kicker: "Overlay gratuit & open source",
-		title: "Un LiveChat Discord entre amis, sur bureau ou dans OBS",
+		title: "Le LiveChat Discord sur votre écran",
 		intro:
-			"Envoyez des images, GIFs, vidéos, sons, messages courts ou réactions dans un salon Discord et voyez-les apparaître en direct à l’écran. Inspiré du concept de LiveChat popularisé par la Cacabox, MemeOver est un outil gratuit et open source pensé pour fonctionner directement sur le bureau entre amis, sans OBS ni stream — tout en proposant aussi une source navigateur OBS.",
+			"Un ami poste un GIF sur Discord et il apparaît par-dessus votre jeu. Essayez avec Memo, un message ou une réaction.",
 		disclaimer:
-			"MemeOver est un projet indépendant et open source créé par Simon Hazard, non affilié à un collectif de streamers.",
+			"Simon Hazard a créé MemeOver en s’inspirant du LiveChat popularisé par la Cacabox. Ce projet gratuit et open source est indépendant de tout collectif de streamers.",
 		ctaDownload: "Télécharger MemeOver",
 		ctaInvite: "Ajouter le bot à Discord",
-		modesTitle: "Sur le bureau ou dans OBS",
+		modesTitle: "Qui voit les mèmes ?",
 		modes: [
 			{
-				title: "Entre amis, sans OBS",
+				title: "Sur le bureau",
 				description:
-					"Chaque ami installe l’app sur Windows, macOS ou Linux. Les images, GIFs, vidéos, sons, textes et réactions envoyés sur Discord s’affichent directement sur son écran pendant vos soirées jeu ou watch parties.",
+					"Chaque ami connecté avec MemeOver voit les messages du salon sur son écran et peut régler le volume des vidéos et des sons. OBS est facultatif.",
 			},
 			{
-				title: "En stream, avec OBS",
+				title: "Dans OBS",
 				description:
-					"Activez la source navigateur locale de MemeOver dans votre scène OBS. Le mode « Stream uniquement » réserve les médias Discord à vos spectateurs tout en gardant votre bureau libre.",
+					"Dans l’onglet Stream, activez la source navigateur. Collez son lien dans votre scène OBS. Avec « Stream uniquement », seuls vos spectateurs voient les mèmes sur votre diffusion.",
 			},
 		],
-		setupTitle: "Installer un LiveChat Discord en 3 étapes",
+		setupTitle: "Connecter un salon Discord",
 		setupSteps: [
 			{
-				title: "Ajoutez le bot Discord",
+				title: "Invitez le bot",
 				description:
-					"Invitez le bot officiel MemeOver sur votre serveur puis lancez /memeover setup une fois (sur tous les salons ou un salon précis).",
+					"Ajoutez le bot officiel au serveur. Lancez /memeover setup en précisant le salon à surveiller. Sans salon, le bot les surveille tous.",
 			},
 			{
-				title: "Installez l’app sur chaque PC",
+				title: "Choisissez le serveur",
 				description:
-					"Chaque ami installe MemeOver sur Windows, macOS ou Linux et choisit le serveur via la connexion Discord ou /memeover token.",
+					"Chaque ami installe MemeOver sur Windows, macOS ou Linux et se connecte avec Discord ou avec le code de /memeover token.",
 			},
 			{
-				title: "Envoyez des mèmes sur bureau ou OBS",
+				title: "Testez le salon",
 				description:
-					"Postez une image, un GIF, une vidéo, un son, un texte ou une réaction sur Discord : tout le monde le voit en direct à l’écran ou dans la scène OBS.",
+					"Postez une image dans le salon. Vérifiez qu’elle apparaît sur votre bureau ou dans l’aperçu de votre scène OBS.",
 			},
 		],
-		relatedTitle: "Pour aller plus loin",
-		commandsLink: "Voir toutes les commandes Discord",
+		relatedTitle: "Guides MemeOver",
+		commandsLink: "Commandes Discord",
 		selfHostLink: "Héberger votre propre bot",
-		faqLink: "Lire la FAQ complète",
-		homeLink: "Retour à la présentation de MemeOver",
+		faqLink: "FAQ",
+		breadcrumbLabel: "Fil d’Ariane",
 	},
 	menu: {
 		skip: "Aller au contenu",
 		theme: "Mode sombre",
 		language: "Passer en anglais",
-
 		toggle: "Ouvrir ou fermer le menu",
 		label: "Navigation principale",
 		footerLabel: "Navigation du pied de page",
 	},
 	notFound: {
 		title: "404",
-		description: "Cette page n'existe pas. Elle est probablement partie chercher des mèmes.",
-		backHome: "Retour à l'accueil",
+		description: "Memo n’a pas trouvé cette page.",
+		backHome: "Retour à l’accueil",
 	},
 } as const;

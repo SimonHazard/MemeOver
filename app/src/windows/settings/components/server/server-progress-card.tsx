@@ -1,35 +1,18 @@
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { Progress } from "@memeover/ui/components/ui/progress";
 import { cn } from "@memeover/ui/lib/utils";
-import { CheckCircle2, Circle } from "lucide-react";
-import type { ServerStep, StepState } from "./types";
-
-function StepItem({ index, title, state }: { index: number; title: string; state: StepState }) {
-	const Icon = state === "done" ? CheckCircle2 : Circle;
-
-	return (
-		<div
-			className={cn(
-				"flex items-center gap-2 rounded-lg border-2 px-3 py-2 font-text text-sm",
-				state === "done" && "border-foreground bg-primary/10 text-foreground",
-				state === "active" && "border-foreground bg-secondary/10 text-foreground",
-				state === "idle" && "border-border text-muted-foreground",
-			)}
-		>
-			<Icon className="size-4 shrink-0" aria-hidden="true" />
-			<span className="font-display text-xs tracking-wide">{index}.</span>
-			<span className="min-w-0 truncate">{title}</span>
-		</div>
-	);
-}
+import { CheckCircle2 } from "lucide-react";
+import type { ServerStep } from "./types";
 
 export function ServerProgressCard({
 	title,
 	steps,
+	doneLabel,
 	progress,
 }: {
 	title: string;
 	steps: ServerStep[];
+	doneLabel: string;
 	progress: number;
 }) {
 	return (
@@ -37,9 +20,32 @@ export function ServerProgressCard({
 			<div className="flex flex-col gap-3">
 				<h2 className="font-display text-sm tracking-wide">{title}</h2>
 				<Progress value={progress} aria-label={title} />
-				{steps.map((step, index) => (
-					<StepItem key={step.title} index={index + 1} title={step.title} state={step.state} />
-				))}
+				<ol className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-1">
+					{steps.map(({ title: label, state }, index) => (
+						<li
+							key={label}
+							className={cn(
+								"flex items-center gap-2 text-sm",
+								state === "idle" && "text-muted-foreground",
+								state === "active" && "font-semibold",
+							)}
+						>
+							{state === "done" ? (
+								<CheckCircle2 className="size-5 shrink-0" aria-label={doneLabel} role="img" />
+							) : (
+								<span
+									className={cn(
+										"grid size-5 shrink-0 place-items-center rounded font-display text-xs",
+										state === "active" && "bg-primary text-primary-foreground",
+									)}
+								>
+									{index + 1}
+								</span>
+							)}
+							{label}
+						</li>
+					))}
+				</ol>
 			</div>
 		</NbCard>
 	);

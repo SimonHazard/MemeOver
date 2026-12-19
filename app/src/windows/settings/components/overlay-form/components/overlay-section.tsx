@@ -1,4 +1,3 @@
-import { Separator } from "@memeover/ui/components/ui/separator";
 import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
@@ -44,11 +43,10 @@ export function OverlaySection({ name, children }: { name: SectionName; children
 				open={open}
 				sizeTransition={animateSize ? sizeTransition : { duration: 0 }}
 			>
-				<div className="space-y-5 pt-2">
-					<div className="space-y-3">
-						<p className="text-xs text-muted-foreground">{t(`display.group_${name}_hint`)}</p>
-						<Separator />
-					</div>
+				<div className="space-y-5 pt-4">
+					{name === "notifications" && (
+						<p className="text-sm text-muted-foreground">{t("display.group_notifications_hint")}</p>
+					)}
 					{children}
 				</div>
 			</Collapsible>

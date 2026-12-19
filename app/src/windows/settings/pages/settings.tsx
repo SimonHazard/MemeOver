@@ -1,4 +1,3 @@
-import { NbBadge } from "@memeover/ui/components/branded/nb-badge";
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Bug, ExternalLink, FileText, Scale, ShieldCheck, SlidersHorizontal } from "lucide-react";
@@ -54,17 +53,12 @@ export function SettingsPage() {
 		<div className="memo-page">
 			<div className="memo-register mx-auto max-w-4xl space-y-6">
 				<header className="memo-page-heading flex flex-wrap items-start justify-between gap-3">
-					<div>
-						<h1 className="font-display text-2xl tracking-wide">{t("settings.title")}</h1>
-						<p className="mt-0.5 text-sm font-text text-muted-foreground">
-							{t("settings.subtitle")}
-						</p>
-					</div>
+					<h1 className="font-display text-2xl tracking-wide">{t("settings.title")}</h1>
 					<div className="mt-1 flex shrink-0 items-center gap-2">
 						<WhatsNewButton />
-						<NbBadge className="bg-secondary-500 px-2 py-0.5 text-white">
+						<span className="font-mono text-sm text-muted-foreground">
 							{appVersion ? `v${appVersion}` : "v—"}
-						</NbBadge>
+						</span>
 					</div>
 				</header>
 

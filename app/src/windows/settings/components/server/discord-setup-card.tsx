@@ -1,9 +1,7 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { NbSwitch } from "@memeover/ui/components/branded/nb-switch";
-import { Alert, AlertDescription } from "@memeover/ui/components/ui/alert";
 import { Input } from "@memeover/ui/components/ui/input";
-import { Separator } from "@memeover/ui/components/ui/separator";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { CopyButton } from "@/components/motion/copy-button";
@@ -48,8 +46,6 @@ export function DiscordSetupCard({
 					</NbButton>
 				</div>
 
-				<Separator />
-
 				<div className="grid gap-3 md:grid-cols-2">
 					<FieldShell label={t("server.fields.clientId")}>
 						<Input
@@ -68,7 +64,7 @@ export function DiscordSetupCard({
 					</FieldShell>
 				</div>
 
-				<div className="flex items-center justify-between gap-3 rounded-lg border-2 border-border p-3">
+				<div className="flex items-center justify-between gap-3">
 					<div className="flex flex-col gap-1">
 						<span className="font-display text-xs tracking-wide">
 							{t("server.discord.adminInvite")}
@@ -77,7 +73,11 @@ export function DiscordSetupCard({
 							{t("server.discord.adminInviteHint")}
 						</span>
 					</div>
-					<NbSwitch checked={administratorInvite} onCheckedChange={onAdministratorInviteChange} />
+					<NbSwitch
+						aria-label={t("server.discord.adminInvite")}
+						checked={administratorInvite}
+						onCheckedChange={onAdministratorInviteChange}
+					/>
 				</div>
 
 				<div className="flex flex-wrap gap-2">
@@ -93,9 +93,9 @@ export function DiscordSetupCard({
 					/>
 				</div>
 
-				<Alert>
-					<AlertDescription>{t("server.discord.instructions")}</AlertDescription>
-				</Alert>
+				<p className="text-sm leading-relaxed text-muted-foreground">
+					{t("server.discord.instructions")}
+				</p>
 			</div>
 		</NbCard>
 	);

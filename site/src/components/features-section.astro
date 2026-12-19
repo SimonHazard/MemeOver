@@ -1,16 +1,5 @@
 ---
-import {
-	History,
-	Image,
-	Layers,
-	MessageCircle,
-	Monitor,
-	RefreshCw,
-	SlidersHorizontal,
-	Zap,
-} from "lucide-react";
-import type { Locale } from "@/i18n";
-import { getTranslations } from "@/i18n";
+import { getTranslations, type Locale } from "@/i18n";
 import appPackage from "../../../app/package.json";
 
 interface Props {
@@ -19,17 +8,6 @@ interface Props {
 
 const { lang } = Astro.props;
 const dict = getTranslations(lang);
-
-const iconMap: Record<string, typeof Image> = {
-	zap: Zap,
-	image: Image,
-	message: MessageCircle,
-	sliders: SlidersHorizontal,
-	layers: Layers,
-	monitor: Monitor,
-	history: History,
-	refresh: RefreshCw,
-};
 ---
 
 <section id="features" tabindex={-1} class="scroll-mt-20 border-y-2 border-foreground bg-muted/50 px-5 py-14 sm:px-8 sm:py-18">
@@ -38,21 +16,13 @@ const iconMap: Record<string, typeof Image> = {
 			<h2 class="font-display text-[clamp(1.45rem,6.8vw,1.875rem)] tracking-tight sm:text-4xl">{dict.features.title}</h2>
 			<p class="text-sm text-muted-foreground">MemeOver {appPackage.version}</p>
 		</div>
-		<ul class="grid gap-x-10 sm:grid-cols-2">
-			{dict.features.items.map((feature) => {
-				const Icon = iconMap[feature.icon] ?? Zap;
-				return (
-					<li class="flex items-start gap-4 border-t border-foreground/30 py-5">
-						<span class="grid size-10 shrink-0 place-items-center rounded-lg border-2 border-black bg-[#c4adff] text-black shadow-[2px_2px_0_#000]">
-							<Icon size={20} aria-hidden="true" />
-						</span>
-						<div>
-							<h3 class="font-display text-base">{feature.title}</h3>
-							<p class="mt-1 text-sm leading-relaxed text-muted-foreground">{feature.description}</p>
-						</div>
-					</li>
-				);
-			})}
+		<ul class="grid gap-x-12 sm:grid-cols-2">
+			{dict.features.items.map((feature) => (
+				<li class="border-t border-foreground/30 py-4">
+					<h3 class="font-semibold">{feature.title}</h3>
+					<p class="mt-1 text-sm leading-relaxed text-muted-foreground">{feature.description}</p>
+				</li>
+			))}
 		</ul>
 	</div>
 </section>

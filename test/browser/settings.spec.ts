@@ -1031,6 +1031,7 @@ test("onboarding advances, handles save errors, returns and finishes", async ({ 
 	const next = page.getByRole("button", { name: "Next", exact: true });
 	const back = page.getByRole("button", { name: "Back", exact: true });
 	const code = page.locator("#connection-code");
+	await expect(page.getByRole("progressbar", { name: "Step 2 of 3" })).toBeVisible();
 	await expect(next).toBeDisabled();
 	await code.fill("unfinished setup code");
 	await expect(code).toHaveAttribute("aria-invalid", "true");
@@ -1046,7 +1047,7 @@ test("onboarding advances, handles save errors, returns and finishes", async ({ 
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
 	await next.click();
 	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
-	await expect(page.getByRole("heading", { name: "Configure the connection" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Connect to your server" })).toBeVisible();
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
 	await back.click();
 	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
@@ -1055,6 +1056,7 @@ test("onboarding advances, handles save errors, returns and finishes", async ({ 
 	await expect(code).toHaveAttribute("aria-invalid", "false");
 	await expect(next).toBeEnabled();
 	await code.press("Enter");
+	await expect(page.getByRole("heading", { name: "Try sending a GIF" })).toBeVisible();
 	await page.getByRole("button", { name: "Get started", exact: true }).click();
 	expect((await settings(page)).wsUrl).toBe("wss://bot.memeover.app/ws");
 	await expect(page.getByText("Configured server", { exact: true })).toBeVisible();

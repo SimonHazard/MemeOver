@@ -15,7 +15,7 @@
 	},
 	"discordLogin": {
 		"title": "Pick your server with Discord",
-		"officialBot": "Sign in with Discord, then pick a server on the official MemeOver bot. No code to copy.",
+		"officialBot": "Once you sign in, you’ll see your servers that use the official MemeOver bot.",
 		"continue": "Continue with Discord",
 		"checking": "Checking Discord sign-in…",
 		"starting": "Opening Discord…",
@@ -64,7 +64,7 @@
 		"token": "Token",
 		"quickPaste": "Code from the bot",
 		"quickPaste_placeholder": "Paste the memeover://setup… code",
-		"quickPaste_hint": "Copy the “App setup code” block from /memeover setup or /memeover token.",
+		"quickPaste_hint": "Run /memeover token in Discord and copy the app setup code. The code from /memeover setup works too.",
 		"save": "Save & connect",
 		"saving": "Saving…",
 		"tokenRotated": "This server’s token was changed in Discord. Paste the new setup code to reconnect.",
@@ -109,7 +109,7 @@
 	},
 	"display": {
 		"group_notifications": "Connection notifications",
-		"group_notifications_hint": "Show a toast when another user connects to this server.",
+		"group_notifications_hint": "Show a notification when someone else connects to this server with MemeOver.",
 		"connection_notifications_enabled": "Notify when a user connects",
 		"connection_notification_position": "Notification position",
 		"connection_notification_duration": "Notification duration",
@@ -169,7 +169,7 @@
 		"aspect_square": "Square (1:1)",
 		"size_readout": "≈ {{px}} px · screen {{width}}×{{height}}",
 		"syncMediaDuration": "Sync with media duration (video/audio)",
-		"syncMediaDuration_hint": "Keeps the overlay open until the video or audio finishes, ignoring the duration timer.",
+		"syncMediaDuration_hint": "Let videos and audio finish playing regardless of the display time.",
 		"opacity": "Media opacity",
 		"bg_enabled": "Global background",
 		"bg_enabled_hint": "Wraps the media and caption in a customizable container. The author badge keeps its own background.",
@@ -181,21 +181,16 @@
 		"bg_border_opacity": "Border opacity",
 		"bg_border_radius": "Corner radius",
 		"group_placement": "Placement",
-		"group_placement_hint": "Where the overlay shows up and how big it is",
 		"group_timing": "Timing & sound",
-		"group_timing_hint": "Media display time and volume",
 		"group_appearance": "Appearance",
-		"group_appearance_hint": "Media opacity, text and captions, background, border",
 		"group_text": "Text",
 		"group_text_hint": "Styling applied to text messages",
 		"group_types": "Enabled media types",
-		"group_types_hint": "Which messages trigger the overlay",
 		"bot_app_sources": "Show bots & apps",
 		"bot_app_sources_hint": "Display events tagged as coming from Discord bots, apps, and webhooks when the server allows them.",
 		"group_reactions": "Floating reactions",
-		"group_reactions_hint": "Translucent emojis that float up when someone reacts to a meme",
 		"group_profiles": "Overlay profiles",
-		"group_profiles_hint": "Save, apply, and share visual presets without including your Discord credentials",
+		"group_profiles_hint": "Save your display settings or share them without your Discord credentials.",
 		"profile_name": "Profile name",
 		"profile_name_placeholder": "Quiet stream mode…",
 		"profile_save": "Create",
@@ -211,12 +206,12 @@
 		"profile_delete_title": "Delete this profile?",
 		"profile_delete_desc": "“{{name}}” will be removed from your local profiles. Your current settings won’t change.",
 		"reactions_enabled": "Show reactions",
-		"reactions_enabled_hint": "Unicode emojis added to a message in a watched channel float bottom-to-top as translucent overlays.",
+		"reactions_enabled_hint": "Reactions in watched channels appear on screen. Only standard emoji are supported.",
 		"reactions_preset": "Motion style",
 		"reactions_preset_serpentine": "Serpentine",
 		"reactions_preset_serpentine_hint": "A smooth upward path with broad rounded curves.",
 		"reactions_preset_straight": "Straight Line",
-		"reactions_preset_straight_hint": "The classic movement, simple and readable.",
+		"reactions_preset_straight_hint": "The emoji floats straight up.",
 		"reactions_preset_bounce": "Side Bounce",
 		"reactions_preset_bounce_hint": "The reaction enters from one side, bounces near the bottom, then exits the other.",
 		"reactions_preset_confetti": "Confetti Drift",
@@ -234,11 +229,10 @@
 		"customize_border": "Customize border",
 		"preview_summary": "{{size}}% · {{position}} · {{duration}}s · opacity {{opacity}}%",
 		"monitor": "Overlay screen",
-		"monitor_hint": "Select which screen the overlay appears on.",
 		"monitor_primary": "Primary",
 		"monitor_disconnected": "Previously selected screen is no longer connected — overlay moved to primary.",
 		"monitor_screen": "Screen {{number}}",
-		"monitor_notice": "Screen switching may vary on some multi-monitor setups.",
+		"monitor_notice": "If the overlay appears on the wrong screen, check the display arrangement in your system settings.",
 		"maxQueuedPerAuthor": "Pending memes per person",
 		"maxQueuedPerAuthor_unlimited": "Unlimited",
 		"maxQueuedPerAuthor_hint": "Pending memes per person. Replays are not limited."
@@ -246,11 +240,10 @@
 	"onboarding": {
 		"step": "Step {{current}} of {{total}}",
 		"step1_title": "Welcome to MemeOver",
-		"step1_desc": "MemeOver displays media from your Discord server directly on your screen. Follow these steps to set up your overlay.",
-		"step2_title": "Configure the connection",
-		"step2_desc": "Choose how to connect the overlay to your Discord server.",
-		"step3_title": "You're all set!",
-		"step3_desc": "The overlay is now configured. Send an image or GIF in a channel the bot watches to test it!",
+		"step1_desc": "When a friend posts a GIF on Discord, it pops up over your game. Pick your server to get started.",
+		"step2_title": "Connect to your server",
+		"step3_title": "Try sending a GIF",
+		"step3_desc": "Post a GIF in a channel the bot watches. You should see it appear over your desktop.",
 		"next": "Next",
 		"prev": "Back",
 		"finish": "Get started",
@@ -309,30 +302,28 @@
 	"stream": {
 		"beta": {
 			"badge": "Beta",
-			"title": "Tab in testing",
-			"text": "Its content may change, and it may disappear at any time."
+			"text": "Features in this tab may change. The tab itself may disappear at any time."
 		},
 		"issues": {
 			"title": "Streaming with MemeOver",
-			"desc": "MemeOver shows memes in a transparent window, separate from your game. Depending on your streaming software and setup, they may be missing from the picture or the sound. Here are the known problems and a few ideas.",
-			"hintLabel": "Idea:",
+			"desc": "Your game and the overlay run in separate windows. Check what your software captures before going live.",
 			"videoTitle": "Memes do not appear on stream",
 			"videoProblem": "A capture limited to the game does not see the overlay.",
-			"videoHint": "Capture the whole screen where MemeOver shows memes (Overlay tab → Overlay screen). Everything on that screen then becomes visible: notifications, messages, open windows.",
+			"videoHint": "Add the browser source to your scene or capture the entire display. Everything on that screen then becomes visible, including notifications, messages and open windows.",
 			"fullscreenTitle": "Memes do not appear on your screen",
 			"fullscreenProblem": "The exclusive fullscreen mode of some games can block the overlay, on your screen and on stream.",
 			"fullscreenHint": "Switch your game to borderless or windowed fullscreen.",
 			"mixedTitle": "Meme sound comes with all your other sounds",
 			"mixedProblem": "Capturing desktop audio includes MemeOver, along with everything else your computer plays.",
-			"mixedHint": "This is the simplest setup. If the level is wrong, adjust “Media volume” in the Overlay tab.",
+			"mixedHint": "Adjust “Media volume” in the Overlay tab.",
 			"isolateTitle": "MemeOver's sound is hard to isolate",
 			"isolateProblem": "Depending on your system, it may not be listed under the MemeOver name, and a per-app capture may not find it.",
 			"isolateHint": "A virtual audio cable can help, but it is an advanced setup: it may affect other apps and silence them when your streaming software is closed.",
-			"testTip": "Before going live, make a test recording with a meme that has sound."
+			"testTip": "Before going live, record a test with a meme that has sound."
 		},
 		"browserSource": {
 			"title": "Browser source",
-			"desc": "Shows memes in your streaming software, over any scene, game capture included. While enabled, MemeOver serves the page on this computer only (127.0.0.1).",
+			"desc": "Show Discord memes over your scene, even with game capture. The link only works on this computer (127.0.0.1).",
 			"destinationLabel": "Show memes on",
 			"destinationBoth": "Desktop and stream",
 			"destinationStream": "Stream only",
@@ -372,7 +363,7 @@
 		},
 		"twitch": {
 			"title": "Twitch",
-			"desc": "Connect your channel to show chat and channel events on your desktop overlay.",
+			"desc": "Show Twitch chat and events on your desktop. The browser source won’t receive them.",
 			"alphaTitle": "Twitch integration is in alpha",
 			"alphaNotice": "This experimental integration may change or be removed at any time.",
 			"connect": "Connect Twitch",
@@ -438,14 +429,14 @@
 		},
 		"desktopMute": {
 			"title": "Mute the desktop overlay",
-			"desc": "Mutes memes on your screen only. The browser source keeps its sound. Also available from the tray menu.",
+			"desc": "The browser source keeps playing audio. You can also mute the desktop overlay from the tray menu.",
 			"stateHidden": "Desktop playback is hidden. This sound setting will apply when it resumes.",
-			"doubleHint": "With the browser source on, you may hear memes twice and send them twice to the stream: mute the desktop overlay."
+			"doubleHint": "If you hear memes twice, mute the desktop overlay to avoid sending duplicate audio to the stream."
 		}
 	},
 	"server": {
 		"title": "Self-hosted server",
-		"subtitle": "Create your Discord bot, install the local server, and manage it directly from MemeOver. Technical files stay behind the scenes.",
+		"subtitle": "Keep the server running on this computer so your friends can receive memes.",
 		"progress": "Progress",
 		"copy": "Copy",
 		"steps": {
@@ -474,16 +465,16 @@
 		},
 		"discord": {
 			"title": "Create the Discord bot",
-			"desc": "Follow the Discord portal, then paste the token and Client ID here.",
+			"desc": "Open your app in the Discord Developer Portal. Copy the application ID from General Information and the token from Bot.",
 			"portal": "Portal",
 			"invite": "Invite bot",
 			"adminInvite": "Administrator invite",
-			"adminInviteHint": "Easier when channel permissions get in the way, but less minimal.",
-			"instructions": "In the Developer Portal: create or select the application, then Bot > Reset Token. In Bot > Privileged Gateway Intents, enable Message Content Intent and save changes. Copy the Application ID from General Information, then invite the bot with the button above. Recommended permissions: View Channels, Send Messages, Read Message History."
+			"adminInviteHint": "This gives the bot full server permissions, including access to private channels.",
+			"instructions": "Under Bot, enable Message Content Intent and save. For the invite, we recommend View Channels, Send Messages and Read Message History."
 		},
 		"config": {
 			"title": "Local configuration",
-			"desc": "Choose where to install the server and which URL your friends will use.",
+			"desc": "Choose the installation folder and the address your friends will use to connect.",
 			"networkHint": "For friends outside your local network, open the chosen TCP port in your firewall and in your router NAT/port-forwarding rules to this machine."
 		},
 		"install": {
@@ -495,7 +486,7 @@
 			"installing": "Installing…",
 			"repair": "Repair",
 			"gitMissing": "Git is required to download MemeOver. Install Git, then run this step again.",
-			"securityNote": "The bot token is saved in plain text in the install folder (bot/.env) — anyone with access to this computer can read it. \"Install Bun\" runs the official installer from bun.com."
+			"securityNote": "The installer saves the bot token as plain text in bot/.env. Anyone who can read that file can use the token. “Install Bun” runs the official installer from bun.com."
 		},
 		"run": {
 			"title": "Manage server",
@@ -511,7 +502,7 @@
 		},
 		"share": {
 			"title": "Share with friends",
-			"desc": "Once /memeover setup has been applied, send this code to your friends.",
+			"desc": "Send this code privately to the friends you want to connect.",
 			"empty": "The friend code will appear here after local connection.",
 			"copy": "Copy code"
 		},
@@ -537,54 +528,54 @@
 			"stopFailed": "Couldn't stop the server",
 			"restartFailed": "Couldn't restart the server",
 			"ipDetectFailed": "Couldn't detect the public IP"
-		}
+		},
+		"done": "Step complete"
 	},
 	"about": {
 		"preferences": "Preferences",
 		"language": "Language",
 		"theme": "Theme",
 		"privacyTitle": "Privacy & local data",
-		"privacyDesc": "MemeOver is an open-source pass-through: the bot forwards Discord events to connected overlays and technical logs are minimized.",
-		"privacyLocal": "On this device: settings, token, profiles, and local history limited to the last 50 displayed items.",
-		"privacyHosted": "On the hosted bot: server configuration and Better Stack technical logs without full media URLs, message text, or tokens.",
+		"privacyDesc": "The bot forwards Discord messages and reactions to connected overlays.",
+		"privacyLocal": "This device stores your settings, token, profiles and the last 50 items shown on your desktop.",
+		"privacyHosted": "The official bot stores the server configuration. Its Better Stack logs exclude full media links, message text and tokens.",
 		"privacyPolicy": "Privacy policy",
 		"legalNotice": "Legal notice",
 		"clearLocalHistory": "Clear local history",
 		"bugReportTitle": "Having an issue?",
-		"bugReportDesc": "If you run into unexpected behaviour, don't hesitate to let us know.",
+		"bugReportDesc": "Include your operating system, MemeOver version and steps to reproduce the problem. Keep setup codes and connection links private.",
 		"bugReportButton": "Report a bug"
 	},
 	"settings": {
 		"autostart": "Launch at startup",
-		"autostart_hint": "Automatically launch MemeOver in the system tray when you sign in.",
-		"title": "Settings",
-		"subtitle": "App preferences, local history and privacy."
+		"autostart_hint": "MemeOver starts in the system tray when you sign in.",
+		"title": "Settings"
 	},
 	"history": {
 		"title": "History",
 		"empty": "No media received yet.",
-		"localNote": "This history stays on this device and keeps at most the last 50 displayed items for replay.",
+		"localNote": "This device keeps the last 50 items shown on your desktop.",
 		"replay": "Replay",
 		"clearConfirmTitle": "Clear local history?",
-		"clearConfirmDesc": "Every media item recorded on this device will be removed. This can’t be undone.",
+		"clearConfirmDesc": "This permanently clears the history entries on this device.",
 		"expired": "Expired",
 		"expiredHint": "This Discord link has expired. Discord media links last about 24 hours.",
 		"autoPurge": "Remove expired media automatically",
-		"autoPurgeHint": "Clean history on startup and every hour.",
+		"autoPurgeHint": "MemeOver checks for expired links at startup and once an hour.",
 		"cleanNow": "Clean now",
 		"nothingToPurge": "No expired media to remove",
 		"muteAuthor": "Hide this author",
 		"mutedAuthorsTitle": "Hidden authors",
-		"mutedAuthorsHint": "These preferences apply to your overlay and, within seconds, to a loaded browser source.",
+		"mutedAuthorsHint": "Changes apply to your desktop and reach an open browser source within seconds.",
 		"unmute": "Show again",
 		"mutedOn": "Hidden on {{date}}",
 		"hideAnonymous": "Hide anonymous /memeover secret memes",
 		"hideAnonymousHint": "Anonymous memes cannot be hidden per author.",
 		"streamOnlyNotice": "Stream only is on: history records nothing and Replay is unavailable. Change it in the Stream tab.",
 		"manage": "History settings",
-		"emptyHint": "Media shown by the overlay will appear here, ready to replay.",
+		"emptyHint": "Post a GIF in a channel the bot watches. Once it appears on your desktop, you can replay it here.",
 		"settingsTitle": "History and moderation",
-		"mutedAuthorsEmpty": "No hidden authors. Hide an author from the history on the dashboard."
+		"mutedAuthorsEmpty": "No hidden authors. To hide someone, open their message in Dashboard history."
 	},
 	"memberCount": {
 		"alone": "Solo",
@@ -595,9 +586,9 @@
 		"ariaOffline": "Not connected to the bot"
 	},
 	"notice": {
-		"fullscreen_title": "Heads up for gamers",
-		"fullscreen_body": "MemeOver appears on top of most apps — but some games running in full-screen exclusive mode (common on Windows) can block the overlay completely. Your friends' memes might not show up while you're playing.",
-		"fullscreen_fix": "Easy fix: in your game's display settings, switch to \"Windowed (Fullscreen)\" or \"Borderless\" mode. Memes will appear perfectly without impacting performance.",
+		"fullscreen_title": "Can’t see the overlay in game?",
+		"fullscreen_body": "Exclusive fullscreen can hide the overlay.",
+		"fullscreen_fix": "Try borderless or windowed fullscreen in your game’s display settings.",
 		"fullscreen_dismiss": "Got it, dismiss",
 		"gaming_compat": "Gaming compatibility",
 		"show_info": "Learn more"

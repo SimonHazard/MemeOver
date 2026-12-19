@@ -1,10 +1,11 @@
 ---
 import { NB_BTN_LG } from "@memeover/ui/lib/nb-classes";
-import { ArrowDownToLine, Bot, ChevronRight, Monitor, Radio } from "lucide-react";
+import { ArrowDownToLine, Bot, ChevronRight } from "lucide-react";
 import { getLangFromUrl, getLocalizedPath, getTranslations } from "@/i18n";
 import BaseLayout from "@/layouts/base-layout.astro";
 import { botInviteHref } from "@/lib/bot-invite";
 import { buildBreadcrumbSchema } from "@/lib/structured-data";
+import OverlayPreview from "./overlay-preview.astro";
 
 const lang = getLangFromUrl(Astro.url);
 const dict = getTranslations(lang);
@@ -25,7 +26,6 @@ const structuredData = [
 	]),
 ];
 
-const modeIcons = [Monitor, Radio];
 const action =
 	"inline-flex max-w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-center text-sm focus-visible:outline-2 focus-visible:outline-offset-4 max-sm:w-full";
 const textLink =
@@ -38,80 +38,68 @@ const textLink =
 	structuredData={structuredData}
 >
 	<section class="border-b-2 border-foreground px-5 pb-14 pt-28 sm:px-8">
-		<div class="mx-auto max-w-5xl space-y-6">
-			<nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-sm text-muted-foreground">
-				<a
-					href={homePath}
-					class="transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-				>
-					{page.breadcrumbHome}
-				</a>
-				<ChevronRight className="size-4 shrink-0" aria-hidden="true" />
-				<span aria-current="page" class="font-medium text-foreground">{page.navLabel}</span>
-			</nav>
-
-			<div class="space-y-4">
-				<p class="font-display text-xs uppercase tracking-wider text-muted-foreground">
-					{page.kicker}
-				</p>
-				<h1 class="max-w-[26ch] text-balance font-display text-3xl tracking-tight sm:text-4xl lg:text-5xl">
-					{page.title}
-				</h1>
-				<p class="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-					{page.intro}
-				</p>
-			</div>
-
-			<div class="flex flex-wrap gap-3 pt-1">
-				<a href={downloadHref} class:list={[NB_BTN_LG, action, "bg-primary text-primary-foreground"]}>
-					<ArrowDownToLine size={18} className="shrink-0" aria-hidden="true" />
-					{page.ctaDownload}
-				</a>
-				{botInviteHref && (
+		<div class="mx-auto max-w-6xl grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+			<div class="min-w-0 space-y-5">
+				<nav aria-label={page.breadcrumbLabel} class="flex items-center gap-1.5 text-sm text-muted-foreground">
 					<a
-						href={botInviteHref}
-						target="_blank"
-						rel="noopener noreferrer"
-						class:list={[NB_BTN_LG, action, "bg-card"]}
+						href={homePath}
+						class="transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 					>
-						<Bot size={18} className="shrink-0" aria-hidden="true" />
-						{page.ctaInvite}
+						{page.breadcrumbHome}
 					</a>
-				)}
-			</div>
+					<ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+					<span aria-current="page" class="font-medium text-foreground">{page.navLabel}</span>
+				</nav>
 
-			<p class="text-xs leading-relaxed text-muted-foreground">{page.disclaimer}</p>
+				<div class="space-y-4">
+					<h1 class="max-w-[26ch] text-balance font-display text-3xl tracking-tight sm:text-4xl lg:text-[2.6rem]">
+						{page.title}
+					</h1>
+					<p class="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+						{page.intro}
+					</p>
+				</div>
+
+				<div class="flex flex-wrap gap-3 pt-1">
+					<a href={downloadHref} class:list={[NB_BTN_LG, action, "bg-primary text-primary-foreground"]}>
+						<ArrowDownToLine size={18} className="shrink-0" aria-hidden="true" />
+						{page.ctaDownload}
+					</a>
+					{botInviteHref && (
+						<a
+							href={botInviteHref}
+							target="_blank"
+							rel="noopener noreferrer"
+							class:list={[NB_BTN_LG, action, "bg-card"]}
+						>
+							<Bot size={18} className="shrink-0" aria-hidden="true" />
+							{page.ctaInvite}
+						</a>
+					)}
+				</div>
+
+				<p class="text-xs leading-relaxed text-muted-foreground">{page.disclaimer}</p>
+			</div>
+			<OverlayPreview lang={lang} />
 		</div>
 	</section>
 
-	<section class="px-5 py-16 sm:px-8">
-		<div class="mx-auto max-w-5xl space-y-6">
-			<h2 class="text-balance font-display text-2xl tracking-wide sm:text-3xl">
-				{page.modesTitle}
-			</h2>
-			<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
-				{page.modes.map((mode, index) => {
-					const Icon = modeIcons[index] ?? Monitor;
-					return (
-						<article class="flex flex-col gap-4 rounded-2xl border-2 border-foreground bg-card p-6 shadow-[3px_3px_0px_0px_var(--nb-shadow)]">
-							<div class="flex size-11 items-center justify-center rounded-xl border-2 border-foreground bg-secondary text-secondary-foreground shadow-[2px_2px_0px_0px_var(--nb-shadow)]">
-								<Icon className="size-5" aria-hidden="true" />
-							</div>
-							<div class="space-y-2">
-								<h3 class="font-display text-lg tracking-wide">{mode.title}</h3>
-								<p class="text-sm leading-relaxed text-muted-foreground sm:text-base">
-									{mode.description}
-								</p>
-							</div>
-						</article>
-					);
-				})}
-			</div>
+	<section class="px-5 py-12 sm:px-8">
+		<div class="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_2fr]">
+			<h2 class="text-balance font-display text-2xl sm:text-3xl">{page.modesTitle}</h2>
+			<dl class="space-y-5">
+				{page.modes.map((mode) => (
+					<div class="grid gap-1 sm:grid-cols-[10rem_1fr] sm:gap-5">
+						<dt class="font-display">{mode.title}</dt>
+						<dd class="leading-relaxed">{mode.description}</dd>
+					</div>
+				))}
+			</dl>
 		</div>
 	</section>
 
 	<section class="border-y-2 border-black bg-[#ffc107] px-5 py-14 text-black sm:px-8">
-		<div class="mx-auto max-w-5xl">
+		<div class="mx-auto max-w-6xl">
 			<h2 class="mb-8 text-balance font-display text-2xl tracking-tight sm:text-3xl">
 				{page.setupTitle}
 			</h2>
@@ -135,13 +123,12 @@ const textLink =
 	</section>
 
 	<section class="px-5 py-12 sm:px-8">
-		<div class="mx-auto flex max-w-5xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+		<div class="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 			<h2 class="font-display text-lg tracking-wide">{page.relatedTitle}</h2>
 			<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
 				<a href={commandsHref} class={textLink}>{page.commandsLink}</a>
 				<a href={selfHostHref} class={textLink}>{page.selfHostLink}</a>
 				<a href={faqHref} class={textLink}>{page.faqLink}</a>
-				<a href={homePath} class={textLink}>{page.homeLink}</a>
 			</div>
 		</div>
 	</section>
