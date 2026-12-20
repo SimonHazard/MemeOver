@@ -21,10 +21,9 @@ const links = [
 	{ href: homeAnchorHref("#how-it-works"), label: t(lang, "nav.howItWorks") },
 	{ href: homeAnchorHref("#use-cases"), label: t(lang, "nav.useCases") },
 	{ href: homeAnchorHref("#features"), label: t(lang, "nav.features") },
+	{ href: homeAnchorHref("#download"), label: t(lang, "nav.download"), download: true },
 	{ href: "https://github.com/SimonHazard/MemeOver", label: t(lang, "nav.github") },
 ];
-// Download stays out of `links`: the desktop and mobile menus each render it as their CTA button.
-const downloadHref = homeAnchorHref("#download");
 ---
 
 <header class="site-header fixed left-0 right-0 top-0 z-30 border-b-2 border-foreground bg-background">
@@ -39,11 +38,13 @@ const downloadHref = homeAnchorHref("#download");
 		</a>
 
 		<!-- Desktop nav -->
-		<nav class="hidden lg:flex items-center gap-5" aria-label={t(lang, "menu.label")}>
+		<nav class="hidden items-center gap-4 lg:flex xl:gap-5" aria-label={t(lang, "menu.label")}>
 			{links.map((link) => (
 				<a
 					href={link.href}
-					class="font-display text-sm tracking-wide transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+					class={link.download
+						? "inline-flex items-center rounded-lg border-2 border-foreground bg-primary px-4 py-2 font-display text-sm tracking-wide text-primary-foreground shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate] duration-200 hover:shadow-[3px_3px_0px_0px_var(--nb-shadow)] motion-safe:active:translate-x-0.5 motion-safe:active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+						: "font-display text-sm tracking-wide transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"}
 					{...(link.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
 				>
 					{link.label}
@@ -65,20 +66,10 @@ const downloadHref = homeAnchorHref("#download");
 
 			<ThemeToggle client:load label={t(lang, "menu.theme")} />
 
-			<!-- Desktop download CTA -->
-			<a
-				href={downloadHref}
-				class="hidden items-center rounded-lg border-2 border-foreground bg-primary px-4 py-2 font-display text-sm tracking-wide text-primary-foreground shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate] duration-200 hover:shadow-[3px_3px_0px_0px_var(--nb-shadow)] motion-safe:active:translate-x-0.5 motion-safe:active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:inline-flex"
-			>
-				{t(lang, "nav.download")}
-			</a>
-
 			<!-- Mobile menu -->
 			<MobileMenu
 				client:load
 				links={links}
-				downloadHref={downloadHref}
-				downloadLabel={t(lang, "nav.download")}
 				menuLabel={t(lang, "menu.label")}
 				toggleLabel={t(lang, "menu.toggle")}
 			/>
