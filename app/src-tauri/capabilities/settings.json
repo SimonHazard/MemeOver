@@ -10,6 +10,7 @@
     "store:default",
     "core:event:default",
     "core:window:allow-show",
+    "core:window:allow-hide",
     "core:window:allow-destroy",
     "allow-settings-snapshot",
     "core:window:allow-set-focus",

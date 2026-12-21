@@ -57,8 +57,12 @@ test("the overlay is limited to player, tray, stream and background update comma
 	);
 });
 
-test("only settings can read the snapshot and destroy its window", () => {
-	for (const grant of ["allow-settings-snapshot", "core:window:allow-destroy"]) {
+test("only settings can read the snapshot and hide or destroy its window", () => {
+	for (const grant of [
+		"allow-settings-snapshot",
+		"core:window:allow-hide",
+		"core:window:allow-destroy",
+	]) {
 		expect(settings.permissions).toContain(grant);
 		expect(overlay.permissions).not.toContain(grant);
 	}

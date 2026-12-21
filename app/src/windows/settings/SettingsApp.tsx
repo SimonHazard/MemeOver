@@ -6,7 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { useLanguageSync } from "@/i18n/use-language-sync";
 import { routeTree } from "@/routeTree.gen";
-import { destroySettingsWindow, requestSettingsClose } from "./settings-close";
+import { closeSettingsWindow, requestSettingsClose } from "./settings-close";
 
 // ─── Router ───────────────────────────────────────────────────────────────────
 
@@ -32,7 +32,7 @@ export function SettingsApp() {
 		const unlisten = win.listen<number>("settings-close-requested", ({ payload }) => {
 			// Without this acknowledgement Rust destroys the window itself after a short delay.
 			void emit("settings-close-ack", payload);
-			void requestSettingsClose(destroySettingsWindow);
+			void requestSettingsClose(closeSettingsWindow);
 		});
 		return () => {
 			void unlisten.then((stop) => stop());

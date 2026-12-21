@@ -6,26 +6,23 @@ import { useCallback, useRef, useState } from "react";
 import { loadSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import type { StagedUpdate } from "@/shared/types";
+import {
+	downloadManualUpdate,
+	type ManualUpdate,
+	type UpdateMeta,
+	useManualUpdate,
+} from "../manual-update";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-export interface UpdateMeta {
-	version: string;
-	currentVersion: string;
-	body: string | null;
-	date: string | null;
-}
+export type { UpdateMeta } from "../manual-update";
 
 export type UpdaterState =
 	| { status: "idle" }
 	| { status: "checking" }
 	| ({ status: "available" } & UpdateMeta)
-	| ({ status: "downloading"; progress: number } & UpdateMeta)
-	| ({ status: "ready-to-install" } & UpdateMeta)
+	| ManualUpdate
 	/** Downloaded in the background by the auto-updater, applied on the next launch. */
 	| ({ status: "staged" } & UpdateMeta)
-	| { status: "up-to-date" }
-	| { status: "error"; message: string };
+	| { status: "up-to-date" };
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
 
@@ -40,6 +37,7 @@ function publishAvailability(available: boolean) {
 
 export function useUpdater() {
 	const [state, setState] = useState<UpdaterState>({ status: "idle" });
+	const manual = useManualUpdate();
 	const updateRef = useRef<Update | null>(null);
 	const staged = useAppStore((s) => s.stagedUpdate);
 
@@ -82,59 +80,25 @@ export function useUpdater() {
 		}
 	}, []);
 
-	/**
-	 * Downloads the update binary, streaming progress events.
-	 * Transitions: downloading (0–100%) → ready-to-install.
-	 */
 	const startDownload = useCallback(async (meta: UpdateMeta): Promise<void> => {
-		const update = updateRef.current;
-		if (!update) return;
-
-		let downloaded = 0;
-		let total = 0;
-
-		setState({ status: "downloading", progress: 0, ...meta });
-
-		try {
-			await update.download((event) => {
-				switch (event.event) {
-					case "Started":
-						total = event.data.contentLength ?? 0;
-						break;
-					case "Progress":
-						downloaded += event.data.chunkLength;
-						setState((prev) =>
-							prev.status === "downloading"
-								? {
-										...prev,
-										progress: total > 0 ? Math.round((downloaded / total) * 100) : 0,
-									}
-								: prev,
-						);
-						break;
-					case "Finished":
-						setState({ status: "ready-to-install", ...meta });
-						break;
-				}
-			});
-		} catch (err) {
-			setState({
-				status: "error",
-				message: err instanceof Error ? err.message : "Download failed",
-			});
-		}
+		if (updateRef.current) await downloadManualUpdate(updateRef.current, meta);
 	}, []);
 
 	/** Installs the downloaded update and relaunches the app. */
 	const installAndRelaunch = useCallback(async (): Promise<void> => {
+		const ready = useManualUpdate.getState();
+		if (ready?.status !== "ready-to-install") return;
 		try {
-			await updateRef.current?.install();
+			await ready.update.install();
 			await relaunch();
 		} catch (err) {
-			setState({
-				status: "error",
-				message: err instanceof Error ? err.message : "Install failed",
-			});
+			useManualUpdate.setState(
+				{
+					status: "error",
+					message: err instanceof Error ? err.message : "Install failed",
+				},
+				true,
+			);
 		}
 	}, []);
 
@@ -151,6 +115,7 @@ export function useUpdater() {
 	}, []);
 
 	const reset = useCallback(() => {
+		useManualUpdate.setState(null, true);
 		updateRef.current = null;
 		setState({ status: "idle" });
 	}, []);
@@ -162,7 +127,7 @@ export function useUpdater() {
 			: state;
 
 	return {
-		state: effectiveState,
+		state: manual ?? effectiveState,
 		checkForUpdates,
 		startDownload,
 		installAndRelaunch,
