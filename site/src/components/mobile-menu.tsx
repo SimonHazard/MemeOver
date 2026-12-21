@@ -41,7 +41,7 @@ export default function MobileMenu({ links, menuLabel, toggleLabel }: Props) {
 				aria-label={toggleLabel}
 				aria-controls={menuId}
 				aria-expanded={open}
-				className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border-2 border-foreground bg-background shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate,background-color] ease-out duration-200 motion-safe:active:translate-x-0.5 motion-safe:active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				className="site-nb-action inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border-2 border-foreground bg-background shadow-[2px_2px_0px_0px_var(--nb-shadow)] hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 			>
 				<span className="relative h-5 w-5" aria-hidden="true">
 					<Menu className="menu-open-icon absolute inset-0 size-5" />
@@ -66,7 +66,7 @@ export default function MobileMenu({ links, menuLabel, toggleLabel }: Props) {
 							: {})}
 						className={
 							link.download
-								? "inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border-2 border-foreground bg-primary px-4 py-2 font-display text-sm tracking-wide text-primary-foreground shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate] ease-out duration-200 motion-safe:active:translate-x-0.5 motion-safe:active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+								? "site-nb-action inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border-2 border-foreground bg-primary px-4 py-2 font-display text-sm tracking-wide text-primary-foreground shadow-[2px_2px_0px_0px_var(--nb-shadow)] hover:bg-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 								: "flex min-h-11 shrink-0 items-center rounded-lg px-3 py-2 font-display text-sm tracking-wide transition-colors duration-200 hover:bg-accent active:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 						}
 					>

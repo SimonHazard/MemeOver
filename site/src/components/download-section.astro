@@ -64,9 +64,9 @@ const textLink =
 						href={botInviteHref}
 						target="_blank"
 						rel="noopener noreferrer"
-						class="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-foreground bg-secondary px-6 py-3 font-display text-base tracking-wide text-secondary-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[background-color,scale] duration-150 ease-out hover:bg-secondary/85 motion-safe:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:w-fit"
+						class="site-nb-action group mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-foreground bg-secondary px-6 py-3 font-display text-base tracking-wide text-secondary-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] hover:bg-secondary/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card sm:w-fit"
 					>
-						<Bot className="size-5" aria-hidden="true" />
+						<Bot className="size-5 transition-transform duration-150 ease-out motion-safe:group-hover:-rotate-6" aria-hidden="true" />
 						{dict.download.botStepCta}
 					</a>
 				) : (
@@ -95,16 +95,16 @@ const textLink =
 								target="_blank"
 								rel="noopener noreferrer"
 								data-platform={platform.id}
-								class="group flex min-h-40 flex-col justify-between rounded-2xl border-2 border-foreground bg-background p-5 shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-colors ease-out duration-150 hover:bg-muted active:bg-muted active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+								class="site-nb-action group flex min-h-40 flex-col justify-between rounded-2xl border-2 border-foreground bg-background p-5 shadow-[2px_2px_0px_0px_var(--nb-shadow)] hover:bg-muted active:bg-muted data-detected:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
 							>
 								<div class="flex items-center justify-between gap-2">
-									<div class="flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-foreground bg-primary">
+									<div class="flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-foreground bg-primary transition-transform duration-150 ease-out motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:-rotate-3 motion-safe:group-active:translate-y-0 motion-safe:group-active:rotate-0">
 										<Icon className="size-6" aria-hidden="true" />
 									</div>
 									<span class="hidden rounded-lg border-2 border-foreground bg-secondary px-2 py-1 font-display text-[10px] tracking-wide text-secondary-foreground group-data-detected:inline-flex">
 										{dict.download.detected}
 									</span>
-									<Download className="size-5 text-muted-foreground transition-colors duration-200 group-hover:text-foreground group-data-detected:hidden" aria-hidden="true" />
+									<Download className="size-5 text-muted-foreground transition-[color,transform] duration-150 ease-out group-hover:text-foreground motion-safe:group-hover:translate-y-0.5 group-data-detected:hidden" aria-hidden="true" />
 								</div>
 								<div class="flex flex-col gap-1">
 									<span class="font-display text-lg tracking-wide">
