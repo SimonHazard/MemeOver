@@ -21,7 +21,7 @@ execFileSync("bun", [
 
 const executable = process.platform === "win32" ? "memeover.exe" : "memeover";
 const binary = join(targetDir, "debug", executable);
-const capabilities = createTauriCapabilities(binary, { driverProvider: "embedded" });
+const capabilities = createTauriCapabilities({ appBinaryPath: binary });
 const browser = await startWdioSession(capabilities);
 try {
 	const handles = await browser.getWindowHandles();
