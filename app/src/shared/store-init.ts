@@ -85,7 +85,10 @@ export async function initOverlayStore(): Promise<void> {
 	});
 
 	await listen("toggle-local-pause", () => {
-		useAppStore.getState().toggleLocalPaused();
+		const state = useAppStore.getState();
+		if (desktopPlaybackEnabled(state.settings) && state.overlayHealth !== "closed") {
+			state.toggleLocalPaused();
+		}
 	});
 
 	await listen("request-queue-snapshot", () => {

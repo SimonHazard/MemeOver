@@ -349,6 +349,8 @@ test("saved stream-only stays blank at launch and on reactivation, both restores
 	});
 	await expect.poll(() => sockets.length).toBe(1);
 	await expect(page.locator("video")).toHaveCount(0);
+	// A global shortcut while only OBS is playing must not pause future desktop media.
+	await emit(page, "toggle-local-pause");
 	await emit(
 		page,
 		"settings-changed",
