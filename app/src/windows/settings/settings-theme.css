@@ -4,6 +4,7 @@
 		var(--memo-overlay-bar-height, 0px) +
 		0.5rem
 	);
+	scroll-padding-bottom: 5.5rem;
 	--background: #f3eaff;
 	--foreground: #271534;
 	--card: #fffdfa;

@@ -14,6 +14,8 @@ use crate::settings_window;
 pub struct TrayState {
     show_item: Mutex<MenuItem<tauri::Wry>>,
     hide_item: Mutex<MenuItem<tauri::Wry>>,
+    skip_item: Mutex<MenuItem<tauri::Wry>>,
+    clear_queue_item: Mutex<MenuItem<tauri::Wry>>,
     mute_item: Mutex<CheckMenuItem<tauri::Wry>>,
     quit_item: Mutex<MenuItem<tauri::Wry>>,
 }
@@ -25,6 +27,8 @@ pub fn update_tray_labels(
     state: tauri::State<TrayState>,
     show_label: String,
     hide_label: String,
+    skip_label: String,
+    clear_queue_label: String,
     mute_label: String,
     quit_label: String,
 ) -> Result<(), String> {
@@ -39,6 +43,18 @@ pub fn update_tray_labels(
         .lock()
         .map_err(|_| "TrayState lock poisoned".to_string())?
         .set_text(hide_label)
+        .map_err(|e| e.to_string())?;
+    state
+        .skip_item
+        .lock()
+        .map_err(|_| "TrayState lock poisoned".to_string())?
+        .set_text(skip_label)
+        .map_err(|e| e.to_string())?;
+    state
+        .clear_queue_item
+        .lock()
+        .map_err(|_| "TrayState lock poisoned".to_string())?
+        .set_text(clear_queue_label)
         .map_err(|e| e.to_string())?;
     state
         .mute_item
@@ -70,6 +86,15 @@ pub fn set_tray_overlay_muted(state: tauri::State<TrayState>, muted: bool) -> Re
 pub fn setup(app: &tauri::App) -> tauri::Result<()> {
     let show_i = MenuItem::with_id(app, "show", "Show MemeOver", true, None::<&str>)?;
     let hide_i = MenuItem::with_id(app, "hide", "Hide MemeOver", true, None::<&str>)?;
+    let sep_playback = PredefinedMenuItem::separator(app)?;
+    let skip_i = MenuItem::with_id(
+        app,
+        "skip_current",
+        "Skip current media",
+        true,
+        None::<&str>,
+    )?;
+    let clear_queue_i = MenuItem::with_id(app, "clear_queue", "Clear queue", true, None::<&str>)?;
     let mute_i = CheckMenuItem::with_id(
         app,
         "toggle_overlay_mute",
@@ -80,12 +105,26 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
     )?;
     let sep = PredefinedMenuItem::separator(app)?;
     let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&show_i, &hide_i, &mute_i, &sep, &quit_i])?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &show_i,
+            &hide_i,
+            &sep_playback,
+            &skip_i,
+            &clear_queue_i,
+            &mute_i,
+            &sep,
+            &quit_i,
+        ],
+    )?;
 
     // Store handles so the frontend can update labels on language change
     app.manage(TrayState {
         show_item: Mutex::new(show_i),
         hide_item: Mutex::new(hide_i),
+        skip_item: Mutex::new(skip_i),
+        clear_queue_item: Mutex::new(clear_queue_i),
         mute_item: Mutex::new(mute_i),
         quit_item: Mutex::new(quit_i),
     });
@@ -129,6 +168,12 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
                 if let Some(w) = app.get_webview_window("settings") {
                     let _ = w.close();
                 }
+            }
+            "skip_current" => {
+                let _ = app.emit("skip-current", ());
+            }
+            "clear_queue" => {
+                let _ = app.emit("clear-queue", ());
             }
             // The overlay owns persistence: it flips the setting, then
             // reasserts the checkmark with `set_tray_overlay_muted`.

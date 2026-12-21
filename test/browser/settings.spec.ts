@@ -1340,6 +1340,8 @@ test("tray labels follow the interface language from startup", async ({ page }) 
 	await expect.poll(tray).toEqual({
 		showLabel: "Show settings",
 		hideLabel: "Hide settings",
+		skipLabel: "Skip current media",
+		clearQueueLabel: "Clear queue",
 		muteLabel: "Mute overlay",
 		quitLabel: "Quit",
 	});
@@ -1348,6 +1350,8 @@ test("tray labels follow the interface language from startup", async ({ page }) 
 	await expect.poll(tray).toEqual({
 		showLabel: "Afficher les paramètres",
 		hideLabel: "Masquer les paramètres",
+		skipLabel: "Passer le média en cours",
+		clearQueueLabel: "Vider la file",
 		muteLabel: "Couper le son de l'overlay",
 		quitLabel: "Quitter",
 	});

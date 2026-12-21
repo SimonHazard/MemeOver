@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, Outlet, useMatches } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
 import { ThemeProvider, useTheme } from "@/components/theme";
+import { PlaybackDock } from "@/windows/settings/components/playback-dock";
 import { TabNav } from "@/windows/settings/components/tab-nav";
 import { WhatsNewOnUpdate } from "@/windows/settings/components/whats-new";
 import { pageWork } from "@/windows/settings/settings-close";
@@ -91,6 +92,7 @@ function RootLayout() {
 				<main className="flex min-h-screen flex-col overflow-x-clip bg-background">
 					<TabNav />
 					<RouteTransition />
+					<PlaybackDock />
 				</main>
 			</QueryClientProvider>
 		</ThemeProvider>

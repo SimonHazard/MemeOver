@@ -12,6 +12,7 @@ import type {
 	FloatingReaction,
 	FloatingReactionAnimation,
 	OverlayHealth,
+	QueueItemSummary,
 	Settings,
 	StagedUpdate,
 	WsStatus,
@@ -61,10 +62,21 @@ interface AppStore {
 	queue: DisplayQueueItem[];
 	enqueue: (item: DisplayQueueItem, opts?: { isReplay?: boolean }) => void;
 	dequeue: () => void;
+	removeQueueItem: (queueId: string) => void;
 	clearQueue: () => void;
 
 	queueSize: number;
 	setQueueSize: (size: number) => void;
+
+	currentPlayback: QueueItemSummary | null;
+	setCurrentPlayback: (item: QueueItemSummary | null) => void;
+
+	queuePreview: QueueItemSummary[];
+	setQueuePreview: (items: QueueItemSummary[]) => void;
+
+	localPaused: boolean;
+	setLocalPaused: (paused: boolean) => void;
+	toggleLocalPaused: () => void;
 
 	wsStatus: WsStatus;
 	setWsStatus: (status: WsStatus) => void;
@@ -168,10 +180,22 @@ export const useAppStore = create<AppStore>((set) => ({
 			return { queue: [...state.queue, item] };
 		}),
 	dequeue: () => set((state) => ({ queue: state.queue.slice(1) })),
+	removeQueueItem: (queueId) =>
+		set((state) => ({ queue: state.queue.filter((item) => item.queueId !== queueId) })),
 	clearQueue: () => set({ queue: [] }),
 
 	queueSize: 0,
 	setQueueSize: (size) => set({ queueSize: size }),
+
+	currentPlayback: null,
+	setCurrentPlayback: (item) => set({ currentPlayback: item }),
+
+	queuePreview: [],
+	setQueuePreview: (items) => set({ queuePreview: items }),
+
+	localPaused: false,
+	setLocalPaused: (paused) => set({ localPaused: paused }),
+	toggleLocalPaused: () => set((state) => ({ localPaused: !state.localPaused })),
 
 	wsStatus: "disconnected",
 	setWsStatus: (status) => set({ wsStatus: status }),

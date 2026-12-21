@@ -14,15 +14,41 @@ import type {
 	BrowserSourceStartError,
 	DisplayQueueItem,
 	OverlayHealth,
+	QueueItemSummary,
+	QueueSnapshot,
 	Settings,
 	StagedUpdate,
 	WsStatus,
 } from "./types";
 import { decideStatusToast, INITIAL_TOAST_TRACKER } from "./ws-status-toasts";
 
+export function toQueueItemSummary(item: DisplayQueueItem): QueueItemSummary {
+	const anonymous = item.type === "MEDIA" && item.anonymous === true;
+	const authorName = anonymous ? "" : (item.author_display_name ?? item.author_username);
+	const rawCaption = item.text?.trim();
+	return {
+		queueId: item.queueId,
+		type: item.type,
+		mediaType: item.type === "MEDIA" ? item.media_type : undefined,
+		authorName,
+		anonymous: anonymous || undefined,
+		caption: rawCaption ? rawCaption.slice(0, 80) : undefined,
+	};
+}
+
+function buildQueueSnapshot(): QueueSnapshot {
+	const { currentPlayback, queue } = useAppStore.getState();
+	return {
+		current: currentPlayback,
+		queue: queue.map(toQueueItemSummary),
+	};
+}
+
 export async function initOverlayStore(): Promise<void> {
 	// A reload discards the old player and its queue.
 	void emit("queue-size-changed", 0);
+	void emit("queue-snapshot-changed", { current: null, queue: [] } satisfies QueueSnapshot);
+	void emit("local-pause-changed", false);
 	void emit("overlay-displaying-changed", false);
 	void emit("member-count-changed", 0);
 	void emit("ws-features-changed", []);
@@ -52,6 +78,20 @@ export async function initOverlayStore(): Promise<void> {
 		useAppStore.getState().bumpSkip();
 	});
 
+	await listen<string>("remove-queue-item", (event) => {
+		if (typeof event.payload === "string") {
+			useAppStore.getState().removeQueueItem(event.payload);
+		}
+	});
+
+	await listen("toggle-local-pause", () => {
+		useAppStore.getState().toggleLocalPaused();
+	});
+
+	await listen("request-queue-snapshot", () => {
+		void emit("queue-snapshot-changed", buildQueueSnapshot());
+	});
+
 	await listen<DisplayQueueItem>("replay-item", (event) => {
 		if (!desktopPlaybackEnabled(useAppStore.getState().settings)) return;
 		useAppStore
@@ -67,6 +107,7 @@ export async function initOverlayStore(): Promise<void> {
 		if (event.payload === "closed") {
 			useAppStore.getState().clearQueue();
 			useAppStore.getState().clearReactions();
+			useAppStore.getState().setLocalPaused(false);
 		}
 	});
 
@@ -108,6 +149,15 @@ export async function initOverlayStore(): Promise<void> {
 		}
 		if (state.isDisplaying !== prevState.isDisplaying) {
 			void emit("overlay-displaying-changed", state.isDisplaying);
+		}
+		if (state.queue !== prevState.queue || state.currentPlayback !== prevState.currentPlayback) {
+			void emit("queue-snapshot-changed", {
+				current: state.currentPlayback,
+				queue: state.queue.map(toQueueItemSummary),
+			} satisfies QueueSnapshot);
+		}
+		if (state.localPaused !== prevState.localPaused) {
+			void emit("local-pause-changed", state.localPaused);
 		}
 	});
 }
@@ -156,9 +206,27 @@ export async function initSettingsStore(): Promise<void> {
 			else if (decision.toast === "error") toast.error(i18n.t("toast.wsError"));
 		}),
 		track("overlay-health-changed", store.setOverlayHealth),
-		track("queue-size-changed", store.setQueueSize),
+		track<number>("queue-size-changed", (size) => {
+			store.setQueueSize(size);
+			if (size === 0) store.setQueuePreview([]);
+		}),
+		track<QueueSnapshot>("queue-snapshot-changed", (snapshot) => {
+			if (!snapshot || !Array.isArray(snapshot.queue)) return;
+			seen.add("queue-size-changed");
+			seen.add("overlay-displaying-changed");
+			useAppStore.setState({
+				currentPlayback: snapshot.current ?? null,
+				queuePreview: snapshot.queue,
+				queueSize: snapshot.queue.length,
+				isDisplaying: snapshot.current !== null,
+			});
+		}),
+		track<boolean>("local-pause-changed", (paused) => store.setLocalPaused(Boolean(paused))),
 		track("member-count-changed", store.setMemberCount),
-		track("overlay-displaying-changed", store.setIsDisplaying),
+		track<boolean>("overlay-displaying-changed", (displaying) => {
+			store.setIsDisplaying(displaying);
+			if (!displaying) store.setCurrentPlayback(null);
+		}),
 		track<boolean>("update-available", (available) =>
 			store.setUpdateAvailable(available || !!useAppStore.getState().stagedUpdate),
 		),
@@ -180,5 +248,6 @@ export async function initSettingsStore(): Promise<void> {
 		console.warn("[Settings] Could not restore runtime status", error);
 	} finally {
 		hydrated = true;
+		void emit("request-queue-snapshot");
 	}
 }

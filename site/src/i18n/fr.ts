@@ -298,6 +298,11 @@ export const fr: Translations = {
 				access: "Gérer le serveur",
 			},
 			{
+				name: "/memeover skip",
+				description: "Passe le média en cours sur tous les overlays connectés.",
+				access: "Tous",
+			},
+			{
 				name: "/memeover help",
 				description: "Liste les commandes disponibles.",
 				access: "Tous",

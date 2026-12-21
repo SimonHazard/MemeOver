@@ -291,6 +291,11 @@ export const en = {
 				access: "Manage Server",
 			},
 			{
+				name: "/memeover skip",
+				description: "Skip the currently playing media on every connected overlay.",
+				access: "Everyone",
+			},
+			{
 				name: "/memeover help",
 				description: "List available commands.",
 				access: "Everyone",

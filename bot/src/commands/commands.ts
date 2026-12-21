@@ -24,6 +24,7 @@ import { handleResume } from "./subcommands/resume";
 import { handleRotate } from "./subcommands/rotate";
 import { handleSecret } from "./subcommands/secret";
 import { handleSetup } from "./subcommands/setup";
+import { handleSkip } from "./subcommands/skip";
 import { handleStatus } from "./subcommands/status";
 import { handleToken } from "./subcommands/token";
 
@@ -141,6 +142,11 @@ const subcommands: readonly SubcommandDefinition[] = [
 		name: "resume",
 		privileged: true,
 		handle: handleResume,
+	},
+	{
+		name: "skip",
+		privileged: false,
+		handle: handleSkip,
 	},
 	{
 		name: "help",

@@ -38,6 +38,21 @@ export interface TextQueueItem extends TextEvent {
  */
 export type DisplayQueueItem = MediaQueueItem | TextQueueItem;
 
+/** Compact serializable preview of a playing or waiting item shared with the Settings window. */
+export interface QueueItemSummary {
+	queueId: string;
+	type: "MEDIA" | "TEXT";
+	mediaType?: MediaEvent["media_type"];
+	authorName: string;
+	anonymous?: boolean;
+	caption?: string;
+}
+
+export interface QueueSnapshot {
+	current: QueueItemSummary | null;
+	queue: QueueItemSummary[];
+}
+
 export type WsStatus = "disconnected" | "connecting" | "connected" | "error";
 
 /** Release downloaded and verified by `auto_update_stage`, applied on the next launch. */

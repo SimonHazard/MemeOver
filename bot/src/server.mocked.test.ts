@@ -56,7 +56,7 @@ async function joined() {
 	const c = await client();
 	expect(await joinGuild(c, guildId, token)).toMatchObject({
 		success: true,
-		features: ["guild_state"],
+		features: ["guild_state", "skip_current"],
 	});
 	expect(await c.next()).toMatchObject({ type: "MEMBER_COUNT_UPDATE", count: 1 });
 	return c;
@@ -138,7 +138,7 @@ test("a failed client activity write still lets a client join", async () => {
 		c.send({ type: "JOIN", guild_id: guildId, token, client_id: "install-disk-fail" });
 		expect(await c.next((m) => m.type === "JOIN_ACK")).toMatchObject({
 			success: true,
-			features: ["guild_state"],
+			features: ["guild_state", "skip_current"],
 		});
 		expect(await c.next((m) => m.type === "GUILD_STATE")).toMatchObject({
 			type: "GUILD_STATE",
@@ -188,7 +188,7 @@ test("JOIN is idempotent", async () => {
 	const c = await joined();
 	expect(await joinGuild(c, guildId, token)).toMatchObject({
 		success: true,
-		features: ["guild_state"],
+		features: ["guild_state", "skip_current"],
 	});
 	c.send("not json");
 	expect(await c.next()).toMatchObject({ code: "PARSE_ERROR" });

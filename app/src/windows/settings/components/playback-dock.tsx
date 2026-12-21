@@ -1,0 +1,363 @@
+import { NbButton } from "@memeover/ui/components/branded/nb-button";
+import { Button } from "@memeover/ui/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components/ui/tooltip";
+import { cn } from "@memeover/ui/lib/utils";
+import {
+	Popover,
+	PopoverClose,
+	PopoverContent,
+	PopoverTitle,
+	PopoverTrigger,
+} from "@ui-sdk/react/popover";
+import { Toolbar, ToolbarButton, ToolbarSeparator } from "@ui-sdk/react/toolbar";
+import {
+	Check,
+	ChevronUp,
+	Film,
+	Image as ImageIcon,
+	ListX,
+	MessageSquare,
+	Pause,
+	Play,
+	SkipForward,
+	Sparkles,
+	Volume2,
+	X,
+} from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { AnimatedNumber } from "@/components/motion/animated-number";
+import {
+	clearQueue,
+	removeQueueItem,
+	skipCurrentItem,
+	toggleLocalPause,
+} from "@/shared/overlay-window";
+import { useAppStore } from "@/shared/store";
+import type { QueueItemSummary } from "@/shared/types";
+import { useSourceConnection } from "@/windows/settings/components/stream/use-source-connection";
+
+function MediaKindIcon({ item, paused }: { item: QueueItemSummary | null; paused: boolean }) {
+	if (paused) return <Pause className="size-3.5" aria-hidden="true" />;
+	if (!item) return <Check className="size-3.5" aria-hidden="true" />;
+	if (item.type === "TEXT") return <MessageSquare className="size-3.5" aria-hidden="true" />;
+	switch (item.mediaType) {
+		case "video":
+			return <Film className="size-3.5" aria-hidden="true" />;
+		case "audio":
+			return <Volume2 className="size-3.5" aria-hidden="true" />;
+		case "sticker":
+			return <Sparkles className="size-3.5" aria-hidden="true" />;
+		default:
+			return <ImageIcon className="size-3.5" aria-hidden="true" />;
+	}
+}
+
+function mediaTypeLabel(t: (key: string) => string, item: QueueItemSummary): string {
+	if (item.type === "TEXT") return t("playback.kindText");
+	switch (item.mediaType) {
+		case "video":
+			return t("playback.kindVideo");
+		case "audio":
+			return t("playback.kindAudio");
+		case "gif":
+			return t("playback.kindGif");
+		case "sticker":
+			return t("playback.kindSticker");
+		default:
+			return t("playback.kindImage");
+	}
+}
+
+function itemAuthorLabel(t: (key: string) => string, item: QueueItemSummary): string {
+	if (item.anonymous || !item.authorName) return t("playback.anonymous");
+	return item.authorName;
+}
+
+/** Persistent overlay playback dock available across every settings tab. */
+export function PlaybackDock() {
+	const { t } = useTranslation();
+	const overlayAlive = useAppStore((s) => s.overlayHealth === "alive");
+	const isDisplaying = useAppStore((s) => s.isDisplaying);
+	const queueSize = useAppStore((s) => s.queueSize);
+	const currentPlayback = useAppStore((s) => s.currentPlayback);
+	const queuePreview = useAppStore((s) => s.queuePreview);
+	const localPaused = useAppStore((s) => s.localPaused);
+	const sourceRunning = useAppStore((s) => s.browserSourceRunningPort !== null);
+	// A loaded browser source owns its own player: Skip and Clear reach it even with desktop idle.
+	const sourceLoaded = useSourceConnection(sourceRunning) !== "waiting";
+
+	const [queueOpen, setQueueOpen] = useState(false);
+
+	const canSkip = sourceLoaded || (overlayAlive && (isDisplaying || queueSize > 0));
+	const canClear = sourceLoaded || queueSize > 0;
+	const hasActiveMedia = isDisplaying || currentPlayback !== null;
+
+	const title = currentPlayback
+		? `${itemAuthorLabel(t, currentPlayback)} · ${mediaTypeLabel(t, currentPlayback)}`
+		: hasActiveMedia
+			? t("playback.playingFallback")
+			: localPaused
+				? t("playback.pausedTitle")
+				: sourceLoaded
+					? t("playback.streamActive")
+					: t("playback.idleTitle");
+
+	const subtitle =
+		!overlayAlive && !sourceLoaded
+			? t("playback.overlayOffline")
+			: localPaused
+				? t("playback.pausedStatus")
+				: hasActiveMedia
+					? sourceLoaded
+						? t("playback.liveDesktopAndStream")
+						: t("playback.liveDesktop")
+					: sourceLoaded
+						? t("playback.liveStream")
+						: t("playback.ready");
+
+	async function handleClearQueue() {
+		const count = queueSize;
+		await clearQueue();
+		setQueueOpen(false);
+		toast.info(count > 0 ? t("playback.queueClearedCount", { count }) : t("playback.queueCleared"));
+	}
+
+	return (
+		<aside
+			aria-label={t("playback.dockLabel")}
+			className="memo-playback-dock-wrap pointer-events-none z-25 mx-auto mt-auto w-full max-w-4xl px-3 pb-2 sm:sticky sm:bottom-2"
+		>
+			<div className="memo-playback-dock pointer-events-auto flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-foreground bg-card px-3 py-1.5 shadow-[4px_4px_0_var(--nb-shadow)] sm:flex-nowrap">
+				<div className="flex min-w-0 flex-1 items-center gap-2.5">
+					<div
+						className={cn(
+							"grid size-8 shrink-0 place-items-center rounded-lg border-2",
+							localPaused
+								? "border-foreground bg-primary text-primary-foreground"
+								: hasActiveMedia
+									? "border-foreground bg-secondary-200 text-base-950 dark:bg-secondary-400 dark:text-base-950"
+									: "border-border bg-muted text-muted-foreground",
+						)}
+					>
+						<MediaKindIcon item={currentPlayback} paused={localPaused} />
+					</div>
+					<div className="min-w-0">
+						<p className="truncate font-text text-xs font-semibold text-foreground sm:text-sm">
+							{title}
+						</p>
+						<p className="flex items-center gap-1.5 text-[11px] font-text text-muted-foreground">
+							<span
+								aria-hidden="true"
+								className={cn(
+									"size-2 shrink-0 rounded-full",
+									localPaused
+										? "bg-primary-500"
+										: hasActiveMedia || sourceLoaded
+											? "bg-emerald-500"
+											: overlayAlive
+												? "bg-muted-foreground/50"
+												: "bg-destructive",
+								)}
+							/>
+							<span className="truncate">{subtitle}</span>
+						</p>
+					</div>
+				</div>
+
+				<Toolbar
+					aria-label={t("playback.toolbarLabel")}
+					className="flex flex-wrap items-center gap-1.5"
+				>
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<ToolbarButton
+									render={
+										<NbButton
+											type="button"
+											variant={localPaused ? "default" : "outline"}
+											size="sm"
+											aria-pressed={localPaused}
+											aria-label={localPaused ? t("playback.resume") : t("playback.pause")}
+											disabled={!overlayAlive}
+											className="gap-1.5 disabled:transition-none"
+											onClick={() => void toggleLocalPause()}
+										/>
+									}
+								/>
+							}
+						>
+							{localPaused ? (
+								<Play className="size-3.5" aria-hidden="true" />
+							) : (
+								<Pause className="size-3.5" aria-hidden="true" />
+							)}
+							<span className="hidden md:inline">
+								{localPaused ? t("playback.resume") : t("playback.pause")}
+							</span>
+						</TooltipTrigger>
+						<TooltipContent side="top">
+							{localPaused ? t("playback.resume") : t("playback.pause")}
+						</TooltipContent>
+					</Tooltip>
+
+					<ToolbarButton
+						render={
+							<NbButton
+								type="button"
+								variant={canSkip ? "default" : "outline"}
+								size="sm"
+								disabled={!canSkip}
+								className="gap-1.5 disabled:transition-none"
+								onClick={() => void skipCurrentItem()}
+							/>
+						}
+					>
+						<SkipForward className="size-3.5" aria-hidden="true" />
+						{t("actions.skipCurrent")}
+					</ToolbarButton>
+
+					<Popover open={queueOpen} onOpenChange={setQueueOpen}>
+						<PopoverTrigger
+							render={
+								<ToolbarButton
+									render={
+										<NbButton
+											type="button"
+											variant="outline"
+											size="sm"
+											aria-label={t("playback.openQueue", { count: queueSize })}
+											className="gap-1.5 tabular-nums"
+										/>
+									}
+								/>
+							}
+						>
+							<span>{t("playback.queueLabel")}</span>
+							<span className="inline-flex min-w-5 items-center justify-center rounded bg-muted px-1 py-0.5 font-mono text-[11px] font-bold tabular-nums">
+								<AnimatedNumber value={queueSize} />
+							</span>
+							<ChevronUp
+								aria-hidden="true"
+								className={cn(
+									"size-3.5 transition-transform duration-150 ease-out motion-reduce:transition-none",
+									queueOpen && "rotate-180",
+								)}
+							/>
+						</PopoverTrigger>
+						<PopoverContent
+							side="top"
+							align="end"
+							sideOffset={10}
+							className="z-50 w-76 origin-(--transform-origin) rounded-xl border-2 border-foreground bg-popover p-3 text-popover-foreground shadow-[4px_5px_0_var(--nb-shadow)] transition-[opacity,transform] duration-150 ease-out data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none"
+						>
+							<div className="mb-2 flex items-center justify-between gap-2">
+								<PopoverTitle className="font-display text-sm tracking-wide tabular-nums">
+									{t("playback.queueTitle", { count: queueSize })}
+								</PopoverTitle>
+								<PopoverClose
+									aria-label={t("connection.close")}
+									render={<Button variant="ghost" size="icon-xs" />}
+								>
+									<X className="size-3.5" aria-hidden="true" />
+								</PopoverClose>
+							</div>
+
+							{queuePreview.length > 0 ? (
+								<ul
+									aria-label={t("playback.queueListLabel")}
+									className="max-h-52 space-y-1.5 overflow-y-auto overscroll-contain pr-0.5"
+								>
+									{queuePreview.map((item) => {
+										const author = itemAuthorLabel(t, item);
+										return (
+											<li
+												key={item.queueId}
+												className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/60 px-2.5 py-1.5"
+											>
+												<div className="flex min-w-0 items-center gap-2">
+													<span className="grid size-6 shrink-0 place-items-center rounded border border-border bg-card text-foreground">
+														<MediaKindIcon item={item} paused={false} />
+													</span>
+													<div className="min-w-0">
+														<p className="truncate text-xs font-semibold text-foreground">
+															{author}
+														</p>
+														<p className="truncate text-[11px] text-muted-foreground">
+															{item.caption
+																? `${mediaTypeLabel(t, item)} · ${item.caption}`
+																: mediaTypeLabel(t, item)}
+														</p>
+													</div>
+												</div>
+												<button
+													type="button"
+													aria-label={t("playback.removeItem", { author })}
+													onClick={() => void removeQueueItem(item.queueId)}
+													className="relative grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground transition-colors duration-150 ease-out after:absolute after:-inset-1.5 hover:bg-destructive/15 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.95] motion-reduce:transition-none"
+												>
+													<X className="size-3.5" aria-hidden="true" />
+												</button>
+											</li>
+										);
+									})}
+								</ul>
+							) : queueSize > 0 ? (
+								<p className="py-2 text-xs text-muted-foreground tabular-nums">
+									{t("playback.queueSummaryOnly", { count: queueSize })}
+								</p>
+							) : (
+								<p className="py-2 text-xs text-muted-foreground">{t("playback.queueEmpty")}</p>
+							)}
+
+							<div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border pt-2.5">
+								<PopoverClose render={<NbButton type="button" variant="outline" size="xs" />}>
+									{t("connection.close")}
+								</PopoverClose>
+								<NbButton
+									type="button"
+									variant="destructive"
+									size="xs"
+									disabled={!canClear}
+									className="gap-1.5"
+									onClick={() => void handleClearQueue()}
+								>
+									<ListX className="size-3.5" aria-hidden="true" />
+									{t("actions.clearQueue")}
+								</NbButton>
+							</div>
+						</PopoverContent>
+					</Popover>
+
+					<ToolbarSeparator className="mx-0.5 h-5 w-px bg-border" />
+
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<ToolbarButton
+									render={
+										<NbButton
+											type="button"
+											variant={canClear ? "destructive" : "outline"}
+											size="sm"
+											aria-label={t("actions.clearQueue")}
+											disabled={!canClear}
+											className="gap-1.5 disabled:transition-none"
+											onClick={() => void handleClearQueue()}
+										/>
+									}
+								/>
+							}
+						>
+							<ListX className="size-3.5" aria-hidden="true" />
+							<span className="hidden md:inline">{t("actions.clearQueue")}</span>
+						</TooltipTrigger>
+						<TooltipContent side="top">{t("actions.clearQueue")}</TooltipContent>
+					</Tooltip>
+				</Toolbar>
+			</div>
+		</aside>
+	);
+}

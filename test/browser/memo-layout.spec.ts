@@ -535,7 +535,7 @@ test("the preview sample follows the draft before it is saved", async ({ page })
 		.toBe(0);
 });
 
-test("the French overlay toolbar fits a full queue at 904px and Skip disables cleanly", async ({
+test("the French overlay toolbar and persistent playback dock fit a full queue at 904px and Skip disables cleanly", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 904, height: 623 });
@@ -543,8 +543,11 @@ test("the French overlay toolbar fits a full queue at 904px and Skip disables cl
 	await page.goto(fixture);
 	await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
 	const toolbar = page.locator(".memo-overlay-bar");
-	const skip = toolbar.getByRole("button", { name: fr.actions.skipCurrent, exact: true });
+	const dock = page.locator(".memo-playback-dock");
+	const skip = dock.getByRole("button", { name: fr.actions.skipCurrent, exact: true });
+	const clear = dock.getByRole("button", { name: fr.actions.clearQueue, exact: true });
 	await expect(skip).toBeDisabled();
+	await expect(clear).toBeDisabled();
 	await page.evaluate(() =>
 		(window as unknown as { testEmit: (name: string, value: number) => Promise<void> }).testEmit(
 			"queue-size-changed",
@@ -552,7 +555,8 @@ test("the French overlay toolbar fits a full queue at 904px and Skip disables cl
 		),
 	);
 	await expect(skip).toBeEnabled();
-	await expect(toolbar.getByText("en attente").filter({ visible: true })).toBeVisible();
+	await expect(clear).toBeEnabled();
+	await expect(dock.getByText("50", { exact: true })).toBeVisible();
 	await page.evaluate(() => document.fonts.ready);
 	const centers = await toolbar.getByRole("button").evaluateAll((buttons) =>
 		buttons.map((button) => {
@@ -560,17 +564,8 @@ test("the French overlay toolbar fits a full queue at 904px and Skip disables cl
 			return box.y + box.height / 2;
 		}),
 	);
-	expect(centers).toHaveLength(5);
+	expect(centers).toHaveLength(4);
 	expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
-
-	await page.setViewportSize({ width: 390, height: 650 });
-	const playback = toolbar.locator(".memo-overlay-bar-playback");
-	const queueCount = playback.getByText("en attente");
-	const [skipBox, queueBox] = await Promise.all([skip.boundingBox(), queueCount.boundingBox()]);
-	if (!skipBox || !queueBox) throw new Error("Missing live playback control");
-	expect(Math.abs(skipBox.y + skipBox.height / 2 - queueBox.y - queueBox.height / 2)).toBeLessThan(
-		1,
-	);
 
 	const disabled = await skip.evaluate(async (button: HTMLButtonElement) => {
 		await (
@@ -662,7 +657,4 @@ test("the compact toolbar keeps profile drafts, live commands and save within re
 	for (const command of [en.overlay.show, en.overlay.reload, en.overlay.close]) {
 		await expect(controls.getByRole("button", { name: command, exact: true })).toBeEnabled();
 	}
-	await expect(
-		controls.getByRole("button", { name: en.actions.clearQueue, exact: true }),
-	).toBeEnabled();
 });

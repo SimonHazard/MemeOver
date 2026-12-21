@@ -145,6 +145,15 @@ test("control messages route even when overlay closed", () => {
 	expect(
 		route({ type: "MEMBER_COUNT_UPDATE", guild_id: "other", count: 2 }, context),
 	).toMatchObject({ reason: "other_guild" });
+	expect(
+		route({ type: "SKIP_CURRENT", guild_id: common.guild_id, timestamp: 123 }, context),
+	).toEqual({ kind: "skip_current" });
+	expect(route({ type: "SKIP_CURRENT", guild_id: "other", timestamp: 123 }, context)).toMatchObject(
+		{ reason: "other_guild" },
+	);
+	expect(route({ type: "SKIP_CURRENT", guild_id: common.guild_id }, context)).toMatchObject({
+		reason: "invalid_schema",
+	});
 });
 test("anonymous policy follows closed gate and never mutes sentinel individually", () => {
 	expect(route(media({ anonymous: true }), ctx({ hideAnonymous: true }))).toMatchObject({

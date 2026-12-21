@@ -182,6 +182,7 @@ le mixeur.
 | `/memeover status` | Gérer le serveur | Affiche configuration, salons surveillés, overlays actifs et uptime |
 | `/memeover pause duration:<5m\|15m\|30m\|1h\|2h\|indefinite>` | Gérer le serveur | Met en pause la diffusion; les événements sont ignorés |
 | `/memeover resume` | Gérer le serveur | Reprend la diffusion |
+| `/memeover skip` | Tous | Passe le média en cours sur tous les overlays connectés |
 | `/memeover help` | Tous | Liste les commandes disponibles |
 
 ## Développement
@@ -428,6 +429,7 @@ sound can have its own mixer entry.
 | `/memeover status` | Manage Server | Show configuration, watched channels, active overlays and uptime |
 | `/memeover pause duration:<5m\|15m\|30m\|1h\|2h\|indefinite>` | Manage Server | Pause broadcasts; incoming events are dropped |
 | `/memeover resume` | Manage Server | Resume broadcasts |
+| `/memeover skip` | Everyone | Skip the currently playing media on every connected overlay |
 | `/memeover help` | Everyone | List available commands |
 
 ## Development

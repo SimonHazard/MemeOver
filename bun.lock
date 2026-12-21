@@ -12,7 +12,7 @@
     },
     "app": {
       "name": "@memeover/app",
-      "version": "1.18.0",
+      "version": "1.19.0",
       "dependencies": {
         "@memeover/shared": "workspace:*",
         "@memeover/ui": "workspace:*",
@@ -27,6 +27,7 @@
         "@tauri-apps/plugin-store": "^2.5.1",
         "@tauri-apps/plugin-updater": "^2.14.1",
         "@ui-sdk/core": "0.1.0-beta.26",
+        "@ui-sdk/react": "0.1.0-beta.26",
         "framer-motion": "^15.0.3",
         "i18next": "^27.2.16",
         "lucide-react": "^1.94.0",
@@ -57,7 +58,7 @@
     },
     "bot": {
       "name": "@memeover/bot",
-      "version": "1.7.13",
+      "version": "1.8.0",
       "dependencies": {
         "@logtail/pino": "^0.6.1",
         "@memeover/shared": "workspace:*",
@@ -106,7 +107,7 @@
     },
     "site": {
       "name": "@memeover/site",
-      "version": "1.18.0",
+      "version": "1.19.0",
       "dependencies": {
         "@astrojs/react": "7.1.10",
         "@astrojs/sitemap": "3.7.8",

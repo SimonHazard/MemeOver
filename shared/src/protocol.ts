@@ -143,6 +143,14 @@ const GuildStateMessageSchema = z.object({
 });
 export type GuildStateMessage = z.infer<typeof GuildStateMessageSchema>;
 
+export const SKIP_CURRENT_FEATURE = "skip_current";
+const SkipCurrentMessageSchema = z.object({
+	type: z.literal("SKIP_CURRENT"),
+	guild_id: z.string(),
+	timestamp: z.number(),
+});
+export type SkipCurrentMessage = z.infer<typeof SkipCurrentMessageSchema>;
+
 export const ServerMessageSchema = z.discriminatedUnion("type", [
 	MediaEventSchema,
 	TextEventSchema,
@@ -152,6 +160,7 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
 	MemberCountUpdateMessageSchema,
 	ReactionEventSchema,
 	GuildStateMessageSchema,
+	SkipCurrentMessageSchema,
 ]);
 
 export type MediaEvent = z.infer<typeof MediaEventSchema>;
