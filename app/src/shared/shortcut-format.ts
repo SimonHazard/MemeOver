@@ -177,9 +177,24 @@ function unwrapPhysicalToken(token: string): string {
 	return token;
 }
 
+// global-hotkey uses US key positions. Keep the typed letter alongside the code
+// when they differ, so a saved AZERTY [KeyQ:A] still reads A after restart.
+export function recordedShortcut(chord: string, key: string): string {
+	if (!/^[a-z]$/i.test(key)) return chord;
+	return chord.replace(/\[([a-z]+)\]$/i, (token, code: string) =>
+		code === `Key${key.toUpperCase()}` ? token : `[${code}:${key.toUpperCase()}]`,
+	);
+}
+
 function resolveKeyMapping(rawToken: string): KeyMapping | null {
-	const token = unwrapPhysicalToken(rawToken.trim());
-	if (!token) return null;
+	const labeled = /^\[([a-z]+):([a-z])\]$/i.exec(rawToken);
+	if (!labeled) return resolvePhysicalKey(unwrapPhysicalToken(rawToken));
+	const physical = resolvePhysicalKey(labeled[1]);
+	if (physical?.uiSdk.length !== 1) return null;
+	return { ...physical, uiSdk: labeled[2].toLowerCase() };
+}
+
+function resolvePhysicalKey(token: string): KeyMapping | null {
 	const lower = token.toLowerCase();
 
 	const mapped = KEY_MAPPINGS[lower];

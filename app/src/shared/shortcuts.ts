@@ -425,13 +425,36 @@ export function useInAppOverlayShortcuts(
 	const paused = useShortcutRuntimeStore((s) => s.paused);
 	const enabled = (options?.enabled ?? !isTauri()) && !paused;
 
-	const resolveKeys = (action: OverlayShortcutAction): string | null => {
-		if (!enabled) return null;
-		const validation = validateOverlayShortcut(shortcuts[action], action, shortcuts);
-		return validation.ok ? validation.uiSdkKeys : null;
-	};
+	// ui-sdk matches event.key ("Enter" for both keys). Register once per
+	// modifier combination and route by event.code inside that binding.
+	const bindings = new Map<OverlayShortcutAction, string>();
+	const enterActions = new Map<
+		string,
+		{ Enter?: OverlayShortcutAction; NumpadEnter?: OverlayShortcutAction }
+	>();
+	if (enabled) {
+		for (const action of OVERLAY_SHORTCUT_ACTIONS) {
+			const validation = validateOverlayShortcut(shortcuts[action], action, shortcuts);
+			if (!validation.ok) continue;
+			const keys = validation.uiSdkKeys.replace(/\+numpadenter$/, "+enter");
+			if (keys.endsWith("+enter")) {
+				const pair = enterActions.get(keys) ?? {};
+				const code = validation.uiSdkKeys === keys ? "Enter" : "NumpadEnter";
+				pair[code] = action;
+				if (enterActions.has(keys)) continue;
+				enterActions.set(keys, pair);
+			}
+			bindings.set(action, keys);
+		}
+	}
 
-	const run = (action: OverlayShortcutAction) => () => {
+	const resolveKeys = (action: OverlayShortcutAction) => bindings.get(action) ?? null;
+	const run = (binding: OverlayShortcutAction) => (event: KeyboardEvent) => {
+		const keys = bindings.get(binding);
+		if (!keys) return;
+		const pair = enterActions.get(keys);
+		const action = pair ? pair[event.code === "NumpadEnter" ? "NumpadEnter" : "Enter"] : binding;
+		if (!action) return;
 		void executeShortcutAction(action).catch((err) =>
 			console.warn(`[Shortcuts] In-app action "${action}" failed:`, err),
 		);

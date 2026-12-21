@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ariaKeyshortcuts, formatShortcut } from "@ui-sdk/react/shortcuts";
+import { recordedShortcut } from "./shortcut-format";
 import {
 	areOverlayShortcutsEqual,
 	emitShortcutTriggered,
@@ -14,6 +15,26 @@ import {
 import { DEFAULT_OVERLAY_SHORTCUTS, type OverlayShortcuts } from "./types";
 
 describe("shortcut conversion", () => {
+	test("AZERTY letters retain their physical accelerator and logical hint", () => {
+		const chord = recordedShortcut("Mod+[KeyQ]", "a");
+		expect(toTauriAccelerator(chord)).toBe("CommandOrControl+Q");
+		expect(toUiSdkShortcut(chord)).toBe("mod+a");
+		expect(normalizeShortcutKey(chord)).toBe(normalizeShortcutKey("Mod+Q"));
+		expect(normalizeShortcutKey(chord)).not.toBe(normalizeShortcutKey("Mod+A"));
+		expect(recordedShortcut("Mod+[KeyA]", "A")).toBe("Mod+[KeyA]");
+		expect(toUiSdkShortcut(recordedShortcut("Control+[Semicolon]", "m"))).toBe("ctrl+m");
+		expect(toTauriAccelerator("Mod+[Enter:A]")).toBeNull();
+	});
+	test("keypad Enter does not collide with Return", () => {
+		const chord = recordedShortcut("Control+[NumpadEnter]", "Enter");
+		expect(toTauriAccelerator(chord)).toBe("Control+NumpadEnter");
+		expect(
+			validateOverlayShortcut(chord, "clearQueue", {
+				...DEFAULT_OVERLAY_SHORTCUTS,
+				skipCurrent: "Control+Enter",
+			}).ok,
+		).toBe(true);
+	});
 	test("converts TanStack Hotkeys chords to Tauri global-hotkey accelerators", () => {
 		expect(toTauriAccelerator("Mod+Shift+ArrowRight")).toBe("CommandOrControl+Shift+Right");
 		expect(toTauriAccelerator("Mod+Alt+M")).toBe("CommandOrControl+Alt+M");

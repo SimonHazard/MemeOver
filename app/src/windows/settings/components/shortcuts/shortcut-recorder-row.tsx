@@ -3,6 +3,7 @@ import { useHotkeyRecorder } from "@tanstack/react-hotkeys";
 import { AlertCircle, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { recordedShortcut } from "@/shared/shortcut-format";
 import {
 	ShortcutKbd,
 	type ShortcutRegistrationError,
@@ -59,19 +60,23 @@ export function ShortcutRecorderRow({
 	const hint = useOverlayShortcutHint(value);
 
 	const recorder = useHotkeyRecorder({
-		recordBy: "auto",
+		recordBy: "code",
 		cancelOnBlur: true,
 		ignoreInputs: true,
-		validate: (hotkey) => {
-			const result = validateOverlayShortcut(hotkey, action, allShortcuts);
+		validate: (hotkey, { event }) => {
+			const result = validateOverlayShortcut(
+				recordedShortcut(hotkey, event.key),
+				action,
+				allShortcuts,
+			);
 			if (result.ok) return true;
 			if (result.code === "duplicate") return `duplicate:${result.conflictAction}`;
 			return result.code;
 		},
-		onRecord: (hotkey) => {
+		onRecord: (hotkey, { event }) => {
 			setLocalError(null);
 			onRecordingChange(action, false);
-			onChange(action, hotkey);
+			onChange(action, recordedShortcut(hotkey, event.key));
 		},
 		onCancel: () => {
 			setLocalError(null);

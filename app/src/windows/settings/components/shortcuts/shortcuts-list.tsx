@@ -130,7 +130,7 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 	);
 
 	const handleResetAll = useCallback(() => {
-		setActiveRecordingAction(null);
+		if (activeRecordingAction !== null) return;
 		saveShortcuts(
 			{ ...DEFAULT_OVERLAY_SHORTCUTS },
 			{
@@ -139,7 +139,7 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 				},
 			},
 		);
-	}, [saveShortcuts, t]);
+	}, [activeRecordingAction, saveShortcuts, t]);
 
 	return (
 		<div className="divide-y divide-border">
@@ -183,7 +183,7 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 					title={t("shortcuts.resetAllTitle")}
 					description={t("shortcuts.resetAllDesc")}
 					confirmLabel={t("shortcuts.resetAllConfirm")}
-					disabled={!hasAnyShortcut || isSaving}
+					disabled={!hasAnyShortcut || isSaving || activeRecordingAction !== null}
 					onConfirm={handleResetAll}
 					className="shrink-0"
 				/>
