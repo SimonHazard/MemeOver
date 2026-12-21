@@ -86,6 +86,38 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 	});
 }
 
+test("the fixed preview stays anchored during the overlay tab fade", async ({ page }) => {
+	await page.setViewportSize({ width: 640, height: 600 });
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto(fixture);
+	// Freeze the entrance on mount so even a slow browser measures the transition.
+	const tab = page.getByRole("button", { name: en.tabs.overlay, exact: true });
+	const sample = await tab.evaluateHandle(() => {
+		const observer = new MutationObserver(() => {
+			const dock = document.querySelector(".memo-preview-dock");
+			const stage = dock?.closest("main > div");
+			const animation = stage?.getAnimations()[0];
+			if (!dock || !stage || !animation) return;
+			observer.disconnect();
+			animation.pause();
+			animation.currentTime = 0;
+			const { bottom, right } = dock.getBoundingClientRect();
+			const opacity = Number(getComputedStyle(stage).opacity);
+			animation.finish();
+			const end = dock.getBoundingClientRect();
+			result.frame = { opacity, dx: right - end.right, dy: bottom - end.bottom };
+		});
+		const result: { frame?: { opacity: number; dx: number; dy: number } } = {};
+		observer.observe(document.body, { childList: true, subtree: true });
+		return result;
+	});
+	await tab.click();
+	await expect(page.locator(".memo-preview-dock")).toHaveCSS("position", "fixed");
+	const frame = await sample.evaluate((result) => result.frame);
+	expect(frame?.opacity).toBeLessThan(1);
+	expect(frame).toMatchObject({ dx: 0, dy: 0 });
+});
+
 test("the compact preview docks independently of the overlay draft", async ({ page }) => {
 	await page.setViewportSize({ width: 640, height: 844 });
 	await page.goto(fixture);

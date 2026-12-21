@@ -59,14 +59,14 @@ function RouteTransition() {
 		if (reduce) return;
 
 		const dir = nextIdx > prevIdx ? 1 : -1;
-		// Subtle directional settle without dropping to opacity 0 (which flashes the backdrop).
-		activeAnim.current = stage.animate(
-			[
-				{ opacity: 0.88, translate: `${dir * 6}px 0` },
-				{ opacity: 1, translate: "0px 0" },
-			],
-			{ duration: 150, easing: ROUTE_EASE },
-		);
+		// Even a zero translate makes the stage the containing block for the fixed preview.
+		// Match the floating dock breakpoint in settings-pages.css.
+		const fixedPreview =
+			pathname === "/overlay" &&
+			window.matchMedia("(36rem <= width < 48rem) and (min-height: 28rem)").matches;
+		const frames: PropertyIndexedKeyframes = { opacity: [0.88, 1] };
+		if (!fixedPreview) frames.translate = [`${dir * 6}px 0`, "0px 0"];
+		activeAnim.current = stage.animate(frames, { duration: 150, easing: ROUTE_EASE });
 		return () => {
 			activeAnim.current?.cancel();
 			activeAnim.current = null;
