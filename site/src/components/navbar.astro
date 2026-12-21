@@ -43,11 +43,12 @@ const links = [
 				<a
 					href={link.href}
 					class={link.download
-						? "inline-flex items-center rounded-lg border-2 border-foreground bg-primary px-4 py-2 font-display text-sm tracking-wide text-primary-foreground shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate] duration-200 hover:shadow-[3px_3px_0px_0px_var(--nb-shadow)] motion-safe:active:translate-x-0.5 motion-safe:active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-						: "font-display text-sm tracking-wide transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"}
+						? "inline-flex min-h-11 items-center rounded-lg border-2 border-foreground bg-primary px-4 py-2 font-display text-sm tracking-wide text-primary-foreground shadow-[2px_2px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate] duration-200 hover:shadow-[3px_3px_0px_0px_var(--nb-shadow)] motion-safe:active:translate-x-0.5 motion-safe:active:translate-y-0.5 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+						: "site-link font-display text-sm tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"}
 					{...(link.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
 				>
 					{link.label}
+					{link.href.startsWith("http") && <span class="external-arrow" aria-hidden="true">↗</span>}
 				</a>
 			))}
 		</nav>

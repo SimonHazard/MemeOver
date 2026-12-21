@@ -71,6 +71,11 @@ export default function MobileMenu({ links, menuLabel, toggleLabel }: Props) {
 						}
 					>
 						{link.label}
+						{link.href.startsWith("http") && (
+							<span className="external-arrow ml-1" aria-hidden="true">
+								↗
+							</span>
+						)}
 					</a>
 				))}
 			</nav>

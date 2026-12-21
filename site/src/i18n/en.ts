@@ -221,6 +221,11 @@ export const en = {
 			"The app and bot are open source under the MIT license. Explore the code on GitHub or meet other MemeOver users on Discord.",
 	},
 	footer: {
+		app: "App",
+		guides: "Guides",
+		communityTitle: "Community",
+		invite: "Add the Discord bot",
+		host: "Host the bot",
 		community: "Discord",
 		madeWith: "Made with ❤️ by",
 		author: "Simon Hazard",
