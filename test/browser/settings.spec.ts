@@ -1636,60 +1636,102 @@ test("surprise customization previews and persists", async ({ page }) => {
 	await expect(page.locator(".surprise-avatar")).toHaveCount(0);
 });
 
-test("shortcut recording keeps the AZERTY label, physical conflicts and keypad Enter across reload", async ({
-	page,
-}) => {
-	await page.goto("/test/browser/settings.html");
-	const open = page.getByRole("button", { name: "Settings", exact: true });
-	await open.click();
-	const skip = page.getByRole("button", { name: /^(Set|Change) shortcut for Skip current media/i });
-	const pause = page.getByRole("button", {
-		name: /^(Set|Change) shortcut for Pause or resume playback/i,
-	});
-	const reset = page.getByRole("button", { name: "Reset all", exact: true });
-	await skip.click();
-	await page.locator("body").dispatchEvent("keydown", { key: "a", code: "KeyQ", metaKey: true });
-	await expect(skip).toContainText("A");
-	await expect
-		.poll(async () => (await settings(page)).shortcuts.skipCurrent)
-		.toMatch(/\[KeyQ:A\]$/);
-	await expect(reset).toBeEnabled();
-	await pause.click();
-	await expect(reset).toBeDisabled();
-	await page.locator("body").dispatchEvent("keydown", { key: "q", code: "KeyQ", metaKey: true });
-	await expect(page.getByRole("alert").filter({ hasText: "Skip current media" })).toBeVisible();
-	await page
-		.locator("body")
-		.dispatchEvent("keydown", { key: "Enter", code: "NumpadEnter", ctrlKey: true, location: 3 });
-	await expect
-		.poll(async () => (await settings(page)).shortcuts.toggleLocalPause)
-		.toMatch(/\[NumpadEnter\]$/);
-	await expect(reset).toBeEnabled();
-	await page.getByRole("button", { name: "Set shortcut for Clear queue" }).click();
-	await page
-		.locator("body")
-		.dispatchEvent("keydown", { key: "Enter", code: "Enter", ctrlKey: true });
-	await expect.poll(async () => (await settings(page)).shortcuts.clearQueue).toMatch(/\[Enter\]$/);
-	await page.reload();
-	await open.click();
-	await expect(skip).toContainText("A");
-	await expect(pause).toContainText(/numpadenter/i);
-	const triggered = await page.evaluate(() => {
-		const actions: string[] = [];
-		window.addEventListener("memeover:shortcut-triggered", (event) =>
-			actions.push((event as CustomEvent).detail),
-		);
-		for (const press of [
-			{ key: "a", code: "KeyQ", metaKey: true },
-			{ key: "Enter", code: "Enter", ctrlKey: true },
-			{ key: "Enter", code: "NumpadEnter", ctrlKey: true, location: 3 },
-		]) {
-			document.body.dispatchEvent(
-				new KeyboardEvent("keydown", { ...press, bubbles: true, cancelable: true }),
-			);
-			document.body.dispatchEvent(new KeyboardEvent("keyup", { ...press, bubbles: true }));
+for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
+	test(`shortcut recording on ${platform} keeps AZERTY labels, conflicts and Enter behavior across reload`, async ({
+		page,
+	}) => {
+		const mac = platform === "MacIntel";
+		await page.addInitScript((name) => {
+			Object.defineProperties(navigator, {
+				platform: { value: name },
+				userAgent: { value: `Mozilla/5.0 (${name})` },
+				userAgentData: { value: { platform: name } },
+			});
+		}, platform);
+		await page.goto("/test/browser/settings.html");
+		const open = page.getByRole("button", { name: "Settings", exact: true });
+		await open.click();
+		const skip = page.getByRole("button", {
+			name: /^(Set|Change) shortcut for Skip current media/i,
+		});
+		const pause = page.getByRole("button", {
+			name: /^(Set|Change) shortcut for Pause or resume playback/i,
+		});
+		const mute = page.getByRole("button", {
+			name: /^(Set|Change) shortcut for Mute or unmute overlay/i,
+		});
+		const reset = page.getByRole("button", { name: "Reset all", exact: true });
+		const letter = { key: "a", code: "KeyQ", metaKey: mac, ctrlKey: !mac };
+		const comma = { key: ",", code: "KeyM", ctrlKey: true };
+		const mainEnter = { key: "Enter", code: "Enter", ctrlKey: true };
+		const keypadEnter = { ...mainEnter, code: "NumpadEnter", location: 3 };
+		const body = page.locator("body");
+		await skip.click();
+		await body.dispatchEvent("keydown", letter);
+		await expect(skip).toContainText("A");
+		await expect
+			.poll(async () => (await settings(page)).shortcuts.skipCurrent)
+			.toMatch(/\[KeyQ:A\]$/);
+		await expect(reset).toBeEnabled();
+		await pause.click();
+		await expect(reset).toBeDisabled();
+		await body.dispatchEvent("keydown", {
+			...letter,
+			key: mac ? "q" : "a",
+			code: mac ? "KeyQ" : "KeyA",
+		});
+		await expect(page.getByRole("alert").filter({ hasText: "Skip current media" })).toBeVisible();
+		await body.dispatchEvent("keydown", keypadEnter);
+		await expect
+			.poll(async () => (await settings(page)).shortcuts.toggleLocalPause)
+			.toMatch(/\[NumpadEnter\]$/);
+		await expect(reset).toBeEnabled();
+		await page.getByRole("button", { name: "Set shortcut for Clear queue" }).click();
+		await body.dispatchEvent("keydown", mainEnter);
+		if (mac) {
+			await expect
+				.poll(async () => (await settings(page)).shortcuts.clearQueue)
+				.toMatch(/\[Enter\]$/);
+		} else {
+			await expect(
+				page.getByRole("alert").filter({ hasText: "Pause or resume playback" }),
+			).toBeVisible();
+			await page.getByRole("button", { name: "Cancel", exact: true }).click();
 		}
-		return actions;
+		await mute.click();
+		await body.dispatchEvent("keydown", comma);
+		await expect
+			.poll(async () => (await settings(page)).shortcuts.toggleOverlayMute)
+			.toMatch(/\[KeyM:Comma\]$/);
+		await page.reload();
+		await open.click();
+		await expect(skip).toContainText("A");
+		await expect(mute).toContainText(",");
+		if (mac) await expect(pause).toContainText(/numpadenter/i);
+		else await expect(pause).not.toContainText(/numpadenter/i);
+		const triggered = await page.evaluate(
+			(presses) => {
+				const actions: string[][] = [];
+				window.addEventListener("memeover:shortcut-triggered", (event) => {
+					actions[actions.length - 1].push((event as CustomEvent).detail);
+				});
+				for (const press of presses) {
+					actions.push([]);
+					document.body.dispatchEvent(
+						new KeyboardEvent("keydown", { ...press, bubbles: true, cancelable: true }),
+					);
+					document.body.dispatchEvent(new KeyboardEvent("keyup", { ...press, bubbles: true }));
+				}
+				return actions;
+			},
+			[letter, mainEnter, keypadEnter, { ...comma, key: "m" }, comma],
+		);
+		expect(triggered).toEqual([
+			["skipCurrent"],
+			[mac ? "clearQueue" : "toggleLocalPause"],
+			["toggleLocalPause"],
+			[],
+			["toggleOverlayMute"],
+		]);
 	});
-	expect(triggered).toEqual(["skipCurrent", "clearQueue", "toggleLocalPause"]);
-});
+}

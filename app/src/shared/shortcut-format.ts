@@ -1,3 +1,4 @@
+import { detectPlatform, type HotkeyPlatform } from "@tanstack/react-hotkeys";
 import {
 	OVERLAY_SHORTCUT_ACTIONS,
 	type OverlayShortcutAction,
@@ -177,28 +178,37 @@ function unwrapPhysicalToken(token: string): string {
 	return token;
 }
 
-// global-hotkey uses US key positions. Keep the typed letter alongside the code
-// when they differ, so a saved AZERTY [KeyQ:A] still reads A after restart.
+// Save both the US position and the typed key when they differ, e.g.
+// [KeyQ:A] and [KeyM:Comma] on AZERTY. Named tokens keep separators unambiguous.
 export function recordedShortcut(chord: string, key: string): string {
-	if (!/^[a-z]$/i.test(key)) return chord;
-	return chord.replace(/\[([a-z]+)\]$/i, (token, code: string) =>
-		code === `Key${key.toUpperCase()}` ? token : `[${code}:${key.toUpperCase()}]`,
-	);
+	if (key.length !== 1) return chord;
+	const typed = resolvePhysicalKey(key);
+	if (!typed) return chord;
+	return chord.replace(/\[([a-z]+)\]$/i, (token, code: string) => {
+		const physical = resolvePhysicalKey(code);
+		if (physical?.uiSdk.length !== 1 || physical.tauri === typed.tauri) return token;
+		return `[${code}:${typed.tauri}]`;
+	});
 }
 
-function resolveKeyMapping(rawToken: string): KeyMapping | null {
-	const labeled = /^\[([a-z]+):([a-z])\]$/i.exec(rawToken);
-	if (!labeled) return resolvePhysicalKey(unwrapPhysicalToken(rawToken));
-	const physical = resolvePhysicalKey(labeled[1]);
-	if (physical?.uiSdk.length !== 1) return null;
-	return { ...physical, uiSdk: labeled[2].toLowerCase() };
+function resolveKeyMapping(rawToken: string, platform: HotkeyPlatform): KeyMapping | null {
+	const labeled = /^\[([a-z]+):([a-z0-9]+)\]$/i.exec(rawToken);
+	const physical = resolvePhysicalKey(labeled?.[1] ?? unwrapPhysicalToken(rawToken));
+	if (!physical) return null;
+	// Windows maps both keys to VK_RETURN and X11 has no keypad Enter binding.
+	if (physical.tauri === "NumpadEnter" && platform !== "mac" && !labeled) return KEY_MAPPINGS.enter;
+	if (!labeled) return physical;
+	const typed = resolvePhysicalKey(labeled[2]);
+	if (physical.uiSdk.length !== 1 || typed?.uiSdk.length !== 1) return null;
+	// macOS registers hardware positions, Windows and X11 use virtual keys / symbols.
+	return platform === "mac" ? { ...physical, uiSdk: typed.uiSdk } : typed;
 }
 
 function resolvePhysicalKey(token: string): KeyMapping | null {
 	const lower = token.toLowerCase();
 
 	const mapped = KEY_MAPPINGS[lower];
-	if (mapped) return mapped;
+	if (mapped?.uiSdk) return mapped;
 
 	// Letters: A-Z or KeyA-KeyZ
 	const letterMatch = /^(?:key)?([a-z])$/i.exec(token);
@@ -230,6 +240,7 @@ function resolvePhysicalKey(token: string): KeyMapping | null {
 
 export function parseOverlayShortcut(
 	shortcut: string | null | undefined,
+	platform: HotkeyPlatform = detectPlatform(),
 ): ParsedOverlayShortcut | null {
 	if (typeof shortcut !== "string") return null;
 	const trimmed = shortcut.trim();
@@ -251,7 +262,7 @@ export function parseOverlayShortcut(
 			// Only one non-modifier key per chord is valid.
 			return null;
 		}
-		keyMapping = resolveKeyMapping(token);
+		keyMapping = resolveKeyMapping(token, platform);
 		if (!keyMapping) return null;
 	}
 
@@ -267,8 +278,11 @@ export function parseOverlayShortcut(
 }
 
 /** Converts a stored hotkey (e.g. `Mod+Shift+ArrowRight`) to a Tauri `global-hotkey` accelerator (`CommandOrControl+Shift+Right`). */
-export function toTauriAccelerator(shortcut: string | null | undefined): string | null {
-	const parsed = parseOverlayShortcut(shortcut);
+export function toTauriAccelerator(
+	shortcut: string | null | undefined,
+	platform: HotkeyPlatform = detectPlatform(),
+): string | null {
+	const parsed = parseOverlayShortcut(shortcut, platform);
 	if (!parsed) return null;
 	return [...parsed.modifiers.map((mod) => TAURI_MODIFIER_MAP[mod]), parsed.tauriKey].join("+");
 }
@@ -281,8 +295,11 @@ export function toUiSdkShortcut(shortcut: string | null | undefined): string | n
 }
 
 /** Canonical comparison key so equivalent spellings (e.g. `Mod+Shift+Right` and `CommandOrControl+Shift+ArrowRight`) match. */
-export function normalizeShortcutKey(shortcut: string | null | undefined): string | null {
-	return toTauriAccelerator(shortcut)?.toLowerCase() ?? null;
+export function normalizeShortcutKey(
+	shortcut: string | null | undefined,
+	platform: HotkeyPlatform = detectPlatform(),
+): string | null {
+	return toTauriAccelerator(shortcut, platform)?.toLowerCase() ?? null;
 }
 
 /** True when a chord has a non-Shift modifier (Ctrl/Alt/Meta/Mod), preventing global shortcuts from hijacking plain typing. */
@@ -294,12 +311,13 @@ export function validateOverlayShortcut(
 	shortcut: string | null | undefined,
 	action: OverlayShortcutAction,
 	currentShortcuts: OverlayShortcuts,
+	platform: HotkeyPlatform = detectPlatform(),
 ): ShortcutValidationResult {
 	if (typeof shortcut !== "string" || shortcut.trim().length === 0) {
 		return { ok: false, code: "empty" };
 	}
 
-	const parsed = parseOverlayShortcut(shortcut);
+	const parsed = parseOverlayShortcut(shortcut, platform);
 	if (!parsed) {
 		return { ok: false, code: "unsupported_key" };
 	}
@@ -316,7 +334,7 @@ export function validateOverlayShortcut(
 
 	for (const otherAction of OVERLAY_SHORTCUT_ACTIONS) {
 		if (otherAction === action) continue;
-		const existing = normalizeShortcutKey(currentShortcuts[otherAction]);
+		const existing = normalizeShortcutKey(currentShortcuts[otherAction], platform);
 		if (existing && existing === candidateKey) {
 			return { ok: false, code: "duplicate", conflictAction: otherAction };
 		}

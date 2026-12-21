@@ -1,3 +1,4 @@
+import { detectPlatform } from "@tanstack/react-hotkeys";
 import { isTauri } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { register, unregisterAll } from "@tauri-apps/plugin-global-shortcut";
@@ -427,6 +428,7 @@ export function useInAppOverlayShortcuts(
 
 	// ui-sdk matches event.key ("Enter" for both keys). Register once per
 	// modifier combination and route by event.code inside that binding.
+	const platform = detectPlatform();
 	const bindings = new Map<OverlayShortcutAction, string>();
 	const enterActions = new Map<
 		string,
@@ -434,10 +436,10 @@ export function useInAppOverlayShortcuts(
 	>();
 	if (enabled) {
 		for (const action of OVERLAY_SHORTCUT_ACTIONS) {
-			const validation = validateOverlayShortcut(shortcuts[action], action, shortcuts);
+			const validation = validateOverlayShortcut(shortcuts[action], action, shortcuts, platform);
 			if (!validation.ok) continue;
 			const keys = validation.uiSdkKeys.replace(/\+numpadenter$/, "+enter");
-			if (keys.endsWith("+enter")) {
+			if (platform === "mac" && keys.endsWith("+enter")) {
 				const pair = enterActions.get(keys) ?? {};
 				const code = validation.uiSdkKeys === keys ? "Enter" : "NumpadEnter";
 				pair[code] = action;
