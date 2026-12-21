@@ -269,11 +269,7 @@ export interface SourceHeartbeat {
 }
 
 export type SourceConnection =
-	| "waiting"
-	| "connected"
-	| "soundBlocked"
-	| "linkRefused"
-	| "reconnecting";
+	"waiting" | "connected" | "soundBlocked" | "linkRefused" | "reconnecting";
 
 /** Checks come every second: a few missed ones mean no page is running any more. */
 const HEARTBEAT_STALE_MS = 5000;

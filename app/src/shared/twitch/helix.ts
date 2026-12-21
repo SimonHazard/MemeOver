@@ -20,8 +20,7 @@ export interface TwitchReward {
 	enabled: boolean;
 }
 export type RewardsResult =
-	| { status: "ok"; rewards: TwitchReward[] }
-	| { status: "unavailable" | "unauthorized" | "failed" };
+	{ status: "ok"; rewards: TwitchReward[] } | { status: "unavailable" | "unauthorized" | "failed" };
 
 function headers(deps: HelixDependencies): Record<string, string> {
 	return { Authorization: `Bearer ${deps.accessToken}`, "Client-Id": deps.clientId };

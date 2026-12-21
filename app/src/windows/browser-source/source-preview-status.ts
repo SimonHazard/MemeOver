@@ -2,11 +2,7 @@ import type { SessionRevocationCode } from "@memeover/shared";
 import type { WsStatus } from "@/shared/types";
 
 export type SourcePreviewStatus =
-	| "connecting"
-	| "connected"
-	| "reconnecting"
-	| "revoked"
-	| "rejected";
+	"connecting" | "connected" | "reconnecting" | "revoked" | "rejected";
 
 /** What the preview pill says; a revoked or rejected session never reconnects on its own. */
 export function sourcePreviewStatus(

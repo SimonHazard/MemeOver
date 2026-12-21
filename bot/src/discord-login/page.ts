@@ -1,9 +1,6 @@
 type Locale = "en" | "fr";
 export type CallbackErrorKind =
-	| "invalid_return"
-	| "disabled"
-	| "discord_unavailable"
-	| "service_unavailable";
+	"invalid_return" | "disabled" | "discord_unavailable" | "service_unavailable";
 
 const HTML_CSP =
 	"default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
