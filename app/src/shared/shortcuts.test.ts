@@ -40,7 +40,11 @@ describe("shortcut conversion", () => {
 		test(`${platform} validates keypad Enter against the native Return binding`, () => {
 			const chord = recordedShortcut("Control+[NumpadEnter]", "Enter");
 			expect(toTauriAccelerator(chord, platform)).toBe(
-				platform === "mac" ? "Control+NumpadEnter" : "Control+Enter",
+				platform === "mac"
+					? "Control+NumpadEnter"
+					: platform === "windows"
+						? "Control+Enter"
+						: null,
 			);
 			const result = validateOverlayShortcut(
 				chord,
@@ -49,6 +53,7 @@ describe("shortcut conversion", () => {
 				platform,
 			);
 			if (platform === "mac") expect(result.ok).toBe(true);
+			else if (platform === "linux") expect(result).toEqual({ ok: false, code: "unsupported_key" });
 			else expect(result).toEqual({ ok: false, code: "duplicate", conflictAction: "skipCurrent" });
 		});
 	}

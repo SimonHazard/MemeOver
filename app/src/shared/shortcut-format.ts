@@ -196,7 +196,10 @@ function resolveKeyMapping(rawToken: string, platform: HotkeyPlatform): KeyMappi
 	const physical = resolvePhysicalKey(labeled?.[1] ?? unwrapPhysicalToken(rawToken));
 	if (!physical) return null;
 	// Windows maps both keys to VK_RETURN and X11 has no keypad Enter binding.
-	if (physical.tauri === "NumpadEnter" && platform !== "mac" && !labeled) return KEY_MAPPINGS.enter;
+	if (physical.tauri === "NumpadEnter" && !labeled) {
+		if (platform === "linux") return null;
+		if (platform === "windows") return KEY_MAPPINGS.enter;
+	}
 	if (!labeled) return physical;
 	const typed = resolvePhysicalKey(labeled[2]);
 	if (physical.uiSdk.length !== 1 || typed?.uiSdk.length !== 1) return null;

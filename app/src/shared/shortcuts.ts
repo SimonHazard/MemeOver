@@ -439,7 +439,7 @@ export function useInAppOverlayShortcuts(
 			const validation = validateOverlayShortcut(shortcuts[action], action, shortcuts, platform);
 			if (!validation.ok) continue;
 			const keys = validation.uiSdkKeys.replace(/\+numpadenter$/, "+enter");
-			if (platform === "mac" && keys.endsWith("+enter")) {
+			if (platform !== "windows" && keys.endsWith("+enter")) {
 				const pair = enterActions.get(keys) ?? {};
 				const code = validation.uiSdkKeys === keys ? "Enter" : "NumpadEnter";
 				pair[code] = action;

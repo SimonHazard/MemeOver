@@ -1641,6 +1641,7 @@ for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
 		page,
 	}) => {
 		const mac = platform === "MacIntel";
+		const linux = platform === "Linux x86_64";
 		await page.addInitScript((name) => {
 			Object.defineProperties(navigator, {
 				platform: { value: name },
@@ -1682,9 +1683,16 @@ for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
 		});
 		await expect(page.getByRole("alert").filter({ hasText: "Skip current media" })).toBeVisible();
 		await body.dispatchEvent("keydown", keypadEnter);
+		if (linux) {
+			await expect(
+				page.getByRole("alert").filter({ hasText: "This key is not supported" }),
+			).toBeVisible();
+			await expect(reset).toBeDisabled();
+			await body.dispatchEvent("keydown", mainEnter);
+		}
 		await expect
 			.poll(async () => (await settings(page)).shortcuts.toggleLocalPause)
-			.toMatch(/\[NumpadEnter\]$/);
+			.toMatch(linux ? /\[Enter\]$/ : /\[NumpadEnter\]$/);
 		await expect(reset).toBeEnabled();
 		await page.getByRole("button", { name: "Set shortcut for Clear queue" }).click();
 		await body.dispatchEvent("keydown", mainEnter);
@@ -1729,7 +1737,7 @@ for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
 		expect(triggered).toEqual([
 			["skipCurrent"],
 			[mac ? "clearQueue" : "toggleLocalPause"],
-			["toggleLocalPause"],
+			linux ? [] : ["toggleLocalPause"],
 			[],
 			["toggleOverlayMute"],
 		]);
