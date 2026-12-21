@@ -16,7 +16,7 @@ function Progress({
 			{...props}
 		>
 			<ProgressTrack className="size-full">
-				<ProgressIndicator className="bg-primary h-full transition-[width] duration-200 ease-out" />
+				<ProgressIndicator className="bg-primary h-full transition-[width] duration-300 ease-out motion-reduce:transition-none" />
 			</ProgressTrack>
 		</ProgressPrimitive>
 	);

@@ -62,7 +62,7 @@ function Slider<Value extends number | number[]>({
 							index={index}
 							aria-label={ariaLabel}
 							aria-labelledby={ariaLabelledBy}
-							className="border-primary ring-ring/50 block size-4 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow] hover:ring-4 has-focus-visible:ring-4 has-focus-visible:outline-hidden data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+							className="border-primary ring-ring/50 block size-4 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow,scale] duration-150 ease-out hover:scale-110 hover:ring-4 active:scale-105 has-focus-visible:ring-4 has-focus-visible:outline-hidden motion-reduce:transition-[color,box-shadow] motion-reduce:hover:scale-100 motion-reduce:active:scale-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
 						/>
 					))}
 				</SliderTrack>

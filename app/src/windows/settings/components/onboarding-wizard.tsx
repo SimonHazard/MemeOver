@@ -10,6 +10,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { AutoHeight } from "@/components/motion/auto-height";
 import { reloadOverlay } from "@/shared/overlay-window";
 import { patchSettings } from "@/shared/settings";
 import { DEFAULT_SETTINGS } from "@/shared/types";
@@ -135,51 +136,53 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 					<Progress aria-label={stepLabel} value={progress} />
 				</div>
 
-				<AnimatePresence mode="wait" custom={direction}>
-					<motion.div
-						key={step}
-						custom={direction}
-						variants={reduceMotion ? reducedSlideVariants : normalSlideVariants}
-						initial="enter"
-						animate="center"
-						exit="exit"
-						transition={reduceMotion ? reducedFadeTransition : { duration: 0.2, ease: "easeOut" }}
-					>
-						{step === 0 && <StepWelcome />}
+				<AutoHeight className="-m-2" contentClassName="p-2">
+					<AnimatePresence mode="wait" initial={false} custom={direction}>
+						<motion.div
+							key={step}
+							custom={direction}
+							variants={reduceMotion ? reducedSlideVariants : normalSlideVariants}
+							initial="enter"
+							animate="center"
+							exit="exit"
+							transition={reduceMotion ? reducedFadeTransition : { duration: 0.22, ease: EASE_OUT }}
+						>
+							{step === 0 && <StepWelcome />}
 
-						{step === 1 && (
-							<NbCard>
-								<h2 className="mb-4 font-display text-xl">{t("onboarding.step2_title")}</h2>
-								<ConnectionMethods methods={methods} saving={isPending}>
-									<form
-										id={formId}
-										method="post"
-										className="space-y-4"
-										onSubmit={(event) => {
-											event.preventDefault();
-											if (!methods.classicShown || isPending || form.state.isSubmitting) return;
-											if (form.state.values.expertMode) {
-												void form.handleSubmit().catch(() => {});
-											} else if (code.values) {
-												void saveClassic(code.values).catch(() => {});
-											}
-										}}
-									>
-										<ConnectionCredentialsFields
-											form={form}
-											code={code}
-											saving={isPending}
-											defaultWsUrl={DEFAULT_SETTINGS.wsUrl}
-											inputClassName="border-2 border-foreground/40 focus:border-foreground focus-visible:ring-2"
-										/>
-									</form>
-								</ConnectionMethods>
-							</NbCard>
-						)}
+							{step === 1 && (
+								<NbCard>
+									<h2 className="mb-4 font-display text-xl">{t("onboarding.step2_title")}</h2>
+									<ConnectionMethods methods={methods} saving={isPending}>
+										<form
+											id={formId}
+											method="post"
+											className="space-y-4"
+											onSubmit={(event) => {
+												event.preventDefault();
+												if (!methods.classicShown || isPending || form.state.isSubmitting) return;
+												if (form.state.values.expertMode) {
+													void form.handleSubmit().catch(() => {});
+												} else if (code.values) {
+													void saveClassic(code.values).catch(() => {});
+												}
+											}}
+										>
+											<ConnectionCredentialsFields
+												form={form}
+												code={code}
+												saving={isPending}
+												defaultWsUrl={DEFAULT_SETTINGS.wsUrl}
+												inputClassName="border-2 border-foreground/40 focus:border-foreground focus-visible:ring-2"
+											/>
+										</form>
+									</ConnectionMethods>
+								</NbCard>
+							)}
 
-						{step === 2 && <StepDone />}
-					</motion.div>
-				</AnimatePresence>
+							{step === 2 && <StepDone />}
+						</motion.div>
+					</AnimatePresence>
+				</AutoHeight>
 
 				<div className="flex gap-3">
 					{step === 1 && (

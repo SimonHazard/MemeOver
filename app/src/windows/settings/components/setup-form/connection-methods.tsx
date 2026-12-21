@@ -4,7 +4,7 @@ import { cn } from "@memeover/ui/lib/utils";
 import { KeyRound } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AutoHeight } from "@/components/motion/auto-height";
+
 import { DiscordMark, DiscordPanel } from "./discord-panel";
 import {
 	type DiscordConnection,
@@ -116,12 +116,12 @@ export function ConnectionMethods({
 				firstTabActive={discord}
 				className={cn(
 					discord ? "memo-connection-discord bg-secondary-600 text-white" : "bg-background",
+					discord && methods.discord.status === "signed_in" && "memo-signed-in",
 					// The bare form keeps a little room so input focus rings are not clipped.
 					!methods.showTabs && "-m-1 border-0 bg-transparent",
 				)}
 			>
-				{/* Height follows the open method so the card below does not jump. */}
-				<AutoHeight contentClassName={methods.showTabs ? "p-4" : "p-1"}>
+				<div className={methods.showTabs ? "p-4" : "p-1"}>
 					<TabsContent value="discord">
 						<DiscordPanel discord={methods.discord} savedGuildId={savedGuildId} saving={saving} />
 					</TabsContent>
@@ -136,7 +136,7 @@ export function ConnectionMethods({
 					>
 						{children}
 					</TabsContent>
-				</AutoHeight>
+				</div>
 			</NbTabsFrame>
 		</Tabs>
 	);

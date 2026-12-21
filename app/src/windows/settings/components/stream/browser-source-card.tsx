@@ -19,13 +19,16 @@ import {
 } from "@memeover/ui/components/ui/select";
 import { Separator } from "@memeover/ui/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@memeover/ui/components/ui/toggle-group";
+import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
 import { NB_TOGGLE_ITEM } from "@memeover/ui/lib/nb-classes";
 import { useQuery } from "@tanstack/react-query";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { Eye, EyeOff, Info, RotateCcw, TriangleAlert } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Eye, EyeOff, Info, MonitorPlay, RotateCcw, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { Collapsible } from "@/components/motion/collapsible";
 import { CopyButton } from "@/components/motion/copy-button";
 import {
 	type BrowserSourceProfileChoice,
@@ -96,6 +99,7 @@ function SourceConnectionNotice({
 
 function BrowserSourceLink({ settings, runningPort }: { settings: Settings; runningPort: number }) {
 	const { t, i18n } = useTranslation();
+	const reduced = useReducedMotion() === true;
 	const [revealed, setRevealed] = useState(false);
 	const [choice, setChoice] = useState<BrowserSourceProfileChoice>("current");
 	const { data: profiles = [] } = useQuery({
@@ -160,11 +164,28 @@ function BrowserSourceLink({ settings, runningPort }: { settings: Settings; runn
 						)}
 						onClick={() => setRevealed((value) => !value)}
 					>
-						{revealed ? (
-							<EyeOff className="size-4" aria-hidden="true" />
-						) : (
-							<Eye className="size-4" aria-hidden="true" />
-						)}
+						<span className="relative size-4" aria-hidden="true">
+							<AnimatePresence mode="popLayout" initial={false}>
+								<motion.span
+									key={revealed ? "hide" : "show"}
+									className="inline-flex items-center justify-center"
+									initial={{
+										opacity: 0,
+										scale: reduced ? 1 : 0.8,
+										filter: reduced ? "none" : "blur(2px)",
+									}}
+									animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
+									exit={{
+										opacity: 0,
+										scale: reduced ? 1 : 0.8,
+										filter: reduced ? "none" : "blur(2px)",
+									}}
+									transition={{ type: "spring", duration: 0.18, bounce: 0 }}
+								>
+									{revealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+								</motion.span>
+							</AnimatePresence>
+						</span>
 					</NbButton>
 				</div>
 			</div>
@@ -228,6 +249,7 @@ function RecommendedSourceSettings() {
 
 export function BrowserSourceCard() {
 	const { t } = useTranslation();
+	const reduced = useReducedMotion() === true;
 	const {
 		settings,
 		runningPort,
@@ -265,9 +287,14 @@ export function BrowserSourceCard() {
 		<NbCard data-browser-source-enabled={enabled || undefined}>
 			<div className="space-y-4">
 				<div>
-					<div className="flex items-start justify-between gap-4">
-						<h2 className="font-display text-base tracking-wide">
-							<Label htmlFor="browser-source-enabled">{t("stream.browserSource.title")}</Label>
+					<div className="flex items-center justify-between gap-4">
+						<h2 className="flex min-w-0 items-center gap-2.5 font-display text-base tracking-wide">
+							<span className="memo-card-icon" aria-hidden="true">
+								<MonitorPlay />
+							</span>
+							<Label htmlFor="browser-source-enabled" className="cursor-pointer">
+								{t("stream.browserSource.title")}
+							</Label>
 						</h2>
 						<NbSwitch
 							id="browser-source-enabled"
@@ -276,13 +303,18 @@ export function BrowserSourceCard() {
 							onCheckedChange={(checked) => void toggle(checked)}
 						/>
 					</div>
-					<p className="text-sm font-text text-muted-foreground mt-1">
+					<p className="text-sm font-text text-muted-foreground mt-1.5">
 						{t("stream.browserSource.desc")}
 					</p>
 				</div>
 
 				{serving && (
-					<>
+					<motion.div
+						initial={{ opacity: 0, y: reduced ? 0 : 6 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: reduced ? DURATION.reduced : 0.18, ease: EASE_OUT }}
+						className="space-y-4"
+					>
 						<Separator />
 						{hasCredentials ? (
 							<>
@@ -292,11 +324,16 @@ export function BrowserSourceCard() {
 						) : (
 							<Notice>{t("stream.browserSource.missingCredentials")}</Notice>
 						)}
-					</>
+					</motion.div>
 				)}
 
 				{enabled && (
-					<>
+					<motion.div
+						initial={{ opacity: 0, y: reduced ? 0 : 6 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: reduced ? DURATION.reduced : 0.18, ease: EASE_OUT }}
+						className="space-y-4"
+					>
 						<Separator />
 						<section aria-labelledby="stream-destination-label" className="flex flex-col gap-2">
 							<Label id="stream-destination-label" className="font-display tracking-wide text-xs">
@@ -322,17 +359,22 @@ export function BrowserSourceCard() {
 							<p id="stream-destination-hint" className="text-xs font-text text-muted-foreground">
 								{t("stream.browserSource.destinationHint")}
 							</p>
-							{streamOnly && !sourcePlaying && (
+							<Collapsible open={streamOnly && !sourcePlaying}>
 								<Notice tone="warn">{t("stream.browserSource.streamOnlyNotice")}</Notice>
-							)}
+							</Collapsible>
 						</section>
-					</>
+					</motion.div>
 				)}
 
 				{serving && <RecommendedSourceSettings />}
 
 				{enabled && (
-					<div className="flex flex-col gap-2">
+					<motion.div
+						initial={{ opacity: 0, y: reduced ? 0 : 6 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: reduced ? DURATION.reduced : 0.18, ease: EASE_OUT }}
+						className="flex flex-col gap-2"
+					>
 						<Label htmlFor="browser-source-port" className="font-display tracking-wide text-xs">
 							{t("stream.browserSource.portLabel")}
 						</Label>
@@ -353,7 +395,7 @@ export function BrowserSourceCard() {
 							}}
 							className="w-32 font-mono"
 						/>
-						{!portValid && (
+						<Collapsible open={!portValid}>
 							<p
 								id="browser-source-port-error"
 								role="alert"
@@ -361,16 +403,18 @@ export function BrowserSourceCard() {
 							>
 								{t("stream.browserSource.portInvalid")}
 							</p>
-						)}
-					</div>
+						</Collapsible>
+					</motion.div>
 				)}
 
-				{errorMessage && (
+				<Collapsible open={Boolean(errorMessage)}>
 					<div role="alert">
 						<Notice tone="warn">{errorMessage}</Notice>
 					</div>
-				)}
-				{needsRestart && <RestartNotice />}
+				</Collapsible>
+				<Collapsible open={needsRestart}>
+					<RestartNotice />
+				</Collapsible>
 			</div>
 		</NbCard>
 	);

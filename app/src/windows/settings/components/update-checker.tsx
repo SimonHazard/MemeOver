@@ -11,9 +11,11 @@ import {
 } from "@memeover/ui/components/ui/dialog";
 import { Progress } from "@memeover/ui/components/ui/progress";
 import { ScrollArea } from "@memeover/ui/components/ui/scroll-area";
+import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
 import { NB_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
 	ArrowRight,
 	CheckCircle2,
@@ -28,6 +30,7 @@ import { useTranslation } from "react-i18next";
 import type { Components } from "react-markdown";
 import Markdown from "react-markdown";
 import { toast } from "sonner";
+import { AutoHeight } from "@/components/motion/auto-height";
 import { Collapsible } from "@/components/motion/collapsible";
 import { loadSettings, patchSettings } from "@/shared/settings";
 import { RegisterSection } from "@/windows/settings/components/register-section";
@@ -212,6 +215,7 @@ function AutoUpdateToggle() {
 
 export function UpdateChecker() {
 	const { t } = useTranslation();
+	const reduced = useReducedMotion() === true;
 	const { state, checkForUpdates, startDownload, installAndRelaunch, restartWithStaged, reset } =
 		useUpdater();
 	const [dialogOpen, setDialogOpen] = useState(false);
@@ -261,127 +265,141 @@ export function UpdateChecker() {
 				</div>
 				<div className="memo-register-detail">
 					{/* ── Status row ── */}
-					<div className="flex items-center gap-3 min-h-8">
-						{/* idle */}
-						{state.status === "idle" && (
-							<NbButton variant="outline" className="flex-1" onClick={() => void handleCheck()}>
-								<RefreshCw className="size-3.5" aria-hidden="true" />
-								{t("updater.check")}
-							</NbButton>
-						)}
+					<AutoHeight className="-m-1.5" contentClassName="p-1.5">
+						<AnimatePresence mode="popLayout" initial={false}>
+							<motion.div
+								key={state.status}
+								initial={{ opacity: 0, y: reduced ? 0 : 6 }}
+								animate={{
+									opacity: 1,
+									y: 0,
+									transition: { duration: reduced ? DURATION.reduced : 0.16, ease: EASE_OUT },
+								}}
+								exit={{ opacity: 0, transition: { duration: DURATION.exit, ease: EASE_OUT } }}
+								className="flex items-center gap-3 min-h-8"
+							>
+								{/* idle */}
+								{state.status === "idle" && (
+									<NbButton variant="outline" className="flex-1" onClick={() => void handleCheck()}>
+										<RefreshCw className="size-3.5" aria-hidden="true" />
+										{t("updater.check")}
+									</NbButton>
+								)}
 
-						{/* checking */}
-						{state.status === "checking" && (
-							<NbButton variant="outline" className="flex-1" disabled>
-								<Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-								{t("updater.checking")}
-							</NbButton>
-						)}
+								{/* checking */}
+								{state.status === "checking" && (
+									<NbButton variant="outline" className="flex-1" disabled>
+										<Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+										{t("updater.checking")}
+									</NbButton>
+								)}
 
-						{/* up-to-date */}
-						{state.status === "up-to-date" && (
-							<div className="flex flex-1 items-center justify-between gap-3">
-								<span className="flex items-center gap-2 text-sm font-text text-muted-foreground">
-									<CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />
-									{t("updater.upToDate")}
-								</span>
-								<Button
-									variant="ghost"
-									size="sm"
-									className="text-xs font-display h-auto p-1 text-muted-foreground hover:text-foreground"
-									onClick={() => void handleCheck()}
-								>
-									<RefreshCw className="size-3" aria-hidden="true" />
-									{t("updater.check")}
-								</Button>
-							</div>
-						)}
+								{/* up-to-date */}
+								{state.status === "up-to-date" && (
+									<div className="flex flex-1 items-center justify-between gap-3">
+										<span className="flex items-center gap-2 text-sm font-text text-muted-foreground">
+											<CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden="true" />
+											{t("updater.upToDate")}
+										</span>
+										<Button
+											variant="ghost"
+											size="sm"
+											className="text-xs font-display h-auto p-1 text-muted-foreground hover:text-foreground"
+											onClick={() => void handleCheck()}
+										>
+											<RefreshCw className="size-3" aria-hidden="true" />
+											{t("updater.check")}
+										</Button>
+									</div>
+								)}
 
-						{/* available */}
-						{state.status === "available" && (
-							<div className="flex flex-1 items-center justify-between gap-3">
-								<span className="text-sm font-text">
-									{t("updater.available", { version: state.version })}
-								</span>
-								<NbButton size="sm" onClick={() => setDialogOpen(true)}>
-									<Download className="size-3.5" aria-hidden="true" />
-									{t("updater.viewUpdate")}
-								</NbButton>
-							</div>
-						)}
+								{/* available */}
+								{state.status === "available" && (
+									<div className="flex flex-1 items-center justify-between gap-3">
+										<span className="text-sm font-text">
+											{t("updater.available", { version: state.version })}
+										</span>
+										<NbButton size="sm" onClick={() => setDialogOpen(true)}>
+											<Download className="size-3.5" aria-hidden="true" />
+											{t("updater.viewUpdate")}
+										</NbButton>
+									</div>
+								)}
 
-						{/* downloading */}
-						{state.status === "downloading" && (
-							<div className="flex flex-1 flex-col gap-2">
-								<div className="flex items-center justify-between">
-									<span className="text-xs font-text text-muted-foreground">
-										{t("updater.downloading", { progress: state.progress })}
-									</span>
-									<Button
-										variant="ghost"
-										size="sm"
-										className="text-xs font-display h-auto p-1 text-muted-foreground"
-										onClick={() => setDialogOpen(true)}
-									>
-										{t("updater.viewProgress")}
-									</Button>
-								</div>
-								<Progress
-									value={state.progress}
-									className="h-1.5 border border-foreground rounded-none"
-								/>
-							</div>
-						)}
+								{/* downloading */}
+								{state.status === "downloading" && (
+									<div className="flex flex-1 flex-col gap-2">
+										<div className="flex items-center justify-between">
+											<span className="text-xs font-text text-muted-foreground">
+												{t("updater.downloading", { progress: state.progress })}
+											</span>
+											<Button
+												variant="ghost"
+												size="sm"
+												className="text-xs font-display h-auto p-1 text-muted-foreground"
+												onClick={() => setDialogOpen(true)}
+											>
+												{t("updater.viewProgress")}
+											</Button>
+										</div>
+										<Progress
+											value={state.progress}
+											className="h-1.5 border border-foreground rounded-none"
+										/>
+									</div>
+								)}
 
-						{/* ready-to-install */}
-						{state.status === "ready-to-install" && (
-							<div className="flex flex-1 items-center justify-between gap-3">
-								<span className="flex items-center gap-2 text-sm font-text">
-									<CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
-									{t("updater.readyToInstall")}
-								</span>
-								<NbButton size="sm" onClick={() => setDialogOpen(true)}>
-									<Rocket className="size-3.5" aria-hidden="true" />
-									{t("updater.relaunch")}
-								</NbButton>
-							</div>
-						)}
+								{/* ready-to-install */}
+								{state.status === "ready-to-install" && (
+									<div className="flex flex-1 items-center justify-between gap-3">
+										<span className="flex items-center gap-2 text-sm font-text">
+											<CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
+											{t("updater.readyToInstall")}
+										</span>
+										<NbButton size="sm" onClick={() => setDialogOpen(true)}>
+											<Rocket className="size-3.5" aria-hidden="true" />
+											{t("updater.relaunch")}
+										</NbButton>
+									</div>
+								)}
 
-						{/* staged — downloaded in the background, applied on next launch */}
-						{state.status === "staged" && (
-							<div className="flex flex-1 items-center justify-between gap-3">
-								<span className="flex items-center gap-2 text-sm font-text">
-									<CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
-									{t("updater.staged", { version: state.version })}
-								</span>
-								<NbButton size="sm" variant="outline" onClick={() => setDialogOpen(true)}>
-									<Rocket className="size-3.5" aria-hidden="true" />
-									{t("updater.restartNow")}
-								</NbButton>
-							</div>
-						)}
+								{/* staged — downloaded in the background, applied on next launch */}
+								{state.status === "staged" && (
+									<div className="flex flex-1 items-center justify-between gap-3">
+										<span className="flex items-center gap-2 text-sm font-text">
+											<CheckCircle2 className="size-4 shrink-0 text-primary" aria-hidden="true" />
+											{t("updater.staged", { version: state.version })}
+										</span>
+										<NbButton size="sm" variant="outline" onClick={() => setDialogOpen(true)}>
+											<Rocket className="size-3.5" aria-hidden="true" />
+											{t("updater.restartNow")}
+										</NbButton>
+									</div>
+								)}
 
-						{/* error */}
-						{state.status === "error" && (
-							<div className="flex flex-1 items-center justify-between gap-3">
-								<span className="flex items-center gap-2 text-sm font-text text-destructive">
-									<TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-									{t("updater.error")}
-								</span>
-								<NbButton
-									variant="outline"
-									size="sm"
-									onClick={() => {
-										reset();
-										void handleCheck();
-									}}
-								>
-									<RefreshCw className="size-3.5" aria-hidden="true" />
-									{t("updater.retry")}
-								</NbButton>
-							</div>
-						)}
-					</div>
+								{/* error */}
+								{state.status === "error" && (
+									<div className="flex flex-1 items-center justify-between gap-3">
+										<span className="flex items-center gap-2 text-sm font-text text-destructive">
+											<TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+											{t("updater.error")}
+										</span>
+										<NbButton
+											variant="outline"
+											size="sm"
+											onClick={() => {
+												reset();
+												void handleCheck();
+											}}
+										>
+											<RefreshCw className="size-3.5" aria-hidden="true" />
+											{t("updater.retry")}
+										</NbButton>
+									</div>
+								)}
+							</motion.div>
+						</AnimatePresence>
+					</AutoHeight>
 				</div>
 			</RegisterSection>
 

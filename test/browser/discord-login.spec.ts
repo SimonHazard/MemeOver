@@ -320,6 +320,12 @@ test("the red unlink button stays in the Discord tab and keeps the saved overlay
 	await expect(page.getByRole("button", unlinkButton)).toBeHidden();
 
 	await page.getByRole("tab", { name: "With Discord" }).click();
+	// The outgoing form must take no space even before its exit transition ends.
+	expect(
+		await page
+			.locator("#connection-code")
+			.evaluate((input) => input.getBoundingClientRect().height),
+	).toBe(0);
 	const panel = page.getByRole("tabpanel", { name: "With Discord" });
 	const unlink = panel.getByRole("button", unlinkButton);
 	await expect(unlink).toBeEnabled();

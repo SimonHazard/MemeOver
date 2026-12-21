@@ -19,7 +19,7 @@ function Switch({
 			)}
 			{...props}
 		>
-			<SwitchThumb className="bg-background dark:data-unchecked:bg-foreground dark:data-checked:bg-primary-foreground pointer-events-none block rounded-full ring-0 transition-[translate,background-color] duration-150 ease-out motion-reduce:transition-none group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 data-checked:translate-x-[calc(100%-2px)] data-unchecked:translate-x-0" />
+			<SwitchThumb className="bg-background dark:data-unchecked:bg-foreground dark:data-checked:bg-primary-foreground pointer-events-none block rounded-full ring-0 transition-[translate,scale,background-color] duration-150 ease-out group-active/switch:scale-90 motion-reduce:transition-none motion-reduce:group-active/switch:scale-100 group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 data-checked:translate-x-[calc(100%-2px)] data-unchecked:translate-x-0" />
 		</SwitchPrimitive>
 	);
 }

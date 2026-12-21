@@ -1,7 +1,7 @@
 .memo-select-content {
 	transition-property: opacity, scale, translate;
 	transition-duration: 150ms;
-	transition-timing-function: ease-out;
+	transition-timing-function: var(--ease-out);
 }
 
 /* Keep the viewport height stable when a scroll arrow appears at either end. */

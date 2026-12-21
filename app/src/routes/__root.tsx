@@ -1,12 +1,21 @@
 import { Toaster, type ToasterProps } from "@memeover/ui/components/ui/sonner";
+import { EASE_OUT } from "@memeover/ui/lib/motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { createRootRoute, Outlet, useLocation } from "@tanstack/react-router";
+import { useLayoutEffect, useRef } from "react";
 import { ThemeProvider, useTheme } from "@/components/theme";
 import { TabNav } from "@/windows/settings/components/tab-nav";
 import { WhatsNewOnUpdate } from "@/windows/settings/components/whats-new";
 import { pageWork } from "@/windows/settings/settings-close";
 import appCss from "../App.css?url";
 import "./settings-toaster.css";
+
+const ROUTE_ORDER = ["/", "/overlay", "/stream", "/server", "/settings"] as const;
+const ROUTE_EASE = `cubic-bezier(${EASE_OUT.join(",")})`;
+
+function routeIndex(pathname: string): number {
+	return ROUTE_ORDER.indexOf(pathname as (typeof ROUTE_ORDER)[number]);
+}
 
 // ─── Themed toaster — must live inside ThemeProvider ──────────────────────────
 
@@ -27,6 +36,50 @@ pageWork.add(() => queryClient.isMutating() > 0);
 
 // ─── Root layout ──────────────────────────────────────────────────────────────
 
+function RouteTransition() {
+	const { pathname } = useLocation();
+	const stageRef = useRef<HTMLDivElement>(null);
+	const prevPath = useRef(pathname);
+	const activeAnim = useRef<Animation | null>(null);
+
+	useLayoutEffect(() => {
+		const previous = prevPath.current;
+		prevPath.current = pathname;
+		if (previous === pathname) return;
+
+		const prevIdx = routeIndex(previous);
+		const nextIdx = routeIndex(pathname);
+		if (prevIdx === -1 || nextIdx === -1 || prevIdx === nextIdx) return;
+
+		const stage = stageRef.current;
+		if (!stage) return;
+
+		activeAnim.current?.cancel();
+		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		if (reduce) return;
+
+		const dir = nextIdx > prevIdx ? 1 : -1;
+		// Subtle directional settle without dropping to opacity 0 (which flashes the backdrop).
+		activeAnim.current = stage.animate(
+			[
+				{ opacity: 0.88, translate: `${dir * 6}px 0` },
+				{ opacity: 1, translate: "0px 0" },
+			],
+			{ duration: 150, easing: ROUTE_EASE },
+		);
+		return () => {
+			activeAnim.current?.cancel();
+			activeAnim.current = null;
+		};
+	}, [pathname]);
+
+	return (
+		<div ref={stageRef} className="flex-1">
+			<Outlet />
+		</div>
+	);
+}
+
 function RootLayout() {
 	return (
 		<ThemeProvider>
@@ -35,9 +88,7 @@ function RootLayout() {
 				<WhatsNewOnUpdate />
 				<main className="flex min-h-screen flex-col bg-background">
 					<TabNav />
-					<div className="flex-1">
-						<Outlet />
-					</div>
+					<RouteTransition />
 				</main>
 			</QueryClientProvider>
 		</ThemeProvider>
