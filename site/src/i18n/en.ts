@@ -292,7 +292,7 @@ export const en = {
 			},
 			{
 				name: "/memeover skip",
-				description: "Skip the currently playing media on every connected overlay.",
+				description: "Ask connected overlays to skip the current media (MemeOver 1.19+).",
 				access: "Everyone",
 			},
 			{

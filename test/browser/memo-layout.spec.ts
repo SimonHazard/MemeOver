@@ -543,6 +543,7 @@ test("the French overlay toolbar and persistent playback dock fit a full queue a
 	await page.goto(fixture);
 	await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
 	const toolbar = page.locator(".memo-overlay-bar");
+	await expect(toolbar).toBeVisible();
 	const dock = page.locator(".memo-playback-dock");
 	const skip = dock.getByRole("button", { name: fr.actions.skipCurrent, exact: true });
 	const clear = dock.getByRole("button", { name: fr.actions.clearQueue, exact: true });

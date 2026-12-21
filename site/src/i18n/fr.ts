@@ -299,7 +299,7 @@ export const fr: Translations = {
 			},
 			{
 				name: "/memeover skip",
-				description: "Passe le média en cours sur tous les overlays connectés.",
+				description: "Demande aux overlays connectés de passer le média en cours (MemeOver 1.19+).",
 				access: "Tous",
 			},
 			{

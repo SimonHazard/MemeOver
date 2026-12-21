@@ -454,7 +454,7 @@ test("broadcast reaches only joined clients", async () => {
 		media_type: "image",
 		timestamp: 1,
 	} as const;
-	broadcastToGuild(guildId, event);
+	expect(broadcastToGuild(guildId, event)).toBe(1);
 	expect(await first.next()).toEqual(event);
 	await expect(unjoined.next(undefined, 50)).rejects.toThrow("Timed out");
 });
@@ -482,11 +482,12 @@ for (const failure of ["broadcast", "heartbeat"] as const) {
 			});
 			try {
 				if (failure === "broadcast") {
-					broadcastToGuild(guildId, {
+					const accepted = broadcastToGuild(guildId, {
 						type: "GUILD_STATE",
 						guild_id: guildId,
 						paused_until: null,
 					});
+					expect(accepted).toBe(1);
 					await first.next((message) => message.type === "GUILD_STATE");
 				} else {
 					await advanceHeartbeat(30_000);

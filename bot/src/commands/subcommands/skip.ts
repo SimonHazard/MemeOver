@@ -5,7 +5,6 @@ import { broadcastToGuild } from "../../server";
 import { discordRefLogFields, logHash } from "../../utils/log-privacy";
 import { logger } from "../../utils/logger";
 import { guildRegistry } from "../../utils/registry";
-import { store } from "../../utils/store";
 import { notConfiguredResponse } from "../connection";
 import { infoResponse, successResponse } from "../response-panel";
 
@@ -21,27 +20,25 @@ export async function handleSkip(
 		return;
 	}
 
-	const memberCount = store.getGuildMembers(guildId).size;
-	if (memberCount === 0) {
+	const message: SkipCurrentMessage = {
+		type: "SKIP_CURRENT",
+		guild_id: guildId,
+		timestamp: Date.now(),
+	};
+	const recipients = broadcastToGuild(guildId, message);
+	if (recipients === 0) {
 		await interaction.reply(
 			infoResponse(t(locale, "skip.noOverlaysTitle"), t(locale, "skip.noOverlaysDescription")),
 		);
 		return;
 	}
 
-	const message: SkipCurrentMessage = {
-		type: "SKIP_CURRENT",
-		guild_id: guildId,
-		timestamp: Date.now(),
-	};
-	broadcastToGuild(guildId, message);
-
 	log.info(
 		{
 			event: "guild_skip",
 			...discordRefLogFields({ guildId }),
 			actor: logHash(interaction.user?.id),
-			recipients: memberCount,
+			recipients,
 		},
 		"Broadcast skip to guild overlays",
 	);

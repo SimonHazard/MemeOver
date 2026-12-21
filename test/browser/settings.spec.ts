@@ -622,18 +622,44 @@ test("the stream tab says what a loaded source reports", async ({ page }) => {
 	await streamTab(page);
 	await page.getByRole("switch", { name: "Browser source" }).click();
 	await expect(page.getByText(/No source connected yet/)).toBeVisible();
+	const dock = page.getByRole("complementary", { name: "Overlay playback" });
+	const pause = dock.getByRole("button", { name: "Pause" });
+	const skip = dock.getByRole("button", { name: "Skip" });
+	const clear = dock.getByRole("button", { name: "Clear queue" });
+	await page.getByRole("button", { name: "Stream only", exact: true }).click();
+	await expect(pause).toBeDisabled();
+	await expect(dock.getByText("Waiting for source")).toBeVisible();
 	const report = (query: string) =>
 		page.evaluate((value) => localStorage.setItem("test-source-heartbeat", value), query);
 	await report("source=1&sound=on&bot=connected");
 	await expect(page.getByText("A source is connected and its sound can play.")).toBeVisible();
+	await expect(dock.getByText("Source connected")).toBeVisible();
+	await expect(skip).toBeEnabled();
 	await report("source=1&sound=blocked&bot=connected");
 	await expect(page.getByText(/its sound stays off until someone clicks/)).toBeVisible();
+	await expect(dock.getByText("Source connected · Sound blocked")).toBeVisible();
+	await expect(clear).toBeEnabled();
 	await report("source=1&sound=on&bot=rejected");
 	await expect(page.getByText(/The bot refused this source's link/)).toBeVisible();
+	await expect(dock.getByText("Source link refused")).toBeVisible();
+	await expect(skip).toBeDisabled();
+	await expect(clear).toBeDisabled();
 	await report("source=1&sound=on&bot=reconnecting");
 	await expect(
 		page.getByText("A source is loaded but not connected to the bot yet."),
 	).toBeVisible();
+	await expect(dock.getByText("Source reconnecting")).toBeVisible();
+	await page.getByRole("button", { name: "Desktop and stream", exact: true }).click();
+	await expect(pause).toBeEnabled();
+	await report("source=1&sound=on&bot=connected");
+	await expect(dock.getByText("Overlay ready · Source connected")).toBeVisible();
+	await page.evaluate(() =>
+		(window as unknown as { testEmit: (name: string, value: boolean) => Promise<void> }).testEmit(
+			"overlay-displaying-changed",
+			true,
+		),
+	);
+	await expect(dock.getByText("Playing on desktop · Source connected")).toBeVisible();
 	await expect(page.getByText(/OBS|VB-Cable|WebView2/)).toHaveCount(0);
 });
 

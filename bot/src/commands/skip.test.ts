@@ -88,6 +88,8 @@ test("skip is open to non-admin members and broadcasts SKIP_CURRENT only to the 
 	await handleInteraction(input.value as Interaction);
 
 	expect(input.replies).toHaveLength(1);
+	expect(JSON.stringify(input.replies)).toContain("Demande envoyée");
+	expect(JSON.stringify(input.replies)).toContain("1.19+");
 	expect(desktop.sent).toHaveLength(1);
 	expect(browserSource.sent).toHaveLength(1);
 	expect(outsider.sent).toHaveLength(0);
@@ -96,4 +98,24 @@ test("skip is open to non-admin members and broadcasts SKIP_CURRENT only to the 
 	expect(parsed.type).toBe("SKIP_CURRENT");
 	expect(parsed.guild_id).toBe(guild);
 	expect(typeof parsed.timestamp).toBe("number");
+});
+
+test("skip only confirms a send when at least one transport accepts it", async () => {
+	guildRegistry.register(guild, null);
+	for (const result of [0, -1]) {
+		const { ws } = makeFakeSocket(String(result));
+		ws.send = () => result;
+		store.addClient(ws.id, ws);
+		store.joinGuild(ws.id, guild);
+		const input = makeInteraction();
+		await handleInteraction(input.value as Interaction);
+		const reply = JSON.stringify(input.replies);
+		if (result === 0) {
+			expect(reply).toContain("No connected overlays");
+			expect(reply).not.toContain("Skip request sent");
+		} else {
+			expect(reply).toContain("Skip request sent");
+			expect(reply).toContain("1.19+");
+		}
+	}
 });

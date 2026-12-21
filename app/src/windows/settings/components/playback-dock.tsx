@@ -2,6 +2,7 @@ import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { Button } from "@memeover/ui/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components/ui/tooltip";
 import { cn } from "@memeover/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import {
 	Popover,
 	PopoverClose,
@@ -17,6 +18,7 @@ import {
 	Image as ImageIcon,
 	ListX,
 	MessageSquare,
+	Monitor,
 	Pause,
 	Play,
 	SkipForward,
@@ -34,7 +36,9 @@ import {
 	skipCurrentItem,
 	toggleLocalPause,
 } from "@/shared/overlay-window";
+import { loadSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
+import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import type { QueueItemSummary } from "@/shared/types";
 import { useSourceConnection } from "@/windows/settings/components/stream/use-source-connection";
 
@@ -83,39 +87,46 @@ export function PlaybackDock() {
 	const queueSize = useAppStore((s) => s.queueSize);
 	const currentPlayback = useAppStore((s) => s.currentPlayback);
 	const queuePreview = useAppStore((s) => s.queuePreview);
-	const localPaused = useAppStore((s) => s.localPaused);
+	const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: loadSettings });
+	const desktopEnabled = settings ? desktopPlaybackEnabled(settings) : true;
+	const localPaused = useAppStore((s) => desktopEnabled && s.localPaused);
 	const sourceRunning = useAppStore((s) => s.browserSourceRunningPort !== null);
-	// A loaded browser source owns its own player: Skip and Clear reach it even with desktop idle.
-	const sourceLoaded = useSourceConnection(sourceRunning) !== "waiting";
-
+	const source = useSourceConnection(sourceRunning);
+	const refused = source === "linkRefused";
+	const connected = source === "connected" || source === "soundBlocked";
+	// A reconnecting page still polls local controls and can have media queued.
+	const sourceControllable = connected || source === "reconnecting";
 	const [queueOpen, setQueueOpen] = useState(false);
 
-	const canSkip = sourceLoaded || (overlayAlive && (isDisplaying || queueSize > 0));
-	const canClear = sourceLoaded || queueSize > 0;
-	const hasActiveMedia = isDisplaying || currentPlayback !== null;
+	const hasActiveMedia =
+		desktopEnabled && overlayAlive && (isDisplaying || currentPlayback !== null);
+	const canSkip =
+		sourceControllable || (desktopEnabled && overlayAlive && (hasActiveMedia || queueSize > 0));
+	const canClear = sourceControllable || (desktopEnabled && queueSize > 0);
 
-	const title = currentPlayback
-		? `${itemAuthorLabel(t, currentPlayback)} · ${mediaTypeLabel(t, currentPlayback)}`
-		: hasActiveMedia
-			? t("playback.playingFallback")
+	const title = !desktopEnabled
+		? t("playback.streamTitle")
+		: hasActiveMedia && currentPlayback
+			? `${itemAuthorLabel(t, currentPlayback)} · ${mediaTypeLabel(t, currentPlayback)}`
 			: localPaused
 				? t("playback.pausedTitle")
-				: sourceLoaded
-					? t("playback.streamActive")
+				: hasActiveMedia
+					? t("playback.playingFallback")
 					: t("playback.idleTitle");
 
-	const subtitle =
-		!overlayAlive && !sourceLoaded
-			? t("playback.overlayOffline")
-			: localPaused
-				? t("playback.pausedStatus")
-				: hasActiveMedia
-					? sourceLoaded
-						? t("playback.liveDesktopAndStream")
-						: t("playback.liveDesktop")
-					: sourceLoaded
-						? t("playback.liveStream")
-						: t("playback.ready");
+	const desktopStatus = !overlayAlive
+		? t("playback.overlayOffline")
+		: localPaused
+			? t("playback.pausedStatus")
+			: hasActiveMedia
+				? t("playback.liveDesktop")
+				: t("playback.ready");
+	const sourceStatus = t(`playback.source.${source}`);
+	const subtitle = !desktopEnabled
+		? sourceStatus
+		: source === "waiting"
+			? desktopStatus
+			: `${desktopStatus} · ${sourceStatus}`;
 
 	async function handleClearQueue() {
 		const count = queueSize;
@@ -141,7 +152,11 @@ export function PlaybackDock() {
 									: "border-border bg-muted text-muted-foreground",
 						)}
 					>
-						<MediaKindIcon item={currentPlayback} paused={localPaused} />
+						{!desktopEnabled ? (
+							<Monitor className="size-3.5" aria-hidden="true" />
+						) : (
+							<MediaKindIcon item={hasActiveMedia ? currentPlayback : null} paused={localPaused} />
+						)}
 					</div>
 					<div className="min-w-0">
 						<p className="truncate font-text text-xs font-semibold text-foreground sm:text-sm">
@@ -152,13 +167,15 @@ export function PlaybackDock() {
 								aria-hidden="true"
 								className={cn(
 									"size-2 shrink-0 rounded-full",
-									localPaused
-										? "bg-primary-500"
-										: hasActiveMedia || sourceLoaded
-											? "bg-emerald-500"
-											: overlayAlive
-												? "bg-muted-foreground/50"
-												: "bg-destructive",
+									refused
+										? "bg-destructive"
+										: localPaused
+											? "bg-primary-500"
+											: hasActiveMedia || connected
+												? "bg-emerald-500"
+												: overlayAlive || !desktopEnabled
+													? "bg-muted-foreground/50"
+													: "bg-destructive",
 								)}
 							/>
 							<span className="truncate">{subtitle}</span>
@@ -181,7 +198,7 @@ export function PlaybackDock() {
 											size="sm"
 											aria-pressed={localPaused}
 											aria-label={localPaused ? t("playback.resume") : t("playback.pause")}
-											disabled={!overlayAlive}
+											disabled={!desktopEnabled || !overlayAlive}
 											className="gap-1.5 disabled:transition-none"
 											onClick={() => void toggleLocalPause()}
 										/>
