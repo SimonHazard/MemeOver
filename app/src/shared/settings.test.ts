@@ -421,3 +421,42 @@ test("local mute migration sanitizes and stays outside profiles", () => {
 	expect(OVERLAY_PROFILE_FIELDS as readonly string[]).not.toContain("mutedAuthors");
 	expect(OVERLAY_PROFILE_FIELDS as readonly string[]).not.toContain("hideAnonymous");
 });
+
+test("only new installs start with surprise and the offer stays local", () => {
+	expect(normalizeSettings(null)).toMatchObject({
+		surpriseOverlay: true,
+		offerSurpriseOverlay: false,
+	});
+	const migrated = normalizeSettings({ schemaVersion: 16, mediaSize: 47 });
+	expect(migrated).toMatchObject({
+		surpriseOverlay: false,
+		offerSurpriseOverlay: true,
+		mediaSize: 47,
+	});
+	expect(normalizeSettings({ ...migrated, offerSurpriseOverlay: false }).offerSurpriseOverlay).toBe(
+		false,
+	);
+	expect(pickOverlayProfileSettings(migrated)).not.toHaveProperty("offerSurpriseOverlay");
+});
+
+test("v17 keeps its chosen layout and inherits portable surprise controls", () => {
+	const migrated = normalizeSettings({
+		schemaVersion: 17,
+		surpriseOverlay: false,
+		offerSurpriseOverlay: false,
+	});
+	expect(migrated).toMatchObject({
+		surpriseOverlay: false,
+		offerSurpriseOverlay: false,
+		surpriseStyle: { zoomMs: 160 },
+	});
+	const profile = pickStoredProfileSettings({
+		surpriseStyle: { zoomMs: 80, avatar: false, ringColor: "invalid", waveMs: -5 },
+	});
+	expect(profile.surpriseStyle).toMatchObject({
+		zoomMs: 80,
+		avatar: false,
+		ringColor: "#91ff27",
+		waveMs: 320,
+	});
+});

@@ -1,6 +1,7 @@
 import { normalizeOfficialBotWsUrl } from "@memeover/shared";
 import { DEFAULT_BROWSER_SOURCE_PORT, isValidBrowserSourcePort } from "./browser-source-port";
 import { normalizeMutedAuthors } from "./muted-authors";
+import { defaultSurpriseStyle, surpriseStyleSchema } from "./surprise-style";
 import { normalizeTwitchOptions } from "./twitch/options";
 import {
 	CONNECTION_NOTIFICATION_POSITIONS,
@@ -195,6 +196,13 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	if (!TEXT_POSITIONS.includes(out.textPosition as TextPosition)) {
 		out.textPosition = DEFAULT_SETTINGS.textPosition;
 	}
+	// Only a fresh install starts with the new layout. Missing fields in snapshots
+	// from older players must still render the classic layout.
+	const existing = saved && typeof saved === "object" && !Array.isArray(saved);
+	if (existing && typeof out.surpriseOverlay !== "boolean") out.surpriseOverlay = false;
+	out.offerSurpriseOverlay = (existing && savedVersion < 17) || out.offerSurpriseOverlay === true;
+	// v18 adds portable controls for the surprise entrance.
+	out.surpriseStyle = surpriseStyleSchema.safeParse(out.surpriseStyle).data ?? defaultSurpriseStyle;
 	// Every on/off display preference: anything but a real boolean falls back to its default.
 	for (const field of OVERLAY_PROFILE_FIELDS) {
 		if (typeof DEFAULT_SETTINGS[field] === "boolean" && typeof out[field] !== "boolean") {

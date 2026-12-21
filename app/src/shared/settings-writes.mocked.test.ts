@@ -125,3 +125,19 @@ for (const stage of ["load", "save", "emit"] as const) {
 		expect(await loadSettings()).toEqual(later);
 	});
 }
+
+test("upgrading backs up the old display once without connection details", async () => {
+	memory.stores
+		.get("settings.json")
+		?.set("settings", { schemaVersion: 16, mediaSize: 49, token: "private" });
+	await Promise.all([loadSettings(), loadSettings()]);
+	await loadSettings();
+	const profiles = memory.stores.get("overlay-profiles.json")?.get("profiles");
+	expect(profiles).toEqual([
+		expect.objectContaining({
+			name: "MemeOver Classic",
+			settings: expect.objectContaining({ mediaSize: 49, surpriseOverlay: false }),
+		}),
+	]);
+	expect(JSON.stringify(profiles)).not.toContain("private");
+});

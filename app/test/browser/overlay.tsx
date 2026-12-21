@@ -51,12 +51,13 @@ const item: DisplayQueueItem = params.has("text")
 		};
 const settings = {
 	...DEFAULT_SETTINGS,
+	surpriseOverlay: params.has("surprise"),
 	bgEnabled: params.has("background"),
 	bgPadding: 16,
 	bgBorderWidth: 2,
 	bgOpacity: 80,
 	bgColor: "#336699",
-	textPosition: "below" as const,
+	textPosition: params.has("surprise") ? ("overlay-bottom" as const) : ("below" as const),
 };
 // `?position=` renders the real full-screen popup with the largest media size.
 const position = params.get("position") as OverlayPosition | null;

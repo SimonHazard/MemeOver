@@ -26,6 +26,24 @@ export async function saveOverlayProfiles(profiles: OverlayProfile[]): Promise<v
 	await store.save();
 }
 
+/** Both desktop windows can run the same migration on startup. */
+export async function backupClassicOverlay(settings: OverlayProfileSettings) {
+	const id = "memeover-before-surprise";
+	const profiles = await loadOverlayProfiles();
+	if (profiles.some((profile) => profile.id === id)) return;
+	const now = Date.now();
+	await saveOverlayProfiles([
+		{
+			id,
+			name: "MemeOver Classic",
+			settings: pickOverlayProfileSettings(settings),
+			createdAt: now,
+			updatedAt: now,
+		},
+		...profiles,
+	]);
+}
+
 export async function createOverlayProfile(
 	name: string,
 	settings: OverlayProfileSettings,

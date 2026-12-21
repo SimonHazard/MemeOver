@@ -75,3 +75,9 @@ test("notification duration survives profile export and old profiles preserve th
 			.connectionNotificationDuration,
 	).toBe(12);
 });
+
+test("classic snapshots restore their layout while partial profiles inherit it", () => {
+	const { surpriseOverlay: _, ...legacy } = settings;
+	expect(resolveOverlayProfileSettings(legacy, settings).surpriseOverlay).toBe(false);
+	expect(resolveOverlayProfileSettings({ mediaSize: 45 }, settings).surpriseOverlay).toBe(true);
+});

@@ -45,6 +45,28 @@ export function useOverlayForm(initialData: Settings) {
 		},
 	});
 
+	const { mutate: decide, isPending: deciding } = useMutation({
+		mutationFn: (accept: boolean) =>
+			patchSettings((s) => ({
+				...s,
+				offerSurpriseOverlay: false,
+				...(accept
+					? {
+							surpriseOverlay: true,
+							textPosition: "overlay-bottom" as const,
+							textColor: "#FFFFFF",
+							bgEnabled: false,
+						}
+					: {}),
+			})),
+		onSuccess: (saved, accept) => {
+			if (accept) applyValues(extractDefaults(saved));
+			void queryClient.invalidateQueries({ queryKey: ["settings"] });
+			void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
+		},
+		onError: () => toast.error(t("toast.settingsError")),
+	});
+
 	const form = useAppForm({
 		defaultValues: baseValues,
 		onSubmit: async ({ value }) => {
@@ -71,5 +93,10 @@ export function useOverlayForm(initialData: Settings) {
 		applyValues(next);
 	}
 
-	return { form, isPending: isSavePending || isApplyPending, saveAndApplyValues };
+	return {
+		form,
+		decide,
+		isPending: deciding || isSavePending || isApplyPending,
+		saveAndApplyValues,
+	};
 }

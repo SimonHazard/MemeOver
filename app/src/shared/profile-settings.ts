@@ -59,7 +59,18 @@ export function resolveOverlayProfileSettings(
 	stored: Partial<OverlayProfileSettings>,
 	current: OverlayProfileSettings,
 ): OverlayProfileSettings {
-	return pickOverlayProfileSettings({ ...current, ...stored });
+	// Full snapshots from before the redesign represent the classic look.
+	// Partial imports still inherit unspecified choices from the active profile.
+	const legacy =
+		!("surpriseOverlay" in stored) &&
+		OVERLAY_PROFILE_FIELDS.every(
+			(key) => key === "surpriseOverlay" || key === "surpriseStyle" || key in stored,
+		);
+	return pickOverlayProfileSettings({
+		...current,
+		...stored,
+		...(legacy ? { surpriseOverlay: false } : {}),
+	});
 }
 
 export function normalizeProfile(raw: unknown): OverlayProfile | null {

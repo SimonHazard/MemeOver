@@ -1,4 +1,5 @@
 import { DEFAULT_BROWSER_SOURCE_PORT } from "./browser-source-port";
+import { defaultSurpriseStyle, type SurpriseStyle } from "./surprise-style";
 import { DEFAULT_TWITCH_OPTIONS, type TwitchOptions } from "./twitch/options";
 
 export interface MutedAuthor {
@@ -167,10 +168,14 @@ export interface Settings {
 	wsUrl: string;
 	/** When true, reveals advanced fields (custom wsUrl). Off by default to streamline onboarding. */
 	expertMode: boolean;
-	/** Maximum size of the media's largest dimension as a % of vmin (10–90).
+	/** Maximum height in surprise mode, or largest dimension in classic mode (% of vmin, 10–90).
 	 *  With the fit-box renderer, the media fits a `mediaSize × mediaSize` vmin
 	 *  square while preserving its aspect ratio. */
 	mediaSize: number;
+	surpriseOverlay: boolean;
+	surpriseStyle: SurpriseStyle;
+	/** Local, never copied into a profile or source link. */
+	offerSurpriseOverlay: boolean;
 	/** Seconds to display each media item (1–30) */
 	duration: number;
 	/** Volume for video media (0–100) */
@@ -240,6 +245,8 @@ export const OVERLAY_PROFILE_FIELDS = [
 	"connectionNotificationDuration",
 	"maxQueuedPerAuthor",
 	"mediaSize",
+	"surpriseOverlay",
+	"surpriseStyle",
 	"duration",
 	"volume",
 	"position",
@@ -280,7 +287,7 @@ export interface OverlayProfile {
 }
 
 /** Current settings schema version. Bump + add a branch in `migrateSettings` when introducing a breaking change. */
-export const CURRENT_SCHEMA_VERSION = 16;
+export const CURRENT_SCHEMA_VERSION = 18;
 
 /** Error codes returned by `start_browser_source`; anything else is an unexpected failure. */
 export type BrowserSourceStartError =
@@ -307,6 +314,9 @@ export const DEFAULT_SETTINGS: Settings = {
 	wsUrl: DEFAULT_WS_URL,
 	expertMode: false,
 	mediaSize: 60,
+	surpriseOverlay: true,
+	surpriseStyle: defaultSurpriseStyle,
+	offerSurpriseOverlay: false,
 	duration: 6,
 	volume: 80,
 	position: "center",

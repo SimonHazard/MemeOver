@@ -1,3 +1,4 @@
+import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMonitor } from "@/windows/settings/hooks/useMonitor";
@@ -13,6 +14,7 @@ const FALLBACK_MONITOR_HEIGHT = 1080;
 export function StickyPreview() {
 	const form = useOverlayFormContext();
 	const { t, i18n } = useTranslation();
+	const [replay, setReplay] = useState(0);
 	const monitor = useMonitor();
 	const [previewAspect, setPreviewAspect] = useState<PreviewAspect>("9:16");
 
@@ -23,6 +25,7 @@ export function StickyPreview() {
 					<>
 						<PositionPreview
 							settings={values}
+							replay={replay}
 							monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
 							previewAspect={previewAspect}
 							author="Camille"
@@ -41,6 +44,17 @@ export function StickyPreview() {
 							</p>
 							<AspectToggle value={previewAspect} onChange={setPreviewAspect} />
 						</div>
+						{values.surpriseOverlay && (
+							<NbButton
+								className="mt-2"
+								size="sm"
+								variant="outline"
+								type="button"
+								onClick={() => setReplay((n) => n + 1)}
+							>
+								{t("surprise.replay")}
+							</NbButton>
+						)}
 					</>
 				)}
 			</form.Subscribe>

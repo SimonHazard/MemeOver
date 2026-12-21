@@ -1460,3 +1460,82 @@ test("Enter on a slider does not submit the overlay form", async ({ page }) => {
 	await save.click();
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(61);
 });
+
+for (const accept of [true, false]) {
+	test(`surprise upgrade keeps a classic profile and remembers the choice (${accept})`, async ({
+		page,
+	}) => {
+		await page.goto("/test/browser/settings.html");
+		await page.getByRole("button", { name: "Overlay", exact: true }).click();
+		await expect(page.locator(".surprise-caption")).toBeVisible();
+		await page.evaluate(() => {
+			const key = "test-store:settings.json";
+			const store = JSON.parse(localStorage.getItem(key) ?? "{}");
+			delete store.settings.surpriseOverlay;
+			Object.assign(store.settings, {
+				schemaVersion: 16,
+				mediaSize: 52,
+				volume: 42,
+				bgEnabled: true,
+			});
+			localStorage.setItem(key, JSON.stringify(store));
+		});
+		await page.reload();
+		await page.getByRole("button", { name: "Overlay", exact: true }).click();
+		const offer = page.getByRole("button", { name: "Give it a try" });
+		await expect(offer).toBeVisible();
+
+		await (accept ? offer : page.getByRole("button", { name: "Keep my style" })).click();
+		await expect(offer).toHaveCount(0);
+		await page.reload();
+		await page.getByRole("button", { name: "Overlay", exact: true }).click();
+		await expect(page.locator(".memo-preview-stage")).toBeVisible();
+		await expect(offer).toHaveCount(0);
+		expect(await settings(page)).toMatchObject({
+			surpriseOverlay: accept,
+			mediaSize: 52,
+			volume: 42,
+			bgEnabled: !accept,
+		});
+		const profiles = await page.evaluate(
+			() => JSON.parse(localStorage.getItem("test-store:overlay-profiles.json") ?? "{}").profiles,
+		);
+		expect(profiles).toEqual([
+			expect.objectContaining({
+				name: "MemeOver Classic",
+				settings: expect.objectContaining({
+					surpriseOverlay: false,
+					mediaSize: 52,
+					bgEnabled: true,
+				}),
+			}),
+		]);
+		if (accept) {
+			await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
+			await page.getByRole("button", { name: "Apply", exact: true }).click();
+			await expect
+				.poll(() => settings(page))
+				.toMatchObject({ surpriseOverlay: false, offerSurpriseOverlay: false, bgEnabled: true });
+			await expect(page.locator(".memo-preview-author")).toBeVisible();
+		}
+	});
+}
+
+test("surprise customization previews and persists", async ({ page }) => {
+	await overlay(page);
+	const customize = page.getByRole("button", { name: "Customize effect" });
+	await customize.click();
+	await page.getByRole("slider", { name: "Zoom duration" }).press("End");
+	await page.getByRole("switch", { name: "Show avatar" }).click();
+	await page.getByRole("button", { name: "Replay animation" }).click();
+	await expect(page.locator(".surprise-avatar")).toHaveCount(0);
+	await expect(page.locator(".surprise-media")).toHaveCSS("--zoom-duration", "600ms");
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	await expect
+		.poll(() => settings(page))
+		.toMatchObject({ surpriseStyle: { zoomMs: 600, avatar: false } });
+	await page.reload();
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	await expect(page.locator(".surprise-media")).toHaveCSS("--zoom-duration", "600ms");
+	await expect(page.locator(".surprise-avatar")).toHaveCount(0);
+});

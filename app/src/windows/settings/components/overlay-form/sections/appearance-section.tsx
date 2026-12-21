@@ -12,6 +12,7 @@ import { DEFAULT_SETTINGS } from "@/shared/types";
 import { ColorPicker } from "../../color-picker";
 import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
+import { SurpriseControls } from "./surprise-controls";
 import { TextFields } from "./text-section";
 
 export function AppearanceSection() {
@@ -20,7 +21,24 @@ export function AppearanceSection() {
 
 	return (
 		<OverlaySection name="appearance">
-			{/* Media opacity */}
+			<form.Field name="surpriseOverlay">
+				{(field) => (
+					<div className="flex items-center justify-between gap-4">
+						<div>
+							<Label className="font-display tracking-wide text-xs">{t("display.surprise")}</Label>
+							<p className="text-xs text-muted-foreground">{t("display.surprise_details")}</p>
+						</div>
+						<NbSwitch
+							aria-label={t("display.surprise")}
+							checked={field.state.value}
+							onCheckedChange={(checked) => field.handleChange(checked)}
+						/>
+					</div>
+				)}
+			</form.Field>
+			<form.Subscribe selector={(s) => s.values.surpriseOverlay}>
+				{(enabled) => enabled && <SurpriseControls />}
+			</form.Subscribe>
 			<form.Field name="mediaOpacity">
 				{(field) => (
 					<div className="space-y-3">

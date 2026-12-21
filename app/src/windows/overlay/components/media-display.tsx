@@ -1,9 +1,10 @@
 import type React from "react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { DisplayQueueItem, Settings, TextPosition } from "@/shared/types";
 import { isVideoBackedGif } from "../media/media-kind";
 import { AudioEqualizer } from "./audio-equalizer";
 import { AUTHOR_BADGE_HEIGHT, AuthorBadge } from "./author-badge";
+import { SurpriseMedia, usesSurprise } from "./surprise-media";
 import { InlineText, TextDisplay } from "./text-bubble";
 
 const CAPTION_SHADOW = "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000";
@@ -159,6 +160,8 @@ export function MediaDisplay({
 	onMediaError,
 	muted,
 }: MediaDisplayProps) {
+	const [ratio, setRatio] = useState(0);
+	const surprise = usesSurprise(item, settings);
 	const videoBackedGif = item.type === "MEDIA" && isVideoBackedGif(item.media_type, item.media_url);
 	const soundMuted = muted || videoBackedGif || settings.volume === 0;
 
@@ -250,17 +253,19 @@ export function MediaDisplay({
 	const hasCaption = item.media_type !== "audio" && caption.length > 0;
 	const useOverlay = hasCaption && isOverlayMode(textPosition);
 	const useInlineCaption = hasCaption && !useOverlay;
-	const fitBoxStyle = fitBox(
-		boxSize,
-		mediaMaxHeight({
-			boxSize,
-			hasBadge,
-			bgEnabled,
-			bgPadding,
-			bgBorderWidth,
-			inlineCaptionSize: useInlineCaption ? textSize : null,
-		}),
-	);
+	const fitBoxStyle = surprise
+		? { width: "100%", height: "auto" }
+		: fitBox(
+				boxSize,
+				mediaMaxHeight({
+					boxSize,
+					hasBadge,
+					bgEnabled,
+					bgPadding,
+					bgBorderWidth,
+					inlineCaptionSize: useInlineCaption ? textSize : null,
+				}),
+			);
 
 	const mediaNode = (() => {
 		if (item.media_type === "video" || videoBackedGif) {
@@ -275,6 +280,14 @@ export function MediaDisplay({
 							? 0
 							: settings.volume / 100;
 					}}
+					onLoadedData={
+						surprise
+							? (e) => {
+									const { videoWidth, videoHeight } = e.currentTarget;
+									if (videoHeight) setRatio(videoWidth / videoHeight);
+								}
+							: undefined
+					}
 					onPlay={startTimer}
 					onEnded={videoBackedGif ? undefined : onVideoEnd}
 					onError={onMediaError}
@@ -288,7 +301,11 @@ export function MediaDisplay({
 				<img
 					src={item.media_url}
 					alt=""
-					onLoad={startTimer}
+					onLoad={(e) => {
+						const { naturalWidth, naturalHeight } = e.currentTarget;
+						if (surprise && naturalHeight) setRatio(naturalWidth / naturalHeight);
+						startTimer();
+					}}
 					onError={onMediaError}
 					style={{ ...fitBoxStyle, opacity }}
 					className="rounded-xl block"
@@ -344,6 +361,13 @@ export function MediaDisplay({
 			/>
 		);
 	})();
+
+	if (surprise)
+		return withBackground(
+			<SurpriseMedia item={item} settings={settings} ratio={ratio}>
+				{mediaNode}
+			</SurpriseMedia>,
+		);
 
 	// When using an overlay caption, wrap the media in a tight relative box so the
 	// absolute caption is bounded by the rendered media (not by the wider bg container).

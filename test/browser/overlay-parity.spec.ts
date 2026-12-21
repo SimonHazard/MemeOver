@@ -40,6 +40,11 @@ const author = {
 const media = { ...author, type: "MEDIA", media_url: imageUrl, media_type: "image" };
 
 const cases = [
+	{
+		name: "the surprise overlay",
+		profile: { duration: 30, surpriseOverlay: true },
+		message: { ...media, text: "Example caption" },
+	},
 	{ name: "default settings", profile: { duration: 30 }, message: media },
 	{
 		name: "a media smaller than its box, shown at its natural size",

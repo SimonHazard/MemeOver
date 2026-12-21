@@ -1,5 +1,6 @@
 import { emit } from "@tauri-apps/api/event";
 import { Store } from "@tauri-apps/plugin-store";
+import { backupClassicOverlay } from "./profiles";
 import { normalizeSettings } from "./settings-normalization";
 import { CURRENT_SCHEMA_VERSION, type Settings } from "./types";
 
@@ -16,6 +17,12 @@ export async function loadSettings(): Promise<Settings> {
 		((saved as Record<string, unknown>).clientId as string).length < 8;
 
 	if (shouldPersistNormalized) {
+		if (
+			settings.offerSurpriseOverlay &&
+			(saved as Settings).schemaVersion !== CURRENT_SCHEMA_VERSION
+		) {
+			await backupClassicOverlay(settings);
+		}
 		await store.set("settings", settings);
 		await store.save();
 	}

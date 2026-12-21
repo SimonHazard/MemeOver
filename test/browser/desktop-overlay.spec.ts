@@ -133,8 +133,10 @@ test("the settings play both Memo samples on the desktop without storing history
 		displayed.add(await image.getAttribute("src"));
 		await expect(image).toHaveCSS("opacity", "0.64");
 		const bounds = await image.boundingBox();
-		expect(bounds?.x).toBeGreaterThan(overlayWidth / 2);
-		expect(bounds?.y).toBeLessThan(140);
+		expect(bounds).not.toBeNull();
+		// Surprise mode sizes by height (35vmin tall 16:9 image) and reserves top headroom for the author badge.
+		expect((bounds?.x ?? 0) + (bounds?.width ?? 0) / 2).toBeGreaterThan(overlayWidth / 2);
+		expect(bounds?.y).toBeLessThan(180);
 		await expect(image).toHaveCount(0, { timeout: 4_000 });
 	}
 	expect(picked).toEqual(["ghost", "headphones"]);

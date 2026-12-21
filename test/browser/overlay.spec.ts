@@ -262,3 +262,60 @@ test("the media spring starts at 0.3, overshoots and settles at 280 ms", async (
 	for (const [index, value] of [0.3, 0.824, 1.0106, 1].entries())
 		expect(sample.scales[index]).toBeCloseTo(value, 2);
 });
+
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+	test(`surprise keeps the caption still while the media pops in (${reducedMotion})`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion });
+		await page.addInitScript(() => {
+			const frames: number[][] = [];
+			const framesSeen = new Promise<number[][]>((resolve) => {
+				function record() {
+					const media = document.querySelector(".surprise-media");
+					const caption = document.querySelector(".surprise-caption");
+					const last = document.querySelector(".surprise-name > span:last-child");
+					if (media && caption && media.clientWidth)
+						frames.push([
+							media.getBoundingClientRect().width / media.clientWidth,
+							caption.getBoundingClientRect().width,
+							last ? Number(getComputedStyle(last).opacity) : 1,
+							performance.now(),
+						]);
+					if (!frames.length || performance.now() - frames[0][3] < 1150)
+						requestAnimationFrame(record);
+					else resolve(frames);
+				}
+				requestAnimationFrame(record);
+			});
+			Object.assign(window, { framesSeen });
+		});
+		await page.goto("/test/browser/overlay.html?popup&surprise");
+		await expect(page.locator(".surprise-author")).toBeVisible();
+		await expect(page.locator(".surprise-caption")).toBeVisible();
+		const frames = await page.evaluate(
+			() => (window as unknown as { framesSeen: Promise<number[][]> }).framesSeen,
+		);
+		expect(frames[0][0]).toBeCloseTo(reducedMotion === "reduce" ? 1 : 0.02, 1);
+		const settled = frames[frames.length - 1];
+		expect(settled[0]).toBeCloseTo(1, 1);
+		expect(settled[2]).toBe(1);
+		if (reducedMotion === "reduce") {
+			expect(frames.every((frame) => frame[2] === 1)).toBe(true);
+		} else {
+			expect(frames[0][2]).toBe(0);
+			const halfway = frames.find((frame) => frame[0] >= 0.5);
+			expect(halfway).toBeDefined();
+			if (halfway) {
+				expect(halfway[3] - frames[0][3]).toBeGreaterThan(35);
+				expect(halfway[3] - frames[0][3]).toBeLessThan(150);
+				expect(halfway[2]).toBe(0);
+			}
+		}
+		expect(frames[0][1]).toBeGreaterThan(settled[1] * 0.85);
+
+		await page.goto("/test/browser/overlay.html?popup&surprise&portrait&anonymous");
+		await expect(page.locator(".surprise-media img")).toBeVisible();
+		await expect(page.locator(".surprise-author")).toHaveCount(0);
+	});
+}

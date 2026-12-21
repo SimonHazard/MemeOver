@@ -1,5 +1,8 @@
+import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { lazy, Suspense, useId } from "react";
+import { useTranslation } from "react-i18next";
+import { Collapsible } from "@/components/motion/collapsible";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import type { Settings } from "@/shared/types";
 import { FullscreenCompatibilityNotice } from "./fullscreen-compatibility-notice";
@@ -25,7 +28,8 @@ const OverlayTestControls = import.meta.env.DEV
 	: null;
 
 export function OverlayForm({ initialData }: OverlayFormProps) {
-	const { form, isPending, saveAndApplyValues } = useOverlayForm(initialData);
+	const { t } = useTranslation();
+	const { form, decide, isPending, saveAndApplyValues } = useOverlayForm(initialData);
 	const formId = useId();
 
 	return (
@@ -36,6 +40,39 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 						<ProfilesSection onApplyProfile={saveAndApplyValues} />
 						<FormActions isPending={isPending} formId={formId} />
 					</OverlayToolbar>
+					{initialData.offerSurpriseOverlay && (
+						<form.Subscribe selector={(s) => s.isDefaultValue}>
+							{(clean) => (
+								<Collapsible open={clean}>
+									<NbCard className="mb-4 flex flex-row flex-wrap items-center gap-3 p-4">
+										<div className="flex-1 min-w-56">
+											<h2 className="font-display text-sm">{t("display.surprise_title")}</h2>
+											<p className="text-sm">
+												{t("display.surprise_hint")} {t("display.surprise_backup")}
+											</p>
+										</div>
+										<NbButton
+											type="button"
+											size="sm"
+											disabled={isPending}
+											onClick={() => decide(true)}
+										>
+											{t("display.surprise_try")}
+										</NbButton>
+										<NbButton
+											type="button"
+											size="sm"
+											variant="outline"
+											disabled={isPending}
+											onClick={() => decide(false)}
+										>
+											{t("display.surprise_keep")}
+										</NbButton>
+									</NbCard>
+								</Collapsible>
+							)}
+						</form.Subscribe>
+					)}
 					<FullscreenCompatibilityNotice />
 					<div className="memo-display-grid">
 						<aside className="memo-preview-column">
