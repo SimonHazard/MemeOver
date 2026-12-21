@@ -474,6 +474,7 @@ test("desktop keeps the playing video and timer on style changes", async ({ page
 			"settings-changed",
 			savedSettings({
 				...timedVideo,
+				volume: surpriseOverlay ? 20 : 80,
 				surpriseOverlay,
 				bgEnabled: surpriseOverlay,
 				textPosition: "overlay-top",

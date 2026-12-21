@@ -63,7 +63,7 @@ const notificationFields = [
 ] as const;
 
 function isClassicSnapshot(stored: Partial<OverlayProfileSettings>) {
-	if ("surpriseOverlay" in stored) return false;
+	if ("surpriseOverlay" in stored || "surpriseStyle" in stored) return false;
 	const notifications = notificationFields.filter((key) => key in stored).length;
 	if (notifications !== 0 && notifications !== notificationFields.length) return false;
 	// Full profiles gained bot sources in 1.3, the queue limit in 1.6, then notifications.

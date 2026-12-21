@@ -937,7 +937,7 @@ test("live source keeps the playing video and timer on style changes", async ({ 
 			c: 0,
 			m: [],
 			a: false,
-			p: { ...timedVideo, surpriseOverlay },
+			p: { ...timedVideo, surpriseOverlay, volume: surpriseOverlay ? 20 : 80 },
 		});
 	});
 });

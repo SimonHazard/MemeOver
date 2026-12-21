@@ -78,7 +78,7 @@ test("notification duration survives profile export and old profiles preserve th
 });
 
 test("classic snapshots restore their layout while partial profiles inherit it", () => {
-	const { surpriseOverlay: _, ...legacy } = settings;
+	const { surpriseOverlay: _, surpriseStyle: _style, ...legacy } = settings;
 	expect(resolveOverlayProfileSettings(legacy, settings).surpriseOverlay).toBe(false);
 	expect(resolveOverlayProfileSettings({ mediaSize: 45 }, settings).surpriseOverlay).toBe(true);
 });
@@ -107,6 +107,7 @@ test("complete historical profiles restore Classic on desktop and stream without
 		[partial, false],
 		[{ ...v16, connectionNotificationDuration }, false],
 		[{ ...v16, surpriseOverlay: true }, false],
+		[{ ...v16, surpriseStyle }, false],
 	] as const) {
 		const imported = parseOverlayProfileImport(
 			JSON.stringify({ name: "Legacy", settings: snapshot }),

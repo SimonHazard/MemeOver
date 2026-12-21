@@ -1,5 +1,5 @@
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { DisplayQueueItem, Settings, TextPosition } from "@/shared/types";
 import { isVideoBackedGif } from "../media/media-kind";
 import { AudioEqualizer } from "./audio-equalizer";
@@ -164,6 +164,14 @@ export function MediaDisplay({
 	const surprise = usesSurprise(item, settings);
 	const videoBackedGif = item.type === "MEDIA" && isVideoBackedGif(item.media_type, item.media_url);
 	const soundMuted = muted || videoBackedGif || settings.volume === 0;
+	// A live profile change keeps the same player, so metadata will not load again.
+	const volume = videoBackedGif ? 0 : settings.volume / 100;
+	const applyVolume = useCallback(
+		(player: HTMLMediaElement | null) => {
+			if (player) player.volume = volume;
+		},
+		[volume],
+	);
 
 	// Fit-box model: the media fits a `mediaSize × mediaSize` vmin square,
 	// preserving its aspect ratio. vmin (vs vw) keeps the visual size consistent
@@ -275,11 +283,7 @@ export function MediaDisplay({
 					autoPlay
 					loop={videoBackedGif}
 					muted={soundMuted}
-					onLoadedMetadata={(e) => {
-						(e.currentTarget as HTMLVideoElement).volume = videoBackedGif
-							? 0
-							: settings.volume / 100;
-					}}
+					ref={applyVolume}
 					onLoadedData={(e) => {
 						const { videoWidth, videoHeight } = e.currentTarget;
 						if (videoHeight) setRatio(videoWidth / videoHeight);
@@ -325,9 +329,7 @@ export function MediaDisplay({
 						autoPlay
 						muted={soundMuted}
 						className="hidden"
-						onLoadedMetadata={(e) => {
-							(e.currentTarget as HTMLAudioElement).volume = settings.volume / 100;
-						}}
+						ref={applyVolume}
 						onPlay={startTimer}
 						onEnded={onVideoEnd}
 						onError={onMediaError}
