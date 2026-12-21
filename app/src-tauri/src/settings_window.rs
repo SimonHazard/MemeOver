@@ -175,6 +175,7 @@ fn attach_close_behavior(win: &WebviewWindow) {
             app.state::<CloseRequests>()
                 .0
                 .fetch_add(1, Ordering::SeqCst);
+            let _ = app.emit("shortcuts-force-resume", ());
             #[cfg(target_os = "macos")]
             let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
         }

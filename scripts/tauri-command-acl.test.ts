@@ -45,6 +45,9 @@ test("the overlay is limited to player, tray, stream and background update comma
 		overlay.permissions.filter((permission) => permission.startsWith("allow-")).sort(),
 	).toEqual(
 		[
+			"allow-ensure-overlay-visible",
+			"allow-quit-overlay",
+			"allow-reload-overlay",
 			"allow-set-overlay-click-through",
 			"allow-move-overlay-to-monitor",
 			"allow-update-tray-labels",

@@ -159,6 +159,26 @@ export const CONNECTION_NOTIFICATION_POSITIONS = [
 ] as const;
 export type ConnectionNotificationPosition = (typeof CONNECTION_NOTIFICATION_POSITIONS)[number];
 
+export const OVERLAY_SHORTCUT_ACTIONS = [
+	"skipCurrent",
+	"clearQueue",
+	"toggleLocalPause",
+	"toggleOverlayMute",
+	"toggleOverlayVisibility",
+	"reloadOverlay",
+] as const;
+export type OverlayShortcutAction = (typeof OVERLAY_SHORTCUT_ACTIONS)[number];
+export type OverlayShortcuts = Record<OverlayShortcutAction, string | null>;
+
+export const DEFAULT_OVERLAY_SHORTCUTS: OverlayShortcuts = {
+	skipCurrent: null,
+	clearQueue: null,
+	toggleLocalPause: null,
+	toggleOverlayMute: null,
+	toggleOverlayVisibility: null,
+	reloadOverlay: null,
+};
+
 export interface Settings {
 	/** Account-bound Twitch options, never part of a display profile. */
 	twitch: TwitchOptions;
@@ -252,6 +272,8 @@ export interface Settings {
 	streamDestination: "both" | "stream";
 	/** Mutes media sound in the desktop overlay only; the browser source keeps its sound. */
 	desktopOverlayMuted: boolean;
+	/** Machine-local global and in-app keyboard shortcuts; all opt-in (null by default). */
+	shortcuts: OverlayShortcuts;
 }
 
 export const OVERLAY_PROFILE_FIELDS = [
@@ -302,7 +324,7 @@ export interface OverlayProfile {
 }
 
 /** Current settings schema version. Bump + add a branch in `migrateSettings` when introducing a breaking change. */
-export const CURRENT_SCHEMA_VERSION = 18;
+export const CURRENT_SCHEMA_VERSION = 19;
 
 /** Error codes returned by `start_browser_source`; anything else is an unexpected failure. */
 export type BrowserSourceStartError =
@@ -363,4 +385,5 @@ export const DEFAULT_SETTINGS: Settings = {
 	browserSourcePort: DEFAULT_BROWSER_SOURCE_PORT,
 	streamDestination: "both",
 	desktopOverlayMuted: false,
+	shortcuts: { ...DEFAULT_OVERLAY_SHORTCUTS },
 };

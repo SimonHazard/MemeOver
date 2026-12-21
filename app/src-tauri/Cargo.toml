@@ -1,6 +1,6 @@
 [package]
 name = "memeover"
-version = "1.19.0"
+version = "1.20.0"
 description = "An overlay application that lets friends send memes to each other in real time from a Discord text channel."
 authors = ["Simon Hazard"]
 edition = "2021"
@@ -49,6 +49,9 @@ tauri-plugin-wdio-webdriver = { version = "2.0.0", optional = true }
 [dev-dependencies]
 # Mock runtime for the browser source integration test.
 tauri = { version = "2.13.1", features = ["test"] }
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-global-shortcut = "2"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Match the GTK widget type provided by Tauri on Linux.

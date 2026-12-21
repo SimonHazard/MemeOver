@@ -16,6 +16,7 @@ import {
 	ChevronUp,
 	Film,
 	Image as ImageIcon,
+	Keyboard,
 	ListX,
 	MessageSquare,
 	Monitor,
@@ -37,9 +38,11 @@ import {
 	toggleLocalPause,
 } from "@/shared/overlay-window";
 import { loadSettings } from "@/shared/settings";
+import { ShortcutKbd, useOverlayShortcutHint, useShortcutPressed } from "@/shared/shortcuts";
 import { useAppStore } from "@/shared/store";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import type { QueueItemSummary } from "@/shared/types";
+import { ShortcutsDialog } from "@/windows/settings/components/shortcuts";
 import { useSourceConnection } from "@/windows/settings/components/stream/use-source-connection";
 
 function MediaKindIcon({ item, paused }: { item: QueueItemSummary | null; paused: boolean }) {
@@ -90,6 +93,7 @@ export function PlaybackDock() {
 	const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: loadSettings });
 	const desktopEnabled = settings ? desktopPlaybackEnabled(settings) : true;
 	const localPaused = useAppStore((s) => desktopEnabled && s.localPaused);
+	const shortcuts = useAppStore((s) => s.settings.shortcuts);
 	const sourceRunning = useAppStore((s) => s.browserSourceRunningPort !== null);
 	const source = useSourceConnection(sourceRunning);
 	const refused = source === "linkRefused";
@@ -97,6 +101,15 @@ export function PlaybackDock() {
 	// A loaded page still polls local controls and can have media queued, even with its link refused.
 	const sourceControllable = source !== "waiting";
 	const [queueOpen, setQueueOpen] = useState(false);
+	const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+	const skipHint = useOverlayShortcutHint(shortcuts.skipCurrent);
+	const pauseHint = useOverlayShortcutHint(shortcuts.toggleLocalPause);
+	const clearHint = useOverlayShortcutHint(shortcuts.clearQueue);
+
+	const skipPressed = useShortcutPressed("skipCurrent");
+	const pausePressed = useShortcutPressed("toggleLocalPause");
+	const clearPressed = useShortcutPressed("clearQueue");
 
 	const hasActiveMedia =
 		desktopEnabled && overlayAlive && (isDisplaying || currentPlayback !== null);
@@ -202,7 +215,9 @@ export function PlaybackDock() {
 											size="sm"
 											aria-pressed={localPaused}
 											aria-label={localPaused ? t("playback.resume") : t("playback.pause")}
-											className="gap-1.5 disabled:transition-none"
+											aria-keyshortcuts={pauseHint?.ariaKeyshortcuts}
+											data-pressed={pausePressed ? "" : undefined}
+											className="gap-1.5 disabled:transition-none data-pressed:scale-[0.97]"
 											onClick={() => void toggleLocalPause()}
 										/>
 									}
@@ -218,8 +233,9 @@ export function PlaybackDock() {
 								{localPaused ? t("playback.resume") : t("playback.pause")}
 							</span>
 						</TooltipTrigger>
-						<TooltipContent side="top">
-							{localPaused ? t("playback.resume") : t("playback.pause")}
+						<TooltipContent side="top" className="flex items-center gap-2">
+							<span>{localPaused ? t("playback.resume") : t("playback.pause")}</span>
+							<ShortcutKbd shortcut={shortcuts.toggleLocalPause} size="sm" />
 						</TooltipContent>
 					</Tooltip>
 
@@ -231,13 +247,16 @@ export function PlaybackDock() {
 								type="button"
 								variant={canSkip ? "default" : "outline"}
 								size="sm"
-								className="gap-1.5 disabled:transition-none"
+								aria-keyshortcuts={skipHint?.ariaKeyshortcuts}
+								data-pressed={skipPressed ? "" : undefined}
+								className="gap-1.5 disabled:transition-none data-pressed:scale-[0.97]"
 								onClick={() => void skipCurrentItem()}
 							/>
 						}
 					>
 						<SkipForward className="size-3.5" aria-hidden="true" />
 						{t("actions.skipCurrent")}
+						<ShortcutKbd shortcut={shortcuts.skipCurrent} size="sm" />
 					</ToolbarButton>
 
 					<Popover open={queueOpen} onOpenChange={setQueueOpen}>
@@ -373,7 +392,9 @@ export function PlaybackDock() {
 											variant={canClear ? "destructive" : "outline"}
 											size="sm"
 											aria-label={t("actions.clearQueue")}
-											className="gap-1.5 disabled:transition-none"
+											aria-keyshortcuts={clearHint?.ariaKeyshortcuts}
+											data-pressed={clearPressed ? "" : undefined}
+											className="gap-1.5 disabled:transition-none data-pressed:scale-[0.97]"
 											onClick={() => void handleClearQueue()}
 										/>
 									}
@@ -383,10 +404,36 @@ export function PlaybackDock() {
 							<ListX className="size-3.5" aria-hidden="true" />
 							<span className="hidden md:inline">{t("actions.clearQueue")}</span>
 						</TooltipTrigger>
-						<TooltipContent side="top">{t("actions.clearQueue")}</TooltipContent>
+						<TooltipContent side="top" className="flex items-center gap-2">
+							<span>{t("actions.clearQueue")}</span>
+							<ShortcutKbd shortcut={shortcuts.clearQueue} size="sm" />
+						</TooltipContent>
+					</Tooltip>
+
+					<Tooltip>
+						<TooltipTrigger
+							render={
+								<ToolbarButton
+									render={
+										<NbButton
+											type="button"
+											variant="outline"
+											size="icon-sm"
+											aria-label={t("shortcuts.openDialog")}
+											onClick={() => setShortcutsOpen(true)}
+										/>
+									}
+								/>
+							}
+						>
+							<Keyboard className="size-3.5" aria-hidden="true" />
+						</TooltipTrigger>
+						<TooltipContent side="top">{t("shortcuts.openDialog")}</TooltipContent>
 					</Tooltip>
 				</Toolbar>
 			</div>
+
+			<ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} trigger={null} />
 		</aside>
 	);
 }

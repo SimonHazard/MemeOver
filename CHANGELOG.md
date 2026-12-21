@@ -8,6 +8,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- App/site (1.20.0): add opt-in machine-local global and in-app keyboard shortcuts for playback and overlay actions, configurable from Settings and the Playback Dock, managed by the persistent desktop background service so global hotkeys stay active when Settings is closed.
+
 - Bot (1.8.0): add the `/memeover skip` slash command and `skip_current` WebSocket feature so any server member can ask connected overlays running MemeOver 1.19+ to skip the current media. Discord confirms sending the request.
 - App/site (1.19.0): add a persistent Playback Dock across Settings tabs with local pause/resume, skip, queue preview popover with per-item removal and clear queue, handle server `SKIP_CURRENT` events, and add Skip/Clear queue actions to the system tray menu.
 

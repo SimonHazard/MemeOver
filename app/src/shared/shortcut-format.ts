@@ -1,0 +1,323 @@
+import {
+	OVERLAY_SHORTCUT_ACTIONS,
+	type OverlayShortcutAction,
+	type OverlayShortcuts,
+} from "./types";
+
+export type CanonicalShortcutModifier = "Mod" | "Control" | "Alt" | "Shift" | "Meta";
+
+export interface ParsedOverlayShortcut {
+	modifiers: CanonicalShortcutModifier[];
+	/** Canonical key token matching `global-hotkey` / Tauri accelerator naming. */
+	tauriKey: string;
+	/** Canonical key token matching `@ui-sdk/react/shortcuts` naming. */
+	uiSdkKey: string;
+	/** True for keys that can safely be registered globally without a modifier (F1-F24, Media/Volume keys). */
+	standaloneAllowed: boolean;
+}
+
+export type ShortcutValidationError =
+	| { code: "empty" }
+	| { code: "unsupported_key" }
+	| { code: "modifier_required" }
+	| { code: "duplicate"; conflictAction: OverlayShortcutAction };
+
+export type ShortcutValidationResult =
+	| {
+			ok: true;
+			accelerator: string;
+			uiSdkKeys: string;
+	  }
+	| ({ ok: false } & ShortcutValidationError);
+
+const MODIFIER_ORDER: readonly CanonicalShortcutModifier[] = [
+	"Mod",
+	"Control",
+	"Alt",
+	"Shift",
+	"Meta",
+];
+
+const MODIFIER_ALIASES: Record<string, CanonicalShortcutModifier> = {
+	mod: "Mod",
+	commandorcontrol: "Mod",
+	commandorctrl: "Mod",
+	cmdorctrl: "Mod",
+	cmdorcontrol: "Mod",
+	control: "Control",
+	ctrl: "Control",
+	alt: "Alt",
+	option: "Alt",
+	shift: "Shift",
+	meta: "Meta",
+	command: "Meta",
+	cmd: "Meta",
+	super: "Meta",
+};
+
+const TAURI_MODIFIER_MAP: Record<CanonicalShortcutModifier, string> = {
+	Mod: "CommandOrControl",
+	Control: "Control",
+	Alt: "Alt",
+	Shift: "Shift",
+	// global-hotkey 0.8.0 accepts Super/Command/Cmd (not Meta).
+	Meta: "Super",
+};
+
+const UISDK_MODIFIER_MAP: Record<CanonicalShortcutModifier, string> = {
+	Mod: "mod",
+	Control: "ctrl",
+	Alt: "alt",
+	Shift: "shift",
+	Meta: "meta",
+};
+
+interface KeyMapping {
+	tauri: string;
+	uiSdk: string;
+	standalone?: boolean;
+}
+
+const KEY_MAPPINGS: Record<string, KeyMapping> = {
+	// Arrows
+	arrowup: { tauri: "Up", uiSdk: "arrowup" },
+	up: { tauri: "Up", uiSdk: "arrowup" },
+	arrowdown: { tauri: "Down", uiSdk: "arrowdown" },
+	down: { tauri: "Down", uiSdk: "arrowdown" },
+	arrowleft: { tauri: "Left", uiSdk: "arrowleft" },
+	left: { tauri: "Left", uiSdk: "arrowleft" },
+	arrowright: { tauri: "Right", uiSdk: "arrowright" },
+	right: { tauri: "Right", uiSdk: "arrowright" },
+
+	// Navigation & editing
+	space: { tauri: "Space", uiSdk: "space" },
+	enter: { tauri: "Enter", uiSdk: "enter" },
+	escape: { tauri: "Escape", uiSdk: "escape" },
+	esc: { tauri: "Escape", uiSdk: "escape" },
+	backspace: { tauri: "Backspace", uiSdk: "backspace" },
+	delete: { tauri: "Delete", uiSdk: "delete" },
+	del: { tauri: "Delete", uiSdk: "delete" },
+	tab: { tauri: "Tab", uiSdk: "tab" },
+	home: { tauri: "Home", uiSdk: "home" },
+	end: { tauri: "End", uiSdk: "end" },
+	pageup: { tauri: "PageUp", uiSdk: "pageup" },
+	pagedown: { tauri: "PageDown", uiSdk: "pagedown" },
+	insert: { tauri: "Insert", uiSdk: "insert" },
+	pause: { tauri: "Pause", uiSdk: "pause" },
+	pausebreak: { tauri: "Pause", uiSdk: "pause" },
+	printscreen: { tauri: "PrintScreen", uiSdk: "printscreen" },
+	scrolllock: { tauri: "ScrollLock", uiSdk: "scrolllock" },
+	numlock: { tauri: "NumLock", uiSdk: "numlock" },
+	capslock: { tauri: "CapsLock", uiSdk: "capslock" },
+
+	// Punctuation / US code symbols supported by global-hotkey 0.8.0
+	backquote: { tauri: "Backquote", uiSdk: "`" },
+	"`": { tauri: "Backquote", uiSdk: "`" },
+	backslash: { tauri: "Backslash", uiSdk: "\\" },
+	"\\": { tauri: "Backslash", uiSdk: "\\" },
+	bracketleft: { tauri: "BracketLeft", uiSdk: "[" },
+	"[": { tauri: "BracketLeft", uiSdk: "[" },
+	bracketright: { tauri: "BracketRight", uiSdk: "]" },
+	"]": { tauri: "BracketRight", uiSdk: "]" },
+	comma: { tauri: "Comma", uiSdk: "," },
+	",": { tauri: "Comma", uiSdk: "," },
+	equal: { tauri: "Equal", uiSdk: "=" },
+	"=": { tauri: "Equal", uiSdk: "=" },
+	minus: { tauri: "Minus", uiSdk: "-" },
+	"-": { tauri: "Minus", uiSdk: "-" },
+	period: { tauri: "Period", uiSdk: "." },
+	".": { tauri: "Period", uiSdk: "." },
+	quote: { tauri: "Quote", uiSdk: "'" },
+	"'": { tauri: "Quote", uiSdk: "'" },
+	semicolon: { tauri: "Semicolon", uiSdk: ";" },
+	";": { tauri: "Semicolon", uiSdk: ";" },
+	slash: { tauri: "Slash", uiSdk: "/" },
+	"/": { tauri: "Slash", uiSdk: "/" },
+
+	// Numpad
+	numpadadd: { tauri: "NumpadAdd", uiSdk: "numpadadd" },
+	numadd: { tauri: "NumpadAdd", uiSdk: "numpadadd" },
+	numpaddecimal: { tauri: "NumpadDecimal", uiSdk: "numpaddecimal" },
+	numdecimal: { tauri: "NumpadDecimal", uiSdk: "numpaddecimal" },
+	numpaddivide: { tauri: "NumpadDivide", uiSdk: "numpaddivide" },
+	numdivide: { tauri: "NumpadDivide", uiSdk: "numpaddivide" },
+	numpadenter: { tauri: "NumpadEnter", uiSdk: "numpadenter" },
+	numenter: { tauri: "NumpadEnter", uiSdk: "numpadenter" },
+	numpadequal: { tauri: "NumpadEqual", uiSdk: "numpadequal" },
+	numequal: { tauri: "NumpadEqual", uiSdk: "numpadequal" },
+	numpadmultiply: { tauri: "NumpadMultiply", uiSdk: "numpadmultiply" },
+	nummultiply: { tauri: "NumpadMultiply", uiSdk: "numpadmultiply" },
+	numpadsubtract: { tauri: "NumpadSubtract", uiSdk: "numpadsubtract" },
+	numsubtract: { tauri: "NumpadSubtract", uiSdk: "numpadsubtract" },
+
+	// Media / volume keys (safe without modifiers)
+	audiovolumedown: { tauri: "AudioVolumeDown", uiSdk: "audiovolumedown", standalone: true },
+	volumedown: { tauri: "AudioVolumeDown", uiSdk: "audiovolumedown", standalone: true },
+	audiovolumeup: { tauri: "AudioVolumeUp", uiSdk: "audiovolumeup", standalone: true },
+	volumeup: { tauri: "AudioVolumeUp", uiSdk: "audiovolumeup", standalone: true },
+	audiovolumemute: { tauri: "AudioVolumeMute", uiSdk: "audiovolumemute", standalone: true },
+	volumemute: { tauri: "AudioVolumeMute", uiSdk: "audiovolumemute", standalone: true },
+	mediaplay: { tauri: "MediaPlay", uiSdk: "mediaplay", standalone: true },
+	mediapause: { tauri: "MediaPause", uiSdk: "mediapause", standalone: true },
+	mediaplaypause: { tauri: "MediaPlayPause", uiSdk: "mediaplaypause", standalone: true },
+	mediastop: { tauri: "MediaStop", uiSdk: "mediastop", standalone: true },
+	mediatracknext: { tauri: "MediaTrackNext", uiSdk: "mediatracknext", standalone: true },
+	mediatrackprevious: {
+		tauri: "MediaTrackPrevious",
+		uiSdk: "mediatrackprevious",
+		standalone: true,
+	},
+	mediatrackprev: { tauri: "MediaTrackPrevious", uiSdk: "mediatrackprevious", standalone: true },
+};
+
+function unwrapPhysicalToken(token: string): string {
+	if (token.length >= 3 && token.startsWith("[") && token.endsWith("]")) {
+		return token.slice(1, -1);
+	}
+	return token;
+}
+
+function resolveKeyMapping(rawToken: string): KeyMapping | null {
+	const token = unwrapPhysicalToken(rawToken.trim());
+	if (!token) return null;
+	const lower = token.toLowerCase();
+
+	const mapped = KEY_MAPPINGS[lower];
+	if (mapped) return mapped;
+
+	// Letters: A-Z or KeyA-KeyZ
+	const letterMatch = /^(?:key)?([a-z])$/i.exec(token);
+	if (letterMatch) {
+		const upper = letterMatch[1].toUpperCase();
+		return { tauri: upper, uiSdk: upper.toLowerCase() };
+	}
+
+	// Digits: 0-9 or Digit0-Digit9
+	const digitMatch = /^(?:digit)?([0-9])$/i.exec(token);
+	if (digitMatch) {
+		return { tauri: digitMatch[1], uiSdk: digitMatch[1] };
+	}
+
+	// Numpad digits: Numpad0-Numpad9 / Num0-Num9
+	const numpadDigitMatch = /^num(?:pad)?([0-9])$/i.exec(token);
+	if (numpadDigitMatch) {
+		return { tauri: `Numpad${numpadDigitMatch[1]}`, uiSdk: `numpad${numpadDigitMatch[1]}` };
+	}
+
+	// Function keys: F1-F24 (safe without modifiers)
+	const fnMatch = /^f([1-9]|1[0-9]|2[0-4])$/i.exec(token);
+	if (fnMatch) {
+		return { tauri: `F${fnMatch[1]}`, uiSdk: `f${fnMatch[1]}`, standalone: true };
+	}
+
+	return null;
+}
+
+export function parseOverlayShortcut(
+	shortcut: string | null | undefined,
+): ParsedOverlayShortcut | null {
+	if (typeof shortcut !== "string") return null;
+	const trimmed = shortcut.trim();
+	if (!trimmed) return null;
+
+	const rawTokens = trimmed.split("+");
+	const modifierSet = new Set<CanonicalShortcutModifier>();
+	let keyMapping: KeyMapping | null = null;
+
+	for (const raw of rawTokens) {
+		const token = raw.trim();
+		if (!token) return null;
+		const mod = MODIFIER_ALIASES[token.toLowerCase()];
+		if (mod) {
+			modifierSet.add(mod);
+			continue;
+		}
+		if (keyMapping !== null) {
+			// Only one non-modifier key per chord is valid.
+			return null;
+		}
+		keyMapping = resolveKeyMapping(token);
+		if (!keyMapping) return null;
+	}
+
+	if (!keyMapping) return null;
+
+	const modifiers = MODIFIER_ORDER.filter((mod) => modifierSet.has(mod));
+	return {
+		modifiers,
+		tauriKey: keyMapping.tauri,
+		uiSdkKey: keyMapping.uiSdk,
+		standaloneAllowed: keyMapping.standalone === true,
+	};
+}
+
+/** Converts a stored hotkey (e.g. `Mod+Shift+ArrowRight`) to a Tauri `global-hotkey` accelerator (`CommandOrControl+Shift+Right`). */
+export function toTauriAccelerator(shortcut: string | null | undefined): string | null {
+	const parsed = parseOverlayShortcut(shortcut);
+	if (!parsed) return null;
+	return [...parsed.modifiers.map((mod) => TAURI_MODIFIER_MAP[mod]), parsed.tauriKey].join("+");
+}
+
+/** Converts a stored hotkey (e.g. `Mod+Shift+ArrowRight`) to `@ui-sdk/react/shortcuts` syntax (`mod+shift+arrowright`). */
+export function toUiSdkShortcut(shortcut: string | null | undefined): string | null {
+	const parsed = parseOverlayShortcut(shortcut);
+	if (!parsed) return null;
+	return [...parsed.modifiers.map((mod) => UISDK_MODIFIER_MAP[mod]), parsed.uiSdkKey].join("+");
+}
+
+/** Canonical comparison key so equivalent spellings (e.g. `Mod+Shift+Right` and `CommandOrControl+Shift+ArrowRight`) match. */
+export function normalizeShortcutKey(shortcut: string | null | undefined): string | null {
+	return toTauriAccelerator(shortcut)?.toLowerCase() ?? null;
+}
+
+/** True when a chord has a non-Shift modifier (Ctrl/Alt/Meta/Mod), preventing global shortcuts from hijacking plain typing. */
+export function hasGlobalModifier(modifiers: readonly CanonicalShortcutModifier[]): boolean {
+	return modifiers.some((mod) => mod !== "Shift");
+}
+
+export function validateOverlayShortcut(
+	shortcut: string | null | undefined,
+	action: OverlayShortcutAction,
+	currentShortcuts: OverlayShortcuts,
+): ShortcutValidationResult {
+	if (typeof shortcut !== "string" || shortcut.trim().length === 0) {
+		return { ok: false, code: "empty" };
+	}
+
+	const parsed = parseOverlayShortcut(shortcut);
+	if (!parsed) {
+		return { ok: false, code: "unsupported_key" };
+	}
+
+	if (!parsed.standaloneAllowed && !hasGlobalModifier(parsed.modifiers)) {
+		return { ok: false, code: "modifier_required" };
+	}
+
+	const accelerator = [
+		...parsed.modifiers.map((mod) => TAURI_MODIFIER_MAP[mod]),
+		parsed.tauriKey,
+	].join("+");
+	const candidateKey = accelerator.toLowerCase();
+
+	for (const otherAction of OVERLAY_SHORTCUT_ACTIONS) {
+		if (otherAction === action) continue;
+		const existing = normalizeShortcutKey(currentShortcuts[otherAction]);
+		if (existing && existing === candidateKey) {
+			return { ok: false, code: "duplicate", conflictAction: otherAction };
+		}
+	}
+
+	const uiSdkKeys = [
+		...parsed.modifiers.map((mod) => UISDK_MODIFIER_MAP[mod]),
+		parsed.uiSdkKey,
+	].join("+");
+
+	return { ok: true, accelerator, uiSdkKeys };
+}
+
+export function areOverlayShortcutsEqual(a: OverlayShortcuts, b: OverlayShortcuts): boolean {
+	for (const action of OVERLAY_SHORTCUT_ACTIONS) {
+		if (a[action] !== b[action]) return false;
+	}
+	return true;
+}

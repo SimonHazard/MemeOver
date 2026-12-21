@@ -1,7 +1,7 @@
 {
 	"name": "@memeover/app",
 	"private": true,
-	"version": "1.19.0",
+	"version": "1.20.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
@@ -19,11 +19,13 @@
 		"@memeover/shared": "workspace:*",
 		"@memeover/ui": "workspace:*",
 		"@tanstack/react-form": "^1.33.6",
+		"@tanstack/react-hotkeys": "^1.1.0",
 		"@tanstack/react-query": "^5.108.9",
 		"@tanstack/react-router": "^1.171.0",
 		"@tauri-apps/api": "^2.13.0",
 		"@tauri-apps/plugin-autostart": "^2.7.0",
 		"@tauri-apps/plugin-dialog": "^2.9.0",
+		"@tauri-apps/plugin-global-shortcut": "^2.4.1",
 		"@tauri-apps/plugin-opener": "^2.7.3",
 		"@tauri-apps/plugin-process": "^2.4.0",
 		"@tauri-apps/plugin-store": "^2.5.1",
