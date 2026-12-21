@@ -1,6 +1,7 @@
 import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { CURRENT_SCHEMA_VERSION, DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
+import { checkVideoStyleChange, timedVideo } from "./video-style";
 
 // The desktop side of the browser source feature, on the real overlay.html: what the stream's
 // sound controls and failure notice do on the streamer's own screen.
@@ -462,4 +463,21 @@ test("the overlay restores tray and source controls without a settings window", 
 		return String(call?.args.value);
 	});
 	expect(JSON.parse(Buffer.from(log, "base64url").toString()).q).toBe("sc");
+});
+
+test("desktop keeps the playing video and timer on style changes", async ({ page }) => {
+	await page.clock.install();
+	await openOverlay(page, timedVideo, { ...media, text: "Caption" });
+	await checkVideoStyleChange(page, async (surpriseOverlay) => {
+		await emit(
+			page,
+			"settings-changed",
+			savedSettings({
+				...timedVideo,
+				surpriseOverlay,
+				bgEnabled: surpriseOverlay,
+				textPosition: "overlay-top",
+			}),
+		);
+	});
 });

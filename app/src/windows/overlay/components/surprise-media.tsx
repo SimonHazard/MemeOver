@@ -18,6 +18,8 @@ export function SurpriseMedia({
 	ratio,
 	previewHeight,
 	replay = false,
+	enabled = true,
+	classicCaption,
 	children,
 }: {
 	item: Pick<
@@ -31,6 +33,8 @@ export function SurpriseMedia({
 	>;
 	previewHeight?: number;
 	replay?: boolean;
+	enabled?: boolean;
+	classicCaption?: ReactNode;
 	settings: Pick<
 		Settings,
 		| "mediaSize"
@@ -46,6 +50,16 @@ export function SurpriseMedia({
 	ratio: number;
 	children: ReactNode;
 }) {
+	// The keyed frame stays mounted when the author and caption move around the player.
+	if (!enabled)
+		return (
+			<div className="relative inline-block">
+				<div key="media" className="contents">
+					{children}
+				</div>
+				{classicCaption}
+			</div>
+		);
 	const { mediaSize, textSize, textPosition, position, bgEnabled, bgPadding, bgBorderWidth } =
 		settings;
 	const style = settings.surpriseStyle;
@@ -111,6 +125,7 @@ export function SurpriseMedia({
 			)}
 			{/* Wait for the first drawable frame so loading never consumes the zoom. */}
 			<div
+				key="media"
 				className="surprise-media"
 				data-enter={(ratio > 0 && style.zoomMs > 0 && (!previewHeight || replay)) || undefined}
 			>

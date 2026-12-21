@@ -55,21 +55,39 @@ export function pickStoredProfileSettings(settings: unknown): Partial<OverlayPro
 	);
 }
 
+// These fields shipped together in 1.8. A subset indicates a partial import.
+const notificationFields = [
+	"connectionNotificationsEnabled",
+	"connectionNotificationPosition",
+	"connectionNotificationDuration",
+] as const;
+
+function isClassicSnapshot(stored: Partial<OverlayProfileSettings>) {
+	if ("surpriseOverlay" in stored) return false;
+	const notifications = notificationFields.filter((key) => key in stored).length;
+	if (notifications !== 0 && notifications !== notificationFields.length) return false;
+	// Full profiles gained bot sources in 1.3, the queue limit in 1.6, then notifications.
+	if (notifications && !("maxQueuedPerAuthor" in stored)) return false;
+	if ("maxQueuedPerAuthor" in stored && !("showBotAppSources" in stored)) return false;
+	return OVERLAY_PROFILE_FIELDS.every(
+		(key) =>
+			key in stored ||
+			key === "surpriseOverlay" ||
+			key === "surpriseStyle" ||
+			key === "maxQueuedPerAuthor" ||
+			key === "showBotAppSources" ||
+			notificationFields.some((field) => field === key),
+	);
+}
+
 export function resolveOverlayProfileSettings(
 	stored: Partial<OverlayProfileSettings>,
 	current: OverlayProfileSettings,
 ): OverlayProfileSettings {
-	// Full snapshots from before the redesign represent the classic look.
-	// Partial imports still inherit unspecified choices from the active profile.
-	const legacy =
-		!("surpriseOverlay" in stored) &&
-		OVERLAY_PROFILE_FIELDS.every(
-			(key) => key === "surpriseOverlay" || key === "surpriseStyle" || key in stored,
-		);
 	return pickOverlayProfileSettings({
 		...current,
 		...stored,
-		...(legacy ? { surpriseOverlay: false } : {}),
+		...(isClassicSnapshot(stored) ? { surpriseOverlay: false } : {}),
 	});
 }
 

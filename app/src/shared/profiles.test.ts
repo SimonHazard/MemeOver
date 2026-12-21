@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { resolveBrowserSourceProfile } from "./browser-source";
 import {
 	parseOverlayProfileImport,
 	pickOverlayProfileSettings,
@@ -80,4 +81,42 @@ test("classic snapshots restore their layout while partial profiles inherit it",
 	const { surpriseOverlay: _, ...legacy } = settings;
 	expect(resolveOverlayProfileSettings(legacy, settings).surpriseOverlay).toBe(false);
 	expect(resolveOverlayProfileSettings({ mediaSize: 45 }, settings).surpriseOverlay).toBe(true);
+});
+
+test("complete historical profiles restore Classic on desktop and stream without resetting newer fields", () => {
+	const {
+		surpriseOverlay,
+		surpriseStyle,
+		connectionNotificationsEnabled,
+		connectionNotificationPosition,
+		connectionNotificationDuration,
+		...v16
+	} = settings;
+	const { maxQueuedPerAuthor, ...v13 } = v16;
+	const { showBotAppSources, ...original } = v13;
+	const { mediaSize, ...partial } = v16;
+	const current = {
+		...DEFAULT_SETTINGS,
+		surpriseOverlay: true,
+		connectionNotificationDuration: 12,
+	};
+	for (const [snapshot, classic] of [
+		[original, true],
+		[v13, true],
+		[v16, true],
+		[partial, false],
+		[{ ...v16, connectionNotificationDuration }, false],
+		[{ ...v16, surpriseOverlay: true }, false],
+	] as const) {
+		const imported = parseOverlayProfileImport(
+			JSON.stringify({ name: "Legacy", settings: snapshot }),
+		);
+		const applied = resolveOverlayProfileSettings(
+			imported.settings,
+			pickOverlayProfileSettings(current),
+		);
+		expect(applied.surpriseOverlay).toBe(!classic);
+		if (classic) expect(applied.connectionNotificationDuration).toBe(12);
+		expect(resolveBrowserSourceProfile(imported.id, current, [imported])).toEqual(applied);
+	}
 });

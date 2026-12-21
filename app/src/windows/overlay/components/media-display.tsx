@@ -280,14 +280,10 @@ export function MediaDisplay({
 							? 0
 							: settings.volume / 100;
 					}}
-					onLoadedData={
-						surprise
-							? (e) => {
-									const { videoWidth, videoHeight } = e.currentTarget;
-									if (videoHeight) setRatio(videoWidth / videoHeight);
-								}
-							: undefined
-					}
+					onLoadedData={(e) => {
+						const { videoWidth, videoHeight } = e.currentTarget;
+						if (videoHeight) setRatio(videoWidth / videoHeight);
+					}}
 					onPlay={startTimer}
 					onEnded={videoBackedGif ? undefined : onVideoEnd}
 					onError={onMediaError}
@@ -303,7 +299,7 @@ export function MediaDisplay({
 					alt=""
 					onLoad={(e) => {
 						const { naturalWidth, naturalHeight } = e.currentTarget;
-						if (surprise && naturalHeight) setRatio(naturalWidth / naturalHeight);
+						if (naturalHeight) setRatio(naturalWidth / naturalHeight);
 						startTimer();
 					}}
 					onError={onMediaError}
@@ -362,45 +358,36 @@ export function MediaDisplay({
 		);
 	})();
 
-	if (surprise)
-		return withBackground(
-			<SurpriseMedia item={item} settings={settings} ratio={ratio}>
-				{mediaNode}
-			</SurpriseMedia>,
-		);
-
-	// When using an overlay caption, wrap the media in a tight relative box so the
-	// absolute caption is bounded by the rendered media (not by the wider bg container).
-	const mediaWithOverlayCaption = useOverlay ? (
-		<div className="relative inline-block">
-			{mediaNode}
+	// Keep the player under the same elements across live style, caption and background edits.
+	const inlineCaption =
+		!surprise && useInlineCaption ? (
+			<InlineCaption text={caption} width={boxSize} color={textColor} fontSize={textSize} />
+		) : null;
+	const overlayCaption =
+		!surprise && useOverlay ? (
 			<OverlayCaption
 				text={caption}
 				color={textColor}
 				fontSize={textSize}
 				anchorClass={overlayAnchorClass(textPosition)}
 			/>
-		</div>
-	) : (
-		mediaNode
-	);
-
-	const inlineCaptionNode = useInlineCaption ? (
-		<InlineCaption text={caption} width={boxSize} color={textColor} fontSize={textSize} />
-	) : null;
-
-	const mediaContent = (
-		<>
-			{textPosition === "above" && inlineCaptionNode}
-			{mediaWithOverlayCaption}
-			{textPosition === "below" && inlineCaptionNode}
-		</>
-	);
-
+		) : null;
 	return (
 		<div className="flex flex-col items-center gap-2">
-			{authorBadge}
-			{withBackground(mediaContent)}
+			{!surprise && authorBadge}
+			<div style={bgWrapperStyle} className="flex flex-col items-center gap-2">
+				{textPosition === "above" && inlineCaption}
+				<SurpriseMedia
+					item={item}
+					settings={settings}
+					ratio={ratio}
+					enabled={surprise}
+					classicCaption={overlayCaption}
+				>
+					{mediaNode}
+				</SurpriseMedia>
+				{textPosition === "below" && inlineCaption}
+			</div>
 		</div>
 	);
 }

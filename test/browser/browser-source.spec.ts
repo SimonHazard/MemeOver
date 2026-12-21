@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Browser, expect, type Page, test, type WebSocketRoute } from "@playwright/test";
+import { checkVideoStyleChange, timedVideo } from "./video-style";
 
 const guildId = "123456789012345678";
 const token = "source-test-token";
@@ -18,7 +19,7 @@ const base64Json = (value: unknown) => Buffer.from(JSON.stringify(value)).toStri
 /** What the local server does: adds the desktop's published controls to each check's answer. */
 async function publishControls(
 	page: Page,
-	controls: { s: number; c: number; m: string[]; a: boolean; q?: string },
+	controls: { s: number; c: number; m: string[]; a: boolean; q?: string; p?: object },
 ) {
 	await page.unroute(SOURCE_CHECK);
 	await page.route(SOURCE_CHECK, async (route) => {
@@ -925,4 +926,18 @@ test("without autoplay permission, the real probe keeps the sound off and offers
 	} finally {
 		await browser.close();
 	}
+});
+
+test("live source keeps the playing video and timer on style changes", async ({ page }) => {
+	await page.clock.install();
+	await openSource(page, { autoplay: true, overrides: { live: "1", p: base64Json(timedVideo) } });
+	await checkVideoStyleChange(page, async (surpriseOverlay) => {
+		await publishControls(page, {
+			s: 0,
+			c: 0,
+			m: [],
+			a: false,
+			p: { ...timedVideo, surpriseOverlay },
+		});
+	});
 });
