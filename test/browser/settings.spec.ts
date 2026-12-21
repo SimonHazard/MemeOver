@@ -359,7 +359,7 @@ test("the browser source is opt-in and copies a link with credentials only after
 
 	// The plugin cannot stop: turning it off asks for a restart.
 	await toggle.click();
-	expect((await settings(page)).browserSourceEnabled).toBe(false);
+	await expect.poll(async () => (await settings(page)).browserSourceEnabled).toBe(false);
 	await page.getByRole("button", { name: "Restart MemeOver" }).click();
 	await expect.poll(() => page.evaluate(() => localStorage.getItem("test-restarted"))).toBe("1");
 });
@@ -537,7 +537,7 @@ test("an enabled source starts again at launch, before the Stream tab is opened"
 	await streamTab(page);
 	await page.getByRole("switch", { name: "Browser source" }).click();
 	await expect(page.getByLabel("Source link", { exact: true })).toBeVisible();
-	// A new launch: the server is gone and the settings window loads hidden, on its first tab.
+	// A new launch: the server is gone and the desktop runtime starts before the Stream tab opens.
 	await page.evaluate(() => sessionStorage.removeItem("test-source-running"));
 	await page.reload();
 	await expect

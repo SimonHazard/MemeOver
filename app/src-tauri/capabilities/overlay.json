@@ -8,6 +8,13 @@
     "core:event:default",
     "store:default",
     "core:window:allow-show",
+    "allow-update-tray-labels",
+    "allow-set-tray-overlay-muted",
+    "allow-start-browser-source",
+    "allow-browser-source-status",
+    "allow-set-browser-source-controls",
+    "allow-auto-update-stage",
+    "updater:allow-check",
     "allow-set-overlay-click-through",
     "allow-move-overlay-to-monitor"
   ]

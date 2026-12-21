@@ -26,9 +26,15 @@ const browser = await startWdioSession(capabilities);
 try {
 	const handles = await browser.getWindowHandles();
 	assert.ok(handles.includes("overlay"), "Tauri created the overlay window");
+	await browser.switchToWindow("overlay");
+	await browser.$('html[data-window="overlay"] #root > .fixed').waitForExist();
+	await browser.waitUntil(async () => (await browser.getWindowHandles()).includes("settings"));
 	await browser.switchToWindow("settings");
 	await browser.$('main nav button[aria-current="page"]').waitForDisplayed();
-	console.log("Native settings navigation is visible and the overlay window exists.");
+	await browser.closeWindow();
+	await browser.waitUntil(async () => !(await browser.getWindowHandles()).includes("settings"));
+	assert.deepEqual(await browser.getWindowHandles(), ["overlay"]);
+	console.log("Settings navigation was visible and closing it left only the overlay.");
 } finally {
 	await cleanupWdioSession(browser);
 }

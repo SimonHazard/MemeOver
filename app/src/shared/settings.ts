@@ -33,13 +33,16 @@ export async function persistSettings(settings: Settings): Promise<void> {
 
 let settingsPatchQueue: Promise<void> = Promise.resolve();
 
-/** Serialize read/merge/save/notify in this window so concurrent edits see the latest write. */
+/** Tray and form edits now run in separate WebViews sharing the same store. */
 export function patchSettings(mutator: (settings: Settings) => Settings): Promise<Settings> {
-	const pending = settingsPatchQueue.then(async () => {
+	const write = async () => {
 		const updated = normalizeSettings(mutator(await loadSettings()));
 		await persistSettings(updated);
 		return updated;
-	});
+	};
+	const pending = settingsPatchQueue.then(
+		() => globalThis.navigator?.locks?.request("memeover-settings", write) ?? write(),
+	);
 	// Keep each caller's rejection while allowing later edits to run after a failed operation.
 	settingsPatchQueue = pending.then(
 		() => undefined,

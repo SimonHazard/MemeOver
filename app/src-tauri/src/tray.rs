@@ -19,7 +19,7 @@ pub struct TrayState {
 }
 
 /// Update the translatable labels of the tray context menu.
-/// Called by the settings page at startup and after every language change.
+/// Called by the overlay at startup and after every language change.
 #[tauri::command]
 pub fn update_tray_labels(
     state: tauri::State<TrayState>,
@@ -56,7 +56,7 @@ pub fn update_tray_labels(
 }
 
 /// Reassert the tray mute checkmark from the persisted setting. Clicking a check
-/// item toggles it natively, so the settings page calls this after every change.
+/// item toggles it natively, so the desktop calls this after every change.
 #[tauri::command]
 pub fn set_tray_overlay_muted(state: tauri::State<TrayState>, muted: bool) -> Result<(), String> {
     state
@@ -111,12 +111,13 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
             } = event
             {
                 let app = tray.app_handle();
-                if let Some(win) = app.get_webview_window("settings") {
-                    if win.is_visible().unwrap_or(false) {
-                        let _ = win.hide();
-                    } else {
-                        settings_window::show(app);
-                    }
+                if let Some(win) = app
+                    .get_webview_window("settings")
+                    .filter(|w| w.is_visible().unwrap_or(false))
+                {
+                    let _ = win.close();
+                } else {
+                    settings_window::show(app);
                 }
             }
         })
@@ -126,10 +127,10 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
             }
             "hide" => {
                 if let Some(w) = app.get_webview_window("settings") {
-                    let _ = w.hide();
+                    let _ = w.close();
                 }
             }
-            // The settings page owns persistence: it flips the setting, then
+            // The overlay owns persistence: it flips the setting, then
             // reasserts the checkmark with `set_tray_overlay_muted`.
             "toggle_overlay_mute" => {
                 let _ = app.emit("overlay-mute-toggle-requested", ());

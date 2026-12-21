@@ -1,22 +1,77 @@
-import type { Transition } from "framer-motion";
 import type { FloatingReaction } from "@/shared/types";
 
-type ReactionKeyframes = {
+// Motion 14 easing samples. Mixed-axis presets need different progress on
+// each axis, but additive transform animations force Chrome off the compositor.
+const easing = {
+	linear: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+	easeOut: [0, 0.1606, 0.3084, 0.4452, 0.5709, 0.6846, 0.7851, 0.8704, 0.9377, 0.983, 1],
+	easeIn: [0, 0.017, 0.0623, 0.1296, 0.2149, 0.3154, 0.4291, 0.5548, 0.6916, 0.8394, 1],
+	easeInOut: [0, 0.0197, 0.0817, 0.1874, 0.3319, 0.5, 0.6681, 0.8126, 0.9183, 0.9803, 1],
+	circIn: [0, 0.005, 0.0202, 0.0461, 0.0835, 0.134, 0.2, 0.2859, 0.4, 0.5641, 1],
+	circOut: [0, 0.4359, 0.6, 0.7141, 0.8, 0.866, 0.9165, 0.9539, 0.9798, 0.995, 1],
+	backOut: [0, 0.4001, 0.6883, 0.8843, 1.0055, 1.0673, 1.0845, 1.0711, 1.0418, 1.0122, 1],
+};
+type Ease = keyof typeof easing;
+type Timing = { duration: number; times: number[]; ease: Ease | Ease[] };
+type Transition = Timing | (Record<string, Timing> & { times?: never });
+type Track = {
 	initial: Record<string, number | string>;
 	animate: Record<string, Array<number | string>>;
 	transition: Transition;
-	child?: {
-		initial: Record<string, number | string>;
-		animate: Record<string, Array<number | string>>;
-		transition: Transition;
-	};
-	particles?: Array<{
-		id: string;
-		initial: Record<string, number | string>;
-		animate: Record<string, Array<number | string>>;
-		transition: Transition;
-	}>;
 };
+type ReactionKeyframes = Track & { child?: Track; particles?: Array<Track & { id: string }> };
+
+// Each node has a single time grid. Bake mixed curves once at spawn;
+// straight travel, waves and particles use native easing directly.
+export function animateReaction(node: Element, { animate, transition }: Track): Animation {
+	const timingFor = (key: string): Timing => (transition.times ? transition : transition[key]);
+	const { duration, times } = timingFor("x");
+	const keys = ["x", "y", "scale", "scaleX", "scaleY", "rotate"].filter((key) => animate[key]);
+	const common = timingFor("x").ease;
+	const uniform = keys.every((key) => timingFor(key).ease === common);
+	const native: Partial<Record<Ease, string>> = {
+		linear: "linear",
+		easeOut: "ease-out",
+		easeInOut: "ease-in-out",
+	};
+	const nativeEase = uniform && typeof common === "string" ? native[common] : undefined;
+	const steps = nativeEase ? 1 : 10;
+	const frames: Keyframe[] = [];
+	const tracks = keys.map((key) => ({
+		fn: key === "x" ? "translateX" : key === "y" ? "translateY" : key,
+		unit: key === "x" ? "vw" : key === "y" ? "vh" : key === "rotate" ? "deg" : "",
+		values: animate[key].map((value) => Number.parseFloat(String(value))),
+		ease: timingFor(key).ease,
+	}));
+	for (let i = 0; i < times.length - 1; i++) {
+		for (let j = i === 0 ? 0 : 1; j <= steps; j++) {
+			let transform = "";
+			for (const { fn, unit, values, ease } of tracks) {
+				const progress = nativeEase ? j : easing[Array.isArray(ease) ? ease[i] : ease][j];
+				const value = values[i] + (values[i + 1] - values[i]) * progress;
+				transform += ` ${fn}(${value}${unit})`;
+			}
+			frames.push({
+				offset: j === steps ? times[i + 1] : times[i] + ((times[i + 1] - times[i]) * j) / steps,
+				transform,
+				easing: nativeEase ?? "linear",
+			});
+		}
+	}
+	return node.animate(frames, { duration: duration * 1000, fill: "both" });
+}
+
+export function animateOpacity(node: Element, { animate, transition }: Track) {
+	const { times, duration, ease } = transition.times ? transition : transition.opacity;
+	return node.animate(
+		{
+			opacity: animate.opacity.map(Number),
+			offset: times,
+			easing: ease === "easeOut" ? "ease-out" : "linear",
+		},
+		{ duration: duration * 1000, fill: "both" },
+	);
+}
 
 const FIREWORK_PARTICLES = [
 	{ id: "up-left", x: -8, y: -7, rotate: -28 },

@@ -424,3 +424,40 @@ test("only the desktop overlay logs displayed memes to the history", async ({ pa
 	await expect.poll(async () => (await historyWrites()).length).toBeGreaterThan(0);
 	expect((await historyWrites())[0]?.[0]?.media_url).toBe(videoUrl);
 });
+
+test("the overlay restores tray and source controls without a settings window", async ({
+	page,
+}) => {
+	await openOverlay(page, { browserSourceEnabled: true }, null);
+	const commands = () =>
+		page.evaluate(() =>
+			(window as unknown as DesktopStubWindow).desktopInvoked.map(({ command }) => command),
+		);
+	await expect
+		.poll(commands)
+		.toEqual(
+			expect.arrayContaining([
+				"update_tray_labels",
+				"set_tray_overlay_muted",
+				"set_browser_source_controls",
+				"start_browser_source",
+			]),
+		);
+	await emit(page, "skip-current");
+	await emit(page, "clear-queue");
+	await expect
+		.poll(
+			async () =>
+				(await commands()).filter((command) => command === "set_browser_source_controls").length,
+		)
+		.toBe(3);
+	await page.reload();
+	await expect.poll(commands).toContain("set_browser_source_controls");
+	const log = await page.evaluate(() => {
+		const call = (window as unknown as DesktopStubWindow).desktopInvoked.find(
+			({ command }) => command === "set_browser_source_controls",
+		);
+		return String(call?.args.value);
+	});
+	expect(JSON.parse(Buffer.from(log, "base64url").toString()).q).toBe("sc");
+});

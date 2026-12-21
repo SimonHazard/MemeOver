@@ -1,33 +1,33 @@
 import { expect, test } from "bun:test";
 import { requestSettingsClose, settingsCloseRequests } from "./settings-close";
 
-test("native close hides the window when no form blocks it", async () => {
-	let hidden = false;
+test("native close destroys the window when no form blocks it", async () => {
+	let destroyed = false;
 	await requestSettingsClose(async () => {
-		hidden = true;
+		destroyed = true;
 	});
-	expect(hidden).toBe(true);
+	expect(destroyed).toBe(true);
 });
 
 test("unsaved edits intercept closure; removing the guard restores closure", async () => {
-	let hides = 0;
+	let closures = 0;
 	const guard = (event: Event) => event.preventDefault();
 	settingsCloseRequests.addEventListener("close", guard);
 	try {
 		await requestSettingsClose(async () => {
-			hides++;
+			closures++;
 		});
-		expect(hides).toBe(0);
+		expect(closures).toBe(0);
 	} finally {
 		settingsCloseRequests.removeEventListener("close", guard);
 	}
 	await requestSettingsClose(async () => {
-		hides++;
+		closures++;
 	});
-	expect(hides).toBe(1);
+	expect(closures).toBe(1);
 });
 
-test("close completion waits for the native hide operation", async () => {
+test("close completion waits for the native destroy operation", async () => {
 	let finish!: () => void;
 	let completed = false;
 	const pending = requestSettingsClose(

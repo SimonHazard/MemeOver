@@ -163,3 +163,25 @@ for (const position of ["center", "top", "bottom", "bottom-left"]) {
 		});
 	}
 }
+
+test("the media spring starts at 0.3, overshoots and settles at 280 ms", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/test/browser/overlay.html?popup");
+	const sample = await page.locator(".overlay-pop").evaluate((node) => {
+		// Restart after navigation so slow runners can seek the same points deterministically.
+		const element = node as HTMLElement;
+		element.style.animationName = "none";
+		void element.offsetWidth;
+		element.style.animationName = "";
+		const animation = element.getAnimations()[0];
+		animation.pause();
+		const scales = [0, 70, 160, 280].map((ms) => {
+			animation.currentTime = ms;
+			return new DOMMatrix(getComputedStyle(element).transform).a;
+		});
+		return { duration: animation.effect?.getTiming().duration, scales };
+	});
+	expect(sample.duration).toBe(280);
+	for (const [index, value] of [0.3, 0.824, 1.0106, 1].entries())
+		expect(sample.scales[index]).toBeCloseTo(value, 2);
+});

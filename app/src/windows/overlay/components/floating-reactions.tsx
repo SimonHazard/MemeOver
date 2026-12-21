@@ -1,8 +1,11 @@
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { memo, useMemo } from "react";
+import { memo, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useAppStore } from "@/shared/store";
 import type { FloatingReaction } from "@/shared/types";
-import { buildReactionKeyframes } from "./floating-reaction-animations";
+import {
+	animateOpacity,
+	animateReaction,
+	buildReactionKeyframes,
+} from "./floating-reaction-animations";
 
 function ReactionContent({
 	reaction,
@@ -39,8 +42,27 @@ const ReactionItem = memo(function ReactionItem({
 		() => buildReactionKeyframes(reaction, reduceMotion),
 		[reaction, reduceMotion],
 	);
+	const ref = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const root = ref.current;
+		if (!root) return;
+		const main = animateOpacity(root, keyframes);
+		const animations = [main, animateReaction(root, keyframes)];
+		if (keyframes.child) animations.push(animateReaction(root.children[0], keyframes.child));
+		const particles = keyframes.particles ?? [];
+		particles.forEach((particle, i) => {
+			const node = root.children[root.children.length - particles.length + i];
+			animations.push(animateReaction(node, particle), animateOpacity(node, particle));
+		});
+		main.onfinish = () => onComplete(reaction.id);
+		return () => {
+			main.onfinish = null;
+			for (const animation of animations) animation.cancel();
+		};
+	}, [keyframes, onComplete, reaction.id]);
 	return (
-		<motion.div
+		<div
+			ref={ref}
 			className="absolute select-none flex items-center justify-center"
 			style={{
 				left: `${reaction.leftPct}%`,
@@ -48,59 +70,52 @@ const ReactionItem = memo(function ReactionItem({
 				fontSize: `${reaction.sizeVmin}vmin`,
 				lineHeight: 1,
 				transformOrigin: "50% 100%",
-				translateX: "-50%",
+				translate: "-50%",
 			}}
-			initial={keyframes.initial}
-			animate={keyframes.animate}
-			transition={keyframes.transition}
-			onAnimationComplete={() => onComplete(reaction.id)}
 		>
 			{keyframes.child ? (
-				<motion.div
-					className="flex items-center justify-center"
-					initial={keyframes.child.initial}
-					animate={keyframes.child.animate}
-					transition={keyframes.child.transition}
-				>
+				<div className="flex items-center justify-center">
 					<ReactionContent reaction={reaction} />
-				</motion.div>
+				</div>
 			) : (
 				<ReactionContent reaction={reaction} />
 			)}
 			{keyframes.particles?.map((particle) => (
-				<motion.div
+				<div
 					key={`${reaction.id}-${particle.id}`}
 					className="absolute inset-0 flex items-center justify-center"
-					initial={particle.initial}
-					animate={particle.animate}
-					transition={particle.transition}
 				>
 					<ReactionContent reaction={reaction} decorative />
-				</motion.div>
+				</div>
 			))}
-		</motion.div>
+		</div>
 	);
 });
+
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function subscribeMotion(change: () => void) {
+	const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+	query.addEventListener("change", change);
+	return () => query.removeEventListener("change", change);
+}
 
 /** `leftPct` and `durationMs` are stamped at spawn-time (not render-time) so each
  *  reaction keeps a stable trajectory across re-renders / strict-mode double invokes. */
 export function FloatingReactions() {
 	const reactions = useAppStore((s) => s.reactions);
 	const removeReaction = useAppStore((s) => s.removeReaction);
-	const reduceMotion = useReducedMotion();
+	const reduceMotion = useSyncExternalStore(subscribeMotion, reduced);
 
 	return (
 		<div className="fixed inset-0 overflow-hidden pointer-events-none z-10">
-			<AnimatePresence>
-				{reactions.map((r) => (
-					<ReactionItem
-						key={r.id}
-						reaction={r}
-						reduceMotion={reduceMotion === true}
-						onComplete={removeReaction}
-					/>
-				))}
-			</AnimatePresence>
+			{reactions.map((r) => (
+				<ReactionItem
+					key={r.id}
+					reaction={r}
+					reduceMotion={reduceMotion}
+					onComplete={removeReaction}
+				/>
+			))}
 		</div>
 	);
 }

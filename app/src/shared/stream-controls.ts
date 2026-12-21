@@ -11,7 +11,7 @@ import { loadSettings, patchSettings } from "./settings";
 import { useAppStore } from "./store";
 import type { BrowserSourceStartError, OverlayMonitor, Settings } from "./types";
 
-// ─── Settings-window controls for the Stream tab and the tray ─────────────────
+// ─── Desktop controls for the Stream tab and the tray ─────────────────
 
 function toStartError(error: unknown): BrowserSourceStartError {
 	return error === "restart_required" || error === "port_in_use" || error === "invalid_port"
@@ -19,16 +19,23 @@ function toStartError(error: unknown): BrowserSourceStartError {
 		: "unknown";
 }
 
+function reportSource(port: number | null, error: BrowserSourceStartError | null) {
+	const state = useAppStore.getState();
+	if (state.browserSourceRunningPort === port && state.browserSourceError === error) return;
+	useAppStore.setState({ browserSourceRunningPort: port, browserSourceError: error });
+	void emit("browser-source-status-changed", { port, error });
+}
+
 /** Serve the browser source page on `port` for this session. The result is mirrored in the app store. */
 export async function startBrowserSource(port: number): Promise<BrowserSourceStartError | null> {
 	try {
 		const running = await invoke<number>("start_browser_source", { port });
-		useAppStore.setState({ browserSourceRunningPort: running, browserSourceError: null });
+		reportSource(running, null);
 		return null;
 	} catch (error) {
 		console.warn("[Browser source] Could not start:", error);
 		const code = toStartError(error);
-		useAppStore.setState({ browserSourceError: code });
+		reportSource(useAppStore.getState().browserSourceRunningPort, code);
 		return code;
 	}
 }
@@ -36,7 +43,7 @@ export async function startBrowserSource(port: number): Promise<BrowserSourceSta
 /** Mirrors the server's real state and restarts an enabled source whose server has died. */
 export async function refreshBrowserSourceStatus(): Promise<void> {
 	const running = await invoke<number | null>("browser_source_status");
-	useAppStore.setState({ browserSourceRunningPort: running });
+	reportSource(running, running === null ? useAppStore.getState().browserSourceError : null);
 	if (running !== null) return;
 	const settings = await loadSettings();
 	if (settings.browserSourceEnabled) await startBrowserSource(settings.browserSourcePort);
@@ -86,13 +93,21 @@ export async function setDesktopOverlayMuted(
  * Publishes the streamer's skip, clear and moderation actions for loaded browser sources, which
  * read them on their next liveness check. Every action already passes through these events.
  */
-async function publishSourceControls(initial: Settings): Promise<void> {
-	let skip = 0;
-	let clear = 0;
-	let commandLog = "";
+async function publishSourceControls(
+	initial: Settings,
+	watch: (enabled: boolean) => void,
+): Promise<void> {
+	// Reloading the overlay must not rewind the command log of an open OBS page.
+	const storage = globalThis.sessionStorage;
+	let skip = Number(storage?.getItem("source-skip") ?? 0);
+	let clear = Number(storage?.getItem("source-clear") ?? 0);
+	let commandLog = storage?.getItem("source-log") ?? "";
 	let settings = initial;
 	let pending = Promise.resolve();
 	const publish = () => {
+		storage?.setItem("source-skip", String(skip));
+		storage?.setItem("source-clear", String(clear));
+		storage?.setItem("source-log", commandLog);
 		const { mutedAuthors, hideAnonymous } = settings;
 		const value = encodeSourceControls({
 			skip,
@@ -121,6 +136,7 @@ async function publishSourceControls(initial: Settings): Promise<void> {
 	});
 	await listen<Settings>("settings-changed", (event) => {
 		settings = event.payload;
+		watch(settings.browserSourceEnabled);
 		void publish();
 	});
 	await publish();
@@ -133,9 +149,10 @@ const SOURCE_WATCHDOG_INTERVAL_MS = 30_000;
  * Restarts an enabled source whose server has died or whose port has become free. Nothing shows
  * on stream when it cannot run, so a failure is announced once on the desktop overlay.
  */
-function watchBrowserSource() {
+function sourceWatchdog() {
 	let announced = false;
-	setInterval(() => {
+	let timer: ReturnType<typeof setInterval> | undefined;
+	function tick() {
 		void refreshBrowserSourceStatus()
 			.then(async () => {
 				const { browserSourceRunningPort, browserSourceError } = useAppStore.getState();
@@ -147,11 +164,20 @@ function watchBrowserSource() {
 				}
 			})
 			.catch((error) => console.warn("[Browser source] Could not read status:", error));
-	}, SOURCE_WATCHDOG_INTERVAL_MS);
+	}
+	return (enabled: boolean) => {
+		if (!enabled) {
+			clearInterval(timer);
+			timer = undefined;
+			announced = false;
+		} else if (timer === undefined) {
+			timer = setInterval(tick, SOURCE_WATCHDOG_INTERVAL_MS);
+		}
+	};
 }
 
 /**
- * Settings window only, which loads (hidden) at every launch: relays the tray mute,
+ * The persistent overlay relays the tray mute,
  * restores its checkmark, publishes the browser source's live controls and restarts it
  * when it was enabled.
  */
@@ -166,7 +192,8 @@ export async function initStreamControls(): Promise<void> {
 	await syncTrayOverlayMuted(settings.desktopOverlayMuted).catch((error) =>
 		console.warn("[Tray] Could not sync the mute checkmark:", error),
 	);
-	await publishSourceControls(settings);
+	const watch = sourceWatchdog();
+	watch(settings.browserSourceEnabled);
+	await publishSourceControls(settings, watch);
 	if (settings.browserSourceEnabled) await startBrowserSource(settings.browserSourcePort);
-	watchBrowserSource();
 }

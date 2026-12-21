@@ -80,7 +80,9 @@ for (const direction of [-1, 1] as const)
 	test(`bounce direction ${direction}`, () => {
 		const frames = buildReactionKeyframes({ ...reaction, animation: "bounce", direction }, false);
 		expect(frames.animate.x[frames.animate.x.length - 1]).toBe(`${direction * 126}vw`);
-		const y = (frames.transition as { y: { ease: string[] } }).y;
+		if (frames.transition.times) throw new Error("Expected independent bounce tracks");
+		const y = frames.transition.y;
+		if (!Array.isArray(y.ease)) throw new Error("Expected per-segment easing");
 		expect(y.ease).toEqual(y.ease.map((_, i) => (i % 2 === 0 ? "circOut" : "circIn")));
 	});
 test("straight vertical range", () => {

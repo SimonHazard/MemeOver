@@ -96,6 +96,6 @@ The stream destination regressions cover live desktop suppression (including que
 
 ## Native desktop smoke test
 
-Run `bun run --cwd app test:native` from the repository root on a desktop with the Tauri build prerequisites and a graphical session. WebdriverIO launches a debug build with a separate app identifier, selects the real settings window and checks its navigation and the presence of the overlay window. The embedded loopback driver is enabled by the `native-e2e` Cargo feature in debug builds. The production build uses the default features.
+Run `bun run --cwd app test:native` from the repository root on a desktop with the Tauri build prerequisites and a graphical session. WebdriverIO launches a debug build with a separate app identifier, checks that the embedded overlay mounted, verifies settings navigation and closes settings to check that only the overlay remains. The embedded loopback driver is enabled by the `native-e2e` Cargo feature in debug builds. The production build uses the default features.
 
 The native smoke test exercises window creation and the WebView. Use the browser fixtures above for media playback scenarios and an actual OBS source for streaming acceptance.

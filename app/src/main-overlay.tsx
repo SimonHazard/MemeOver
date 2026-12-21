@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
-import { MotionConfig } from "framer-motion";
+
 import React from "react";
 import ReactDOM from "react-dom/client";
+import { startDesktopBackground } from "./desktop-background";
 import { initOverlayStore } from "./shared/store-init";
 import { OverlayApp } from "./windows/overlay/OverlayApp";
 import "./App.css";
@@ -19,12 +20,11 @@ if (import.meta.env.PROD) {
 // (visible: false at startup → window invisible during loading)
 void initOverlayStore().then(() => {
 	void getCurrentWebviewWindow().show();
+	startDesktopBackground();
 });
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 	<React.StrictMode>
-		<MotionConfig reducedMotion="user">
-			<OverlayApp />
-		</MotionConfig>
+		<OverlayApp />
 	</React.StrictMode>,
 );

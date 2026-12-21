@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { emit } from "@tauri-apps/api/event";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { useCallback, useRef, useState } from "react";
@@ -32,6 +33,11 @@ function stagedMeta(staged: StagedUpdate): UpdateMeta {
 	return { ...staged, date: null };
 }
 
+function publishAvailability(available: boolean) {
+	useAppStore.getState().setUpdateAvailable(available);
+	void emit("update-available", available);
+}
+
 export function useUpdater() {
 	const [state, setState] = useState<UpdaterState>({ status: "idle" });
 	const updateRef = useRef<Update | null>(null);
@@ -54,7 +60,7 @@ export function useUpdater() {
 			const update = await check();
 			if (update) {
 				updateRef.current = update;
-				useAppStore.getState().setUpdateAvailable(true);
+				publishAvailability(true);
 				setState({
 					status: "available",
 					version: update.version,
@@ -64,7 +70,7 @@ export function useUpdater() {
 				});
 				return { found: true, version: update.version };
 			}
-			useAppStore.getState().setUpdateAvailable(false);
+			publishAvailability(false);
 			setState({ status: "up-to-date" });
 			return { found: false };
 		} catch (err) {
@@ -196,7 +202,8 @@ export async function checkForUpdatesInBackground(): Promise<void> {
 	if (autoUpdate && import.meta.env.PROD && (await stageUpdateInBackground())) return;
 	try {
 		const update = await check();
-		useAppStore.getState().setUpdateAvailable(update !== null);
+		publishAvailability(update !== null);
+		await update?.close();
 	} catch (err) {
 		console.warn("[Updater] Background check failed:", err);
 	}

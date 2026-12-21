@@ -10,7 +10,7 @@ import {
 import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { hideSettingsWindow, settingsCloseRequests } from "../../settings-close";
+import { destroySettingsWindow, settingsCloseRequests } from "../../settings-close";
 import { useOverlayFormContext } from "./form-hook";
 
 export function UnsavedChangesDialog({ isPending }: { isPending: boolean }) {
@@ -43,7 +43,7 @@ export function UnsavedChangesDialog({ isPending }: { isPending: boolean }) {
 	async function leave(discard = false) {
 		if (discard) form.reset();
 		if (closeRequested) {
-			await hideSettingsWindow();
+			await destroySettingsWindow();
 			setCloseRequested(false);
 			blocker.reset?.();
 		} else {

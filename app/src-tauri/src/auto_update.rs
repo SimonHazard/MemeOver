@@ -1,6 +1,6 @@
 //! Background auto-update: download silently, apply on the next launch.
 //!
-//! The settings page calls [`auto_update_stage`] at startup when the user keeps
+//! The overlay calls [`auto_update_stage`] at startup when the user keeps
 //! automatic updates enabled. The package is downloaded and its signature
 //! verified without interrupting the overlay, then:
 //!
@@ -17,7 +17,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::server_creator;
@@ -123,6 +123,7 @@ pub async fn auto_update_stage(
 
     let meta = package.meta();
     *state.staged.lock().map_err(|e| e.to_string())? = Some(package);
+    let _ = app.emit("update-staged", &meta);
     Ok(Some(meta))
 }
 

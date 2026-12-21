@@ -198,6 +198,7 @@ mockIPC(
 			localStorage.setItem("test-autostart", String(cmd.endsWith("enable")));
 			return null;
 		}
+		if (cmd === "settings_snapshot") return {};
 		if (cmd === "update_tray_labels") {
 			localStorage.setItem("test-tray-labels", JSON.stringify(args));
 			return null;
@@ -289,3 +290,6 @@ void listen("browser-source-start-failed", () => {
 	localStorage.setItem("test-source-start-failed", "1");
 });
 await import("../../src/main-settings");
+// This single-page fixture also simulates the persistent overlay's tray and source bridge.
+const { startDesktopBackground } = await import("../../src/desktop-background");
+startDesktopBackground();
