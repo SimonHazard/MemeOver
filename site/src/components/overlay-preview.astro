@@ -9,6 +9,12 @@ interface Props {
 
 const preview = getTranslations(Astro.props.lang).preview;
 const author = "Camille";
+const reactions = [
+	["👀", preview.eyes],
+	["🔥", preview.fire],
+	["💀", preview.skull],
+	["🎉", preview.partyPopper],
+] as const;
 const samples = [
 	{ id: "image", label: preview.image, Icon: Image },
 	{ id: "message", label: preview.message, Icon: MessageSquare },
@@ -37,7 +43,9 @@ const samples = [
 				<span class="sample-author">{author}</span>
 				<p class="sample-message">{preview.example}</p>
 			</div>
-			<div class="sample sample-emoji" data-sample="reaction" data-announcement={preview.eyes} hidden>👀</div>
+			{reactions.map(([emoji, description]) => (
+				<div class="sample sample-emoji" data-sample="reaction" data-announcement={description} hidden>{emoji}</div>
+			))}
 			<div class="preview-progress" data-progress aria-hidden="true"></div>
 		</div>
 	</div>
@@ -68,15 +76,8 @@ const samples = [
 	const springEasing = CSS.supports("animation-timing-function", spring) ? spring : easeOut;
 	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 	const displayTime = 3;
-	const reactions = ["👀", "🔥", "💀", "🎉"];
 
 	for (const preview of document.querySelectorAll<HTMLElement>("[data-overlay-preview]")) {
-		const samples = new Map(
-			Array.from(preview.querySelectorAll<HTMLElement>("[data-sample]"), (sample) => [
-				sample.dataset.sample,
-				sample,
-			]),
-		);
 		const controls = preview.querySelector<HTMLElement>("[data-controls]")!;
 		const screen = preview.querySelector<HTMLElement>("[data-screen]");
 		const progress = preview.querySelector<HTMLElement>("[data-progress]");
@@ -97,15 +98,13 @@ const samples = [
 		let userInteracted = false;
 
 		function trigger(kind: string, announce: boolean) {
-			const sample = samples.get(kind);
+			const samples = preview.querySelectorAll<HTMLElement>(`[data-sample="${kind}"]`);
+			const sample = samples[kind === "reaction" ? reactionIndex % samples.length : 0];
 			const button = buttons.get(kind);
 			if (!sample || !button) return;
 
 			lastKind = kind;
-			if (kind === "reaction") {
-				sample.textContent = reactions[reactionIndex % reactions.length];
-				reactionIndex += 1;
-			}
+			if (kind === "reaction") reactionIndex += 1;
 
 			activeAnimation?.cancel();
 			progressAnimation?.cancel();
