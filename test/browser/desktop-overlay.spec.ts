@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { CURRENT_SCHEMA_VERSION, DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
@@ -482,3 +485,73 @@ test("desktop keeps the playing video and timer on style changes", async ({ page
 		);
 	});
 });
+
+test("surprise shows a slow image, its author and its caption before it finishes loading", async ({
+	page,
+}) => {
+	const sample = await readFile("app/src/windows/settings/assets/preview-sample.png");
+	const half = sample.length / 2;
+	let finish = () => {};
+	const server = createServer((_, response) => {
+		response.writeHead(200, { "Content-Type": "image/png" });
+		response.write(sample.subarray(0, half));
+		finish = () => response.end(sample.subarray(half));
+	});
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	const { port } = server.address() as AddressInfo;
+	await openOverlay(
+		page,
+		{ surpriseOverlay: true },
+		{ ...media, media_url: `http://127.0.0.1:${port}/`, media_type: "image", text: "Caption" },
+	);
+	await expect(page.locator(".surprise-name")).toBeVisible();
+	await expect(page.getByText("Caption", { exact: true })).toBeVisible();
+	const image = page.locator(".surprise-media img");
+	await expect(image).toBeVisible();
+	const frame = page.locator(".surprise-media");
+	await expect(frame).not.toHaveAttribute("data-enter");
+	finish();
+	await expect(frame).toHaveAttribute("data-enter");
+	server.close();
+});
+
+test("surprise shows the author and caption of a video without a picture", async ({ page }) => {
+	await openOverlay(page, { surpriseOverlay: true }, { ...media, text: "Caption" });
+	await page.locator("video").dispatchEvent("loadeddata");
+	await expect(page.locator(".surprise-name")).toBeVisible();
+	await expect(page.getByText("Caption", { exact: true })).toBeVisible();
+});
+
+const picture = {
+	...media,
+	media_url:
+		"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='640'></svg>",
+	media_type: "image",
+};
+
+test("surprise keeps right-to-left names in one piece", async ({ page }) => {
+	await openOverlay(
+		page,
+		{ surpriseOverlay: true },
+		{ ...picture, author_display_name: "محمد عبد الله" },
+	);
+	await expect(page.locator(".surprise-name")).toHaveText("محمد عبد الله");
+	await expect(page.locator(".surprise-name > span")).toHaveCount(0);
+});
+
+for (const [position, positionOffsetX] of [
+	["center", 20],
+	["left", 20],
+	["right", -20],
+] as const) {
+	test(`surprise keeps a long caption on screen with an offset (${position})`, async ({ page }) => {
+		await openOverlay(
+			page,
+			{ surpriseOverlay: true, position, positionOffsetX },
+			{ ...picture, text: "A long caption that fills the whole width. ".repeat(4) },
+		);
+		const caption = page.locator(".surprise-caption");
+		await expect(caption).toBeVisible();
+		await expect(caption).toBeInViewport({ ratio: 1 });
+	});
+}

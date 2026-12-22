@@ -20,6 +20,7 @@ const STACK_GAP_PX = 8;
 // Inline captions are `line-clamp-2 leading-snug`.
 const CAPTION_LINES = 2;
 const CAPTION_LINE_HEIGHT = 1.375;
+const SLOW_IMAGE_POLL_MS = 500;
 
 export { isVideoBackedGif } from "../media/media-kind";
 
@@ -161,6 +162,7 @@ export function MediaDisplay({
 	muted,
 }: MediaDisplayProps) {
 	const [ratio, setRatio] = useState(0);
+	const [ready, setReady] = useState(false);
 	const surprise = usesSurprise(item, settings);
 	const videoBackedGif = item.type === "MEDIA" && isVideoBackedGif(item.media_type, item.media_url);
 	const soundMuted = muted || videoBackedGif || settings.volume === 0;
@@ -172,6 +174,16 @@ export function MediaDisplay({
 		},
 		[volume],
 	);
+	// A slow image knows its size long before `load`: show its author and caption meanwhile.
+	const watchSlowImage = useCallback((image: HTMLImageElement | null) => {
+		if (!image) return;
+		const poll = setInterval(() => {
+			if (!image.naturalHeight) return;
+			setRatio(image.naturalWidth / image.naturalHeight);
+			clearInterval(poll);
+		}, SLOW_IMAGE_POLL_MS);
+		return () => clearInterval(poll);
+	}, []);
 
 	// Fit-box model: the media fits a `mediaSize × mediaSize` vmin square,
 	// preserving its aspect ratio. vmin (vs vw) keeps the visual size consistent
@@ -286,7 +298,9 @@ export function MediaDisplay({
 					ref={applyVolume}
 					onLoadedData={(e) => {
 						const { videoWidth, videoHeight } = e.currentTarget;
-						if (videoHeight) setRatio(videoWidth / videoHeight);
+						// A file with sound but no picture still shows its author and caption.
+						setRatio(videoWidth / videoHeight || 16 / 9);
+						setReady(true);
 					}}
 					onPlay={startTimer}
 					onEnded={videoBackedGif ? undefined : onVideoEnd}
@@ -299,11 +313,13 @@ export function MediaDisplay({
 		if (item.media_type === "image" || item.media_type === "gif") {
 			return (
 				<img
+					ref={watchSlowImage}
 					src={item.media_url}
 					alt=""
 					onLoad={(e) => {
 						const { naturalWidth, naturalHeight } = e.currentTarget;
 						if (naturalHeight) setRatio(naturalWidth / naturalHeight);
+						setReady(true);
 						startTimer();
 					}}
 					onError={onMediaError}
@@ -383,6 +399,7 @@ export function MediaDisplay({
 					item={item}
 					settings={settings}
 					ratio={ratio}
+					ready={ready}
 					enabled={surprise}
 					classicCaption={overlayCaption}
 				>

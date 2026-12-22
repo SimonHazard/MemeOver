@@ -16,6 +16,7 @@ export function SurpriseMedia({
 	item,
 	settings,
 	ratio,
+	ready = true,
 	previewHeight,
 	replay = false,
 	enabled = true,
@@ -42,12 +43,14 @@ export function SurpriseMedia({
 		| "textSize"
 		| "textPosition"
 		| "position"
+		| "positionOffsetX"
 		| "bgEnabled"
 		| "bgPadding"
 		| "bgBorderWidth"
 		| "textColor"
 	>;
 	ratio: number;
+	ready?: boolean;
 	children: ReactNode;
 }) {
 	// The keyed frame stays mounted when the author and caption move around the player.
@@ -82,9 +85,11 @@ export function SurpriseMedia({
 		: `calc(0.7 * max(${style.avatar ? avatarSize : "0px"}, ${style.name ? `1.54 * ${badgeSize}` : "0px"}))`;
 	const bottom =
 		showCaption && (outside || textPosition === "overlay-bottom")
-			? `calc(${outside ? 2.5 : 1.5} * ${captionSize})`
+			? `calc(${outside ? 2.8 : 1.6} * ${captionSize})`
 			: "0px";
 	const available = `calc(${viewport[0]} - ${px(frame)})`;
+	// The caption moves with the media. A centred one loses that room on both sides.
+	const shift = `${Math.abs(settings.positionOffsetX) * (edge === "center" ? 2 : 1)}${previewHeight ? "cqw" : "vw"}`;
 	const height = `min(${mediaSize}${unit}, ${viewport[1]} - ${px(frame)} - ${top} - ${bottom})`;
 	return (
 		<div
@@ -127,7 +132,7 @@ export function SurpriseMedia({
 			<div
 				key="media"
 				className="surprise-media"
-				data-enter={(ratio > 0 && style.zoomMs > 0 && (!previewHeight || replay)) || undefined}
+				data-enter={(ready && style.zoomMs > 0 && (!previewHeight || replay)) || undefined}
 			>
 				{children}
 			</div>
@@ -139,7 +144,7 @@ export function SurpriseMedia({
 					style={{
 						color: settings.textColor,
 						fontSize: captionSize,
-						maxWidth: available,
+						maxWidth: `calc(${available} - ${shift})`,
 						...(textPosition === "above" ? { bottom: `calc(100% + ${top})` } : {}),
 					}}
 				>

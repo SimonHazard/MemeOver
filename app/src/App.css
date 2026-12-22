@@ -431,8 +431,9 @@
 	text-align: center;
 	text-wrap: balance;
 	overflow-wrap: anywhere;
-	line-height: 1.07;
-	padding: 0.12em;
+	/* Fits the descenders and outline of line two, and keeps line three out of the bottom padding. */
+	line-height: 1.3;
+	padding: 0.12em 0.12em 0.05em;
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
@@ -450,7 +451,7 @@
 	translate: 0;
 }
 .surprise-caption[data-caption="overlay-bottom"] {
-	top: calc(100% - 1.1em);
+	top: calc(100% - 1.2em);
 }
 .surprise-caption[data-caption="overlay-top"] {
 	top: 0.45em;

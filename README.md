@@ -166,6 +166,8 @@ le mixeur.
   déplacez l'overlay sur un écran d'une autre taille.
 - La page demande un moteur de navigateur récent (Chromium 111, Safari 16.4 ou équivalent) : si
   l'affichage est incomplet ou vide, mettez à jour votre logiciel de stream.
+  L'**Effet surprise** demande Chromium 123, sinon le contour couvre le texte (OBS 31 et les
+  versions suivantes conviennent).
 
 ## Commandes Discord
 
@@ -410,7 +412,8 @@ sound can have its own mixer entry.
   they have on screen, whatever the source's resolution. Copy it again if you move the overlay
   to a screen of another size.
 - The page needs a recent browser engine (Chromium 111, Safari 16.4 or equivalent): if it renders
-  incompletely or stays empty, update your streaming software.
+  incompletely or stays empty, update your streaming software. The **Surprise effect** needs
+  Chromium 123, otherwise the outline covers the text (OBS 31 and later are fine).
 
 ## Discord Commands
 

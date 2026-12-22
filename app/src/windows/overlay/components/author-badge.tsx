@@ -25,6 +25,8 @@ export function fallbackAvatarColor(authorId: string): string {
 }
 
 const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter() : undefined;
+// One box per letter would reverse these names and unjoin their letters.
+const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 
 interface AuthorBadgeProps {
 	surpriseSize?: string;
@@ -72,7 +74,12 @@ export function AuthorBadge({
 						className="surprise-name"
 						style={{ textTransform: surprise.caps ? "uppercase" : "none" }}
 					>
-						{still || !surprise.waveMs || !surprise.waveHeight || reduceMotion || !graphemes
+						{still ||
+						!surprise.waveMs ||
+						!surprise.waveHeight ||
+						reduceMotion ||
+						!graphemes ||
+						RIGHT_TO_LEFT.test(name)
 							? name
 							: Array.from(graphemes.segment(name), ({ segment, index }, order) => (
 									<span
