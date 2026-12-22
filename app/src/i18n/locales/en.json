@@ -762,6 +762,14 @@
 		"saveError": "Could not save your acknowledgement. Try again.",
 		"close": "Got it",
 		"releases": {
+			"1_20": {
+				"title": "Surprise effect, playback and shortcuts",
+				"items": [
+					"Try the Surprise effect in the Overlay tab: the name ripples and the media pops in. Your current style stays until you change it.",
+					"Pause, skip or manage the queue from any tab. In Discord, use /memeover skip.",
+					"Set your keyboard shortcuts in Settings to take control without leaving your game."
+				]
+			},
 			"1_17": {
 				"title": "A new look for Memo",
 				"items": [
