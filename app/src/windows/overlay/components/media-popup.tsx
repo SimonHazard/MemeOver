@@ -66,7 +66,7 @@ export function MediaPopup({
 					style={
 						{
 							"--pop-duration": `${SPRING_MEDIA_POP.duration}s`,
-							"--exit-duration": `${settings.overlayLayout.media.exitMs ?? DURATION.exit * 1000}ms`,
+							"--exit-duration": `${settings.overlayLayout?.media.exitMs ?? DURATION.exit * 1000}ms`,
 							"--reduced-duration": `${DURATION.reduced}s`,
 							"--popup-ease": `cubic-bezier(${EASE_OUT})`,
 						} as React.CSSProperties

@@ -158,7 +158,7 @@ test("keyboard shortcuts stay machine-local across profile export and import", (
 	expect("shortcuts" in (imported.settings as Record<string, unknown>)).toBe(false);
 });
 
-test("overlayLayout survives profile export/import and older profiles keep the current layout", () => {
+test("overlayLayout survives profile export/import and older profiles restore a neutral layout", () => {
 	const customLayout = {
 		...createDefaultOverlayLayout(),
 		caption: { ...defaultPartStyle, x: -12, y: 8, font: "Georgia" as const, color: "#00ff88" },
@@ -174,5 +174,19 @@ test("overlayLayout survives profile export/import and older profiles keep the c
 	expect("overlayLayout" in importedLegacy.settings).toBe(false);
 	expect(
 		resolveOverlayProfileSettings(importedLegacy.settings, custom.settings).overlayLayout,
-	).toEqual(customLayout);
+	).toEqual(createDefaultOverlayLayout());
+	const backup = {
+		...profile,
+		id: CLASSIC_PROFILE_ID,
+		settings: { ...legacy, surpriseOverlay: false },
+	};
+	const current = { ...DEFAULT_SETTINGS, overlayLayout: customLayout };
+	expect(resolveBrowserSourceProfile(backup.id, current, [backup]).overlayLayout).toEqual(
+		createDefaultOverlayLayout(),
+	);
+	for (const preset of withBuiltInProfiles([])) {
+		expect(resolveOverlayProfileSettings(preset.settings, custom.settings).overlayLayout).toEqual(
+			createDefaultOverlayLayout(),
+		);
+	}
 });

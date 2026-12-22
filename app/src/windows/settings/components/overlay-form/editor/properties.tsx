@@ -28,6 +28,7 @@ export function Properties({
 	surprise: boolean;
 }) {
 	const { t } = useTranslation();
+	const picking = useRef(false);
 	const adjusting = useRef(false);
 	function range(
 		key:
@@ -85,7 +86,16 @@ export function Properties({
 					<input
 						type="color"
 						value={style[key] || fallback}
-						onChange={(e) => update({ [key]: e.target.value })}
+						onClick={() => {
+							picking.current = false;
+						}}
+						onBlur={() => {
+							picking.current = false;
+						}}
+						onChange={(e) => {
+							update({ [key]: e.target.value }, picking.current);
+							picking.current = true;
+						}}
 					/>
 				</label>
 				<button

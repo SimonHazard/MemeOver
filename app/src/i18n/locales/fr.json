@@ -1,5 +1,7 @@
 {
 	"editor": {
+		"discardTitle": "Abandonner les modifications de l’éditeur ?",
+		"discardDescription": "Les réglages effectués depuis l’ouverture de l’éditeur seront perdus.",
 		"radius": "Arrondi",
 		"motion": "Animation",
 		"enterMs": "Durée de l’entrée",

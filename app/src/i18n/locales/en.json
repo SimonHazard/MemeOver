@@ -1,5 +1,7 @@
 {
 	"editor": {
+		"discardTitle": "Discard editor changes?",
+		"discardDescription": "Changes made since you opened the editor will be lost.",
 		"radius": "Corner radius",
 		"motion": "Animation",
 		"enterMs": "Entrance duration",

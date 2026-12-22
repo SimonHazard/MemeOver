@@ -12,6 +12,40 @@ async function open(page: Page) {
 	return editor;
 }
 
+test("closing the settings window includes the open editor draft", async ({ page }) => {
+	await page.addInitScript(() => Object.assign(window, { isTauri: true }));
+	const editor = await open(page);
+	await editor.getByRole("button", { name: "Name", exact: true }).click();
+	await editor
+		.getByRole("button", { name: "Move with arrow keys · Name" })
+		.press("Shift+ArrowLeft");
+	await page.evaluate(() =>
+		(window as unknown as { testEmit: (name: string, id: number) => void }).testEmit(
+			"settings-close-requested",
+			1,
+		),
+	);
+	await page.getByRole("button", { name: "Keep editing" }).click();
+	await page.getByRole("button", { name: "Edit", exact: true }).click();
+	await editor.getByRole("button", { name: "Name", exact: true }).click();
+	await expect(editor.getByRole("slider", { name: "Horizontal offset" })).toHaveValue("-1");
+});
+test("portrait caption width changes smoothly from the default", async ({ page }) => {
+	const editor = await open(page);
+	await editor.getByRole("button", { name: "Caption", exact: true }).click();
+	await editor.getByText("Edit the sample name and caption", { exact: true }).click();
+	await editor
+		.locator("textarea")
+		.fill("A long caption that wraps across multiple lines. ".repeat(5));
+	const width = () =>
+		editor
+			.locator('[data-overlay-part="caption"]')
+			.evaluate((el) => el.getBoundingClientRect().width);
+	const before = await width();
+	await editor.getByRole("slider", { name: "Width", exact: true }).press("ArrowRight");
+	expect(await width()).toBeGreaterThanOrEqual(before);
+	expect(await width()).toBeLessThan(before * 1.05);
+});
 for (const classic of [false, true]) {
 	test(`move, resize and save a caption independently (${classic ? "classic" : "surprise"})`, async ({
 		page,
@@ -100,7 +134,11 @@ test("keyboard edits, lock, local examples and cancellation stay temporary", asy
 	await editor.getByText("Edit the sample name and caption", { exact: true }).click();
 	await editor.getByLabel("Anonymous").check();
 	await expect(editor.locator('[data-overlay-part="name"]')).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Keep editing" }).click();
+	await expect(offset).toHaveValue("-1");
 	await button("Cancel").click();
+	await page.getByRole("button", { name: "Discard", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 	await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
 });
@@ -159,6 +197,7 @@ test("the desktop receives live draft changes and clears the sample on close", a
 		.press("Shift+ArrowLeft");
 	await expect.poll(async () => (await caption.boundingBox())?.x).toBeCloseTo(original.x - 9.6, 0);
 	await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+	await page.getByRole("button", { name: "Discard", exact: true }).click();
 	await expect(sample).toHaveCount(0);
 });
 

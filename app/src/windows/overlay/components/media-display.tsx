@@ -391,6 +391,7 @@ export function MediaDisplay({
 			};
 			return (
 				<div
+					data-audio-panel=""
 					style={{ maxWidth: mediaBoxWidth, opacity }}
 					className={
 						bgEnabled

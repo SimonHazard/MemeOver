@@ -261,13 +261,7 @@
 }
 
 .memo-preview-author[data-detached="true"] {
-	gap: 0.25em;
-	padding: 0.25em;
 	background: transparent;
-}
-
-.memo-preview-author[data-detached="true"][data-parts="name"] {
-	padding: 0;
 }
 
 .memo-preview-avatar {
@@ -290,6 +284,7 @@
 }
 
 .memo-preview-author[data-detached="true"] .memo-preview-name {
+	margin: -0.175em -0.75em;
 	padding: 0.175em 0.75em;
 	border-radius: 999px;
 	background: rgb(0 0 0 / 65%);

@@ -1,5 +1,12 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
-import { Dialog, DialogContent, DialogTrigger } from "@memeover/ui/components/ui/dialog";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogTitle,
+	DialogTrigger,
+} from "@memeover/ui/components/ui/dialog";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { OverlayPart } from "@/shared/overlay-layout";
@@ -20,6 +27,12 @@ export function StickyPreview() {
 	const { t, i18n } = useTranslation();
 	const [replay, setReplay] = useState(0);
 	const [open, setOpen] = useState(false);
+	const dirty = useRef(false);
+	const [confirm, setConfirm] = useState(false);
+	function changeOpen(next: boolean) {
+		if (!next && dirty.current) setConfirm(true);
+		else setOpen(next);
+	}
 	const [part, setPart] = useState<OverlayPart>("media");
 	const preview = useRef<HTMLDivElement>(null);
 	const monitor = useMonitor();
@@ -41,7 +54,7 @@ export function StickyPreview() {
 							/>
 							<form.Field name="overlayLayout">
 								{(field) => (
-									<Dialog closeOnOutsidePress={false} open={open} onOpenChange={setOpen}>
+									<Dialog closeOnOutsidePress={false} open={open} onOpenChange={changeOpen}>
 										<DialogTrigger
 											render={
 												<button
@@ -70,14 +83,37 @@ export function StickyPreview() {
 														initialPart={part}
 														aspect={previewAspect}
 														monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
-														cancel={() => setOpen(false)}
+														dirty={dirty}
+														cancel={() => changeOpen(false)}
 														apply={(layout) => {
 															field.handleChange(layout);
+															setConfirm(false);
 															setOpen(false);
 														}}
 													/>
 												</Suspense>
 											)}
+											<Dialog open={confirm} onOpenChange={setConfirm}>
+												<DialogContent showCloseButton={false}>
+													<DialogTitle>{t("editor.discardTitle")}</DialogTitle>
+													<DialogDescription>{t("editor.discardDescription")}</DialogDescription>
+													<DialogFooter>
+														<NbButton type="button" onClick={() => setConfirm(false)}>
+															{t("unsavedChanges.stay")}
+														</NbButton>
+														<NbButton
+															type="button"
+															variant="outline"
+															onClick={() => {
+																setConfirm(false);
+																setOpen(false);
+															}}
+														>
+															{t("unsavedChanges.discard")}
+														</NbButton>
+													</DialogFooter>
+												</DialogContent>
+											</Dialog>
 										</DialogContent>
 									</Dialog>
 								)}

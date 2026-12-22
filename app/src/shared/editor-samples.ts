@@ -12,16 +12,17 @@ export type EditorSampleKind = "image" | "gif" | "video";
 export interface EditorSample {
 	id: string;
 	src: string;
+	width: number;
 	aspect: EditorSampleAspect;
 	kind: EditorSampleKind;
 }
 
 export const editorSamples: readonly EditorSample[] = [
-	{ id: "landscape", src: landscapeImage, aspect: "16:9", kind: "image" },
-	{ id: "square", src: squareImage, aspect: "1:1", kind: "image" },
-	{ id: "portrait", src: portraitImage, aspect: "9:16", kind: "image" },
-	{ id: "gif", src: bounceGif, aspect: "1:1", kind: "gif" },
-	{ id: "video", src: clipVideo, aspect: "16:9", kind: "video" },
+	{ id: "landscape", src: landscapeImage, width: 960, aspect: "16:9", kind: "image" },
+	{ id: "square", src: squareImage, width: 720, aspect: "1:1", kind: "image" },
+	{ id: "portrait", src: portraitImage, width: 540, aspect: "9:16", kind: "image" },
+	{ id: "gif", src: bounceGif, width: 360, aspect: "1:1", kind: "gif" },
+	{ id: "video", src: clipVideo, width: 640, aspect: "16:9", kind: "video" },
 ];
 
 export function editorItem(

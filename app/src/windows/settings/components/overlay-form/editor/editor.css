@@ -61,8 +61,8 @@
 }
 .editor-selection [data-resize] {
 	position: absolute;
-	bottom: -10px;
-	right: -10px;
+	bottom: 0;
+	right: 0;
 	width: 14px;
 	height: 14px;
 	background: #f5e642;

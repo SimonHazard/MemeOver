@@ -223,7 +223,7 @@ export interface BoxPartStyleOptions {
 	baseTranslate?: BaseTranslate;
 	/** Applied only when outline > 0 so the outline follows rounded media or avatars. */
 	outlineRadius?: string;
-	/** CSS custom property to recolor when outline === 0 and outlineColor is set (e.g. "--ring-color"). */
+	/** CSS custom property to recolor when outlineColor is set (e.g. "--ring-color"). */
 	ringColorVar?: string;
 	/** Keeps media players mounted so load, timer and audio playback keep working while visually hidden. */
 	hideWithVisibility?: boolean;
@@ -247,7 +247,8 @@ export function buildBoxPartStyle(
 	if (part.outline > 0) {
 		style.outline = `${units.px(part.outline)} solid ${part.outlineColor || "#000000"}`;
 		if (options?.outlineRadius) style.borderRadius = options.outlineRadius;
-	} else if (part.outlineColor && options?.ringColorVar) {
+	}
+	if (part.outlineColor && options?.ringColorVar) {
 		style[options.ringColorVar] = part.outlineColor;
 	}
 	if (part.shadow > 0) {

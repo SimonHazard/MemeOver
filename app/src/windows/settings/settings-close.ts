@@ -20,6 +20,8 @@ export function usePageWork(busy: boolean) {
 }
 
 export async function requestSettingsClose(close: () => Promise<void>) {
+	// Let nested editors transfer drafts before the form checks for unsaved changes.
+	settingsCloseRequests.dispatchEvent(new Event("before-close"));
 	if (settingsCloseRequests.dispatchEvent(new Event("close", { cancelable: true }))) {
 		await close();
 	}

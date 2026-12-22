@@ -2,13 +2,13 @@ import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { DialogDescription, DialogTitle } from "@memeover/ui/components/ui/dialog";
 import { DURATION, EASE_OUT, SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
 import { Monitor, Redo2, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { editorItem, editorSamples } from "@/shared/editor-samples";
 import type { OverlayLayout, OverlayPart } from "@/shared/overlay-layout";
 import { useAppStore } from "@/shared/store";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
-import { usePageWork } from "../../../settings-close";
+import { settingsCloseRequests, usePageWork } from "../../../settings-close";
 import { PositionPreview, type PreviewAspect } from "../../position-preview";
 import type { OverlaySettingsValues } from "../schema";
 import { useScreenTest } from "../use-screen-test";
@@ -22,12 +22,14 @@ export default function Editor({
 	aspect,
 	monitorHeight,
 	apply,
+	dirty,
 	cancel,
 }: {
 	values: OverlaySettingsValues;
 	initialPart: OverlayPart;
 	aspect: PreviewAspect;
 	monitorHeight: number;
+	dirty: { current: boolean };
 	apply: (value: OverlayLayout) => void;
 	cancel: () => void;
 }) {
@@ -38,7 +40,19 @@ export default function Editor({
 	const [selected, select] = useState(initialPart);
 	const [history, setHistory] = useState({ steps: [values.overlayLayout], at: 0 });
 	const layout = history.steps[history.at];
-	usePageWork(history.at > 0);
+	const modified = JSON.stringify(layout) !== JSON.stringify(history.steps[0]);
+	usePageWork(modified);
+	useLayoutEffect(() => {
+		dirty.current = modified;
+		function transfer() {
+			if (modified) apply(layout);
+		}
+		settingsCloseRequests.addEventListener("before-close", transfer);
+		return () => {
+			dirty.current = false;
+			settingsCloseRequests.removeEventListener("before-close", transfer);
+		};
+	}, [apply, dirty, modified, layout]);
 	const [guides, setGuides] = useState(true);
 	const [group, setGroup] = useState(false);
 	const [index, setIndex] = useState(() =>
@@ -103,7 +117,8 @@ export default function Editor({
 	function change(next: OverlayLayout, merge = false) {
 		setPlaying(false);
 		setHistory(({ steps, at }) => {
-			const result = steps.slice(0, merge && at > 0 ? at : at + 1).slice(-79);
+			const result = steps.slice(0, merge && at > 0 ? at : at + 1);
+			if (result.length >= 80) result.splice(1, 1);
 			result.push(next);
 			return { steps: result, at: result.length - 1 };
 		});
@@ -173,8 +188,9 @@ export default function Editor({
 							avatarUrl={item.author_avatar_url}
 							previewAspect={sample.aspect}
 							sampleSrc={sample.src}
+							sampleWidth={sample.width}
 							video={sample.kind === "video"}
-							replay={replay}
+							replay={playing ? replay : 0}
 						/>
 					</Canvas>
 					<div className="flex flex-wrap gap-x-4 gap-y-1">

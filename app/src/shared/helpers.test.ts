@@ -20,6 +20,7 @@ test("monitor match depends only on coordinates", () => {
 	expect(sameMonitorPosition({ x: 1, y: 2 }, { x: 1, y: 3 })).toBe(false);
 });
 test("emoji transport extensions", () => {
+	expect(emojiUrl('123"><img>', false)).toBe("");
 	expect(emojiUrl("123", true)).toBe("https://cdn.discordapp.com/emojis/123.gif");
 	expect(emojiUrl("123", false)).toBe("https://cdn.discordapp.com/emojis/123.webp");
 });

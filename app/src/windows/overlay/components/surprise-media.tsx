@@ -144,7 +144,7 @@ function SurpriseAuthor({
 			: {}),
 	};
 	const nameStyle: CSSProperties = {
-		...(namePart.width !== 100
+		...(namePart.width !== 100 || namePart.align !== "inherit"
 			? {
 					maxWidth: `calc((${maxWidth}) * ${namePart.width / 100})`,
 					...(namePart.align !== "inherit"
@@ -267,8 +267,8 @@ export function SurpriseMedia({
 	const captionWidthStyle: CSSProperties =
 		partLayout.caption.width !== 100
 			? {
-					width: `${partLayout.caption.width}%`,
-					maxWidth: `calc(${baseCaptionMaxWidth} * ${partLayout.caption.width / 100})`,
+					width: `calc(${baseCaptionMaxWidth} * ${partLayout.caption.width / 100})`,
+					maxWidth: `calc(${layout.availableWidth} - ${shift})`,
 				}
 			: partLayout.caption.align !== "inherit"
 				? { minWidth: "100%" }

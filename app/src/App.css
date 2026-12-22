@@ -484,6 +484,7 @@
 	border-radius: min(3cqh, 8%);
 }
 
-[data-overlay-part][style*="--part-radius"] :is(img, video, [data-slot="avatar"]) {
+[data-overlay-part][style*="--part-radius"]
+	:is(img, video, [data-slot="avatar"], [data-slot="avatar-fallback"], [data-audio-panel]) {
 	border-radius: var(--part-radius);
 }

@@ -91,7 +91,7 @@ export function AuthorBadge({
 				}
 			: undefined;
 	const nameWidthStyle: CSSProperties =
-		namePart.width !== 100
+		namePart.width !== 100 || namePart.align !== "inherit"
 			? {
 					maxWidth: `calc((${maxWidth}) * ${namePart.width / 100})`,
 					...(namePart.align !== "inherit"
@@ -104,17 +104,15 @@ export function AuthorBadge({
 		...buildTextPartStyle(namePart, units),
 	};
 
-	const wrapperAppearance = detached
-		? `gap-[0.25em] bg-transparent ${showAvatar ? "p-[0.25em]" : "p-0"}`
-		: `gap-[0.45em] rounded-full bg-black/65 ${
-				showAvatar && showName
-					? "py-[0.25em] pr-[0.85em] pl-[0.25em]"
-					: showAvatar
-						? "p-[0.25em]"
-						: "py-[0.25em] px-[0.85em]"
-			}`;
+	const wrapperAppearance = `gap-[0.45em] rounded-full ${detached ? "bg-transparent" : "bg-black/65"} ${
+		showAvatar && showName
+			? "py-[0.25em] pr-[0.85em] pl-[0.25em]"
+			: showAvatar
+				? "p-[0.25em]"
+				: "py-[0.25em] px-[0.85em]"
+	}`;
 	const nameAppearance = detached
-		? "rounded-full bg-black/65 px-[0.75em] py-[0.175em]"
+		? "rounded-full bg-black/65 px-[0.75em] py-[0.175em] -mx-[0.75em] -my-[0.175em]"
 		: namePart.outline > 0 || namePart.shadow > 0
 			? "px-[0.15em]"
 			: "";

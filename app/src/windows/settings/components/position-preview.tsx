@@ -101,6 +101,7 @@ interface PositionPreviewProps {
 	previewAspect: PreviewAspect;
 	replay: number;
 	sampleSrc?: string;
+	sampleWidth?: number;
 	video?: boolean;
 	avatarUrl?: string;
 	anonymous?: boolean;
@@ -118,6 +119,7 @@ export function PositionPreview({
 	previewAspect,
 	replay,
 	sampleSrc,
+	sampleWidth,
 	video,
 	avatarUrl,
 	anonymous,
@@ -165,7 +167,13 @@ export function PositionPreview({
 			observer.disconnect();
 			clipped.clear();
 			observer.observe(root);
-			for (const part of root.querySelectorAll("[data-overlay-part]")) observer.observe(part);
+			for (const part of root.querySelectorAll("[data-overlay-part]")) {
+				if (
+					!settings.overlayLayout?.media.hidden ||
+					part.getAttribute("data-overlay-part") !== "media"
+				)
+					observer.observe(part);
+			}
 		}
 		observeParts();
 		const mounted = new MutationObserver(observeParts);
@@ -174,7 +182,7 @@ export function PositionPreview({
 			mounted.disconnect();
 			observer.disconnect();
 		};
-	}, []);
+	}, [settings.overlayLayout?.media.hidden]);
 
 	const anchor = anchorOf(position);
 	const offscreen =
@@ -211,7 +219,7 @@ export function PositionPreview({
 	const room = settings.surpriseOverlay
 		? surpriseLayout(settings, { text: caption, anonymous }, monitorHeight).maxHeight
 		: classicRoom;
-	const baseMediaWidth = `min(${mediaSize}cqh, ${mediaSize * ratio}cqh, (${room}) * ${ratio})`;
+	const baseMediaWidth = `min(${sampleWidth ? `${px(sampleWidth)}, ` : ""}${mediaSize}cqh, ${mediaSize * ratio}cqh, (${room}) * ${ratio})`;
 	const previewMediaWidth =
 		layout.media.width === 100
 			? baseMediaWidth
@@ -239,7 +247,7 @@ export function PositionPreview({
 		...buildBoxPartStyle(layout.avatar, units, { outlineRadius: "9999px" }),
 	};
 	const classicNameStyle: CSSProperties = {
-		...(layout.name.width !== 100
+		...(layout.name.width !== 100 || layout.name.align !== "inherit"
 			? {
 					maxWidth: `calc(${authorBaseMaxWidth} * ${layout.name.width / 100})`,
 					...(layout.name.align !== "inherit"
