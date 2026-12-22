@@ -7,7 +7,7 @@ import { Button } from "@memeover/ui/components/ui/button";
 import { Skeleton } from "@memeover/ui/components/ui/skeleton";
 import { NB_BTN_DISABLED, NB_BTN_LG, NB_SHADOW_LG } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
@@ -23,6 +23,7 @@ import { useAppStore } from "@/shared/store";
 import { DEFAULT_WS_URL, type Settings, type WsStatus } from "@/shared/types";
 import { memoForVersion } from "../../assets/memo-variants";
 import { useAppVersion } from "../../hooks/use-app-version";
+import { usePageWork } from "../../settings-close";
 import { OverflowName } from "../overflow-name";
 import { UserCountIndicator } from "../user-count-indicator";
 import { useConnectionCode } from "./connection-code";
@@ -100,6 +101,8 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 		} satisfies SetupValues,
 		onSubmit: ({ value }) => saveClassic(value),
 	});
+	const hasDraft = useStore(form.store, (state) => state.isDirty) || code.value !== "";
+	usePageWork(hasDraft);
 
 	const methods = useConnectionMethods({
 		official,

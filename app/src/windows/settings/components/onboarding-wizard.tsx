@@ -17,6 +17,7 @@ import { ConnectionCredentialsFields } from "@/windows/settings/components/setup
 import memo from "../assets/memo.svg";
 import ghost from "../assets/memo-demo-ghost.svg";
 import { markOnboardingDone } from "../onboarding-state";
+import { usePageWork } from "../settings-close";
 import { useConnectionCode } from "./setup-form/connection-code";
 import { ConnectionMethods, useConnectionMethods } from "./setup-form/connection-methods";
 import type { SetupValues } from "./setup-form/schema";
@@ -54,6 +55,8 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 
 	const [step, setStep] = useState(0);
 	const [direction, setDirection] = useState(1);
+	// Fetching a setup code from Discord often means closing this window halfway.
+	usePageWork(step > 0);
 
 	function advance() {
 		setDirection(1);

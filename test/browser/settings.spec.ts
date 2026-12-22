@@ -210,6 +210,29 @@ test("closing keeps the page during a server action or once the wizard has input
 	expect(await closeSettings(page)).toEqual(["hide"]);
 });
 
+test("closing keeps a connection being entered on the dashboard", async ({ page }) => {
+	await page.addInitScript(() => Object.assign(window, { isTauri: true }));
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Change", exact: true }).click();
+	const code = page.locator("#connection-code");
+	await expect(code).toBeVisible();
+	expect(await closeSettings(page)).toEqual(["destroy"]);
+	await code.fill("half-typed");
+	expect(await closeSettings(page)).toEqual(["hide"]);
+	await code.fill("");
+	expect(await closeSettings(page)).toEqual(["destroy"]);
+});
+
+test("closing keeps the first-run wizard once it has started", async ({ page }) => {
+	await page.addInitScript(() => Object.assign(window, { isTauri: true }));
+	await page.goto("/test/browser/settings.html?onboarding");
+	await expect(page.getByRole("progressbar", { name: "Step 1 of 3" })).toBeVisible();
+	expect(await closeSettings(page)).toEqual(["destroy"]);
+	await page.getByRole("button", { name: "Next", exact: true }).click();
+	await expect(page.getByRole("progressbar", { name: "Step 2 of 3" })).toBeVisible();
+	expect(await closeSettings(page)).toEqual(["hide"]);
+});
+
 for (const { lang, title, notice, connect, enable } of [
 	{
 		lang: "en",
