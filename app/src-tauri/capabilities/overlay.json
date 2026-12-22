@@ -15,6 +15,11 @@
     "allow-set-browser-source-controls",
     "allow-auto-update-stage",
     "updater:allow-check",
+    "global-shortcut:allow-register",
+    "global-shortcut:allow-unregister-all",
+    "allow-ensure-overlay-visible",
+    "allow-quit-overlay",
+    "allow-reload-overlay",
     "allow-set-overlay-click-through",
     "allow-move-overlay-to-monitor"
   ]

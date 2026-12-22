@@ -7,6 +7,7 @@ import {
 	CONNECTION_NOTIFICATION_POSITIONS,
 	type ConnectionNotificationPosition,
 	CURRENT_SCHEMA_VERSION,
+	DEFAULT_OVERLAY_SHORTCUTS,
 	DEFAULT_SETTINGS,
 	DEFAULT_WS_URL,
 	FLOATING_REACTION_PRESETS,
@@ -14,7 +15,9 @@ import {
 	LEGACY_DEFAULT_WS_URL,
 	OVERLAY_POSITIONS,
 	OVERLAY_PROFILE_FIELDS,
+	OVERLAY_SHORTCUT_ACTIONS,
 	type OverlayPosition,
+	type OverlayShortcuts,
 	type Settings,
 	TEXT_POSITIONS,
 	type TextPosition,
@@ -48,6 +51,24 @@ function coerceFloatingReactionPreset(out: Record<string, unknown>): FloatingRea
 	}
 
 	return DEFAULT_SETTINGS.floatingReactionPreset;
+}
+
+function normalizeOverlayShortcuts(value: unknown): OverlayShortcuts {
+	const raw =
+		value && typeof value === "object" && !Array.isArray(value)
+			? (value as Record<string, unknown>)
+			: {};
+	const normalized = { ...DEFAULT_OVERLAY_SHORTCUTS };
+	for (const action of OVERLAY_SHORTCUT_ACTIONS) {
+		const entry = raw[action];
+		if (typeof entry === "string") {
+			const trimmed = entry.trim();
+			normalized[action] = trimmed.length > 0 ? trimmed : null;
+		} else {
+			normalized[action] = null;
+		}
+	}
+	return normalized;
 }
 
 function migrateSettings(saved: unknown): Partial<Settings> {
@@ -221,6 +242,8 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	);
 	// v15 → v16: account-bound Twitch options, off by default.
 	out.twitch = normalizeTwitchOptions(out.twitch);
+	// v18 → v19: opt-in machine-local global shortcuts.
+	out.shortcuts = normalizeOverlayShortcuts(out.shortcuts);
 	out.schemaVersion = CURRENT_SCHEMA_VERSION;
 
 	return out as Partial<Settings>;
@@ -229,14 +252,17 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 export function normalizeSettings(saved: unknown): Settings {
 	const migrated = migrateSettings(saved);
 	// Shallow merge for top-level fields — new fields not in old settings.json get defaults.
-	// Deep merge for enabledTypes: a new media type (e.g. "sticker") added after the initial
-	// release must not be silently dropped when the saved object overwrites the default.
+	// Deep merge for enabledTypes and shortcuts so newly added keys cannot be dropped.
 	return {
 		...DEFAULT_SETTINGS,
 		...migrated,
 		enabledTypes: {
 			...DEFAULT_SETTINGS.enabledTypes,
 			...((migrated.enabledTypes ?? {}) as Partial<typeof DEFAULT_SETTINGS.enabledTypes>),
+		},
+		shortcuts: {
+			...DEFAULT_OVERLAY_SHORTCUTS,
+			...(migrated.shortcuts ?? {}),
 		},
 	};
 }

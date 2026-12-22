@@ -6,6 +6,7 @@ import { normalizeSettings } from "./settings-normalization";
 import {
 	CONNECTION_NOTIFICATION_POSITIONS,
 	CURRENT_SCHEMA_VERSION,
+	DEFAULT_OVERLAY_SHORTCUTS,
 	DEFAULT_SETTINGS,
 	OVERLAY_PROFILE_FIELDS,
 } from "./types";
@@ -459,4 +460,38 @@ test("v17 keeps its chosen layout and inherits portable surprise controls", () =
 		ringColor: "#91ff27",
 		waveMs: 320,
 	});
+});
+
+test("v18 → v19 adds opt-in machine-local shortcuts, sanitizes values and stays out of profiles", () => {
+	const migrated = normalizeSettings({ schemaVersion: 18, volume: 45, guildId: "999" });
+	expect(migrated).toMatchObject({
+		schemaVersion: CURRENT_SCHEMA_VERSION,
+		shortcuts: DEFAULT_OVERLAY_SHORTCUTS,
+		volume: 45,
+		guildId: "999",
+	});
+
+	const normalized = normalizeSettings({
+		schemaVersion: CURRENT_SCHEMA_VERSION,
+		shortcuts: {
+			skipCurrent: "  Mod+Shift+ArrowRight  ",
+			clearQueue: "   ",
+			toggleLocalPause: 42,
+			toggleOverlayMute: null,
+			toggleOverlayVisibility: "F8",
+			unknownAction: "Mod+X",
+		},
+	});
+	expect(normalized.shortcuts).toEqual({
+		skipCurrent: "Mod+Shift+ArrowRight",
+		clearQueue: null,
+		toggleLocalPause: null,
+		toggleOverlayMute: null,
+		toggleOverlayVisibility: "F8",
+		reloadOverlay: null,
+	});
+
+	expect(OVERLAY_PROFILE_FIELDS as readonly string[]).not.toContain("shortcuts");
+	expect("shortcuts" in pickOverlayProfileSettings(normalized)).toBe(false);
+	expect("shortcuts" in extractDefaults(normalized)).toBe(false);
 });

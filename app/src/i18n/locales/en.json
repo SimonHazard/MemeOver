@@ -627,6 +627,64 @@
 		"autostart_hint": "MemeOver starts in the system tray when you sign in.",
 		"title": "Settings"
 	},
+	"shortcuts": {
+		"title": "Keyboard shortcuts",
+		"dialogTitle": "Keyboard shortcuts",
+		"dialogDescription": "Control playback and the overlay from anywhere, even in game.",
+		"hint": "Optional global shortcuts work even while you are in game. Leave an action unset to disable it.",
+		"openDialog": "Configure keyboard shortcuts",
+		"groupPlayback": "Playback & queue",
+		"groupOverlay": "Overlay",
+		"notSet": "Not set",
+		"recording": "Press keys…",
+		"recordingHint": "Press a combination, Backspace to clear, or Esc to cancel.",
+		"recordingStatus": "Recording shortcut for {{action}}. Press a key combination, Backspace to clear, or Escape to cancel.",
+		"recordAction": "Set shortcut for {{action}}",
+		"recordActionCurrent": "Change shortcut for {{action}} (currently {{shortcut}})",
+		"clearAction": "Clear shortcut for {{action}}",
+		"cancelRecording": "Cancel",
+		"resetAll": "Reset all",
+		"resetAllTitle": "Reset all shortcuts?",
+		"resetAllDesc": "All configured keyboard shortcuts will be cleared. You can record new ones at any time.",
+		"resetAllConfirm": "Reset all shortcuts",
+		"resetSuccess": "All shortcuts cleared",
+		"linuxNote": "On Linux, global shortcuts need an X11 session: they may not respond under Wayland.",
+		"actions": {
+			"skipCurrent": {
+				"label": "Skip current media",
+				"desc": "Move immediately to the next item in the queue."
+			},
+			"toggleLocalPause": {
+				"label": "Pause or resume playback",
+				"desc": "Hold incoming media locally without affecting other viewers."
+			},
+			"clearQueue": {
+				"label": "Clear queue",
+				"desc": "Remove all pending items waiting to play."
+			},
+			"toggleOverlayMute": {
+				"label": "Mute or unmute overlay",
+				"desc": "Toggle desktop overlay sound without muting the browser source."
+			},
+			"toggleOverlayVisibility": {
+				"label": "Show or hide overlay",
+				"desc": "Toggle the desktop overlay window on or off."
+			},
+			"reloadOverlay": {
+				"label": "Reload overlay",
+				"desc": "Refresh the desktop overlay window if playback stalls."
+			}
+		},
+		"errors": {
+			"modifierRequired": "Add Ctrl (or Cmd on a Mac), or use F1–F24.",
+			"reserved": "Your apps already use this combination (copy, paste, close…). Pick a different one.",
+			"unsupportedKey": "This key is not supported as a global shortcut. Try a letter, number, arrow, or function key.",
+			"duplicate": "Already assigned to “{{action}}”. Pick another combination or clear that action first.",
+			"conflictOs": "Already used by another app or the system. Pick a different combination.",
+			"conflictInternal": "Conflicts with another MemeOver shortcut. Pick a different combination.",
+			"invalid": "This shortcut is no longer valid. Record a new combination."
+		}
+	},
 	"history": {
 		"title": "History",
 		"empty": "No media received yet.",

@@ -636,3 +636,118 @@ for (const [position, positionOffsetX] of [
 		}
 	});
 }
+
+type ShortcutCall = { args: { shortcuts: string[]; handler: { onmessage: (e: unknown) => void } } };
+
+/** Accelerators registered since the last time every shortcut was released. */
+const registeredShortcuts = (page: Page) =>
+	page.evaluate(() => {
+		let registered: string[] = [];
+		for (const call of (window as unknown as DesktopStubWindow).desktopInvoked) {
+			if (call.command === "plugin:global-shortcut|unregister_all") registered = [];
+			if (call.command === "plugin:global-shortcut|register")
+				registered.push(...(call as unknown as ShortcutCall).args.shortcuts);
+		}
+		return registered;
+	});
+
+/** What the overlay last told the settings window about them; undefined until it has synced. */
+const shortcutErrors = (page: Page) =>
+	page.evaluate(
+		() =>
+			(window as unknown as DesktopStubWindow).desktopInvoked
+				.filter(
+					({ command, args }) =>
+						command === "plugin:event|emit" && args.event === "shortcuts-errors-changed",
+				)
+				.pop()?.args.payload,
+	);
+
+/** Sends native key events to a registered shortcut and returns the shortcut actions they caused. */
+const fireShortcut = async (page: Page, accelerator: string, states = ["Pressed", "Released"]) => {
+	const calls = await page.evaluate(
+		async ([shortcut, events]) => {
+			const { desktopInvoked } = window as unknown as DesktopStubWindow;
+			const call = desktopInvoked
+				.filter(({ command }) => command === "plugin:global-shortcut|register")
+				.map((registration) => registration as unknown as ShortcutCall)
+				.filter(({ args }) => args.shortcuts.includes(shortcut))
+				.pop();
+			if (!call) throw new Error(`${shortcut} is not registered`);
+			const before = desktopInvoked.length;
+			for (const state of events) call.args.handler.onmessage({ shortcut, id: 1, state });
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			return desktopInvoked
+				.slice(before)
+				.map(({ command, args }) => (command === "plugin:event|emit" ? args.event : command));
+		},
+		[accelerator, states] as const,
+	);
+	return calls.filter((call) => /^shortcut-triggered$|^skip-current$|_overlay/.test(String(call)));
+};
+
+test("no global shortcut is registered until the user sets one", async ({ page }) => {
+	await openOverlay(page, {}, null);
+	await expect.poll(() => shortcutErrors(page)).toEqual({});
+	expect(await registeredShortcuts(page)).toEqual([]);
+	await emit(
+		page,
+		"settings-changed",
+		savedSettings({ shortcuts: { ...DEFAULT_SETTINGS.shortcuts, skipCurrent: "F8" } }),
+	);
+	await expect.poll(() => registeredShortcuts(page)).toEqual(["F8"]);
+});
+
+for (const platform of ["MacIntel", "Win32"]) {
+	test(`the overlay registers and runs global shortcuts on ${platform}`, async ({ page }) => {
+		await page.addInitScript((name) => {
+			Object.defineProperties(navigator, {
+				platform: { value: name },
+				userAgent: { value: `Mozilla/5.0 (${name})` },
+			});
+		}, platform);
+		await openOverlay(
+			page,
+			{
+				shortcuts: {
+					// AZERTY "A": macOS registers its position, Windows the letter.
+					skipCurrent: "Mod+Shift+[KeyQ:A]",
+					clearQueue: "Mod+[KeyC]",
+					toggleLocalPause: "Mod+Shift+[KeyQ:A]",
+					toggleOverlayMute: null,
+					toggleOverlayVisibility: "F8",
+					reloadOverlay: "F9",
+				},
+			},
+			null,
+		);
+		const skip = `CommandOrControl+Shift+${platform === "MacIntel" ? "Q" : "A"}`;
+		await expect.poll(() => registeredShortcuts(page)).toEqual([skip, "F8", "F9"]);
+		await expect
+			.poll(() => shortcutErrors(page))
+			.toEqual({
+				clearQueue: { code: "invalid" },
+				toggleLocalPause: { code: "conflict_internal" },
+			});
+
+		expect(await fireShortcut(page, skip)).toEqual(["shortcut-triggered", "skip-current"]);
+
+		// The settings window suspends them while it records a new combination.
+		await emit(page, "shortcuts-pause-requested");
+		await expect.poll(() => registeredShortcuts(page)).toEqual([]);
+		await emit(page, "shortcuts-resume-requested");
+		await expect.poll(() => registeredShortcuts(page)).toEqual([skip, "F8", "F9"]);
+
+		// These two reload the page and register again: never while the key is still down.
+		expect(await fireShortcut(page, "F8", ["Pressed"])).toEqual([]);
+		expect(await fireShortcut(page, "F9")).toEqual(["shortcut-triggered", "reload_overlay"]);
+		expect(await fireShortcut(page, "F8")).toEqual(["shortcut-triggered", "quit_overlay"]);
+		await emit(page, "overlay-health-changed", "closed");
+		// Reloading would bring a hidden overlay back.
+		expect(await fireShortcut(page, "F9")).toEqual(["shortcut-triggered"]);
+		expect(await fireShortcut(page, "F8")).toEqual([
+			"shortcut-triggered",
+			"ensure_overlay_visible",
+		]);
+	});
+}

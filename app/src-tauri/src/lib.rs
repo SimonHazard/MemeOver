@@ -50,6 +50,8 @@ pub fn run() {
         .macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent)
         .app_name("memeover");
     let builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
     #[cfg(all(feature = "native-e2e", debug_assertions))]
     let builder = if std::env::var_os("TAURI_WEBDRIVER_PORT").is_some() {
         builder.plugin(tauri_plugin_wdio_webdriver::init())

@@ -6,6 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { useLanguageSync } from "@/i18n/use-language-sync";
 import { routeTree } from "@/routeTree.gen";
+import { initSettingsShortcutsBridge } from "@/shared/shortcuts";
 import { closeSettingsWindow, requestSettingsClose } from "./settings-close";
 
 // ─── Router ───────────────────────────────────────────────────────────────────
@@ -27,7 +28,8 @@ declare module "@tanstack/react-router" {
 export function SettingsApp() {
 	useLanguageSync();
 	useEffect(() => {
-		if (!isTauri()) return;
+		const stopShortcutsBridge = initSettingsShortcutsBridge();
+		if (!isTauri()) return stopShortcutsBridge;
 		const win = getCurrentWindow();
 		const unlisten = win.listen<number>("settings-close-requested", ({ payload }) => {
 			// Without this acknowledgement Rust destroys the window itself after a short delay.
@@ -35,6 +37,7 @@ export function SettingsApp() {
 			void requestSettingsClose(closeSettingsWindow);
 		});
 		return () => {
+			stopShortcutsBridge();
 			void unlisten.then((stop) => stop());
 		};
 	}, []);

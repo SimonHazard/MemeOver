@@ -45,6 +45,9 @@ test("the overlay is limited to player, tray, stream and background update comma
 		overlay.permissions.filter((permission) => permission.startsWith("allow-")).sort(),
 	).toEqual(
 		[
+			"allow-ensure-overlay-visible",
+			"allow-quit-overlay",
+			"allow-reload-overlay",
 			"allow-set-overlay-click-through",
 			"allow-move-overlay-to-monitor",
 			"allow-update-tray-labels",
@@ -70,4 +73,14 @@ test("only settings can read the snapshot and hide or destroy its window", () =>
 	expect(overlay.permissions.filter((grant) => grant.startsWith("updater:"))).toEqual([
 		"updater:allow-check",
 	]);
+});
+
+test("only the overlay registers global shortcuts", () => {
+	const grants = (permissions: string[]) =>
+		permissions.filter((grant) => grant.startsWith("global-shortcut:")).sort();
+	expect(grants(overlay.permissions)).toEqual([
+		"global-shortcut:allow-register",
+		"global-shortcut:allow-unregister-all",
+	]);
+	expect(grants(settings.permissions)).toEqual([]);
 });

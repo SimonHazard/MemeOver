@@ -102,3 +102,30 @@ test("profiles from before Surprise restore Classic on desktop and stream withou
 		expect(resolveBrowserSourceProfile(imported.id, current, [imported])).toEqual(applied);
 	}
 });
+
+test("keyboard shortcuts stay machine-local across profile export and import", () => {
+	const withShortcuts = {
+		...DEFAULT_SETTINGS,
+		shortcuts: {
+			...DEFAULT_SETTINGS.shortcuts,
+			skipCurrent: "Mod+Shift+ArrowRight",
+			reloadOverlay: "F9",
+		},
+	};
+	const picked = pickOverlayProfileSettings(withShortcuts) as Record<string, unknown>;
+	expect("shortcuts" in picked).toBe(false);
+
+	const exported = serializeOverlayProfile({
+		...profile,
+		settings: picked,
+	});
+	expect(exported).not.toContain("shortcuts");
+
+	const imported = parseOverlayProfileImport(
+		JSON.stringify({
+			name: "With shortcuts",
+			settings: { ...settings, shortcuts: withShortcuts.shortcuts },
+		}),
+	);
+	expect("shortcuts" in (imported.settings as Record<string, unknown>)).toBe(false);
+});
