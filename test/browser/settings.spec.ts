@@ -182,7 +182,10 @@ test("closing keeps the page while Twitch waits for the browser step", async ({ 
 	await page.getByRole("button", { name: "Connect Twitch", exact: true }).click();
 	await expect(page.getByText("TESTCODE", { exact: true })).toBeVisible();
 	expect(await closeSettings(page)).toEqual(["hide"]);
-	await page.getByRole("button", { name: "Cancel", exact: true }).click();
+	const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+	// The previous step fades out with its own Cancel button.
+	await expect(cancel).toHaveCount(1);
+	await cancel.click();
 	await expect(page.getByRole("button", { name: "Connect Twitch", exact: true })).toBeVisible();
 	expect(await closeSettings(page)).toEqual(["destroy"]);
 });
