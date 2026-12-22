@@ -90,6 +90,172 @@ body {
 .site-header {
 	padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
 		env(safe-area-inset-left, 0px);
+	view-transition-name: site-header;
+	transition: box-shadow 200ms var(--ease-out);
+}
+
+.site-header[data-scrolled="true"] {
+	box-shadow: 0 3px 0 0 var(--nb-shadow);
+}
+
+/* Circular theme toggle transition and cross-document navigation transitions
+   (the opt-in is inlined in base-layout.astro).
+   Unlayered so it overrides Tailwind utility transitions without !important. */
+:root.theme-switching,
+:root.theme-switching *,
+:root.theme-switching *::before,
+:root.theme-switching *::after {
+	transition: none;
+}
+
+.theme-transition::view-transition-old(root),
+.theme-transition::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	::view-transition-old(root) {
+		animation: site-vt-out 160ms var(--ease-out) both;
+	}
+
+	::view-transition-new(root) {
+		animation: site-vt-in 220ms var(--ease-out) both;
+	}
+}
+
+@keyframes site-vt-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes site-vt-in {
+	from {
+		opacity: 0;
+		translate: 0 6px;
+	}
+}
+
+/* ─── Hero entrance choreography (one-shot, non-uniform delays) ────────────── */
+
+@keyframes site-hero-rise {
+	from {
+		opacity: 0;
+		translate: 0 var(--hero-rise, 12px);
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+	}
+}
+
+@keyframes site-hero-preview {
+	from {
+		opacity: 0;
+		translate: 0 10px;
+		scale: 0.985;
+	}
+	to {
+		opacity: 1;
+		translate: 0 0;
+		scale: 1;
+	}
+}
+
+@keyframes site-hero-fade {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	[data-hero-lead] {
+		--hero-rise: 10px;
+		animation: site-hero-rise 460ms var(--ease-out) both;
+	}
+
+	[data-hero-support="1"] {
+		--hero-rise: 7px;
+		animation: site-hero-rise 420ms var(--ease-out) 60ms both;
+	}
+
+	[data-hero-support="2"] {
+		--hero-rise: 5px;
+		animation: site-hero-rise 400ms var(--ease-out) 110ms both;
+	}
+
+	[data-hero-preview] {
+		animation: site-hero-preview 480ms var(--ease-out) 130ms both;
+	}
+
+	[data-hero-deco] {
+		animation: site-hero-fade 340ms var(--ease-out) 160ms both;
+	}
+}
+
+/* ─── Tactile neo-brutalist controls (hover lift on fine pointers, instant press) ── */
+
+.site-nb-action {
+	transition:
+		background-color 150ms var(--ease-out),
+		color 150ms var(--ease-out),
+		border-color 150ms var(--ease-out),
+		box-shadow 150ms var(--ease-out),
+		translate 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+	.site-nb-action:hover {
+		translate: -1px -1px;
+	}
+
+	/* The keyboard focus ring is also a box-shadow. */
+	.site-nb-action:hover:not(:focus-visible) {
+		box-shadow: 4px 4px 0 0 var(--nb-shadow);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.site-nb-action:active {
+		translate: 2px 2px;
+		transition-duration: 90ms;
+	}
+}
+
+.site-nb-action:active:not(:focus-visible) {
+	box-shadow: none;
+}
+
+/* ─── FAQ card hover + press feedback ──────────────────────────────────────── */
+
+#faq details {
+	transition:
+		box-shadow 150ms var(--ease-out),
+		border-color 150ms var(--ease-out),
+		translate 150ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+	#faq details:hover {
+		translate: -1px -1px;
+		box-shadow: 4px 4px 0 0 var(--nb-shadow);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	#faq details:active {
+		translate: 1px 1px;
+		box-shadow: 1px 1px 0 0 var(--nb-shadow);
+		transition-duration: 90ms;
+	}
+}
+
+#faq summary {
+	transition: color 150ms var(--ease-out);
 }
 
 :where(a, button, summary) {
@@ -156,7 +322,7 @@ button {
 	}
 
 	#faq details:not(:has(summary:focus-visible)) .faq-indicator {
-		transition: rotate 160ms var(--ease-out);
+		transition: rotate 180ms var(--ease-out);
 	}
 
 	@supports (interpolate-size: allow-keywords) and selector(::details-content) {
@@ -165,15 +331,18 @@ button {
 		}
 		#faq details::details-content {
 			block-size: 0;
+			opacity: 0;
 			overflow: clip;
 		}
 		#faq details[open]::details-content {
 			block-size: auto;
+			opacity: 1;
 		}
 		#faq details:not(:has(summary:focus-visible))::details-content {
 			transition:
-				block-size 200ms var(--ease-out),
-				content-visibility 200ms;
+				block-size 220ms var(--ease-out),
+				opacity 200ms var(--ease-out),
+				content-visibility 220ms;
 			transition-behavior: allow-discrete;
 		}
 	}
@@ -200,6 +369,9 @@ button {
 	min-height: 2.75rem;
 	max-width: 100%;
 	outline-offset: 3px;
+	transition:
+		color 150ms var(--ease-out),
+		opacity 120ms var(--ease-out);
 }
 
 .site-link::after {
@@ -211,6 +383,23 @@ button {
 	background: var(--secondary);
 	transform-origin: left;
 	scale: 0 1;
+}
+
+.site-link:focus-visible::after,
+.site-link[data-active="true"]::after {
+	scale: 1;
+}
+
+.site-link[data-active="true"] {
+	color: var(--primary-700);
+}
+
+.dark .site-link[data-active="true"] {
+	color: var(--primary-400);
+}
+
+.site-link:active {
+	opacity: 0.7;
 }
 
 .external-arrow {

@@ -23,8 +23,8 @@ const dict = getTranslations(lang);
 
 		<div class="flex flex-col gap-4">
 			{dict.faq.items.map((item) => (
-				<details class="group rounded-2xl border-2 border-foreground bg-card p-5 shadow-[3px_3px_0px_0px_var(--nb-shadow)]">
-					<summary class="cursor-pointer list-none font-display text-base tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card">
+				<details class="group cursor-pointer rounded-2xl border-2 border-foreground bg-card shadow-[3px_3px_0px_0px_var(--nb-shadow)]">
+					<summary class="block w-full cursor-pointer list-none rounded-[14px] p-5 font-display text-base tracking-wide hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
 						<span class="inline-flex w-full items-center justify-between gap-4">
 							<span class="min-w-0">{item.question}</span>
 							<span class="faq-indicator shrink-0 text-xl leading-none group-open:rotate-45" aria-hidden="true">
@@ -32,7 +32,7 @@ const dict = getTranslations(lang);
 							</span>
 						</span>
 					</summary>
-					<p class="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
+					<p class="px-5 pb-5 text-sm leading-relaxed text-muted-foreground sm:text-base">
 						{item.answer}
 					</p>
 				</details>
@@ -40,3 +40,24 @@ const dict = getTranslations(lang);
 		</div>
 	</div>
 </section>
+
+<script>
+	let answerClosedAt = Number.NEGATIVE_INFINITY;
+
+	for (const details of document.querySelectorAll<HTMLDetailsElement>("#faq details")) {
+		details.addEventListener("click", (event) => {
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+			// Closing an answer moves the next card under the pointer: ignore the rest of a double-click.
+			if (event.detail > 1 && event.timeStamp - answerClosedAt < 500) {
+				event.preventDefault();
+				return;
+			}
+			// Native <summary> clicks and links already handle themselves; ignore text selection drags.
+			if (target.closest("summary, a, button")) return;
+			if (window.getSelection()?.toString()) return;
+			details.open = !details.open;
+			answerClosedAt = event.timeStamp;
+		});
+	}
+</script>

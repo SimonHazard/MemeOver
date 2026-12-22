@@ -29,6 +29,9 @@ export const en = {
 		reaction: "Reaction",
 		example: "Perfect timing!",
 		eyes: "A pair of eyes looking sideways",
+		fire: "A flame",
+		skull: "A skull",
+		partyPopper: "A party popper",
 	},
 	howItWorks: {
 		title: "How it works",

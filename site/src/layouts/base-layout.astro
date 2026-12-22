@@ -111,6 +111,15 @@ const structuredData = [...homeStructuredData, ...extraStructuredData];
 			})();
 		</script>
 
+		<!-- Chrome aborts the page transition when this only comes from the external stylesheet. -->
+		<style is:inline>
+			@media (prefers-reduced-motion: no-preference) {
+				@view-transition {
+					navigation: auto;
+				}
+			}
+		</style>
+
 		<!-- SEO -->
 		<title>{pageTitle}</title>
 		<meta name="description" content={pageDescription} />
@@ -165,5 +174,61 @@ const structuredData = [...homeStructuredData, ...extraStructuredData];
 			<slot />
 		</main>
 		<Footer lang={lang} />
+		<script>
+			const header = document.querySelector<HTMLElement>(".site-header");
+			if (header) {
+				let scrolled = false;
+				const syncHeader = () => {
+					const next = window.scrollY > 12;
+					if (next !== scrolled) {
+						scrolled = next;
+						header.dataset.scrolled = String(next);
+					}
+				};
+				syncHeader();
+				window.addEventListener("scroll", syncHeader, { passive: true });
+			}
+
+			// Highlight the active section link in the desktop navbar as the visitor scrolls.
+			const navLinks = Array.from(
+				document.querySelectorAll<HTMLAnchorElement>(".site-header nav a[href^='#']"),
+			);
+			const trackedSections = navLinks
+				.map((link) => {
+					const id = link.getAttribute("href")?.slice(1);
+					const section = id ? document.getElementById(id) : null;
+					return section ? { link, section } : null;
+				})
+				.filter((entry): entry is { link: HTMLAnchorElement; section: HTMLElement } =>
+					Boolean(entry),
+				);
+			if (trackedSections.length > 0 && "IntersectionObserver" in window) {
+				const visible = new Set<HTMLElement>();
+				const updateActive = () => {
+					let activeSection: HTMLElement | null = null;
+					for (const { section } of trackedSections) {
+						if (visible.has(section)) {
+							activeSection = section;
+							break;
+						}
+					}
+					for (const { link, section } of trackedSections) {
+						if (section === activeSection) link.dataset.active = "true";
+						else delete link.dataset.active;
+					}
+				};
+				const observer = new IntersectionObserver(
+					(entries) => {
+						for (const entry of entries) {
+							if (entry.isIntersecting) visible.add(entry.target as HTMLElement);
+							else visible.delete(entry.target as HTMLElement);
+						}
+						updateActive();
+					},
+					{ rootMargin: "-25% 0px -55% 0px", threshold: 0 },
+				);
+				for (const { section } of trackedSections) observer.observe(section);
+			}
+		</script>
 	</body>
 </html>

@@ -9,6 +9,12 @@ interface Props {
 
 const preview = getTranslations(Astro.props.lang).preview;
 const author = "Camille";
+const reactions = [
+	["👀", preview.eyes],
+	["🔥", preview.fire],
+	["💀", preview.skull],
+	["🎉", preview.partyPopper],
+] as const;
 const samples = [
 	{ id: "image", label: preview.image, Icon: Image },
 	{ id: "message", label: preview.message, Icon: MessageSquare },
@@ -18,11 +24,14 @@ const samples = [
 
 <fieldset data-overlay-preview class="preview min-w-0 overflow-hidden rounded-xl border-2">
 	<legend class="sr-only">{preview.title}</legend>
-	<div class="preview-heading flex items-center gap-2 px-3 py-2.5 text-sm font-semibold" aria-hidden="true">
-		<ScreenShare size={16} className="shrink-0 text-[#ffd860]" />{preview.title}
+	<div class="preview-heading flex items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold" aria-hidden="true">
+		<span class="flex items-center gap-2">
+			<ScreenShare size={16} className="shrink-0 text-[#ffd860]" />{preview.title}
+		</span>
+		<span class="preview-live-dot" data-live-dot></span>
 	</div>
 	<div class="p-2.5">
-		<div class="screen" aria-hidden="true">
+		<div class="screen" data-screen aria-hidden="true">
 			<div class="sample image-sample" data-sample="image"
 				data-announcement={[preview.imageDescription, preview.caption].join(". ")} hidden>
 				<figure class="relative w-full">
@@ -34,7 +43,10 @@ const samples = [
 				<span class="sample-author">{author}</span>
 				<p class="sample-message">{preview.example}</p>
 			</div>
-			<div class="sample sample-emoji" data-sample="reaction" data-announcement={preview.eyes} hidden>👀</div>
+			{reactions.map(([emoji, description]) => (
+				<div class="sample sample-emoji" data-sample="reaction" data-announcement={description} hidden>{emoji}</div>
+			))}
+			<div class="preview-progress" data-progress aria-hidden="true"></div>
 		</div>
 	</div>
 	<div data-controls hidden class="grid grid-cols-2 justify-center gap-2 px-2.5 pb-3 min-[480px]:flex min-[480px]:flex-wrap">
@@ -44,11 +56,11 @@ const samples = [
 				data-send={id}
 				class:list={[
 					NB_BTN_SM,
-					"inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+					"group inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 					id === "image" ? "col-span-2 bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-accent",
 				]}
 			>
-				<Icon size={16} aria-hidden="true" />{label}
+				<Icon size={16} className="transition-transform duration-150 ease-out motion-safe:group-hover:scale-110 motion-safe:group-active:scale-95" aria-hidden="true" />{label}
 			</button>
 		))}
 	</div>
@@ -66,52 +78,104 @@ const samples = [
 	const displayTime = 3;
 
 	for (const preview of document.querySelectorAll<HTMLElement>("[data-overlay-preview]")) {
-		const samples = new Map(
-			Array.from(preview.querySelectorAll<HTMLElement>("[data-sample]"), (sample) => [
-				sample.dataset.sample,
-				sample,
+		const controls = preview.querySelector<HTMLElement>("[data-controls]")!;
+		const screen = preview.querySelector<HTMLElement>("[data-screen]");
+		const progress = preview.querySelector<HTMLElement>("[data-progress]");
+		const liveDot = preview.querySelector<HTMLElement>("[data-live-dot]");
+		const status = preview.querySelector<HTMLElement>('[role="status"]')!;
+		const buttons = new Map(
+			Array.from(controls.querySelectorAll<HTMLButtonElement>("[data-send]"), (btn) => [
+				btn.dataset.send,
+				btn,
 			]),
 		);
-		const controls = preview.querySelector<HTMLElement>("[data-controls]")!;
-		const status = preview.querySelector<HTMLElement>('[role="status"]')!;
 		let activeSample: HTMLElement | undefined;
+		let activeButton: HTMLButtonElement | undefined;
 		let activeAnimation: Animation | undefined;
+		let progressAnimation: Animation | undefined;
+		let lastKind = "image";
+		let reactionIndex = 0;
+		let userInteracted = false;
 
-		for (const button of controls.querySelectorAll<HTMLButtonElement>("[data-send]")) {
-			button.addEventListener("click", () => {
-				const sample = samples.get(button.dataset.send);
-				if (!sample) return;
+		function trigger(kind: string, announce: boolean) {
+			const samples = preview.querySelectorAll<HTMLElement>(`[data-sample="${kind}"]`);
+			const sample = samples[kind === "reaction" ? reactionIndex % samples.length : 0];
+			const button = buttons.get(kind);
+			if (!sample || !button) return;
 
-				activeAnimation?.cancel();
-				if (activeSample) activeSample.hidden = true;
-				activeSample = sample;
-				sample.hidden = false;
-				status.textContent = sample.dataset.announcement ?? "";
+			lastKind = kind;
+			if (kind === "reaction") reactionIndex += 1;
 
-				const reduce = reducedMotion.matches;
-				const enter = reduce ? DURATION.reduced : SPRING_MEDIA_POP.duration;
-				const exit = reduce ? DURATION.reduced : DURATION.exit;
-				const duration = enter + displayTime + exit;
-				const animation = sample.animate(
+			activeAnimation?.cancel();
+			progressAnimation?.cancel();
+			if (activeSample) activeSample.hidden = true;
+			if (activeButton) delete activeButton.dataset.playing;
+			activeSample = sample;
+			activeButton = button;
+			button.dataset.playing = "true";
+			if (liveDot) liveDot.dataset.active = "true";
+			sample.hidden = false;
+			if (announce) status.textContent = sample.dataset.announcement ?? "";
+
+			const reduce = reducedMotion.matches;
+			const enter = reduce ? DURATION.reduced : SPRING_MEDIA_POP.duration;
+			const exit = reduce ? DURATION.reduced : DURATION.exit;
+			const duration = enter + displayTime + exit;
+			const animation = sample.animate(
+				[
+					{ opacity: 0, scale: reduce ? 1 : 0.3, easing: reduce ? easeOut : springEasing },
+					{ opacity: 1, scale: 1, offset: enter / duration },
+					{ opacity: 1, scale: 1, offset: (enter + displayTime) / duration, easing: easeOut },
+					{ opacity: 0, scale: reduce ? 1 : 0.96 },
+				],
+				{ duration: duration * 1000 },
+			);
+			if (progress && !reduce) {
+				progressAnimation = progress.animate(
 					[
-						{ opacity: 0, scale: reduce ? 1 : 0.3, easing: reduce ? easeOut : springEasing },
-						{ opacity: 1, scale: 1, offset: enter / duration },
-						{ opacity: 1, scale: 1, offset: (enter + displayTime) / duration, easing: easeOut },
-						{ opacity: 0, scale: reduce ? 1 : 0.96 },
+						{ transform: "scaleX(0)", opacity: 0.95 },
+						{ transform: "scaleX(1)", opacity: 0.95, offset: (enter + displayTime) / duration },
+						{ transform: "scaleX(1)", opacity: 0 },
 					],
-					{ duration: duration * 1000 },
+					{ duration: duration * 1000, easing: "linear" },
 				);
-				activeAnimation = animation;
-				animation.onfinish = () => {
-					if (activeAnimation !== animation) return;
-					sample.hidden = true;
-					status.textContent = "";
-					activeSample = undefined;
-					activeAnimation = undefined;
-				};
+			}
+			activeAnimation = animation;
+			animation.onfinish = () => {
+				if (activeAnimation !== animation) return;
+				sample.hidden = true;
+				delete button.dataset.playing;
+				if (liveDot) delete liveDot.dataset.active;
+				if (announce) status.textContent = "";
+				activeSample = undefined;
+				activeButton = undefined;
+				activeAnimation = undefined;
+				progressAnimation = undefined;
+			};
+		}
+
+		for (const [kind, button] of buttons) {
+			if (!kind) continue;
+			button.addEventListener("click", () => {
+				userInteracted = true;
+				trigger(kind, true);
 			});
 		}
+
+		// Clicking the screen directly replays the current sample or pops a reaction.
+		screen?.addEventListener("click", () => {
+			userInteracted = true;
+			trigger(activeSample ? "reaction" : lastKind, true);
+		});
+
 		controls.hidden = false;
+
+		// Show the overlay once on load so the screen demonstrates the product immediately.
+		if (!reducedMotion.matches) {
+			window.setTimeout(() => {
+				if (!userInteracted) trigger("image", false);
+			}, 550);
+		}
 	}
 </script>
 
@@ -123,8 +187,22 @@ const samples = [
 	}
 	:global(.dark) .preview { background: #302139; }
 	.preview-heading { background: #3b2648; color: #fff9ff; }
+	.preview-live-dot {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 25%);
+		transition:
+			background-color 180ms var(--ease-out),
+			box-shadow 180ms var(--ease-out);
+	}
+	.preview-live-dot[data-active="true"] {
+		background: #ffd860;
+		box-shadow: 0 0 0 3px rgb(255 216 96 / 28%);
+	}
 	.preview [hidden] { display: none; }
 	.screen {
+		position: relative;
 		container-type: inline-size;
 		display: grid;
 		place-items: center;
@@ -134,6 +212,21 @@ const samples = [
 		border-radius: 0.35rem;
 		background: #59486b url("/overlay-preview-desktop.png") center / cover;
 		image-rendering: pixelated;
+		cursor: pointer;
+	}
+	.preview-progress {
+		position: absolute;
+		inset: auto 0 0 0;
+		height: 3px;
+		background: #ffd860;
+		transform-origin: left center;
+		transform: scaleX(0);
+		opacity: 0;
+		pointer-events: none;
+	}
+	.preview [data-send][data-playing="true"] {
+		outline: 2px solid var(--primary);
+		outline-offset: 2px;
 	}
 	.sample {
 		grid-area: 1 / 1;

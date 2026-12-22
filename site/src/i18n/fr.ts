@@ -31,6 +31,9 @@ export const fr: Translations = {
 		reaction: "Réaction",
 		example: "Quel timing !",
 		eyes: "Deux yeux qui regardent de côté",
+		fire: "Une flamme",
+		skull: "Un crâne",
+		partyPopper: "Un canon à confettis",
 	},
 	howItWorks: {
 		title: "Comment ça marche",

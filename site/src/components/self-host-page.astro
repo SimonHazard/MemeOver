@@ -1,8 +1,13 @@
 ---
+import { Check, Clipboard } from "lucide-react";
 import { getLangFromUrl, getTranslations } from "@/i18n";
 import BaseLayout from "@/layouts/base-layout.astro";
 
-const { selfHost } = getTranslations(getLangFromUrl(Astro.url));
+const lang = getLangFromUrl(Astro.url);
+const { selfHost } = getTranslations(lang);
+const command = "docker compose up -d --build";
+const copyLabel = lang === "fr" ? "Copier la commande" : "Copy command";
+const copiedLabel = lang === "fr" ? "Copié" : "Copied";
 ---
 <BaseLayout title={`${selfHost.title} - MemeOver`} description={selfHost.description}>
 	<section class="mx-auto max-w-3xl space-y-9 px-5 pb-16 pt-28">
@@ -19,8 +24,79 @@ const { selfHost } = getTranslations(getLangFromUrl(Astro.url));
 		<section class="space-y-4 border-t-2 border-foreground pt-7">
 			<h2 class="font-display text-xl">{selfHost.dockerTitle}</h2>
 			<p class="leading-relaxed wrap-anywhere">{selfHost.dockerNote}</p>
-			<pre class="overflow-x-auto rounded-lg bg-foreground p-4 text-sm text-background"><code>docker compose up -d --build</code></pre>
-			<a href="https://github.com/SimonHazard/MemeOver#readme" class="inline-block font-semibold underline underline-offset-4">{selfHost.guideLabel}</a>
+			<div class="relative">
+				<pre class="overflow-x-auto rounded-lg bg-foreground p-4 pr-14 text-sm text-background"><code>{command}</code></pre>
+				<button
+					type="button"
+					data-copy-command={command}
+					data-copied-text={copiedLabel}
+					aria-label={copyLabel}
+					class="copy-cmd-btn absolute right-2.5 top-2.5 inline-flex size-9 cursor-pointer items-center justify-center rounded-md border border-background/25 bg-background/10 text-background transition-[background-color,scale] duration-150 ease-out hover:bg-background/20 motion-safe:active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+				>
+					<span class="relative size-4" aria-hidden="true">
+						<Clipboard className="copy-icon-idle absolute inset-0 size-4" />
+						<Check className="copy-icon-done absolute inset-0 size-4" />
+					</span>
+				</button>
+				<span class="sr-only" role="status" data-copy-status></span>
+			</div>
+			<a href="https://github.com/SimonHazard/MemeOver#readme" class="inline-block font-semibold underline decoration-foreground/40 underline-offset-4 transition-[color,text-decoration-color,opacity] duration-150 ease-out hover:text-primary-600 hover:decoration-primary-600 active:opacity-70">{selfHost.guideLabel}</a>
 		</section>
 	</section>
 </BaseLayout>
+
+<script>
+	for (const button of document.querySelectorAll<HTMLButtonElement>("[data-copy-command]")) {
+		let timer: number | undefined;
+		const status = button.parentElement?.querySelector<HTMLElement>("[data-copy-status]");
+		button.addEventListener("click", async () => {
+			const command = button.dataset.copyCommand;
+			if (!command) return;
+			try {
+				await navigator.clipboard.writeText(command);
+				button.dataset.copied = "true";
+				if (status) status.textContent = button.dataset.copiedText ?? "";
+				window.clearTimeout(timer);
+				timer = window.setTimeout(() => {
+					delete button.dataset.copied;
+					if (status) status.textContent = "";
+				}, 1500);
+			} catch {
+				// Ignore clipboard denial; the command remains selectable in the code block.
+			}
+		});
+	}
+</script>
+
+<style>
+	.copy-icon-idle,
+	.copy-icon-done {
+		transition:
+			opacity 160ms var(--ease-out),
+			scale 160ms var(--ease-out),
+			filter 160ms var(--ease-out);
+	}
+	.copy-icon-done {
+		opacity: 0;
+		scale: 0.78;
+		filter: blur(2px);
+	}
+	.copy-cmd-btn[data-copied="true"] .copy-icon-idle {
+		opacity: 0;
+		scale: 0.78;
+		filter: blur(2px);
+	}
+	.copy-cmd-btn[data-copied="true"] .copy-icon-done {
+		opacity: 1;
+		scale: 1;
+		filter: blur(0px);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.copy-icon-idle,
+		.copy-icon-done {
+			scale: 1;
+			filter: none;
+			transition: opacity 120ms ease;
+		}
+	}
+</style>

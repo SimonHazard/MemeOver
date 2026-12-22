@@ -23,7 +23,7 @@ const dict = getTranslations(lang);
 		<p class="mb-5">
 			<a
 				href={getLocalizedPath(lang, "/livechat-discord")}
-				class="inline-block font-display text-sm tracking-wide underline decoration-foreground/40 underline-offset-4 transition-[color,text-decoration-color] duration-200 hover:text-primary-600 hover:decoration-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-100 dark:focus-visible:ring-offset-secondary-950"
+				class="inline-block font-display text-sm tracking-wide underline decoration-foreground/40 underline-offset-4 transition-[color,text-decoration-color,opacity] duration-150 ease-out hover:text-primary-600 hover:decoration-primary-600 active:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-secondary-100 dark:focus-visible:ring-offset-secondary-950"
 			>
 				{dict.openSource.livechatLink}
 			</a>
@@ -37,36 +37,36 @@ const dict = getTranslations(lang);
 				href="https://github.com/SimonHazard/MemeOver"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-foreground text-background font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate] duration-200 hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] active:shadow-none motion-safe:active:translate-x-0.75 motion-safe:active:translate-y-0.75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				class="site-nb-action group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-foreground text-background font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 			>
-				<GitFork className="size-5" aria-hidden="true" />
+				<GitFork className="size-5 transition-transform duration-150 ease-out motion-safe:group-hover:-rotate-6" aria-hidden="true" />
 				{dict.openSource.viewOnGithub}
 			</a>
 			<a
 				href={communityDiscordHref}
 				target="_blank"
 				rel="noopener noreferrer"
-				class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#5865F2] text-white font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate] ease-out duration-200 hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] active:shadow-none motion-safe:active:translate-x-0.75 motion-safe:active:translate-y-0.75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				class="site-nb-action group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-[#5865F2] text-white font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] hover:bg-[#4c59e0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 			>
-				<MessageCircle className="size-5 shrink-0" aria-hidden="true" />
+				<MessageCircle className="size-5 shrink-0 transition-transform duration-150 ease-out motion-safe:group-hover:-rotate-6" aria-hidden="true" />
 				{dict.openSource.joinDiscord}
 			</a>
 			<a
 				href="https://github.com/SimonHazard/MemeOver/issues"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-card text-foreground font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[box-shadow,transform,translate] duration-200 hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] active:shadow-none motion-safe:active:translate-x-0.75 motion-safe:active:translate-y-0.75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				class="site-nb-action group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-card text-foreground font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 			>
-				<Bug className="size-5" aria-hidden="true" />
+				<Bug className="size-5 transition-transform duration-150 ease-out motion-safe:group-hover:-rotate-6" aria-hidden="true" />
 				{dict.openSource.reportBug}
 			</a>
 			<a
 				href="https://ko-fi.com/simonhazard"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] transition-[box-shadow,translate,background-color] duration-150 ease-out hover:bg-primary-500 hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)] active:shadow-none motion-safe:active:translate-x-0.75 motion-safe:active:translate-y-0.75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				class="site-nb-action group inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-display tracking-wide text-base border-2 border-foreground shadow-[3px_3px_0px_0px_var(--nb-shadow)] hover:bg-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 			>
-				<Coffee className="size-5" aria-hidden="true" />
+				<Coffee className="size-5 transition-transform duration-150 ease-out motion-safe:group-hover:-rotate-6" aria-hidden="true" />
 				{dict.openSource.supportOnKofi}
 			</a>
 		</div>

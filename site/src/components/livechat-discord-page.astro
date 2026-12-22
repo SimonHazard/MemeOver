@@ -52,17 +52,17 @@ const textLink =
 				</nav>
 
 				<div class="space-y-4">
-					<h1 class="max-w-[26ch] text-balance font-display text-3xl tracking-tight sm:text-4xl lg:text-[2.6rem]">
+					<h1 data-hero-lead class="max-w-[26ch] text-balance font-display text-3xl tracking-tight sm:text-4xl lg:text-[2.6rem]">
 						{page.title}
 					</h1>
-					<p class="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+					<p data-hero-support="1" class="max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
 						{page.intro}
 					</p>
 				</div>
 
-				<div class="flex flex-wrap gap-3 pt-1">
-					<a href={downloadHref} class:list={[NB_BTN_LG, action, "bg-primary text-primary-foreground"]}>
-						<ArrowDownToLine size={18} className="shrink-0" aria-hidden="true" />
+				<div data-hero-support="2" class="flex flex-wrap gap-3 pt-1">
+					<a href={downloadHref} class:list={[NB_BTN_LG, action, "group bg-primary text-primary-foreground"]}>
+						<ArrowDownToLine size={18} className="shrink-0 transition-transform duration-150 ease-out motion-safe:group-hover:translate-y-0.5" aria-hidden="true" />
 						{page.ctaDownload}
 					</a>
 					{botInviteHref && (
@@ -70,17 +70,19 @@ const textLink =
 							href={botInviteHref}
 							target="_blank"
 							rel="noopener noreferrer"
-							class:list={[NB_BTN_LG, action, "bg-card"]}
+							class:list={[NB_BTN_LG, action, "group bg-card hover:bg-accent"]}
 						>
-							<Bot size={18} className="shrink-0" aria-hidden="true" />
+							<Bot size={18} className="shrink-0 transition-transform duration-150 ease-out motion-safe:group-hover:-rotate-6" aria-hidden="true" />
 							{page.ctaInvite}
 						</a>
 					)}
 				</div>
 
-				<p class="text-xs leading-relaxed text-muted-foreground">{page.disclaimer}</p>
+				<p data-hero-deco class="text-xs leading-relaxed text-muted-foreground">{page.disclaimer}</p>
 			</div>
-			<OverlayPreview lang={lang} />
+			<div data-hero-preview class="min-w-0">
+				<OverlayPreview lang={lang} />
+			</div>
 		</div>
 	</section>
 
