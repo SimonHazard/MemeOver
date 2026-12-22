@@ -187,6 +187,19 @@ describe("shortcut validation", () => {
 		}
 	});
 
+	test("requires Cmd or Ctrl on macOS, where Option types characters", () => {
+		const validate = (shortcut: string, platform: "mac" | "windows" | "linux") =>
+			validateOverlayShortcut(shortcut, "skipCurrent", DEFAULT_OVERLAY_SHORTCUTS, platform);
+		// AZERTY: Option+5 types {, Option+Shift+5 types [.
+		for (const typing of ["Alt+[Digit5]", "Alt+Shift+[Digit5]", "Alt+[KeyL]"]) {
+			expect(validate(typing, "mac")).toEqual({ ok: false, code: "modifier_required" });
+			expect(validate(typing, "windows").ok).toBe(true);
+			expect(validate(typing, "linux").ok).toBe(true);
+		}
+		expect(validate("Mod+Alt+[Digit5]", "mac").ok).toBe(true);
+		expect(validate("Alt+F8", "mac").ok).toBe(true);
+	});
+
 	test("rejects shortcuts every application relies on, by typed key", () => {
 		const validate = (shortcut: string | null, platform: "mac" | "windows" | "linux") =>
 			validateOverlayShortcut(shortcut, "skipCurrent", DEFAULT_OVERLAY_SHORTCUTS, platform);

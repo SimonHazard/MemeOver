@@ -345,9 +345,15 @@ export function normalizeShortcutKey(
 	return toTauriAccelerator(shortcut, platform)?.toLowerCase() ?? null;
 }
 
-/** True when a chord has a non-Shift modifier (Ctrl/Alt/Meta/Mod), preventing global shortcuts from hijacking plain typing. */
-function hasGlobalModifier(modifiers: readonly CanonicalShortcutModifier[]): boolean {
-	return modifiers.some((mod) => mod !== "Shift");
+/**
+ * True when a chord has a modifier that never types, so a global shortcut cannot hijack typing.
+ * On macOS, Option types characters such as `{` or `@`.
+ */
+function hasGlobalModifier(
+	modifiers: readonly CanonicalShortcutModifier[],
+	platform: HotkeyPlatform,
+): boolean {
+	return modifiers.some((mod) => mod !== "Shift" && !(platform === "mac" && mod === "Alt"));
 }
 
 export function validateOverlayShortcut(
@@ -361,13 +367,13 @@ export function validateOverlayShortcut(
 		return { ok: false, code: "unsupported_key" };
 	}
 
-	if (!parsed.standaloneAllowed && !hasGlobalModifier(parsed.modifiers)) {
-		return { ok: false, code: "modifier_required" };
-	}
-
 	const typedKeys = toUiSdkShortcut(shortcut, platform)?.replace(/^ctrl\+/, "mod+");
 	if (typedKeys && RESERVED_SHORTCUTS.includes(typedKeys)) {
 		return { ok: false, code: "reserved" };
+	}
+
+	if (!parsed.standaloneAllowed && !hasGlobalModifier(parsed.modifiers, platform)) {
+		return { ok: false, code: "modifier_required" };
 	}
 
 	const accelerator = [

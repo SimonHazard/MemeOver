@@ -155,10 +155,10 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 
 			<div className="memo-register-detail flex flex-wrap items-center justify-between gap-3">
 				<div className="min-w-0 flex-1">
-					{platform !== "windows" && (
+					{platform === "linux" && (
 						<p className="flex max-w-[65ch] items-start gap-2 text-xs leading-relaxed text-pretty font-text text-muted-foreground">
 							<Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-							<span>{t(platform === "mac" ? "shortcuts.macosNote" : "shortcuts.linuxNote")}</span>
+							<span>{t("shortcuts.linuxNote")}</span>
 						</p>
 					)}
 				</div>
