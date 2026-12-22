@@ -273,6 +273,59 @@ test("an image that fails to load is skipped", async ({ page }) => {
 	).toBeVisible({ timeout: 8_000 });
 });
 
+test("a local pause freezes the media and its remaining time without blocking the next one", async ({
+	page,
+}) => {
+	await page.clock.install();
+	const image = (name: string) => ({
+		...media,
+		message_id: name,
+		media_type: "image",
+		media_url: `https://media.desktop.test/${name}.png`,
+	});
+	await page.route("https://media.desktop.test/*.png", () => {});
+	const sockets = await openOverlay(page, { duration: 10 });
+	const video = page.locator("video");
+	await video.evaluate((player: HTMLVideoElement) => {
+		player.pause = () => {
+			player.dataset.state = "paused";
+		};
+		player.play = async () => {
+			player.dataset.state = "playing";
+		};
+		player.dispatchEvent(new Event("play"));
+	});
+	await page.clock.fastForward(6_000);
+	await emit(page, "toggle-local-pause");
+	await expect(video).toHaveAttribute("data-state", "paused");
+	await page.clock.fastForward(60_000);
+	await expect(video).toHaveCount(1);
+	await emit(page, "toggle-local-pause");
+	await expect(video).toHaveAttribute("data-state", "playing");
+	await page.clock.fastForward(1_000);
+	await expect(video).toHaveCount(1);
+	await page.clock.fastForward(3_000);
+	await expect(video).toHaveCount(0);
+
+	// Skipped while paused, this image finishes loading during its exit animation.
+	sockets[0]?.send(JSON.stringify(image("skipped")));
+	const skipped = page.locator('img[src*="skipped"]');
+	await expect(skipped).toHaveCount(1);
+	await emit(page, "toggle-local-pause");
+	await skipped.evaluate(async (element) => {
+		(window as unknown as DesktopStubWindow).desktopEmit("skip-current");
+		while (!element.closest(".overlay-exit")) await new Promise((next) => setTimeout(next));
+		element.dispatchEvent(new Event("load"));
+	});
+	await expect(skipped).toHaveCount(0);
+	await emit(page, "toggle-local-pause");
+	sockets[0]?.send(JSON.stringify(image("next")));
+	const next = page.locator('img[src*="next"]');
+	await next.dispatchEvent("load");
+	await page.clock.fastForward(11_000);
+	await expect(next).toHaveCount(0);
+});
+
 test("stream-only cuts current desktop playback, drops queued and incoming content, and keeps the socket", async ({
 	page,
 }) => {
@@ -358,6 +411,8 @@ test("saved stream-only stays blank at launch and on reactivation, both restores
 	);
 	sockets[0]?.send(JSON.stringify(media));
 	await expect(page.locator("video")).toHaveCount(1);
+	// A pause left on before switching must not keep the desktop silent afterwards.
+	await emit(page, "toggle-local-pause");
 	await emit(
 		page,
 		"settings-changed",

@@ -1,4 +1,10 @@
-import type { EnabledTypes, OverlayMonitor, WsStatus } from "@/shared/types";
+import type {
+	DisplayQueueItem,
+	EnabledTypes,
+	OverlayMonitor,
+	QueueItemSummary,
+	WsStatus,
+} from "@/shared/types";
 
 export function statusVariant(
 	status: WsStatus,
@@ -31,6 +37,20 @@ export function formatDate(timestamp: number): string {
 		day: "numeric",
 		month: "short",
 	});
+}
+
+export function toQueueItemSummary(item: DisplayQueueItem): QueueItemSummary {
+	const anonymous = item.type === "MEDIA" && item.anonymous === true;
+	const authorName = anonymous ? "" : (item.author_display_name ?? item.author_username);
+	const rawCaption = item.text?.trim();
+	return {
+		queueId: item.queueId,
+		type: item.type,
+		mediaType: item.type === "MEDIA" ? item.media_type : undefined,
+		authorName,
+		anonymous: anonymous || undefined,
+		caption: rawCaption ? rawCaption.slice(0, 80) : undefined,
+	};
 }
 
 export type TextSegment =

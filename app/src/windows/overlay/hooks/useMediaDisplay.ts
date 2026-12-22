@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toQueueItemSummary } from "@/shared/helpers";
 import { useAppStore } from "@/shared/store";
-import { toQueueItemSummary } from "@/shared/store-init";
 import type { DisplayQueueItem } from "@/shared/types";
 
 import {
@@ -186,10 +186,12 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		const next = queue[0];
 		if (!next) return;
 		dequeue();
+		// Media that loads during its exit animation arms a timer the next item must not inherit.
+		hide();
 		currentRef.current = next;
 		setCurrent(next);
 		setIsVisible(true);
-	}, [queue, current, dequeue, canDisplay, localPaused]);
+	}, [queue, current, dequeue, canDisplay, localPaused, hide]);
 
 	// Text has no load or play event, so its fallback starts the timer immediately.
 	useEffect(() => {

@@ -54,6 +54,7 @@ export function OverlayStage({
 		if (playbackEnabled) return;
 		useAppStore.getState().clearQueue();
 		useAppStore.getState().clearReactions();
+		useAppStore.getState().setLocalPaused(false);
 	}, [playbackEnabled]);
 
 	return (

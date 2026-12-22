@@ -4,6 +4,7 @@ import { emit, listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
 import i18n from "@/i18n";
 import memoFace from "@/windows/settings/assets/memo-face.svg";
+import { toQueueItemSummary } from "./helpers";
 import { toReplayItem } from "./history-expiry";
 import { OVERLAY_SAMPLES, PLAY_OVERLAY_SAMPLE } from "./overlay-samples";
 import { restoreOverlayMonitor } from "./overlay-window";
@@ -14,27 +15,12 @@ import type {
 	BrowserSourceStartError,
 	DisplayQueueItem,
 	OverlayHealth,
-	QueueItemSummary,
 	QueueSnapshot,
 	Settings,
 	StagedUpdate,
 	WsStatus,
 } from "./types";
 import { decideStatusToast, INITIAL_TOAST_TRACKER } from "./ws-status-toasts";
-
-export function toQueueItemSummary(item: DisplayQueueItem): QueueItemSummary {
-	const anonymous = item.type === "MEDIA" && item.anonymous === true;
-	const authorName = anonymous ? "" : (item.author_display_name ?? item.author_username);
-	const rawCaption = item.text?.trim();
-	return {
-		queueId: item.queueId,
-		type: item.type,
-		mediaType: item.type === "MEDIA" ? item.media_type : undefined,
-		authorName,
-		anonymous: anonymous || undefined,
-		caption: rawCaption ? rawCaption.slice(0, 80) : undefined,
-	};
-}
 
 function buildQueueSnapshot(): QueueSnapshot {
 	const { currentPlayback, queue } = useAppStore.getState();
