@@ -123,8 +123,7 @@ export function PositionGrid({ value, onChange }: PositionGridProps) {
 								<motion.span
 									layoutId="position-grid-active"
 									transition={reduced ? { duration: 0 } : GRID_SPRING}
-									className="pointer-events-none absolute inset-0 bg-primary"
-									style={{ borderRadius: 3 }}
+									className="pointer-events-none absolute inset-0 rounded-[inherit] bg-primary"
 									aria-hidden="true"
 								/>
 							)}

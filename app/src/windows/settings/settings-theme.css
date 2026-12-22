@@ -269,7 +269,6 @@
 	margin-bottom: 0.6rem;
 	padding: 0.2rem 0.18rem 0.35rem;
 	overscroll-behavior-x: contain;
-	scroll-snap-type: x proximity;
 	scrollbar-color: #ad8fc0 #3b2648;
 	scrollbar-width: thin;
 }
@@ -277,7 +276,6 @@
 .memo-filmstrip li {
 	flex: 0 0 clamp(4.5rem, 11vw, 6.55rem);
 	min-width: 0;
-	scroll-snap-align: start;
 }
 
 .memo-film-frame {

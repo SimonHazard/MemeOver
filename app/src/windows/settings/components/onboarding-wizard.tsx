@@ -136,7 +136,7 @@ export function OnboardingWizard({ onComplete }: OnboardingWizardProps) {
 					<Progress aria-label={stepLabel} value={progress} />
 				</div>
 
-				<AutoHeight className="-m-2" contentClassName="p-2">
+				<AutoHeight className="-mx-2 -mt-2 mb-4" contentClassName="p-2">
 					<AnimatePresence mode="wait" initial={false} custom={direction}>
 						<motion.div
 							key={step}

@@ -44,7 +44,8 @@ export function Collapsible({
 						transition: { duration: reduced ? 0.12 : 0.15, ease: EASE_OUT },
 					}}
 				>
-					<div className="min-h-0 overflow-hidden">{children}</div>
+					{/* Side room keeps focus rings and offset shadows inside the clipped area. */}
+					<div className="-mx-1.5 min-h-0 overflow-hidden px-1.5">{children}</div>
 				</motion.div>
 			)}
 		</AnimatePresence>
