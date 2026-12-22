@@ -330,7 +330,14 @@ export function PlaybackDock() {
 									{t("playback.queueSummaryOnly", { count: queueSize })}
 								</p>
 							) : (
-								<p className="py-2 text-xs text-muted-foreground">{t("playback.queueEmpty")}</p>
+								<p className="py-2 text-xs text-muted-foreground">
+									{t(desktopEnabled ? "playback.queueEmpty" : "playback.queueStreamHidden")}
+								</p>
+							)}
+							{desktopEnabled && sourceRunning && queueSize > 0 && (
+								<p className="mt-2 text-xs text-pretty text-muted-foreground">
+									{t("playback.queueDesktopOnly")}
+								</p>
 							)}
 
 							<div className="mt-2.5 flex items-center justify-between gap-2 border-t border-border pt-2.5">

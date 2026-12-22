@@ -668,6 +668,38 @@ test("the stream tab says what a loaded source reports", async ({ page }) => {
 	await expect(page.getByText(/OBS|VB-Cable|WebView2/)).toHaveCount(0);
 });
 
+test("the dock says its queue only covers the desktop when a source is enabled", async ({
+	page,
+}) => {
+	await streamTab(page);
+	const dock = page.getByRole("complementary", { name: "Overlay playback" });
+	const queue = dock.getByRole("button", { name: /Open queue/ });
+	const setQueue = (size: number) =>
+		page.evaluate(
+			(value) =>
+				(
+					window as unknown as { testEmit: (name: string, value: number) => Promise<void> }
+				).testEmit("queue-size-changed", value),
+			size,
+		);
+	const desktopOnly = page.getByText(/This is the desktop queue/);
+	await setQueue(3);
+	await queue.click();
+	await expect(page.getByText("3 item(s) waiting in the queue.")).toBeVisible();
+	await expect(desktopOnly).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await page.getByRole("switch", { name: "Browser source" }).click();
+	await expect(page.getByLabel("Source link", { exact: true })).toBeVisible();
+	await queue.click();
+	await expect(desktopOnly).toBeVisible();
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Stream only", exact: true }).click();
+	await setQueue(0);
+	await queue.click();
+	await expect(page.getByText("The stream’s queue is not visible here.")).toBeVisible();
+	await expect(page.getByText("No media waiting in the queue.")).toHaveCount(0);
+});
+
 test("an enabled source starts again at launch, before the Stream tab is opened", async ({
 	page,
 }) => {

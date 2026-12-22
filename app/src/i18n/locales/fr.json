@@ -159,6 +159,8 @@
 		"queueTitle": "File d’attente ({{count}})",
 		"queueListLabel": "Médias en attente",
 		"queueEmpty": "Aucun média en attente dans la file.",
+		"queueStreamHidden": "La file du stream n’est pas visible ici.",
+		"queueDesktopOnly": "Cette file est celle du bureau. Retirer un média ne le retire pas du stream ; « Vider la file », si.",
 		"queueSummaryOnly": "{{count}} média(s) en attente dans la file.",
 		"queueCleared": "File vidée",
 		"queueClearedCount_one": "File vidée (1 élément retiré)",

@@ -159,6 +159,8 @@
 		"queueTitle": "Queue ({{count}})",
 		"queueListLabel": "Queued media",
 		"queueEmpty": "No media waiting in the queue.",
+		"queueStreamHidden": "The stream’s queue is not visible here.",
+		"queueDesktopOnly": "This is the desktop queue. Removing an item does not remove it from the stream, but “Clear queue” does.",
 		"queueSummaryOnly": "{{count}} item(s) waiting in the queue.",
 		"queueCleared": "Queue cleared",
 		"queueClearedCount_one": "Queue cleared (1 item removed)",
