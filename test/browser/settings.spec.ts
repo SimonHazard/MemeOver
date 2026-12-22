@@ -1485,6 +1485,13 @@ for (const accept of [true, false]) {
 		const offer = page.getByRole("button", { name: "Give it a try" });
 		await expect(offer).toBeVisible();
 
+		// The look can still change between the update and the answer.
+		await page.locator('[data-slot="slider"] input[type="range"]').first().press("ArrowRight");
+		await expect(offer).toHaveCount(0);
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+		await expect.poll(async () => (await settings(page)).mediaSize).toBe(53);
+		await expect(offer).toBeVisible();
+
 		await (accept ? offer : page.getByRole("button", { name: "Keep my style" })).click();
 		await expect(offer).toHaveCount(0);
 		await page.reload();
@@ -1493,7 +1500,7 @@ for (const accept of [true, false]) {
 		await expect(offer).toHaveCount(0);
 		expect(await settings(page)).toMatchObject({
 			surpriseOverlay: accept,
-			mediaSize: 52,
+			mediaSize: 53,
 			volume: 42,
 			bgEnabled: !accept,
 		});
@@ -1505,7 +1512,7 @@ for (const accept of [true, false]) {
 				name: "MemeOver Classic",
 				settings: expect.objectContaining({
 					surpriseOverlay: false,
-					mediaSize: 52,
+					mediaSize: accept ? 53 : 52,
 					bgEnabled: true,
 				}),
 			}),
@@ -1520,6 +1527,28 @@ for (const accept of [true, false]) {
 		}
 	});
 }
+
+test("the surprise offer leaves once the effect is on", async ({ page }) => {
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	await expect(page.locator(".surprise-caption")).toBeVisible();
+	await page.evaluate(() => {
+		const key = "test-store:settings.json";
+		const store = JSON.parse(localStorage.getItem(key) ?? "{}");
+		Object.assign(store.settings, { offerSurpriseOverlay: true, surpriseOverlay: false });
+		localStorage.setItem(key, JSON.stringify(store));
+	});
+	await overlay(page);
+	const offer = page.getByRole("button", { name: "Give it a try" });
+	await expect(offer).toBeVisible();
+	await page.getByRole("switch", { name: "Surprise effect" }).click();
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	await expect.poll(async () => (await settings(page)).surpriseOverlay).toBe(true);
+	await page.reload();
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	await expect(page.locator(".surprise-caption")).toBeVisible();
+	await expect(offer).toHaveCount(0);
+});
 
 test("surprise customization previews and persists", async ({ page }) => {
 	await overlay(page);

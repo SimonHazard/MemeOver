@@ -41,9 +41,9 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 						<FormActions isPending={isPending} formId={formId} />
 					</OverlayToolbar>
 					{initialData.offerSurpriseOverlay && (
-						<form.Subscribe selector={(s) => s.isDefaultValue}>
-							{(clean) => (
-								<Collapsible open={clean}>
+						<form.Subscribe selector={(s) => s.isDefaultValue && !s.values.surpriseOverlay}>
+							{(open) => (
+								<Collapsible open={open}>
 									<NbCard className="mb-4 flex flex-row flex-wrap items-center gap-3 p-4">
 										<div className="flex-1 min-w-56">
 											<h2 className="font-display text-sm">{t("display.surprise_title")}</h2>
