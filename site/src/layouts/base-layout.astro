@@ -111,6 +111,15 @@ const structuredData = [...homeStructuredData, ...extraStructuredData];
 			})();
 		</script>
 
+		<!-- Chrome aborts the page transition when this only comes from the external stylesheet. -->
+		<style is:inline>
+			@media (prefers-reduced-motion: no-preference) {
+				@view-transition {
+					navigation: auto;
+				}
+			}
+		</style>
+
 		<!-- SEO -->
 		<title>{pageTitle}</title>
 		<meta name="description" content={pageDescription} />

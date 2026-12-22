@@ -42,14 +42,22 @@ const dict = getTranslations(lang);
 </section>
 
 <script>
+	let answerClosedAt = Number.NEGATIVE_INFINITY;
+
 	for (const details of document.querySelectorAll<HTMLDetailsElement>("#faq details")) {
 		details.addEventListener("click", (event) => {
 			const target = event.target;
 			if (!(target instanceof Element)) return;
+			// Closing an answer moves the next card under the pointer: ignore the rest of a double-click.
+			if (event.detail > 1 && event.timeStamp - answerClosedAt < 500) {
+				event.preventDefault();
+				return;
+			}
 			// Native <summary> clicks and links already handle themselves; ignore text selection drags.
 			if (target.closest("summary, a, button")) return;
 			if (window.getSelection()?.toString()) return;
 			details.open = !details.open;
+			answerClosedAt = event.timeStamp;
 		});
 	}
 </script>

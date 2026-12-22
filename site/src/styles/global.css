@@ -98,7 +98,8 @@ body {
 	box-shadow: 0 3px 0 0 var(--nb-shadow);
 }
 
-/* Circular theme toggle transition and cross-document navigation transitions.
+/* Circular theme toggle transition and cross-document navigation transitions
+   (the opt-in is inlined in base-layout.astro).
    Unlayered so it overrides Tailwind utility transitions without !important. */
 :root.theme-switching,
 :root.theme-switching *,
@@ -114,10 +115,6 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	@view-transition {
-		navigation: auto;
-	}
-
 	::view-transition-old(root) {
 		animation: site-vt-out 160ms var(--ease-out) both;
 	}
@@ -214,6 +211,10 @@ body {
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
 	.site-nb-action:hover {
 		translate: -1px -1px;
+	}
+
+	/* The keyboard focus ring is also a box-shadow. */
+	.site-nb-action:hover:not(:focus-visible) {
 		box-shadow: 4px 4px 0 0 var(--nb-shadow);
 	}
 }
@@ -221,12 +222,11 @@ body {
 @media (prefers-reduced-motion: no-preference) {
 	.site-nb-action:active {
 		translate: 2px 2px;
-		box-shadow: none;
 		transition-duration: 90ms;
 	}
 }
 
-.site-nb-action:active {
+.site-nb-action:active:not(:focus-visible) {
 	box-shadow: none;
 }
 
@@ -256,21 +256,6 @@ body {
 
 #faq summary {
 	transition: color 150ms var(--ease-out);
-}
-
-/* ─── Theme toggle icon crossfade ──────────────────────────────────────────── */
-
-.theme-icon {
-	transition:
-		opacity 180ms var(--ease-out),
-		rotate 220ms var(--ease-out),
-		scale 180ms var(--ease-out);
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.theme-icon {
-		transition: opacity 120ms ease;
-	}
 }
 
 :where(a, button, summary) {

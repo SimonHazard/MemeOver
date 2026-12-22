@@ -59,7 +59,8 @@ export default function ThemeToggle({ label }: { label: string }) {
 							clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`],
 						},
 						{
-							duration: 360,
+							// The page ignores clicks until the transition ends.
+							duration: 240,
 							easing: `cubic-bezier(${EASE_OUT.join(",")})`,
 							pseudoElement: "::view-transition-new(root)",
 						},
@@ -86,16 +87,8 @@ export default function ThemeToggle({ label }: { label: string }) {
 			className="site-nb-action inline-flex size-11 cursor-pointer items-center justify-center rounded-lg border-2 border-foreground bg-background shadow-[2px_2px_0px_0px_var(--nb-shadow)] hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 		>
 			<span className="relative size-5" aria-hidden="true">
-				<Sun
-					className={`theme-icon absolute inset-0 size-5 ${
-						dark ? "opacity-100 scale-100 rotate-0" : "opacity-0 scale-75 -rotate-45"
-					}`}
-				/>
-				<Moon
-					className={`theme-icon absolute inset-0 size-5 ${
-						dark ? "opacity-0 scale-75 rotate-45" : "opacity-100 scale-100 rotate-0"
-					}`}
-				/>
+				<Sun className={`absolute inset-0 size-5 ${dark ? "" : "invisible"}`} />
+				<Moon className={`absolute inset-0 size-5 ${dark ? "invisible" : ""}`} />
 			</span>
 		</button>
 	);
