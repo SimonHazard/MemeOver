@@ -27,7 +27,7 @@ import {
 	Volume2,
 	X,
 } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { AnimatedNumber } from "@/components/motion/animated-number";
@@ -83,6 +83,8 @@ function itemAuthorLabel(t: (key: string) => string, item: QueueItemSummary): st
 	return item.authorName;
 }
 
+const HEIGHT_VAR = "--memo-dock-height";
+
 /** Persistent overlay playback dock available across every settings tab. */
 export function PlaybackDock() {
 	const { t } = useTranslation();
@@ -103,6 +105,29 @@ export function PlaybackDock() {
 	const sourceControllable = source !== "waiting";
 	const [queueOpen, setQueueOpen] = useState(false);
 	const [shortcutsOpen, setShortcutsOpen] = useState(false);
+	const wrap = useRef<HTMLElement>(null);
+
+	// The dock wraps in narrow windows and stops sticking in tiny ones (see settings-pages.css).
+	// Toasts, the floating preview and focus scrolling all have to stay clear of it.
+	useLayoutEffect(() => {
+		const dock = wrap.current;
+		if (!dock) return;
+		const root = document.documentElement;
+		function measure() {
+			if (!dock) return;
+			const pinned = getComputedStyle(dock).position === "sticky";
+			root.style.setProperty(HEIGHT_VAR, `${pinned ? dock.offsetHeight : 0}px`);
+		}
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(dock);
+		window.addEventListener("resize", measure);
+		return () => {
+			observer.disconnect();
+			window.removeEventListener("resize", measure);
+			root.style.removeProperty(HEIGHT_VAR);
+		};
+	}, []);
 
 	const skipHint = useOverlayShortcutHint(shortcuts.skipCurrent);
 	const pauseHint = useOverlayShortcutHint(shortcuts.toggleLocalPause);
@@ -137,11 +162,7 @@ export function PlaybackDock() {
 				? t("playback.liveDesktop")
 				: t("playback.ready");
 	const sourceStatus = t(`playback.source.${source}`);
-	const subtitle = !desktopEnabled
-		? sourceStatus
-		: source === "waiting"
-			? desktopStatus
-			: `${desktopStatus} · ${sourceStatus}`;
+	const ready = desktopEnabled && overlayAlive && !localPaused && !hasActiveMedia;
 
 	async function handleClearQueue() {
 		const count = queueSize;
@@ -152,11 +173,12 @@ export function PlaybackDock() {
 
 	return (
 		<aside
+			ref={wrap}
 			aria-label={t("playback.dockLabel")}
-			className="memo-playback-dock-wrap pointer-events-none z-25 mx-auto mt-auto w-full max-w-4xl px-3 pb-2 sm:sticky sm:bottom-2"
+			className="memo-playback-dock-wrap pointer-events-none z-25 mx-auto mt-auto w-full max-w-4xl px-3 pb-2"
 		>
 			<div className="memo-playback-dock pointer-events-auto flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-foreground bg-card px-3 py-1.5 shadow-[4px_4px_0_var(--nb-shadow)] sm:flex-nowrap">
-				<div className="flex min-w-0 flex-1 items-center gap-2.5">
+				<div className="flex min-w-0 flex-1 basis-40 items-center gap-2.5 sm:basis-0">
 					<div
 						className={cn(
 							"grid size-8 shrink-0 place-items-center rounded-lg border-2",
@@ -164,7 +186,9 @@ export function PlaybackDock() {
 								? "border-foreground bg-primary text-primary-foreground"
 								: hasActiveMedia
 									? "border-foreground bg-secondary-200 text-base-950 dark:bg-secondary-400 dark:text-base-950"
-									: "border-border bg-muted text-muted-foreground",
+									: ready
+										? "border-foreground bg-emerald-400 text-black"
+										: "border-border bg-muted text-muted-foreground",
 						)}
 					>
 						{!desktopEnabled ? (
@@ -186,14 +210,24 @@ export function PlaybackDock() {
 										? "bg-destructive"
 										: localPaused
 											? "bg-primary-500"
-											: hasActiveMedia || connected
+											: hasActiveMedia || connected || ready
 												? "bg-emerald-500"
-												: overlayAlive || !desktopEnabled
+												: !desktopEnabled
 													? "bg-muted-foreground/50"
 													: "bg-destructive",
 								)}
 							/>
-							<span className="truncate">{subtitle}</span>
+							<span className="truncate">
+								{desktopEnabled && (
+									<span
+										className={cn(ready && "font-semibold text-emerald-700 dark:text-emerald-300")}
+									>
+										{desktopStatus}
+									</span>
+								)}
+								{desktopEnabled && source !== "waiting" && " · "}
+								{(!desktopEnabled || source !== "waiting") && sourceStatus}
+							</span>
 						</p>
 					</div>
 				</div>
@@ -201,7 +235,7 @@ export function PlaybackDock() {
 				{/* Disable items on ToolbarButton: disabling only the rendered button strands the tab stop. */}
 				<Toolbar
 					aria-label={t("playback.toolbarLabel")}
-					className="flex flex-wrap items-center gap-1.5"
+					className="flex flex-wrap items-center gap-1 sm:gap-1.5"
 				>
 					<Tooltip>
 						<TooltipTrigger
@@ -256,8 +290,12 @@ export function PlaybackDock() {
 						}
 					>
 						<SkipForward className="size-3.5" aria-hidden="true" />
-						{t("actions.skipCurrent")}
-						<ShortcutKbd shortcut={shortcuts.skipCurrent} size="sm" />
+						<span className="max-[24rem]:sr-only">{t("actions.skipCurrent")}</span>
+						<ShortcutKbd
+							shortcut={shortcuts.skipCurrent}
+							size="sm"
+							className="hidden sm:inline-flex"
+						/>
 					</ToolbarButton>
 
 					<Popover open={queueOpen} onOpenChange={setQueueOpen}>
@@ -379,7 +417,7 @@ export function PlaybackDock() {
 						</PopoverContent>
 					</Popover>
 
-					<ToolbarSeparator className="mx-0.5 h-5 w-px bg-border" />
+					<ToolbarSeparator className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
 
 					<Tooltip>
 						<TooltipTrigger

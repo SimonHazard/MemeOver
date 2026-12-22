@@ -249,11 +249,13 @@ test("the placement grid stays clickable with the preview inline or docked on ei
 		}
 		const button = placement.getByRole("button", { name: position, exact: true });
 		await expect(button).toHaveAttribute("aria-pressed", "false");
-		// Scroll the button to the same height as the preview, then click without Playwright
-		// adjusting the scroll position to work around an obstruction.
+		// Scroll the button just above the playback dock, level with the preview, then click without
+		// Playwright adjusting the scroll position to work around an obstruction.
 		await button.evaluate((element) => {
 			const { top, height } = element.getBoundingClientRect();
-			window.scrollBy(0, top + height / 2 - (innerHeight - 80));
+			const dockTop = document.querySelector(".memo-playback-dock")?.getBoundingClientRect().top;
+			if (dockTop === undefined) throw new Error("The playback dock must be rendered");
+			window.scrollBy(0, top + height / 2 - (dockTop - 24));
 		});
 		const bounds = await button.boundingBox();
 		if (!bounds) throw new Error("The position button must be rendered");
@@ -622,16 +624,43 @@ test("toasts and the floating preview stay clear of the French playback dock", a
 		const [box, dockBox] = await Promise.all([element.boundingBox(), dock.boundingBox()]);
 		return box && dockBox ? dockBox.y - box.y - box.height : Number.NEGATIVE_INFINITY;
 	};
-	for (const width of [640, 767, 960]) {
+	for (const width of [390, 580, 640, 767, 960]) {
 		await page.setViewportSize({ width, height: 700 });
 		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 		await dock.getByRole("button", { name: fr.actions.clearQueue, exact: true }).click();
 		const toast = page.locator('[data-sonner-toast][data-front="true"]');
 		await expect.poll(() => gapAbove(toast)).toBeGreaterThan(0);
-		if (width < 768) {
+		if (width >= 576 && width < 768) {
 			expect(await gapAbove(page.locator(".memo-preview-dock"))).toBeGreaterThan(0);
 		}
 	}
+});
+
+test("the playback dock stays pinned and compact on every tab of a narrow window", async ({
+	page,
+}) => {
+	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+	await page.goto(fixture);
+	const nav = page.getByRole("navigation");
+	const dock = page.locator(".memo-playback-dock");
+	for (const width of [320, 390, 639]) {
+		await page.setViewportSize({ width, height: 700 });
+		for (const tab of ["dashboard", "overlay", "stream", "server", "settings"] as const) {
+			const route = nav.getByRole("button", { name: fr.tabs[tab], exact: true });
+			await route.click();
+			await expect(route).toHaveAttribute("aria-current", "page");
+			await page.evaluate(() => window.scrollTo(0, 0));
+			await expect(dock).toBeInViewport({ ratio: 1 });
+		}
+		// The status on one row, every command on the other.
+		expect((await dock.boundingBox())?.height).toBeLessThan(100);
+	}
+	await expect(dock.getByText(fr.playback.ready, { exact: true })).toHaveClass(/emerald/);
+
+	// The wrapped tabs and dock would cover a tiny window, so the dock scrolls with the page.
+	await page.setViewportSize({ width: 600, height: 300 });
+	await page.evaluate(() => window.scrollTo(0, 0));
+	await expect(dock).not.toBeInViewport();
 });
 
 test("the compact toolbar keeps profile drafts, live commands and save within reach", async ({

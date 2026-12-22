@@ -4,6 +4,18 @@
 	padding: clamp(0.85rem, 3.8vw, 2.5rem) clamp(0.85rem, 4vw, 3.5rem) 2rem;
 }
 
+.memo-playback-dock-wrap {
+	position: sticky;
+	bottom: 0.5rem;
+}
+
+@media (width < 40rem) and (height < 28rem) {
+	/* The wrapped tabs and dock would leave no room for the page between them. */
+	.memo-playback-dock-wrap {
+		position: static;
+	}
+}
+
 .memo-page-heading {
 	min-width: 0;
 	padding-bottom: clamp(0.7rem, 2vw, 1.3rem);
@@ -370,7 +382,13 @@
 		max-height: min(
 			43dvh,
 			17rem,
-			calc(100dvh - var(--memo-nav-height, 3.5rem) - var(--memo-overlay-bar-height, 0px) - 1.2rem)
+			calc(
+				100dvh -
+				var(--memo-nav-height, 3.5rem) -
+				var(--memo-overlay-bar-height, 0px) -
+				var(--memo-dock-height, 3.75rem) -
+				1.85rem
+			)
 		);
 		overflow: auto;
 	}
@@ -380,7 +398,7 @@
 	}
 	/* Clear the sticky playback dock. */
 	.memo-preview-dock[data-corner^="bottom"] {
-		bottom: 5rem;
+		bottom: calc(var(--memo-dock-height, 3.75rem) + 1.25rem);
 	}
 	.memo-preview-dock[data-corner$="left"] {
 		left: 0.6rem;
