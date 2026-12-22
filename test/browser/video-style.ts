@@ -23,11 +23,13 @@ export async function checkVideoStyleChange(
 	await change(true);
 	await expect(page.locator(".surprise-media video")).toHaveAttribute("data-original", "yes");
 	await expect(video).toBeVisible();
-	await expect(video).toHaveJSProperty("volume", 0.2);
+	// Linux WebKit returns the media volume rounded to single precision.
+	const volume = () => video.evaluate((player: HTMLVideoElement) => player.volume);
+	await expect.poll(volume).toBeCloseTo(0.2, 6);
 	await change(false);
 	await expect(page.locator(".surprise-media")).toHaveCount(0);
 	await expect(video).toHaveAttribute("data-original", "yes");
-	await expect(video).toHaveJSProperty("volume", 0.8);
+	await expect.poll(volume).toBeCloseTo(0.8, 6);
 	// The original 30s deadline must survive both updates.
 	await page.clock.fastForward(13_000);
 	await expect(video).toHaveCount(0);
