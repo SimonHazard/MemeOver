@@ -121,7 +121,12 @@ export function SurpriseMedia({
 					surpriseSize={badgeSize}
 					surprise={style}
 					still={!!previewHeight && !replay}
-					maxWidth={edge === "right" ? "100%" : available}
+					edge={edge}
+					maxWidth={
+						edge === "center"
+							? `calc(50% + ${available} / 2 - ${shift} / 2)`
+							: `calc(${available} - ${shift})`
+					}
 					authorId={item.author_id}
 					username={item.author_username}
 					displayName={item.author_display_name}

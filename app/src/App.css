@@ -371,9 +371,15 @@
 	bottom: 100%;
 	left: 0;
 	translate: 0 30%;
-	max-width: max(100%, 8em);
+	width: max-content;
 	color: var(--name-color);
 	gap: 0.18em;
+}
+
+.surprise-author[data-edge="right"] {
+	left: auto;
+	right: 0;
+	min-width: 100%;
 }
 
 .surprise-author .surprise-avatar {

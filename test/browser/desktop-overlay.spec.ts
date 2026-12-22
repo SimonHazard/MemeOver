@@ -555,3 +555,27 @@ for (const [position, positionOffsetX] of [
 		await expect(caption).toBeInViewport({ ratio: 1 });
 	});
 }
+
+for (const [position, positionOffsetX] of [
+	["left", 20],
+	["center", 0],
+	["right", 0],
+	["right", -20],
+] as const) {
+	test(`surprise shows a whole name over a portrait image (${position}, ${positionOffsetX})`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 720 });
+		for (const name of ["Streamer", "Jean-Christophe Magnifique"]) {
+			await openOverlay(
+				page,
+				{ surpriseOverlay: true, position, positionOffsetX },
+				{ ...picture, author_display_name: name },
+			);
+			const label = page.locator(".surprise-name");
+			await expect(label).toBeVisible();
+			await expect(page.locator(".surprise-author")).toBeInViewport({ ratio: 1 });
+			expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+		}
+	});
+}

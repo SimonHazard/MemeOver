@@ -32,6 +32,7 @@ interface AuthorBadgeProps {
 	surpriseSize?: string;
 	surprise?: SurpriseStyle;
 	still?: boolean;
+	edge?: string;
 	authorId: string;
 	username: string;
 	displayName?: string;
@@ -44,6 +45,7 @@ export function AuthorBadge({
 	surpriseSize,
 	surprise,
 	still,
+	edge,
 	authorId,
 	username,
 	displayName,
@@ -58,7 +60,11 @@ export function AuthorBadge({
 
 	if (surpriseSize && surprise) {
 		return (
-			<div className="surprise-author" style={{ fontSize: surpriseSize, width: maxWidth }}>
+			<div
+				className="surprise-author"
+				data-edge={edge}
+				style={{ fontSize: surpriseSize, maxWidth }}
+			>
 				{surprise.avatar && (
 					<Avatar className="surprise-avatar">
 						<AvatarImage src={avatarUrl} alt="" />
