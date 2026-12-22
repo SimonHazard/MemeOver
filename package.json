@@ -31,17 +31,11 @@
     "typecheck:scripts": "bun run --cwd bot typecheck:scripts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
-    "@playwright/test": "^1.65.1",
-    "@tanstack/intent": "0.5.6"
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.1",
+    "@tanstack/intent": "0.5.7"
   },
   "intent": {
     "skills": ["@tanstack/react-router", "@tanstack/router-core", "@tanstack/router-plugin"]
-  },
-  "overrides": {
-    "miniflare": {
-      "sharp": "0.35.5",
-      "undici": "7.30.1"
-    }
   }
 }

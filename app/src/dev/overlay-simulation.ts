@@ -8,8 +8,7 @@ export interface OverlaySimulation {
 	media: SampleMedia;
 }
 export type SimulationCommand =
-	| { type: "read" | "start" | "stop" | "join" | "leave" }
-	| { type: "media"; media: SampleMedia };
+	{ type: "read" | "start" | "stop" | "join" | "leave" } | { type: "media"; media: SampleMedia };
 
 export const INITIAL_SIMULATION: OverlaySimulation = {
 	enabled: false,

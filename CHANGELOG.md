@@ -30,6 +30,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.17.16), bot (1.7.13): update dependencies and tooling (TypeScript 7.1, Biome 2.6.11, Astro 7.5, Tauri 2.13.1, Elysia 2 RC.10, Effect 4.2.1, ui-sdk beta.26 and Framer Motion 15).
+
 - App/site (1.17.15): follow shorter setup instructions in English and French, see more overlay controls at once, and try the interactive preview on the Discord LiveChat page.
 
 - App/site (1.17.14): reduce repeated overlay work while reactions and media are on screen.

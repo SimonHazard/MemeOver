@@ -69,7 +69,11 @@ function createLogger(): pino.Logger {
 					{ target: "pino/file", options: { destination: 1 }, level: "info" },
 					{
 						target: "@logtail/pino",
-						options: { sourceToken: Redacted.value(config.logtailToken) },
+						options: {
+							sourceToken: Redacted.value(config.logtailToken),
+							// @logtail/pino 0.6 throws at startup without an endpoint (0.5 used this default).
+							options: { endpoint: "https://in.logs.betterstack.com" },
+						},
 						level: "info",
 					},
 				],

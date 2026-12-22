@@ -255,8 +255,12 @@ fn create_overlay_window(app: &tauri::AppHandle) -> tauri::Result<()> {
 
     // Windows draws a 1px border (and rounded corners on Windows 11) around
     // undecorated windows that keep the default shadow, unless they are maximized.
+    // Tauri 2.13 clears the surface behind a transparent window only when the window comes
+    // from tauri.conf.json, so set the same transparent color here.
     #[cfg(all(not(debug_assertions), windows))]
-    let builder = builder.shadow(false);
+    let builder = builder
+        .shadow(false)
+        .background_color(tauri::window::Color(0, 0, 0, 0));
 
     #[cfg_attr(debug_assertions, allow(unused_variables))]
     let win = builder.build()?;

@@ -1,33 +1,32 @@
 {
 	"name": "@memeover/site",
 	"type": "module",
-	"version": "1.17.15",
+	"version": "1.17.16",
 	"private": true,
 	"scripts": {
 		"dev": "astro dev",
 		"build": "astro build",
 		"preview": "astro preview",
 		"astro": "astro",
-		"check": "astro check"
+		"check": "astro sync && tsc --noEmit --runExternalCode"
 	},
 	"dependencies": {
-		"@astrojs/react": "7.1.9",
-		"@astrojs/sitemap": "3.7.6",
+		"@astrojs/react": "7.1.10",
+		"@astrojs/sitemap": "3.7.8",
 		"@memeover/shared": "workspace:*",
 		"@memeover/ui": "workspace:*",
-		"astro": "7.4.13",
-		"lucide-react": "^1.81.0",
+		"astro": "7.5.2",
+		"lucide-react": "^1.94.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1"
 	},
 	"devDependencies": {
-		"@astrojs/check": "^0.9.12",
+		"@astrojs/ts-content-mapper": "^0.2.1",
 		"@tailwindcss/vite": "^4.3.5",
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
 		"tailwindcss": "^4.3.5",
-		"typescript": "~6.0.3",
-		"vite": "8.4.0",
-		"wrangler": "^4.168.0"
+		"typescript": "~7.1.2",
+		"wrangler": "^4.176.0"
 	}
 }

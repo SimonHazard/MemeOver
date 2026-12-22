@@ -1,6 +1,6 @@
 {
 	"name": "@memeover/bot",
-	"version": "1.7.12",
+	"version": "1.7.13",
 	"engines": {
 		"bun": ">=1.4.5"
 	},
@@ -12,17 +12,17 @@
 		"start": "bun run src/index.ts"
 	},
 	"dependencies": {
-		"@logtail/pino": "^0.5.13",
+		"@logtail/pino": "^0.6.1",
 		"@memeover/shared": "workspace:*",
 		"discord.js": "^14.28.1",
-		"effect": "4.1.6",
-		"elysia": "2.0.0-rc.7",
+		"effect": "4.2.1",
+		"elysia": "2.0.0-rc.10",
 		"exact-mirror": "^1.2.8",
 		"pino": "^10.4.0"
 	},
 	"devDependencies": {
 		"bun-types": "1.4.5",
 		"pino-pretty": "^13.2.0",
-		"typescript": "~7.0.2"
+		"typescript": "~7.1.2"
 	}
 }

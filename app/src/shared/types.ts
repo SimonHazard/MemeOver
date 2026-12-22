@@ -284,10 +284,7 @@ export const CURRENT_SCHEMA_VERSION = 16;
 
 /** Error codes returned by `start_browser_source`; anything else is an unexpected failure. */
 export type BrowserSourceStartError =
-	| "restart_required"
-	| "port_in_use"
-	| "invalid_port"
-	| "unknown";
+	"restart_required" | "port_in_use" | "invalid_port" | "unknown";
 
 /** WS URL shipped by default (hosted bot). Only swapped-in for fresh installs or users who still had the legacy localhost default. */
 export const DEFAULT_WS_URL = DEFAULT_PUBLIC_WS_URL;
