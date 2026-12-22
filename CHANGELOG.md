@@ -74,6 +74,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- App/site (1.20.2): keep the Playback Dock pinned to the bottom of narrow Settings windows, in a more compact layout that toasts and the floating preview stay clear of, and show “Overlay ready” in green.
 - Bot (1.7.11): broadcast a Discord media preview once when the pasted Discord CDN link in the message text has expired and Discord refreshes its signed embed URL.
 - App/site (1.17.12): fix a startup crash on Linux under Wayland and X11 while keeping the desktop overlay click-through.
 - Bot (1.7.6): compare overlay and metrics tokens by UTF-8 byte length so non-ASCII tokens return a normal rejection instead of an internal error, contain transient SQLite activity write failures during `JOIN`, and drop sockets whose `JOIN_ACK` or `GUILD_STATE` cannot be delivered.

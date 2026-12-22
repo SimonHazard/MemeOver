@@ -4,7 +4,7 @@
 		var(--memo-overlay-bar-height, 0px) +
 		0.5rem
 	);
-	scroll-padding-bottom: 5.5rem;
+	scroll-padding-bottom: calc(var(--memo-dock-height, 3.75rem) + 1.75rem);
 	--background: #f3eaff;
 	--foreground: #271534;
 	--card: #fffdfa;

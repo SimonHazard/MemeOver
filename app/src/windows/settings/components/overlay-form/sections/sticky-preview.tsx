@@ -46,7 +46,7 @@ export function StickyPreview() {
 						</div>
 						{values.surpriseOverlay && (
 							<NbButton
-								className="mt-2"
+								className="mt-2 h-auto min-h-8 max-w-full whitespace-normal"
 								size="sm"
 								variant="outline"
 								type="button"

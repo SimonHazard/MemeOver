@@ -12,6 +12,8 @@ import appCss from "../App.css?url";
 import "./settings-toaster.css";
 
 const ROUTE_ORDER = ["/", "/overlay", "/stream", "/server", "/settings"] as const;
+/** Keeps toasts above the sticky playback dock, which publishes its own height. */
+const ABOVE_DOCK = "calc(var(--memo-dock-height, 3.75rem) + 1.25rem)";
 const ROUTE_EASE = `cubic-bezier(${EASE_OUT.join(",")})`;
 
 function routeIndex(pathname: string): number {
@@ -86,8 +88,14 @@ function RootLayout() {
 	return (
 		<ThemeProvider>
 			<QueryClientProvider client={queryClient}>
-				{/* Keep toasts above the sticky playback dock. */}
-				<ThemedToaster richColors closeButton position="bottom-right" offset={{ bottom: "5rem" }} />
+				{/* Sonner reads mobileOffset instead of offset up to 600px wide. */}
+				<ThemedToaster
+					richColors
+					closeButton
+					position="bottom-right"
+					offset={{ bottom: ABOVE_DOCK }}
+					mobileOffset={{ bottom: ABOVE_DOCK }}
+				/>
 				<WhatsNewOnUpdate />
 				{/* The tab transition starts past the edge: clip it so no scrollbar flashes. */}
 				<main className="flex min-h-screen flex-col overflow-x-clip bg-background">
