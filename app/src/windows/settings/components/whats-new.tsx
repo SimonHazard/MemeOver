@@ -11,6 +11,7 @@ import { SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
 import { NB_SHADOW_MD } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { emit } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Store } from "@tauri-apps/plugin-store";
 import { motion, useReducedMotion } from "framer-motion";
@@ -19,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { loadSettings } from "@/shared/settings";
+import { useAppStore } from "@/shared/store";
 import { decideWhatsNew, releaseKeysBetween, WHATS_NEW_SEEN_KEY } from "@/shared/whats-new";
 import { useAppVersion } from "../hooks/use-app-version";
 import { isFirstInstall } from "../onboarding-state";
@@ -199,7 +201,7 @@ export function WhatsNewOnUpdate() {
 				return;
 			}
 			const decision = decideWhatsNew(version, seen, true);
-			if (!decision.show) return;
+			if (!decision.show || useAppStore.getState().whatsNewDismissed) return;
 			const notes = i18n.t("whatsNew.releases", { returnObjects: true });
 			const keys = notes && typeof notes === "object" ? Object.keys(notes) : [];
 			if (releaseKeysBetween(keys, version, decision.since).length > 0) {
@@ -222,6 +224,8 @@ export function WhatsNewOnUpdate() {
 			since={announcement.since}
 			onOpenChange={(open) => {
 				setAnnouncement((current) => current && { ...current, open });
+				// Closing settings destroys this page. The native snapshot remembers it for this launch.
+				if (!open) void emit("whats-new-dismissed", true);
 			}}
 		/>
 	);

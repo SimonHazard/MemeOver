@@ -1,4 +1,5 @@
 import { isSessionRevocationCode, type SessionRevocationCode } from "@memeover/shared";
+import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { toast } from "sonner";
 import i18n from "@/i18n";
@@ -9,10 +10,23 @@ import { restoreOverlayMonitor } from "./overlay-window";
 import { loadSettings } from "./settings";
 import { useAppStore } from "./store";
 import { desktopPlaybackEnabled } from "./stream-destination";
-import type { DisplayQueueItem, OverlayHealth, Settings, WsStatus } from "./types";
+import type {
+	BrowserSourceStartError,
+	DisplayQueueItem,
+	OverlayHealth,
+	Settings,
+	StagedUpdate,
+	WsStatus,
+} from "./types";
 import { decideStatusToast, INITIAL_TOAST_TRACKER } from "./ws-status-toasts";
 
 export async function initOverlayStore(): Promise<void> {
+	// A reload discards the old player and its queue.
+	void emit("queue-size-changed", 0);
+	void emit("overlay-displaying-changed", false);
+	void emit("member-count-changed", 0);
+	void emit("ws-features-changed", []);
+	void emit("ws-join-error", null);
 	void emit("guild-pause-changed", null);
 	try {
 		const settings = await loadSettings();
@@ -99,54 +113,72 @@ export async function initOverlayStore(): Promise<void> {
 }
 
 export async function initSettingsStore(): Promise<void> {
-	await listen<string | null>("ws-join-error", (event) =>
-		useAppStore.setState({ lastJoinError: event.payload }),
-	);
-	await listen<string[]>("ws-features-changed", (event) =>
-		useAppStore.setState({ serverFeatures: event.payload }),
-	);
-	await listen<number | null>("guild-pause-changed", (event) =>
-		useAppStore.getState().setGuildPausedUntil(event.payload),
-	);
-	// Track status transitions and toast errors only once per outage.
 	let tracker = INITIAL_TOAST_TRACKER;
-
-	await listen<SessionRevocationCode>("ws-session-revoked", (event) => {
-		if (!isSessionRevocationCode(event.payload)) return;
-		useAppStore.getState().setWsRevokedReason(event.payload);
-		toast.error(i18n.t("toast.sessionRevoked"));
-	});
-
-	await listen<WsStatus>("ws-status-changed", (event) => {
-		const status = event.payload;
-		if (status === "connected") useAppStore.getState().setWsRevokedReason(null);
-		const decision = decideStatusToast(
-			tracker,
-			status,
-			Boolean(useAppStore.getState().wsRevokedReason),
-		);
-		if (decision.toast === "connected") {
-			toast.success(i18n.t("toast.wsConnected"));
-		} else if (decision.toast === "error") {
-			toast.error(i18n.t("toast.wsError"));
-		}
-		tracker = decision.next;
-		useAppStore.getState().setWsStatus(status);
-	});
-
-	await listen<OverlayHealth>("overlay-health-changed", (event) => {
-		useAppStore.getState().setOverlayHealth(event.payload);
-	});
-
-	await listen<number>("queue-size-changed", (event) => {
-		useAppStore.getState().setQueueSize(event.payload);
-	});
-
-	await listen<number>("member-count-changed", (event) => {
-		useAppStore.getState().setMemberCount(event.payload);
-	});
-
-	await listen<boolean>("overlay-displaying-changed", (event) => {
-		useAppStore.getState().setIsDisplaying(event.payload);
-	});
+	let hydrated = false;
+	const seen = new Set<string>();
+	const restore = new Map<string, (payload: unknown) => void>();
+	// Subscribe first. A live value received during IPC takes precedence over its snapshot.
+	function track<T>(name: string, apply: (payload: T) => void) {
+		restore.set(name, (value) => apply(value as T));
+		return listen<T>(name, ({ payload }) => {
+			seen.add(name);
+			apply(payload);
+		});
+	}
+	const store = useAppStore.getState();
+	await Promise.all([
+		track<string | null>("ws-join-error", (lastJoinError) =>
+			useAppStore.setState({ lastJoinError }),
+		),
+		track<string[]>("ws-features-changed", (serverFeatures) =>
+			useAppStore.setState({ serverFeatures }),
+		),
+		track("guild-pause-changed", store.setGuildPausedUntil),
+		track<SessionRevocationCode>("ws-session-revoked", (reason) => {
+			if (!isSessionRevocationCode(reason)) return;
+			store.setWsRevokedReason(reason);
+			if (hydrated) toast.error(i18n.t("toast.sessionRevoked"));
+		}),
+		track<WsStatus>("ws-status-changed", (status) => {
+			if (status === "connected") {
+				store.setWsRevokedReason(null);
+				seen.add("ws-session-revoked");
+			}
+			const decision = decideStatusToast(
+				tracker,
+				status,
+				Boolean(useAppStore.getState().wsRevokedReason),
+			);
+			tracker = decision.next;
+			store.setWsStatus(status);
+			if (!hydrated) return;
+			if (decision.toast === "connected") toast.success(i18n.t("toast.wsConnected"));
+			else if (decision.toast === "error") toast.error(i18n.t("toast.wsError"));
+		}),
+		track("overlay-health-changed", store.setOverlayHealth),
+		track("queue-size-changed", store.setQueueSize),
+		track("member-count-changed", store.setMemberCount),
+		track("overlay-displaying-changed", store.setIsDisplaying),
+		track<boolean>("update-available", (available) =>
+			store.setUpdateAvailable(available || !!useAppStore.getState().stagedUpdate),
+		),
+		track<StagedUpdate>("update-staged", store.setStagedUpdate),
+		track<{ port: number | null; error: BrowserSourceStartError | null }>(
+			"browser-source-status-changed",
+			({ port, error }) =>
+				useAppStore.setState({ browserSourceRunningPort: port, browserSourceError: error }),
+		),
+		track<boolean>("whats-new-dismissed", (whatsNewDismissed) =>
+			useAppStore.setState({ whatsNewDismissed }),
+		),
+	]);
+	try {
+		const snapshot = await invoke<Record<string, unknown>>("settings_snapshot");
+		for (const [name, apply] of restore)
+			if (!seen.has(name) && name in snapshot) apply(snapshot[name]);
+	} catch (error) {
+		console.warn("[Settings] Could not restore runtime status", error);
+	} finally {
+		hydrated = true;
+	}
 }

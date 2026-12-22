@@ -1,5 +1,5 @@
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
-import { MotionConfig } from "framer-motion";
+
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import i18n from "../../src/i18n";
@@ -185,39 +185,37 @@ const root = document.getElementById("root");
 if (root)
 	createRoot(root).render(
 		<StrictMode>
-			<MotionConfig reducedMotion="user">
-				{params.has("notifications") ? (
-					<NotificationsLifecycleHarness />
-				) : params.has("reactions") ? (
-					<FloatingReactions />
-				) : position ? (
-					<div id="display">
-						{/* Measures the height the layout reserves for the badge. */}
-						<div id="badge-height-probe" style={{ height: AUTHOR_BADGE_HEIGHT }} />
-						<MediaPopup
-							current={item}
-							isVisible
-							settings={{ ...settings, position, mediaSize: 90 }}
-							onExitComplete={() => {}}
-							onVideoEnd={() => {}}
-							startTimer={() => {}}
-							onMediaError={() => {}}
-						/>
-					</div>
-				) : params.has("popup") ? (
-					<PopupHarness />
-				) : (
-					<div id="display" style={{ display: "flex", justifyContent: "center", padding: 40 }}>
-						<MediaDisplay
-							item={item}
-							settings={settings}
-							onVideoEnd={() => {}}
-							startTimer={() => {}}
-							onMediaError={() => {}}
-							muted={false}
-						/>
-					</div>
-				)}
-			</MotionConfig>
+			{params.has("notifications") ? (
+				<NotificationsLifecycleHarness />
+			) : params.has("reactions") ? (
+				<FloatingReactions />
+			) : position ? (
+				<div id="display">
+					{/* Measures the height the layout reserves for the badge. */}
+					<div id="badge-height-probe" style={{ height: AUTHOR_BADGE_HEIGHT }} />
+					<MediaPopup
+						current={item}
+						isVisible
+						settings={{ ...settings, position, mediaSize: 90 }}
+						onExitComplete={() => {}}
+						onVideoEnd={() => {}}
+						startTimer={() => {}}
+						onMediaError={() => {}}
+					/>
+				</div>
+			) : params.has("popup") ? (
+				<PopupHarness />
+			) : (
+				<div id="display" style={{ display: "flex", justifyContent: "center", padding: 40 }}>
+					<MediaDisplay
+						item={item}
+						settings={settings}
+						onVideoEnd={() => {}}
+						startTimer={() => {}}
+						onMediaError={() => {}}
+						muted={false}
+					/>
+				</div>
+			)}
 		</StrictMode>,
 	);

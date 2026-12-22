@@ -356,12 +356,15 @@ test("a freed port recovers on its own, and a later failure is announced again",
 
 test("a disabled source is neither restarted nor announced", async () => {
 	await initStreamControls();
+	expect(watchdog).toBeNull();
 	await tick();
+	expect(calls("browser_source_status")).toEqual([]);
 	expect(calls("start_browser_source")).toEqual([]);
 	expect(announcements()).toEqual([]);
 });
 
 test("a status that cannot be read does not break the watchdog", async () => {
+	saveSettings({ browserSourceEnabled: true });
 	await initStreamControls();
 	const failing = spyOn(useAppStore, "getState").mockImplementation(() => {
 		throw new Error("Simulated failure");

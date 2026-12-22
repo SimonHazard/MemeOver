@@ -5,7 +5,11 @@ import { toast } from "sonner";
 import { isValidBrowserSourcePort } from "@/shared/browser-source-port";
 import { loadSettings, patchSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
-import { refreshBrowserSourceStatus, startBrowserSource } from "@/shared/stream-controls";
+import {
+	refreshBrowserSourceStatus,
+	reportSource,
+	startBrowserSource,
+} from "@/shared/stream-controls";
 import type { Settings } from "@/shared/types";
 
 /** The browser source card's state and actions: the settings, the server and the port draft. */
@@ -49,7 +53,7 @@ export function useBrowserSourceControls() {
 		try {
 			const updated = await save({ browserSourceEnabled: next });
 			if (updated && next) await startBrowserSource(updated.browserSourcePort);
-			else useAppStore.setState({ browserSourceError: null });
+			else reportSource(useAppStore.getState().browserSourceRunningPort, null);
 		} finally {
 			setBusy(false);
 		}

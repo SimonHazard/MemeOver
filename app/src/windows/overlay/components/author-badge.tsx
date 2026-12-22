@@ -1,6 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/avatar";
 import { DURATION } from "@memeover/ui/lib/motion";
-import { motion, useReducedMotion } from "framer-motion";
+
 import type { CSSProperties } from "react";
 import { BADGE_ENTER_DELAY_S } from "./overlay-motion";
 
@@ -39,7 +39,6 @@ export function AuthorBadge({
 	avatarUrl,
 	maxWidth,
 }: AuthorBadgeProps) {
-	const reduceMotion = useReducedMotion();
 	const name = displayName ?? username;
 
 	return (
@@ -55,14 +54,7 @@ export function AuthorBadge({
 			className="overlay-author-badge flex min-w-0 items-center gap-[0.45em] self-center
 			           rounded-full bg-black/65 py-[0.25em] pr-[0.85em] pl-[0.25em]"
 		>
-			<motion.span
-				className="flex shrink-0"
-				initial={reduceMotion ? false : { transform: "scale(0.85)" }}
-				animate={{
-					transform: "scale(1)",
-					transition: { type: "spring", duration: 0.35, bounce: 0.3, delay: BADGE_ENTER_DELAY_S },
-				}}
-			>
+			<span className="overlay-avatar flex shrink-0">
 				<Avatar className="size-[1.6em] ring-1 ring-white/15">
 					<AvatarImage src={avatarUrl} alt="" />
 					<AvatarFallback
@@ -72,7 +64,7 @@ export function AuthorBadge({
 						{name.charAt(0).toUpperCase()}
 					</AvatarFallback>
 				</Avatar>
-			</motion.span>
+			</span>
 			<span className="min-w-0 truncate font-semibold text-white leading-none">{name}</span>
 		</div>
 	);

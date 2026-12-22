@@ -166,8 +166,8 @@ export function useDiscordLogin(
 	useLayoutEffect(() => {
 		if (!present || !enabled) return;
 		void loadStatus();
-		function close() {
-			leavePanel();
+		function close(event: Event) {
+			if (!leavePanel()) event.preventDefault();
 		}
 		settingsCloseRequests.addEventListener("close", close);
 		return () => {

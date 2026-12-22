@@ -257,6 +257,9 @@ test("notification preferences save, reload and disable duration and corner cont
 	await expect(duration).toBeEnabled();
 	await expect(position).toBeEnabled();
 	await expect(position).toHaveText("Top left");
+	// WebKit reports a pointer move when the list opens under a still mouse, which would
+	// highlight the option below it instead of the one chosen with the keyboard.
+	await page.mouse.move(0, 0);
 	await position.focus();
 	await page.keyboard.press("ArrowDown");
 	await expect(page.getByRole("listbox")).toBeVisible();

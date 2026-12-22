@@ -1,5 +1,5 @@
-import { EASE_OUT } from "@memeover/ui/lib/motion";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { DURATION, EASE_OUT, SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
+import { useState } from "react";
 import type { DisplayQueueItem, OverlayPosition, Settings } from "@/shared/types";
 import { MediaDisplay } from "./media-display";
 
@@ -43,48 +43,50 @@ export function MediaPopup({
 	onMediaError,
 	muted = false,
 }: MediaPopupProps) {
-	const reduceMotion = useReducedMotion();
-
+	// The player retains current until the exit completes. Ignore bubbled badge animations.
+	const [exited, setExited] = useState<string | null>(null);
+	if (!current || (!isVisible && exited === current.queueId)) return null;
 	return (
-		<AnimatePresence mode="wait" onExitComplete={onExitComplete}>
-			{isVisible && current && (
+		<div
+			key={current.queueId}
+			className={`fixed flex items-center justify-center ${POSITION_CLASSES[settings.position]}`}
+		>
+			<div
+				style={{
+					transform: `translate(${settings.positionOffsetX}vw, ${settings.positionOffsetY}vh)`,
+				}}
+			>
 				<div
-					key={current.queueId}
-					className={`fixed flex items-center justify-center ${POSITION_CLASSES[settings.position]}`}
+					className={isVisible ? "overlay-pop" : "overlay-pop overlay-exit"}
+					style={
+						{
+							"--pop-duration": `${SPRING_MEDIA_POP.duration}s`,
+							"--exit-duration": `${DURATION.exit}s`,
+							"--reduced-duration": `${DURATION.reduced}s`,
+							"--popup-ease": `cubic-bezier(${EASE_OUT})`,
+						} as React.CSSProperties
+					}
+					onAnimationEnd={(event) => {
+						if (
+							event.target !== event.currentTarget ||
+							isVisible ||
+							!event.animationName.startsWith("overlay-exit")
+						)
+							return;
+						setExited(current.queueId);
+						onExitComplete();
+					}}
 				>
-					<div
-						style={{
-							transform: `translate(${settings.positionOffsetX}vw, ${settings.positionOffsetY}vh)`,
-						}}
-					>
-						<motion.div
-							style={{ transformOrigin: "50% 50%" }}
-							initial={{ scale: reduceMotion ? 1 : 0.3, opacity: 0 }}
-							animate={{
-								scale: 1,
-								opacity: 1,
-								transition: reduceMotion
-									? { duration: 0.12, ease: EASE_OUT }
-									: { type: "spring", duration: 0.28, bounce: 0.2 },
-							}}
-							exit={{
-								scale: reduceMotion ? 1 : 0.96,
-								opacity: 0,
-								transition: { duration: reduceMotion ? 0.12 : 0.13, ease: EASE_OUT },
-							}}
-						>
-							<MediaDisplay
-								item={current}
-								settings={settings}
-								onVideoEnd={onVideoEnd}
-								startTimer={startTimer}
-								onMediaError={onMediaError}
-								muted={muted}
-							/>
-						</motion.div>
-					</div>
+					<MediaDisplay
+						item={current}
+						settings={settings}
+						onVideoEnd={onVideoEnd}
+						startTimer={startTimer}
+						onMediaError={onMediaError}
+						muted={muted}
+					/>
 				</div>
-			)}
-		</AnimatePresence>
+			</div>
+		</div>
 	);
 }

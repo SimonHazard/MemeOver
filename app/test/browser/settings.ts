@@ -80,6 +80,11 @@ if (!localStorage.getItem("test-store:settings.json")) {
 		}),
 	);
 }
+// Rust keeps the last status events for the app run. A plain reload is a new launch, while
+// `testReopenSettings` closes and reopens the window within the same one.
+const snapshot = JSON.parse(sessionStorage.getItem("test-settings-snapshot") ?? "{}");
+sessionStorage.removeItem("test-settings-snapshot");
+const windowCalls: string[] = [];
 mockWindows("settings", "overlay");
 mockIPC(
 	(cmd, payload) => {
@@ -198,6 +203,7 @@ mockIPC(
 			localStorage.setItem("test-autostart", String(cmd.endsWith("enable")));
 			return null;
 		}
+		if (cmd === "settings_snapshot") return snapshot;
 		if (cmd === "update_tray_labels") {
 			localStorage.setItem("test-tray-labels", JSON.stringify(args));
 			return null;
@@ -270,6 +276,10 @@ mockIPC(
 			return installedVersion;
 		}
 		if (cmd === "plugin:updater|check") return null;
+		if (/^plugin:window\|(destroy|hide|unminimize|show|set_focus)$/.test(cmd)) {
+			windowCalls.push(cmd.replace("plugin:window|", ""));
+			return null;
+		}
 		if (cmd === "plugin:window|is_visible") return true;
 		if (cmd === "plugin:window|get_all_windows") return ["settings", "overlay"];
 		return null;
@@ -279,13 +289,32 @@ mockIPC(
 // Lets tests simulate native events, such as a click on the tray's "Mute overlay" item.
 Object.assign(window, {
 	testEmit: (event: string, payload?: unknown) => emit(event, payload),
+	/** Asks the page to close like Rust does, and returns the native window calls it made. */
+	testCloseSettings: async () => {
+		windowCalls.length = 0;
+		await emit("settings-close-requested", 1);
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		return [...windowCalls];
+	},
+	testReopenSettings: () => {
+		sessionStorage.setItem("test-settings-snapshot", JSON.stringify(snapshot));
+		location.reload();
+	},
 	testDiscordReleaseConnection: () => releaseDiscordConnection?.(),
 	testDiscordReleaseStatus: () => releaseDiscordStatus?.(),
 	testSettingsReleaseLoad: () => releaseSettingsLoad?.(),
 	testSettingsReleaseSave: () => releaseSettingsSave?.(),
 	testFinishServerStart: (error?: string) => finishServerStart?.(error),
 });
+for (const name of ["browser-source-status-changed", "whats-new-dismissed"]) {
+	void listen(name, ({ payload }) => {
+		snapshot[name] = payload;
+	});
+}
 void listen("browser-source-start-failed", () => {
 	localStorage.setItem("test-source-start-failed", "1");
 });
 await import("../../src/main-settings");
+// This single-page fixture also simulates the persistent overlay's tray and source bridge.
+const { startDesktopBackground } = await import("../../src/desktop-background");
+startDesktopBackground();

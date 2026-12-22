@@ -18,7 +18,3 @@ export function toggleOverlaySection(name: SectionName) {
 		return { open: next };
 	});
 }
-
-export function resetOverlaySections() {
-	useOpenOverlaySections.setState({ open: INITIALLY_OPEN });
-}

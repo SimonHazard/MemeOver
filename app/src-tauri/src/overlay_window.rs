@@ -37,11 +37,17 @@ fn apply_macos_overlay_level(win: &tauri::WebviewWindow) {
         }
 
         // Float above fullscreen apps (NSStatusWindowLevel = 25).
-        let _: () = msg_send![ns_win, setLevel: 25i64];
+        let level: i64 = msg_send![ns_win, level];
+        if level != 25 {
+            let _: () = msg_send![ns_win, setLevel: 25i64];
+        }
 
         // Allow the window to follow the user across all Spaces, including
         // fullscreen Spaces (bit 0 = CanJoinAllSpaces, bit 8 = FullScreenAuxiliary).
-        let _: () = msg_send![ns_win, setCollectionBehavior: 257u64];
+        let behavior: u64 = msg_send![ns_win, collectionBehavior];
+        if behavior != 257 {
+            let _: () = msg_send![ns_win, setCollectionBehavior: 257u64];
+        }
     }
 }
 
@@ -118,7 +124,6 @@ fn should_refit(window: Bounds, monitor: Bounds, last_attempt: Option<Bounds>) -
 /// - Checks `is_visible()` to skip hidden overlays (e.g. after quit_overlay).
 /// - Dispatches the actual platform calls to the main thread via
 ///   `run_on_main_thread`, which is mandatory for Objective-C / Win32 UI APIs.
-/// - Sleep interval of 2 s keeps CPU overhead negligible (~0.05 % average).
 #[cfg(not(debug_assertions))]
 pub fn start_watcher(app: tauri::AppHandle) {
     std::thread::Builder::new()
@@ -167,6 +172,11 @@ pub fn start_watcher(app: tauri::AppHandle) {
                     if let Some(monitor) = refit_to {
                         let _ = fit_overlay_to_monitor(&win_clone, &monitor);
                     }
+                    // On macOS set_always_on_top would lower the level to floating
+                    // before we restore NSStatusWindowLevel, even on an idle desktop.
+                    #[cfg(target_os = "macos")]
+                    apply_macos_overlay_level(&win_clone);
+                    #[cfg(not(target_os = "macos"))]
                     apply_native_overlay_level(&win_clone);
                 });
             }
@@ -214,13 +224,14 @@ fn fit_overlay_to_current_monitor(win: &tauri::WebviewWindow) -> tauri::Result<(
 /// supply the full `http://localhost:1420/overlay.html` URL explicitly.
 /// In production, `WebviewUrl::App` resolves against `frontendDist` as usual.
 fn create_overlay_window(app: &tauri::AppHandle) -> tauri::Result<()> {
-    #[cfg(debug_assertions)]
+    // Native smoke builds embed the production frontend without a Vite server.
+    #[cfg(all(debug_assertions, not(feature = "native-e2e")))]
     let url = WebviewUrl::External(
         "http://localhost:1420/overlay.html"
             .parse()
             .expect("overlay dev URL is valid"),
     );
-    #[cfg(not(debug_assertions))]
+    #[cfg(any(not(debug_assertions), feature = "native-e2e"))]
     let url = WebviewUrl::App("overlay.html".into());
 
     let builder = WebviewWindowBuilder::new(app, "overlay", url)

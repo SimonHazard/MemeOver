@@ -241,6 +241,7 @@ export function useOverlayWs(playbackEnabled = true): void {
 			wsRef.current = ws;
 			bindSocket(ws);
 			setWsStatus("connecting");
+			void emitIfTauri("ws-status-changed", "connecting");
 
 			ws.addEventListener("open", () => {
 				if (!disposed) onOpen();

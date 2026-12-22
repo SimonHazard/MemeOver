@@ -94,6 +94,9 @@ interface AppStore {
 
 	browserSourceRunningPort: number | null;
 	browserSourceError: BrowserSourceStartError | null;
+
+	/** Closed without acknowledging: the notes stay quiet until the next launch. */
+	whatsNewDismissed: boolean;
 }
 
 export const useAppStore = create<AppStore>((set) => ({
@@ -221,4 +224,6 @@ export const useAppStore = create<AppStore>((set) => ({
 
 	browserSourceRunningPort: null,
 	browserSourceError: null,
+
+	whatsNewDismissed: false,
 }));

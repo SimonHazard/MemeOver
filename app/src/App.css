@@ -180,3 +180,175 @@
 	width: 24px;
 	height: 24px;
 }
+
+/* Closest curves to the two springs below for Chromium before 113 and Safari before 17.2, which
+   lack linear(). In a declaration using var(), it would drop the whole animation there. */
+.overlay-pop {
+	--pop-ease: cubic-bezier(0.44, 1.18, 0.15, 0.99);
+	animation: overlay-pop var(--pop-duration) var(--pop-ease);
+}
+.overlay-avatar {
+	--avatar-ease: cubic-bezier(0.43, 1.35, 0.09, 0.99);
+}
+/* Sampled from Motion 14.14 spring({ duration: 280, bounce: 0.2 }) every 5ms.
+   Apply the curve to the whole transform so the compositor can run it. */
+@supports (animation-timing-function: linear(0, 1)) {
+	.overlay-pop {
+		--pop-ease: linear(
+			0,
+			0.01184,
+			0.04342,
+			0.08956,
+			0.14591,
+			0.20888,
+			0.27554,
+			0.34353,
+			0.41102,
+			0.47659,
+			0.53917,
+			0.59804,
+			0.65269,
+			0.70284,
+			0.74837,
+			0.78929,
+			0.82572,
+			0.85786,
+			0.88593,
+			0.91024,
+			0.93107,
+			0.94875,
+			0.96358,
+			0.97588,
+			0.98594,
+			0.99404,
+			1.00044,
+			1.00538,
+			1.00908,
+			1.01173,
+			1.01352,
+			1.01459,
+			1.01509,
+			1.01513,
+			1.01482,
+			1.01425,
+			1.01348,
+			1.01258,
+			1.0116,
+			1.01057,
+			1.00954,
+			1.00853,
+			1.00755,
+			1.00662,
+			1.00576,
+			1.00495,
+			1.00422,
+			1.00356,
+			1.00297,
+			1.00244,
+			1.00198,
+			1.00158,
+			1.00123,
+			1.00093,
+			1.00068,
+			1.00047,
+			1
+		);
+	}
+	.overlay-avatar {
+		--avatar-ease: linear(
+			0,
+			0.03458,
+			0.12058,
+			0.23567,
+			0.36293,
+			0.49014,
+			0.60905,
+			0.71465,
+			0.80441,
+			0.87766,
+			0.93502,
+			0.97793,
+			1.00832,
+			1.02827,
+			1.0399,
+			1.04516,
+			1.04577,
+			1.04322,
+			1.03869,
+			1.03312,
+			1.02721,
+			1.02146,
+			1.01619,
+			1.01158,
+			1.00772,
+			1.00462,
+			1.00222,
+			1.00046,
+			0.99924,
+			0.99847,
+			0.99805,
+			0.99789,
+			0.99792,
+			0.99808,
+			0.99831,
+			1
+		);
+	}
+}
+.overlay-exit {
+	animation: overlay-exit var(--exit-duration) var(--popup-ease) forwards;
+}
+/* An entrance still running continues under the exit, which then starts from its current scale.
+   A finished one does not replay. */
+.overlay-pop.overlay-exit {
+	animation:
+		overlay-pop var(--pop-duration) var(--pop-ease),
+		overlay-exit var(--exit-duration) var(--popup-ease) forwards;
+}
+@keyframes overlay-pop {
+	from {
+		transform: scale(0.3);
+		opacity: 0;
+	}
+	to {
+		transform: scale(1);
+		opacity: 1;
+	}
+}
+@keyframes overlay-exit {
+	to {
+		transform: scale(0.96);
+		opacity: 0;
+	}
+}
+@keyframes overlay-exit-fade {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes overlay-avatar {
+	from {
+		transform: scale(0.85);
+	}
+	to {
+		transform: scale(1);
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.overlay-avatar {
+		animation: overlay-avatar 0.35s var(--avatar-ease) var(--badge-enter-delay) backwards;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.overlay-pop {
+		animation: overlay-author-fade var(--reduced-duration) var(--popup-ease);
+	}
+	.overlay-exit {
+		animation: overlay-exit-fade var(--reduced-duration) var(--popup-ease) forwards;
+	}
+	.overlay-pop.overlay-exit {
+		animation:
+			overlay-author-fade var(--reduced-duration) var(--popup-ease),
+			overlay-exit-fade var(--reduced-duration) var(--popup-ease) forwards;
+	}
+}

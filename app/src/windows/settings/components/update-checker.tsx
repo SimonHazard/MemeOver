@@ -387,7 +387,7 @@ export function UpdateChecker() {
 
 			{/* ── Update dialog ── */}
 			<Dialog
-				open={dialogOpen}
+				open={dialogOpen && dialogMeta !== null}
 				onOpenChange={(open) => {
 					// Prevent closing while download is active
 					if (!open && state.status === "downloading") return;

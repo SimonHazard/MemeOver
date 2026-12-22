@@ -178,7 +178,7 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		return () => clearTimeout(id);
 	}, [isVisible, current]);
 
-	// When Framer Motion's exit animation finishes, clear current → triggers next
+	// When the exit animation finishes, clear current → triggers next
 	const onExitComplete = useCallback(() => {
 		setCurrent(null);
 	}, []);

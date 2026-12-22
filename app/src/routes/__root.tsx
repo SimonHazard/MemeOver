@@ -4,6 +4,7 @@ import { createRootRoute, Outlet } from "@tanstack/react-router";
 import { ThemeProvider, useTheme } from "@/components/theme";
 import { TabNav } from "@/windows/settings/components/tab-nav";
 import { WhatsNewOnUpdate } from "@/windows/settings/components/whats-new";
+import { pageWork } from "@/windows/settings/settings-close";
 import appCss from "../App.css?url";
 import "./settings-toaster.css";
 
@@ -21,6 +22,8 @@ const queryClient = new QueryClient({
 		queries: { retry: 1, staleTime: 10_000 },
 	},
 });
+// Only this page can report the outcome, for example of a server install or start.
+pageWork.add(() => queryClient.isMutating() > 0);
 
 // ─── Root layout ──────────────────────────────────────────────────────────────
 

@@ -3,6 +3,7 @@ const COMMANDS: &[&str] = &[
     "ensure_overlay_visible",
     "reload_overlay",
     "quit_overlay",
+    "settings_snapshot",
     "update_tray_labels",
     "set_tray_overlay_muted",
     "start_browser_source",

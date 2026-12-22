@@ -2,7 +2,7 @@ import { NbBadge } from "@memeover/ui/components/branded/nb-badge";
 import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
 import { NB_SHADOW_MD } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
-import { motion } from "framer-motion";
+
 import { Pause } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatPausedUntil } from "@/shared/guild-pause";
@@ -35,10 +35,8 @@ export function PauseIndicator({
 		);
 	// An edge centre keeps the overlay status clear of corner-anchored chrome such as the DEV badge.
 	return (
-		<motion.div
-			initial={{ opacity: 0 }}
-			animate={{ opacity: 1 }}
-			transition={{ duration: DURATION.reduced, ease: EASE_OUT }}
+		<div
+			style={{ animation: `overlay-author-fade ${DURATION.reduced}s cubic-bezier(${EASE_OUT})` }}
 			className={cn(
 				"absolute left-1/2 flex -translate-x-1/2 items-center gap-2 border-2 border-foreground bg-popover px-3 py-1 font-display text-xs tracking-wide text-popover-foreground",
 				placement === "top" ? "top-3" : "bottom-3",
@@ -46,6 +44,6 @@ export function PauseIndicator({
 			)}
 		>
 			{content}
-		</motion.div>
+		</div>
 	);
 }

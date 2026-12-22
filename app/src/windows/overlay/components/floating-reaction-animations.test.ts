@@ -21,9 +21,6 @@ describe("buildReactionKeyframes", () => {
 	test("keeps reduced-motion reactions stationary while preserving their fade", () => {
 		const keyframes = buildReactionKeyframes(reaction, true);
 
-		expect(keyframes.initial.x).toBe("0vw");
-		expect(keyframes.initial.y).toBe("0vh");
-		expect(keyframes.initial.rotate).toBe(0);
 		expect(keyframes.animate.x).toEqual(["0vw", "0vw", "0vw", "0vw"]);
 		expect(keyframes.animate.y).toEqual(["0vh", "0vh", "0vh", "0vh"]);
 		expect(keyframes.animate.rotate).toEqual([0, 0, 0, 0]);
@@ -33,7 +30,7 @@ describe("buildReactionKeyframes", () => {
 	test("preserves the normal pop preset's dramatic starting scale", () => {
 		const keyframes = buildReactionKeyframes(reaction, false);
 
-		expect(keyframes.initial.scale).toBe(0.35);
+		expect(keyframes.animate.scale[0]).toBe(0.35);
 	});
 });
 
@@ -80,7 +77,9 @@ for (const direction of [-1, 1] as const)
 	test(`bounce direction ${direction}`, () => {
 		const frames = buildReactionKeyframes({ ...reaction, animation: "bounce", direction }, false);
 		expect(frames.animate.x[frames.animate.x.length - 1]).toBe(`${direction * 126}vw`);
-		const y = (frames.transition as { y: { ease: string[] } }).y;
+		if (frames.transition.times) throw new Error("Expected independent bounce tracks");
+		const y = frames.transition.y;
+		if (!Array.isArray(y.ease)) throw new Error("Expected per-segment easing");
 		expect(y.ease).toEqual(y.ease.map((_, i) => (i % 2 === 0 ? "circOut" : "circIn")));
 	});
 test("straight vertical range", () => {

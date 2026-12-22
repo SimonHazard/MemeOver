@@ -1,4 +1,3 @@
-import { MotionConfig } from "framer-motion";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import i18n from "./i18n";
@@ -79,13 +78,11 @@ function render(mode: SourceMode) {
 
 	root.render(
 		<React.StrictMode>
-			<MotionConfig reducedMotion="user">
-				{config ? (
-					<BrowserSourceApp mode={mode} onDisplay={applyDisplay} />
-				) : mode === "preview" ? (
-					<IncompleteLink />
-				) : null}
-			</MotionConfig>
+			{config ? (
+				<BrowserSourceApp mode={mode} onDisplay={applyDisplay} />
+			) : mode === "preview" ? (
+				<IncompleteLink />
+			) : null}
 		</React.StrictMode>,
 	);
 }

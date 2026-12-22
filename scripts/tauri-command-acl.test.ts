@@ -38,10 +38,36 @@ test("each Tauri app command has a window capability grant", () => {
 	for (const command of handlerCommands()) expect(grants.has(permissionFor(command))).toBe(true);
 });
 
-test("only the two overlay app commands are granted to the overlay window", () => {
+test("the overlay is limited to player, tray, stream and background update commands", () => {
 	expect(overlay.windows).toEqual(["overlay"]);
 	expect(settings.windows).toEqual(["settings"]);
 	expect(
 		overlay.permissions.filter((permission) => permission.startsWith("allow-")).sort(),
-	).toEqual(["allow-set-overlay-click-through", "allow-move-overlay-to-monitor"].sort());
+	).toEqual(
+		[
+			"allow-set-overlay-click-through",
+			"allow-move-overlay-to-monitor",
+			"allow-update-tray-labels",
+			"allow-set-tray-overlay-muted",
+			"allow-start-browser-source",
+			"allow-browser-source-status",
+			"allow-set-browser-source-controls",
+			"allow-auto-update-stage",
+		].sort(),
+	);
+});
+
+test("only settings can read the snapshot and hide or destroy its window", () => {
+	for (const grant of [
+		"allow-settings-snapshot",
+		"core:window:allow-hide",
+		"core:window:allow-destroy",
+	]) {
+		expect(settings.permissions).toContain(grant);
+		expect(overlay.permissions).not.toContain(grant);
+	}
+	expect(settings.permissions).not.toContain("allow-set-browser-source-controls");
+	expect(overlay.permissions.filter((grant) => grant.startsWith("updater:"))).toEqual([
+		"updater:allow-check",
+	]);
 });

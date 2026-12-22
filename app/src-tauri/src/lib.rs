@@ -76,6 +76,7 @@ pub fn run() {
             overlay_window::ensure_overlay_visible,
             overlay_window::reload_overlay,
             overlay_window::quit_overlay,
+            settings_window::settings_snapshot,
             tray::update_tray_labels,
             tray::set_tray_overlay_muted,
             browser_source::start_browser_source,
@@ -115,12 +116,12 @@ pub fn run() {
                 }
             }
 
+            settings_window::setup(app);
             overlay_window::setup(app)?;
 
             #[cfg(target_os = "macos")]
             setup_macos_dock_icon();
             tray::setup(app)?;
-            settings_window::setup_close_behavior(app);
 
             if background_start {
                 #[cfg(target_os = "macos")]
