@@ -281,8 +281,15 @@ test("overlay sections remember their state for the window session and navigatio
 	await types.click();
 	await timing.click();
 	await expect(closed).toHaveCount(4);
-	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+	// The page grows while the sections open.
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				window.scrollTo(0, document.documentElement.scrollHeight);
+				return scrollY;
+			}),
+		)
+		.toBeGreaterThan(300);
 	await expect.poll(() => nav.evaluate((element) => element.getBoundingClientRect().top)).toBe(0);
 	await nav.getByRole("button", { name: en.tabs.dashboard, exact: true }).click();
 	await overlay.click();
