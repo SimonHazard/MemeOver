@@ -1586,7 +1586,7 @@ for (const accept of [true, false]) {
 		]);
 		if (accept) {
 			await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
-			await page.getByRole("button", { name: "Apply", exact: true }).click();
+			await page.getByRole("button", { name: "Apply profile MemeOver Classic" }).click();
 			await expect
 				.poll(() => settings(page))
 				.toMatchObject({ surpriseOverlay: false, offerSurpriseOverlay: false, bgEnabled: true });
@@ -1608,32 +1608,59 @@ test("the surprise offer leaves once the effect is on", async ({ page }) => {
 	await overlay(page);
 	const offer = page.getByRole("button", { name: "Give it a try" });
 	await expect(offer).toBeVisible();
-	await page.getByRole("switch", { name: "Surprise effect" }).click();
-	await page.getByRole("button", { name: "Save", exact: true }).click();
+	await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
+	await page.getByRole("button", { name: "Apply profile Surprise effect" }).click();
 	await expect.poll(async () => (await settings(page)).surpriseOverlay).toBe(true);
 	await page.reload();
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	await expect(page.locator(".surprise-caption")).toBeVisible();
 	await expect(offer).toHaveCount(0);
+	expect((await settings(page)).offerSurpriseOverlay).toBe(false);
 });
 
-test("surprise customization previews and persists", async ({ page }) => {
+test("the usual settings drive the surprise profile, and classic comes back as it was", async ({
+	page,
+}) => {
 	await overlay(page);
-	const customize = page.getByRole("button", { name: "Customize effect" });
-	await customize.click();
-	await page.getByRole("slider", { name: "Zoom duration" }).press("End");
-	await page.getByRole("switch", { name: "Show avatar" }).click();
-	await page.getByRole("button", { name: "Replay animation" }).click();
-	await expect(page.locator(".surprise-avatar")).toHaveCount(0);
-	await expect(page.locator(".surprise-media")).toHaveCSS("--zoom-duration", "600ms");
-	await page.getByRole("button", { name: "Save", exact: true }).click();
+	const profiles = page.getByRole("button", { name: "Overlay profiles", exact: true });
+	const apply = (name: string) => page.getByRole("button", { name: `Apply profile ${name}` });
+	const mediaWidth = async () =>
+		(await page.locator(".memo-preview-media").boundingBox())?.width ?? 0;
+	const setSize = async (key: "Home" | "End") => {
+		await page.getByRole("slider", { name: "Media size", exact: true }).press(key);
+		await page.getByRole("button", { name: "Save", exact: true }).click();
+	};
+	await page.getByRole("button", { name: "Landscape" }).click();
+
+	// A fresh install starts with Surprise: only the other profile can be applied.
+	await profiles.click();
+	await expect(apply("Surprise effect")).toHaveCount(0);
+	await apply("MemeOver Classic").click();
+	await expect(page.locator(".memo-preview-author")).toBeVisible();
+	await setSize("Home");
+	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
+	const classicWidth = await mediaWidth();
+
+	await profiles.click();
+	await apply("Surprise effect").click();
+	await expect(page.locator(".surprise-caption")).toBeVisible();
+	expect(await mediaWidth()).toBeCloseTo(classicWidth, 0);
 	await expect
 		.poll(() => settings(page))
-		.toMatchObject({ surpriseStyle: { zoomMs: 600, avatar: false } });
-	await page.reload();
-	await page.getByRole("button", { name: "Overlay", exact: true }).click();
-	await expect(page.locator(".surprise-media")).toHaveCSS("--zoom-duration", "600ms");
-	await expect(page.locator(".surprise-avatar")).toHaveCount(0);
+		.toMatchObject({ surpriseOverlay: true, mediaSize: 10, textSize: 40 });
+
+	await setSize("End");
+	await page.getByRole("slider", { name: "Media opacity" }).press("Home");
+	await expect(page.locator(".surprise-stage")).toHaveCSS("opacity", "0");
+	await expect(page.getByRole("switch", { name: "Surprise effect" })).toHaveCount(0);
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	await expect.poll(async () => (await settings(page)).mediaOpacity).toBe(0);
+
+	await profiles.click();
+	await apply("MemeOver Classic").click();
+	await expect
+		.poll(() => settings(page))
+		.toMatchObject({ surpriseOverlay: false, mediaSize: 10, mediaOpacity: 100, textSize: 20 });
 });
 
 for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {

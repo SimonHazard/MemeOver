@@ -70,7 +70,7 @@ MemeOver est une application autonome qui fonctionne sans streamer.
 - Affiche les médias envoyés depuis Discord directement en overlay.
 - Prend en charge images, GIFs, vidéos, audio, stickers, textes et réactions.
 - Permet de choisir position, taille, opacité, durée, son et écran cible.
-- Sauvegarde plusieurs profils d'affichage sans inclure les identifiants Discord.
+- Sauvegarde plusieurs profils d'affichage sans inclure les identifiants Discord. Deux profils sont fournis : **Effet surprise** et **MemeOver Classic**. Les réglages habituels s'appliquent aux deux.
 - Conserve un historique local pour rejouer les derniers médias reçus.
 - Fournit un code `memeover://setup` pour connecter l'app en un copier-coller.
 - Se met à jour automatiquement via les releases GitHub.
@@ -322,7 +322,7 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 - Live Discord-to-screen overlay for connected friends.
 - Images, GIFs, videos, audio, stickers, text and reactions.
 - Custom placement, size, opacity, duration, sound and target screen.
-- Reusable overlay profiles that do not include Discord credentials.
+- Reusable overlay profiles that do not include Discord credentials. Two are built in: **Surprise effect** and **MemeOver Classic**. The usual settings adjust both.
 - Local history and replay for recently displayed media.
 - One-paste `memeover://setup` connection code from Discord.
 - Automatic app updates through GitHub releases.

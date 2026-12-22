@@ -353,14 +353,18 @@
 	}
 }
 
+.surprise-stage {
+	position: relative;
+	width: fit-content;
+}
+
 .surprise-author,
 .surprise-caption {
 	font-family: "Poppins", sans-serif;
 	font-weight: 900;
 	paint-order: stroke fill;
-	-webkit-text-stroke: var(--outline) var(--outline-color);
-	text-shadow: 0 0.045em 0.05em var(--outline-color);
-	color: white;
+	-webkit-text-stroke: 0.15em #000;
+	text-shadow: 0 0.045em 0.05em #000;
 	position: absolute;
 	z-index: 1;
 }
@@ -372,7 +376,6 @@
 	left: 0;
 	translate: 0 30%;
 	width: max-content;
-	color: var(--name-color);
 	gap: 0.18em;
 }
 
@@ -383,11 +386,10 @@
 }
 
 .surprise-author .surprise-avatar {
-	width: var(--avatar-size);
-	height: var(--avatar-size);
-	font-size: calc(var(--avatar-size) / 1.95);
-	border: var(--ring-width) solid var(--ring-color);
-	box-shadow: 0 0 var(--ring-glow) var(--ring-color);
+	width: 1.95em;
+	height: 1.95em;
+	border: 0.14em solid #91ff27;
+	box-shadow: 0 0 0.45em #91ff27;
 	-webkit-text-stroke: 0;
 }
 
@@ -396,21 +398,22 @@
 	white-space: pre;
 	letter-spacing: 0.035em;
 	text-overflow: ellipsis;
+	text-transform: uppercase;
 	padding: 0.12em;
 	line-height: 1.3;
 }
 @media (prefers-reduced-motion: no-preference) {
 	.surprise-media[data-enter] {
-		animation: surprise-zoom var(--zoom-duration) ease-in-out var(--zoom-delay) backwards;
+		animation: surprise-zoom 160ms ease-in-out backwards;
 	}
 	.surprise-name > span {
 		display: inline-block;
-		animation: surprise-wave var(--wave-duration) ease-in-out backwards;
+		animation: surprise-wave 320ms ease-in-out backwards;
 	}
 }
 @keyframes surprise-zoom {
 	from {
-		transform: scale(var(--zoom-start));
+		transform: scale(0.02);
 	}
 	to {
 		transform: scale(1);
@@ -419,13 +422,13 @@
 @keyframes surprise-wave {
 	from {
 		opacity: 0;
-		transform: translateY(calc(-2 * var(--wave-rise)));
+		transform: translateY(0.32em);
 	}
 	35% {
 		opacity: 1;
 	}
 	50% {
-		transform: translateY(var(--wave-rise));
+		transform: translateY(-0.16em);
 	}
 	to {
 		opacity: 1;
@@ -472,5 +475,5 @@
 
 .surprise-media > :is(img, video),
 .surprise-media .memo-preview-media img {
-	border-radius: var(--corners);
+	border-radius: min(3vmin, 8%);
 }

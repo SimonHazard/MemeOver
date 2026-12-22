@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { resolveBrowserSourceProfile } from "./browser-source";
+import { CLASSIC_PROFILE_ID, SURPRISE_LOOK, withBuiltInProfiles } from "./built-in-profiles";
 import {
 	parseOverlayProfileImport,
 	pickOverlayProfileSettings,
@@ -78,7 +79,7 @@ test("notification duration survives profile export and old profiles preserve th
 });
 
 test("profiles from before Surprise restore Classic on desktop and stream without resetting newer fields", () => {
-	const { surpriseOverlay, surpriseStyle, connectionNotificationDuration, ...legacy } = settings;
+	const { surpriseOverlay, connectionNotificationDuration, ...legacy } = settings;
 	const current = {
 		...DEFAULT_SETTINGS,
 		surpriseOverlay: true,
@@ -101,6 +102,32 @@ test("profiles from before Surprise restore Classic on desktop and stream withou
 		});
 		expect(resolveBrowserSourceProfile(imported.id, current, [imported])).toEqual(applied);
 	}
+});
+
+test("the MemeOver profiles change the look and keep size, position and opacity", () => {
+	const mine = pickOverlayProfileSettings({
+		...DEFAULT_SETTINGS,
+		surpriseOverlay: false,
+		mediaSize: 35,
+		position: "top-right",
+		mediaOpacity: 50,
+		textSize: 18,
+		bgEnabled: true,
+	});
+	const [surprise, classic, own] = withBuiltInProfiles([profile]);
+	const applied = resolveOverlayProfileSettings(surprise.settings, mine);
+	expect(applied).toEqual({ ...mine, ...SURPRISE_LOOK });
+	expect(resolveOverlayProfileSettings(classic.settings, applied)).toMatchObject({
+		surpriseOverlay: false,
+		textSize: 20,
+		mediaSize: 35,
+	});
+	expect(own).toBe(profile);
+
+	// The saved classic display takes the place of the stock one, unless Surprise overwrote it.
+	const backup = { ...profile, id: CLASSIC_PROFILE_ID, settings: mine };
+	expect(withBuiltInProfiles([profile, backup])).toEqual([surprise, backup, profile]);
+	expect(withBuiltInProfiles([{ ...backup, settings: applied }])).toEqual([surprise, classic]);
 });
 
 test("keyboard shortcuts stay machine-local across profile export and import", () => {

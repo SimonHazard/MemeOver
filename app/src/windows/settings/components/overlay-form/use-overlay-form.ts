@@ -2,8 +2,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { SURPRISE_LOOK } from "@/shared/built-in-profiles";
+import { resolveOverlayProfileSettings } from "@/shared/profile-settings";
 import { backupClassicOverlay } from "@/shared/profiles";
-import { loadSettings, patchSettings } from "@/shared/settings";
+import { patchSettings } from "@/shared/settings";
 import { OVERLAY_PROFILE_FIELDS, type OverlayProfileSettings, type Settings } from "@/shared/types";
 import { useAppForm } from "./form-hook";
 import { extractDefaults, type OverlaySettingsValues } from "./schema";
@@ -18,7 +20,12 @@ export function useOverlayForm(initialData: Settings) {
 	);
 
 	async function persistOverlayValues(values: OverlaySettingsValues) {
-		await patchSettings((s) => ({ ...s, ...values }));
+		await patchSettings((s) => ({
+			...s,
+			...values,
+			// Applying the look answers the offer, from the banner or from the profiles.
+			offerSurpriseOverlay: s.offerSurpriseOverlay && !values.surpriseOverlay,
+		}));
 	}
 
 	const { mutateAsync: save, isPending: isSavePending } = useMutation({
@@ -36,6 +43,12 @@ export function useOverlayForm(initialData: Settings) {
 
 	const { mutateAsync: apply, isPending: isApplyPending } = useMutation({
 		mutationFn: async (values: OverlaySettingsValues) => {
+			const previous = form.state.values;
+			// The Classic profile always restores the display used before Surprise.
+			if (values.surpriseOverlay && !previous.surpriseOverlay) {
+				await backupClassicOverlay(previous, true);
+				void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
+			}
 			await persistOverlayValues(values);
 		},
 		onSuccess: () => {
@@ -44,32 +57,6 @@ export function useOverlayForm(initialData: Settings) {
 		onError: () => {
 			toast.error(t("toast.settingsError"));
 		},
-	});
-
-	const { mutate: decide, isPending: deciding } = useMutation({
-		mutationFn: async (accept: boolean) => {
-			const current = await loadSettings();
-			// A retry after a partial failure must not back up the new look.
-			if (accept && !current.surpriseOverlay) await backupClassicOverlay(current, true);
-			return patchSettings((s) => ({
-				...s,
-				offerSurpriseOverlay: false,
-				...(accept
-					? {
-							surpriseOverlay: true,
-							textPosition: "overlay-bottom" as const,
-							textColor: "#FFFFFF",
-							bgEnabled: false,
-						}
-					: {}),
-			}));
-		},
-		onSuccess: (saved, accept) => {
-			if (accept) applyValues(extractDefaults(saved));
-			void queryClient.invalidateQueries({ queryKey: ["settings"] });
-			void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
-		},
-		onError: () => toast.error(t("toast.settingsError")),
 	});
 
 	const form = useAppForm({
@@ -86,22 +73,31 @@ export function useOverlayForm(initialData: Settings) {
 		},
 	});
 
-	function applyValues(values: OverlayProfileSettings) {
-		const next = values as OverlaySettingsValues;
-		setBaseValues(next);
-		form.reset(next);
-	}
+	const { mutate: declineSurprise, isPending: isDeclining } = useMutation({
+		mutationFn: () => patchSettings((s) => ({ ...s, offerSurpriseOverlay: false })),
+		onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["settings"] }),
+		onError: () => toast.error(t("toast.settingsError")),
+	});
 
 	async function saveAndApplyValues(values: OverlayProfileSettings) {
 		const next = values as OverlaySettingsValues;
 		await apply(next);
-		applyValues(next);
+		setBaseValues(next);
+		form.reset(next);
+	}
+
+	function acceptSurprise() {
+		// The mutation already reports a failure.
+		saveAndApplyValues(resolveOverlayProfileSettings(SURPRISE_LOOK, form.state.values)).catch(
+			() => {},
+		);
 	}
 
 	return {
 		form,
-		decide,
-		isPending: deciding || isSavePending || isApplyPending,
+		acceptSurprise,
+		declineSurprise,
+		isPending: isDeclining || isSavePending || isApplyPending,
 		saveAndApplyValues,
 	};
 }

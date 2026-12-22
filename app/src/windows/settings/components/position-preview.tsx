@@ -6,7 +6,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Collapsible } from "@/components/motion/collapsible";
 import type { OverlayPosition, Settings } from "@/shared/types";
-import { SurpriseMedia } from "@/windows/overlay/components/surprise-media";
+import { SurpriseMedia, surpriseLayout } from "@/windows/overlay/components/surprise-media";
 import sampleUrl from "../assets/preview-sample.png";
 
 export type PreviewAspect = "9:16" | "16:9" | "1:1";
@@ -63,7 +63,6 @@ type PreviewSettings = Pick<
 	| "position"
 	| "mediaSize"
 	| "surpriseOverlay"
-	| "surpriseStyle"
 	| "positionOffsetX"
 	| "positionOffsetY"
 	| "mediaOpacity"
@@ -133,9 +132,7 @@ export function PositionPreview({
 
 	const anchor = anchorOf(position);
 	const offscreen =
-		(!settings.surpriseOverlay &&
-			isFitBoxOffscreen(position, mediaSize, positionOffsetX, positionOffsetY)) ||
-		sampleCut;
+		isFitBoxOffscreen(position, mediaSize, positionOffsetX, positionOffsetY) || sampleCut;
 	const glide = gliding && !reduced ? "transform 220ms var(--ease-in-out)" : "none";
 	const ownAnchor: CSSProperties = {
 		transform: `translate(${-anchor.x * 100}%, ${-anchor.y * 100}%)`,
@@ -147,8 +144,15 @@ export function PositionPreview({
 	const fontSize = `max(${MIN_TEXT}, ${px(settings.textSize)})`;
 	const frame = settings.bgEnabled ? 2 * (settings.bgPadding + settings.bgBorderWidth) : 0;
 	const captionRoom = overlaid ? "0px" : `2 * ${CAPTION_LINE_HEIGHT} * ${fontSize}`;
-	const room = `100cqh - ${2 * EDGE_INSET_PCT}cqh - 2.1 * ${BADGE_FONT_SIZE} - ${captionRoom} - ${px(frame)} - ${px(16)}`;
+	const classicRoom = `100cqh - ${2 * EDGE_INSET_PCT}cqh - 2.1 * ${BADGE_FONT_SIZE} - ${captionRoom} - ${px(frame)} - ${px(16)}`;
 	const ratio = ASPECT_RATIO[previewAspect];
+	const room = settings.surpriseOverlay
+		? surpriseLayout(settings, { text: caption }, monitorHeight).maxHeight
+		: classicRoom;
+	const mediaStyle: CSSProperties = {
+		width: `min(${mediaSize}cqh, ${mediaSize * ratio}cqh, (${room}) * ${ratio})`,
+		aspectRatio: ratio,
+	};
 
 	const captionNode = (
 		<p
@@ -188,16 +192,14 @@ export function PositionPreview({
 							transition: glide,
 						}}
 					>
-						{!settings.surpriseOverlay && (
-							<div
-								aria-hidden="true"
-								className={cn(
-									"absolute top-0 left-0 border border-dashed rounded transition-colors",
-									offscreen ? "border-destructive" : "border-white/35",
-								)}
-								style={{ height: `${mediaSize}%`, aspectRatio: "1 / 1", ...ownAnchor }}
-							/>
-						)}
+						<div
+							aria-hidden="true"
+							className={cn(
+								"absolute top-0 left-0 border border-dashed rounded transition-colors",
+								offscreen ? "border-destructive" : "border-white/35",
+							)}
+							style={{ height: `${mediaSize}%`, aspectRatio: "1 / 1", ...ownAnchor }}
+						/>
 						<div ref={sample} className="memo-preview-sample" style={ownAnchor}>
 							{!settings.surpriseOverlay && (
 								<span
@@ -231,30 +233,16 @@ export function PositionPreview({
 											text: caption,
 										}}
 										settings={settings}
-										ratio={ratio}
 										previewHeight={monitorHeight}
 									>
-										<div className="memo-preview-media" style={{ aspectRatio: ratio }}>
-											<img
-												src={sampleUrl}
-												alt=""
-												draggable={false}
-												style={{
-													opacity: settings.mediaOpacity / 100,
-												}}
-											/>
+										<div className="memo-preview-media" style={mediaStyle}>
+											<img src={sampleUrl} alt="" draggable={false} />
 										</div>
 									</SurpriseMedia>
 								) : (
 									<>
 										{textPosition === "above" && captionNode}
-										<div
-											className="memo-preview-media"
-											style={{
-												width: `min(${mediaSize}cqh, ${mediaSize * ratio}cqh, (${room}) * ${ratio})`,
-												aspectRatio: ratio,
-											}}
-										>
+										<div className="memo-preview-media" style={mediaStyle}>
 											<img
 												src={sampleUrl}
 												alt=""

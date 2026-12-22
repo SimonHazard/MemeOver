@@ -29,7 +29,8 @@ const OverlayTestControls = import.meta.env.DEV
 
 export function OverlayForm({ initialData }: OverlayFormProps) {
 	const { t } = useTranslation();
-	const { form, decide, isPending, saveAndApplyValues } = useOverlayForm(initialData);
+	const { form, acceptSurprise, declineSurprise, isPending, saveAndApplyValues } =
+		useOverlayForm(initialData);
 	const formId = useId();
 
 	return (
@@ -51,12 +52,7 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 												{t("display.surprise_hint")} {t("display.surprise_backup")}
 											</p>
 										</div>
-										<NbButton
-											type="button"
-											size="sm"
-											disabled={isPending}
-											onClick={() => decide(true)}
-										>
+										<NbButton type="button" size="sm" disabled={isPending} onClick={acceptSurprise}>
 											{t("display.surprise_try")}
 										</NbButton>
 										<NbButton
@@ -64,7 +60,7 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 											size="sm"
 											variant="outline"
 											disabled={isPending}
-											onClick={() => decide(false)}
+											onClick={() => declineSurprise()}
 										>
 											{t("display.surprise_keep")}
 										</NbButton>

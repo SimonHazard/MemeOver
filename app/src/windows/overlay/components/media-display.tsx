@@ -4,7 +4,7 @@ import type { DisplayQueueItem, Settings, TextPosition } from "@/shared/types";
 import { isVideoBackedGif } from "../media/media-kind";
 import { AudioEqualizer } from "./audio-equalizer";
 import { AUTHOR_BADGE_HEIGHT, AuthorBadge } from "./author-badge";
-import { SurpriseMedia, usesSurprise } from "./surprise-media";
+import { SurpriseMedia, surpriseLayout, usesSurprise } from "./surprise-media";
 import { InlineText, TextDisplay } from "./text-bubble";
 
 const CAPTION_SHADOW = "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000";
@@ -161,7 +161,7 @@ export function MediaDisplay({
 	onMediaError,
 	muted,
 }: MediaDisplayProps) {
-	const [ratio, setRatio] = useState(0);
+	const [sized, setSized] = useState(false);
 	const [ready, setReady] = useState(false);
 	const surprise = usesSurprise(item, settings);
 	const videoBackedGif = item.type === "MEDIA" && isVideoBackedGif(item.media_type, item.media_url);
@@ -179,7 +179,7 @@ export function MediaDisplay({
 		if (!image) return;
 		const poll = setInterval(() => {
 			if (!image.naturalHeight) return;
-			setRatio(image.naturalWidth / image.naturalHeight);
+			setSized(true);
 			clearInterval(poll);
 		}, SLOW_IMAGE_POLL_MS);
 		return () => clearInterval(poll);
@@ -267,17 +267,18 @@ export function MediaDisplay({
 	}
 
 	// MEDIA branch — item is narrowed to MediaQueueItem here
-	const opacity = settings.mediaOpacity / 100;
+	// Surprise fades the media together with its author and caption.
+	const opacity = surprise ? undefined : settings.mediaOpacity / 100;
 	const caption = item.text ?? "";
 	// Audio has its own layout with an integrated caption — external caption modes don't apply.
 	const hasCaption = item.media_type !== "audio" && caption.length > 0;
 	const useOverlay = hasCaption && isOverlayMode(textPosition);
 	const useInlineCaption = hasCaption && !useOverlay;
-	const fitBoxStyle = surprise
-		? { width: "100%", height: "auto" }
-		: fitBox(
-				boxSize,
-				mediaMaxHeight({
+	const fitBoxStyle = fitBox(
+		boxSize,
+		surprise
+			? surpriseLayout(settings, item).maxHeight
+			: mediaMaxHeight({
 					boxSize,
 					hasBadge,
 					bgEnabled,
@@ -285,7 +286,7 @@ export function MediaDisplay({
 					bgBorderWidth,
 					inlineCaptionSize: useInlineCaption ? textSize : null,
 				}),
-			);
+	);
 
 	const mediaNode = (() => {
 		if (item.media_type === "video" || videoBackedGif) {
@@ -296,10 +297,8 @@ export function MediaDisplay({
 					loop={videoBackedGif}
 					muted={soundMuted}
 					ref={applyVolume}
-					onLoadedData={(e) => {
-						const { videoWidth, videoHeight } = e.currentTarget;
-						// A file with sound but no picture still shows its author and caption.
-						setRatio(videoWidth / videoHeight || 16 / 9);
+					onLoadedData={() => {
+						setSized(true);
 						setReady(true);
 					}}
 					onPlay={startTimer}
@@ -316,9 +315,8 @@ export function MediaDisplay({
 					ref={watchSlowImage}
 					src={item.media_url}
 					alt=""
-					onLoad={(e) => {
-						const { naturalWidth, naturalHeight } = e.currentTarget;
-						if (naturalHeight) setRatio(naturalWidth / naturalHeight);
+					onLoad={() => {
+						setSized(true);
 						setReady(true);
 						startTimer();
 					}}
@@ -398,7 +396,7 @@ export function MediaDisplay({
 				<SurpriseMedia
 					item={item}
 					settings={settings}
-					ratio={ratio}
+					sized={sized}
 					ready={ready}
 					enabled={surprise}
 					classicCaption={overlayCaption}
