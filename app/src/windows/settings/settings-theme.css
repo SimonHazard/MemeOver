@@ -534,10 +534,12 @@
 .memo-club-editor .memo-signed-in {
 	background: transparent;
 	color: var(--foreground);
-	border: 0;
+	/* Dropping the 2px border instead would shift the card before its height animates. */
+	margin-inline: -2px;
+	border-color: transparent;
 }
-.memo-club-editor .memo-signed-in > div {
-	padding: 0.5rem 0 0;
+.memo-club-editor .memo-signed-in > div > div {
+	padding: calc(0.5rem - 2px) 0 0;
 }
 .memo-club-editor .memo-connection-methods [data-slot="tabs-list"] {
 	width: 100%;

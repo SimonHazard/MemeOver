@@ -17,6 +17,7 @@ export function ServerProgressCard({
 	progress: number;
 }) {
 	const reduced = useReducedMotion() === true;
+	const current = steps.findIndex((step) => step.state === "active");
 
 	return (
 		<NbCard>
@@ -27,7 +28,7 @@ export function ServerProgressCard({
 					{steps.map(({ title: label, state }, index) => (
 						<li
 							key={label}
-							aria-current={state === "active" ? "step" : undefined}
+							aria-current={index === current ? "step" : undefined}
 							className={cn(
 								"-mx-2 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-[color,background-color] duration-150 ease-out",
 								state === "idle" && "text-muted-foreground",

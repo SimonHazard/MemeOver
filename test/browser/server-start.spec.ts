@@ -57,3 +57,17 @@ for (const result of ["success", "error"] as const) {
 		await expect(start.locator("..")).toHaveAttribute("aria-busy", "false");
 	});
 }
+
+test("only the first highlighted server step is announced as the current one", async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: fr.tabs.server, exact: true }).click();
+	const steps = page.locator(".memo-server-grid ol > li");
+	const install = steps.filter({ hasText: fr.server.steps.install });
+	await expect(install).toHaveClass(/font-semibold/);
+	await expect(steps.filter({ hasText: fr.server.steps.discord })).toHaveAttribute(
+		"aria-current",
+		"step",
+	);
+	await expect(install).not.toHaveAttribute("aria-current");
+});

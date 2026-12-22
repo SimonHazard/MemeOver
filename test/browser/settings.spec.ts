@@ -351,7 +351,8 @@ test("settings tabs fit the minimum window width in French", async ({ page }) =>
 	const box = await tabs.boundingBox();
 	expect(box?.x).toBeGreaterThanOrEqual(0);
 	expect((box?.x ?? 0) + (box?.width ?? Number.POSITIVE_INFINITY)).toBeLessThanOrEqual(800);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(800);
+	// The page clips sideways overflow, so only its own box still reports it.
+	expect(await page.locator("main").evaluate((main) => main.scrollWidth)).toBeLessThanOrEqual(800);
 });
 
 async function streamTab(page: Page) {

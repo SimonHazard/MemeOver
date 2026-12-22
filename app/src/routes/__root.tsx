@@ -1,7 +1,7 @@
 import { Toaster, type ToasterProps } from "@memeover/ui/components/ui/sonner";
 import { EASE_OUT } from "@memeover/ui/lib/motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, Outlet, useLocation } from "@tanstack/react-router";
+import { createRootRoute, Outlet, useMatches } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
 import { ThemeProvider, useTheme } from "@/components/theme";
 import { TabNav } from "@/windows/settings/components/tab-nav";
@@ -37,7 +37,8 @@ pageWork.add(() => queryClient.isMutating() > 0);
 // ─── Root layout ──────────────────────────────────────────────────────────────
 
 function RouteTransition() {
-	const { pathname } = useLocation();
+	// The location changes before a lazy page is ready; the matches change with the rendered page.
+	const pathname = useMatches({ select: (matches) => matches[matches.length - 1].pathname });
 	const stageRef = useRef<HTMLDivElement>(null);
 	const prevPath = useRef(pathname);
 	const activeAnim = useRef<Animation | null>(null);
@@ -86,7 +87,8 @@ function RootLayout() {
 			<QueryClientProvider client={queryClient}>
 				<ThemedToaster richColors closeButton position="bottom-right" />
 				<WhatsNewOnUpdate />
-				<main className="flex min-h-screen flex-col bg-background">
+				{/* The tab transition starts past the edge: clip it so no scrollbar flashes. */}
+				<main className="flex min-h-screen flex-col overflow-x-clip bg-background">
 					<TabNav />
 					<RouteTransition />
 				</main>
