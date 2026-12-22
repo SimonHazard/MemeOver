@@ -18,6 +18,7 @@ import { StickyPreview } from "./sections/sticky-preview";
 import { TimingSoundSection } from "./sections/timing-sound-section";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
 import { useOverlayForm } from "./use-overlay-form";
+import { usePreviewHero } from "./use-preview-hero";
 
 export interface OverlayFormProps {
 	initialData: Settings;
@@ -32,6 +33,7 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 	const { form, acceptSurprise, declineSurprise, isPending, saveAndApplyValues } =
 		useOverlayForm(initialData);
 	const formId = useId();
+	const { grid, hero, toggle } = usePreviewHero();
 
 	return (
 		<div className="memo-page memo-display">
@@ -70,9 +72,9 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 						</form.Subscribe>
 					)}
 					<FullscreenCompatibilityNotice />
-					<div className="memo-display-grid">
+					<div className="memo-display-grid" ref={grid} data-hero={hero || undefined}>
 						<aside className="memo-preview-column">
-							<StickyPreview />
+							<StickyPreview hero={hero} onToggleHero={toggle} />
 						</aside>
 						<div className="memo-display-fields min-w-0 space-y-2">
 							<form

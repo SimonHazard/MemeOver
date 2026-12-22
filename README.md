@@ -92,6 +92,10 @@ Dans **Overlay → Tester sur mon écran**, choisissez **Memo fantôme** ou **Me
 voir une image de démonstration sur votre bureau avec vos réglages enregistrés. L’essai fonctionne
 sans bot et reste hors de l’historique.
 
+En haut de l’onglet **Overlay**, l’aperçu occupe toute la largeur. Un geste de
+défilement vers le bas le range d’un coup à côté des réglages. Tout en haut, défilez encore vers le
+haut pour l’agrandir. Le bouton dans son titre fait la même chose.
+
 Pour régler l’overlay à la souris, cliquez sur **Modifier** dans l’aperçu. Faites glisser le
 média, l’avatar, le pseudo ou le texte. Tirez sur le coin jaune pour changer la taille de
 l’élément sélectionné. Les flèches du clavier permettent d’affiner sa position. Vous pouvez

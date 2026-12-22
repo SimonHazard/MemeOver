@@ -361,6 +361,7 @@
 }
 
 .memo-preview-grip,
+.memo-preview-resize,
 .memo-preview-corners {
 	display: none;
 }
@@ -379,6 +380,60 @@
 
 	.memo-overlay-bar {
 		position: sticky;
+	}
+}
+
+/* use-preview-hero.ts switches between the preview across the page and beside the form. */
+@media (min-width: 48rem) and (min-height: 40rem) {
+	.memo-display-grid[data-hero] {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.memo-preview-dock {
+		position: relative;
+		z-index: 5;
+	}
+
+	.memo-preview-body {
+		overflow-x: clip;
+	}
+
+	.memo-preview-frame {
+		margin-inline: auto;
+	}
+
+	/* Keeps the whole screen and its controls above the playback dock. */
+	.memo-display-grid[data-hero] .memo-preview-frame {
+		width: min(
+			100%,
+			(100dvh - var(--memo-preview-taken, 20rem) - var(--memo-dock-height, 3.75rem) - 1.5rem) *
+			16 / 9
+		);
+	}
+
+	/* On a short window the screen is narrower than the card: a dark surround fills the row and
+	   reaches the heading through the body's padding. */
+	.memo-preview-frame .memo-preview-stage {
+		box-shadow: 0 0 0 100vmax #3b2648;
+		clip-path: inset(-0.55rem -100vmax 0);
+	}
+
+	.memo-preview-resize {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		margin-inline-start: auto;
+		border-start-end-radius: inherit;
+		cursor: pointer;
+	}
+
+	.memo-preview-resize:hover {
+		background: rgb(255 255 255 / 12%);
+	}
+
+	.memo-preview-resize:focus-visible {
+		outline: 2px solid #ffd860;
+		outline-offset: -3px;
 	}
 }
 

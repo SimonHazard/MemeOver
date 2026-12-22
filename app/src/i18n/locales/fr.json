@@ -230,6 +230,8 @@
 		"position_bottom": "En bas au centre",
 		"position_bottom_right": "En bas à droite",
 		"preview": "Aperçu",
+		"preview_reduce": "Placer l’aperçu à côté des réglages",
+		"preview_enlarge": "Afficher l’aperçu sur toute la largeur",
 		"surprise": "Effet surprise",
 		"surprise_hint": "Le pseudo ondule légèrement et le média surgit sous la légende. Taille, position et opacité gardent vos réglages.",
 		"surprise_title": "Du nouveau pour votre overlay",

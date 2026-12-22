@@ -22,7 +22,7 @@ import { PreviewDock } from "./preview-dock";
 const Editor = lazy(() => import("../editor/editor"));
 const FALLBACK_MONITOR_HEIGHT = 1080;
 
-export function StickyPreview() {
+export function StickyPreview({ hero, onToggleHero }: { hero: boolean; onToggleHero: () => void }) {
 	const form = useOverlayFormContext();
 	const { t, i18n } = useTranslation();
 	const [replay, setReplay] = useState(0);
@@ -39,11 +39,11 @@ export function StickyPreview() {
 	const [previewAspect, setPreviewAspect] = useState<PreviewAspect>("9:16");
 
 	return (
-		<PreviewDock>
+		<PreviewDock hero={hero} onToggleHero={onToggleHero}>
 			<form.Subscribe selector={(s) => s.values}>
 				{(values) => (
 					<>
-						<div className="relative" ref={preview}>
+						<div className="memo-preview-frame relative" ref={preview}>
 							<PositionPreview
 								settings={values}
 								replay={replay}
@@ -131,18 +131,18 @@ export function StickyPreview() {
 								})}
 							</p>
 							<AspectToggle value={previewAspect} onChange={setPreviewAspect} />
+							{values.surpriseOverlay && (
+								<NbButton
+									className="h-auto min-h-8 max-w-full whitespace-normal"
+									size="sm"
+									variant="outline"
+									type="button"
+									onClick={() => setReplay((n) => n + 1)}
+								>
+									{t("display.surprise_replay")}
+								</NbButton>
+							)}
 						</div>
-						{values.surpriseOverlay && (
-							<NbButton
-								className="mt-2 h-auto min-h-8 max-w-full whitespace-normal"
-								size="sm"
-								variant="outline"
-								type="button"
-								onClick={() => setReplay((n) => n + 1)}
-							>
-								{t("display.surprise_replay")}
-							</NbButton>
-						)}
 					</>
 				)}
 			</form.Subscribe>

@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import en from "../../app/src/i18n/locales/en.json";
 import fr from "../../app/src/i18n/locales/fr.json";
 
@@ -33,6 +33,14 @@ async function sampleCardPositions(trigger: Locator, card: Locator) {
 		await sample.dispose();
 		await element.dispose();
 	}
+}
+
+/** A real click: Playwright's own would first scroll the page, which already moves the preview. */
+async function movePreviewAside(page: Page, name: string) {
+	const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+	if (!box) throw new Error("The preview must be across the page");
+	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+	await expect(page.locator(".memo-display-grid")).not.toHaveAttribute("data-hero");
 }
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
@@ -362,6 +370,8 @@ test("wide French layouts align the Stream and server cards and balance the Over
 	}
 
 	await nav.getByRole("button", { name: fr.tabs.overlay, exact: true }).click();
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await movePreviewAside(page, fr.display.preview_reduce);
 	const [preview, fields] = await boxes(page.locator(".memo-display-grid > *"), 2);
 	expect(fields.x).toBeGreaterThan(preview.x);
 	expect(fields.y).toBeCloseTo(preview.y, 0);
@@ -421,10 +431,11 @@ for (const { lang, copy } of [
 	{ lang: "fr", copy: fr },
 	{ lang: "en", copy: en },
 ]) {
-	test(`the first overlay screen shows preview, positions and size together (${lang})`, async ({
+	test(`preview, positions and size fit one screen once the preview moves aside (${lang})`, async ({
 		page,
 	}) => {
 		await page.setViewportSize({ width: 960, height: 700 });
+		await page.emulateMedia({ reducedMotion: "reduce" });
 		await page.addInitScript((locale) => localStorage.setItem("lang", locale), lang);
 		await page.goto(fixture);
 		await page.getByRole("navigation").getByRole("button", { name: copy.tabs.overlay }).click();
@@ -433,6 +444,7 @@ for (const { lang, copy } of [
 		const preview = page.locator(".memo-preview-dock");
 		const positions = page.locator(".memo-position-grid").getByRole("button");
 		const size = page.locator("[data-slot='slider']").first();
+		await movePreviewAside(page, copy.display.preview_reduce);
 
 		async function expectFirstScreen() {
 			await expect(positions).toHaveCount(9);
@@ -452,11 +464,87 @@ for (const { lang, copy } of [
 	});
 }
 
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+	test(`one scroll gesture moves the wide preview beside the form and a new one brings it back (${reducedMotion})`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 960, height: 700 });
+		await page.emulateMedia({ reducedMotion });
+		await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+		await page.goto(fixture);
+		await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
+		const preview = page.locator(".memo-preview-dock");
+		const grid = page.locator(".memo-display-grid");
+		const placement = page.locator(".memo-position-grid");
+		const width = async (element: Locator) => (await element.boundingBox())?.width ?? 0;
+		const wide = async () => Math.abs((await width(preview)) - (await width(grid))) < 1;
+		const beside = async () => {
+			const [left, right] = [await preview.boundingBox(), await placement.boundingBox()];
+			return !!left && !!right && left.x + left.width < right.x && !(await wide());
+		};
+
+		// With the notice still open, the preview and its controls clear the playback dock.
+		await expect.poll(wide).toBe(true);
+		await expect
+			.poll(async () => {
+				const [card, dock] = [
+					await preview.boundingBox(),
+					await page.locator(".memo-playback-dock").boundingBox(),
+				];
+				return !!card && !!dock && card.y + card.height <= dock.y;
+			})
+			.toBe(true);
+
+		// The rest of the gesture, like trackpad momentum, does not carry the form away.
+		await page.mouse.move(480, 400);
+		for (let i = 0; i < 5; i++) await page.mouse.wheel(0, 120);
+		await expect.poll(beside).toBe(true);
+		expect(await page.evaluate(() => scrollY)).toBe(0);
+		await expect(placement).toBeInViewport({ ratio: 1 });
+
+		// The next gesture scrolls the form, and returning to the top leaves the preview aside.
+		await page.waitForTimeout(300);
+		await page.mouse.wheel(0, 300);
+		await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+		await page.waitForTimeout(300);
+		await page.mouse.wheel(0, -600);
+		await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+		expect(await beside()).toBe(true);
+		await page.waitForTimeout(300);
+		await page.mouse.wheel(0, -120);
+		await expect.poll(wide).toBe(true);
+	});
+}
+
+test("the preview moves aside from its button and for keyboard users", async ({ page }) => {
+	await page.setViewportSize({ width: 960, height: 700 });
+	await page.goto(fixture);
+	await page.getByRole("button", { name: en.tabs.overlay, exact: true }).click();
+	const grid = page.locator(".memo-display-grid");
+	const reduce = page.getByRole("button", { name: en.display.preview_reduce, exact: true });
+	const enlarge = page.getByRole("button", { name: en.display.preview_enlarge, exact: true });
+	await expect(grid).toHaveAttribute("data-hero", "true");
+	await movePreviewAside(page, en.display.preview_reduce);
+	await enlarge.press("Enter");
+	await expect(grid).toHaveAttribute("data-hero", "true");
+	await expect(reduce).toBeFocused();
+
+	// Tabbing past the preview reaches the first setting beside it.
+	const first = page.getByRole("button", { name: en.display.group_placement, exact: true });
+	for (let i = 0; i < 12 && !(await first.evaluate((el) => el === document.activeElement)); i++) {
+		await page.keyboard.press(process.platform === "darwin" ? "Alt+Tab" : "Tab");
+	}
+	await expect(first).toBeFocused();
+	await expect(grid).not.toHaveAttribute("data-hero");
+	await expect(first).toBeInViewport({ ratio: 1 });
+});
+
 test("the preview sample follows the draft before it is saved", async ({ page }) => {
 	await page.setViewportSize({ width: 960, height: 700 });
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto(fixture);
 	await page.getByRole("navigation").getByRole("button", { name: en.tabs.overlay }).click();
+	await movePreviewAside(page, en.display.preview_reduce);
 	const stage = page.locator(".memo-preview-stage");
 	const sample = stage.locator(".memo-preview-media");
 	async function place() {

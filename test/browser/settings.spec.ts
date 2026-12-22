@@ -1624,8 +1624,13 @@ test("the usual settings drive the surprise profile, and classic comes back as i
 	await overlay(page);
 	const profiles = page.getByRole("button", { name: "Overlay profiles", exact: true });
 	const apply = (name: string) => page.getByRole("button", { name: `Apply profile ${name}` });
-	const mediaWidth = async () =>
-		(await page.locator(".memo-preview-media").boundingBox())?.width ?? 0;
+	// Relative to the simulated screen, which changes size with the preview.
+	const mediaWidth = () =>
+		page.evaluate(() => {
+			const width = (selector: string) =>
+				document.querySelector(selector)?.getBoundingClientRect().width ?? 0;
+			return width(".memo-preview-media") / width(".memo-preview-stage");
+		});
 	const setSize = async (key: "Home" | "End") => {
 		await page.getByRole("slider", { name: "Media size", exact: true }).press(key);
 		await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -1644,7 +1649,7 @@ test("the usual settings drive the surprise profile, and classic comes back as i
 	await profiles.click();
 	await apply("Surprise effect").click();
 	await expect(page.locator(".surprise-caption")).toBeVisible();
-	expect(await mediaWidth()).toBeCloseTo(classicWidth, 0);
+	expect(await mediaWidth()).toBeCloseTo(classicWidth, 2);
 	await expect
 		.poll(() => settings(page))
 		.toMatchObject({ surpriseOverlay: true, mediaSize: 10, textSize: 40 });

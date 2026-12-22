@@ -230,6 +230,8 @@
 		"position_bottom": "Bottom center",
 		"position_bottom_right": "Bottom right",
 		"preview": "Preview",
+		"preview_reduce": "Move the preview beside the settings",
+		"preview_enlarge": "Show the preview across the page",
 		"surprise": "Surprise effect",
 		"surprise_hint": "The name ripples gently and the media pops in beneath the caption. Size, position and opacity keep your settings.",
 		"surprise_title": "Your overlay got an update",
