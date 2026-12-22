@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { resolveBrowserSourceProfile } from "./browser-source";
 import {
 	parseOverlayProfileImport,
 	pickOverlayProfileSettings,
@@ -74,4 +75,30 @@ test("notification duration survives profile export and old profiles preserve th
 		resolveOverlayProfileSettings(imported.settings, custom.settings)
 			.connectionNotificationDuration,
 	).toBe(12);
+});
+
+test("profiles from before Surprise restore Classic on desktop and stream without resetting newer fields", () => {
+	const { surpriseOverlay, surpriseStyle, connectionNotificationDuration, ...legacy } = settings;
+	const current = {
+		...DEFAULT_SETTINGS,
+		surpriseOverlay: true,
+		connectionNotificationDuration: 12,
+	};
+	for (const [snapshot, surprise] of [
+		[legacy, false],
+		[{ ...legacy, surpriseOverlay }, true],
+	] as const) {
+		const imported = parseOverlayProfileImport(
+			JSON.stringify({ name: "Legacy", settings: snapshot }),
+		);
+		const applied = resolveOverlayProfileSettings(
+			imported.settings,
+			pickOverlayProfileSettings(current),
+		);
+		expect(applied).toMatchObject({
+			surpriseOverlay: surprise,
+			connectionNotificationDuration: 12,
+		});
+		expect(resolveBrowserSourceProfile(imported.id, current, [imported])).toEqual(applied);
+	}
 });

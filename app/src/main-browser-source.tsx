@@ -39,6 +39,7 @@ function applyLink(
 		scalePixelSettings(
 			{
 				...DEFAULT_SETTINGS,
+				surpriseOverlay: false, // Links created before schema 17.
 				...profile,
 				guildId: config.guildId,
 				token: config.token,

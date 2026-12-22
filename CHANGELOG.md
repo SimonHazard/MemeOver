@@ -8,6 +8,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- App/site (1.18.0): add the customizable Surprise overlay style (animated name wave, portrait ring, outlined caption and zoom entrance) enabled by default on fresh installs, while preserving existing layouts in a “MemeOver Classic” backup profile with an opt-in switch banner.
+
 - App/site (1.17.0): discover a different style of Memo on the Dashboard with each major or minor release.
 - App/site (1.17.0): unlink your Discord account directly from the Dashboard while keeping your saved overlay connection.
 

@@ -2,7 +2,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { patchSettings } from "@/shared/settings";
+import { backupClassicOverlay } from "@/shared/profiles";
+import { loadSettings, patchSettings } from "@/shared/settings";
 import { OVERLAY_PROFILE_FIELDS, type OverlayProfileSettings, type Settings } from "@/shared/types";
 import { useAppForm } from "./form-hook";
 import { extractDefaults, type OverlaySettingsValues } from "./schema";
@@ -45,6 +46,32 @@ export function useOverlayForm(initialData: Settings) {
 		},
 	});
 
+	const { mutate: decide, isPending: deciding } = useMutation({
+		mutationFn: async (accept: boolean) => {
+			const current = await loadSettings();
+			// A retry after a partial failure must not back up the new look.
+			if (accept && !current.surpriseOverlay) await backupClassicOverlay(current, true);
+			return patchSettings((s) => ({
+				...s,
+				offerSurpriseOverlay: false,
+				...(accept
+					? {
+							surpriseOverlay: true,
+							textPosition: "overlay-bottom" as const,
+							textColor: "#FFFFFF",
+							bgEnabled: false,
+						}
+					: {}),
+			}));
+		},
+		onSuccess: (saved, accept) => {
+			if (accept) applyValues(extractDefaults(saved));
+			void queryClient.invalidateQueries({ queryKey: ["settings"] });
+			void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
+		},
+		onError: () => toast.error(t("toast.settingsError")),
+	});
+
 	const form = useAppForm({
 		defaultValues: baseValues,
 		onSubmit: async ({ value }) => {
@@ -71,5 +98,10 @@ export function useOverlayForm(initialData: Settings) {
 		applyValues(next);
 	}
 
-	return { form, isPending: isSavePending || isApplyPending, saveAndApplyValues };
+	return {
+		form,
+		decide,
+		isPending: deciding || isSavePending || isApplyPending,
+		saveAndApplyValues,
+	};
 }

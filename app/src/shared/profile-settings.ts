@@ -59,7 +59,8 @@ export function resolveOverlayProfileSettings(
 	stored: Partial<OverlayProfileSettings>,
 	current: OverlayProfileSettings,
 ): OverlayProfileSettings {
-	return pickOverlayProfileSettings({ ...current, ...stored });
+	// Profiles saved or exported before the Surprise style existed look classic.
+	return pickOverlayProfileSettings({ ...current, surpriseOverlay: false, ...stored });
 }
 
 export function normalizeProfile(raw: unknown): OverlayProfile | null {

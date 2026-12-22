@@ -1,7 +1,9 @@
 import { DURATION, EASE_OUT, SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
+import { cn } from "@memeover/ui/lib/utils";
 import { useState } from "react";
 import type { DisplayQueueItem, OverlayPosition, Settings } from "@/shared/types";
 import { MediaDisplay } from "./media-display";
+import { usesSurprise } from "./surprise-media";
 
 // ─── Position map (Tailwind) ──────────────────────────────────────────────────
 
@@ -57,7 +59,10 @@ export function MediaPopup({
 				}}
 			>
 				<div
-					className={isVisible ? "overlay-pop" : "overlay-pop overlay-exit"}
+					className={cn(
+						!usesSurprise(current, settings) && "overlay-pop",
+						!isVisible && "overlay-exit",
+					)}
 					style={
 						{
 							"--pop-duration": `${SPRING_MEDIA_POP.duration}s`,

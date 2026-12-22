@@ -1,9 +1,10 @@
 import type React from "react";
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { DisplayQueueItem, Settings, TextPosition } from "@/shared/types";
 import { isVideoBackedGif } from "../media/media-kind";
 import { AudioEqualizer } from "./audio-equalizer";
 import { AUTHOR_BADGE_HEIGHT, AuthorBadge } from "./author-badge";
+import { SurpriseMedia, usesSurprise } from "./surprise-media";
 import { InlineText, TextDisplay } from "./text-bubble";
 
 const CAPTION_SHADOW = "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000";
@@ -19,6 +20,7 @@ const STACK_GAP_PX = 8;
 // Inline captions are `line-clamp-2 leading-snug`.
 const CAPTION_LINES = 2;
 const CAPTION_LINE_HEIGHT = 1.375;
+const SLOW_IMAGE_POLL_MS = 500;
 
 export { isVideoBackedGif } from "../media/media-kind";
 
@@ -159,8 +161,29 @@ export function MediaDisplay({
 	onMediaError,
 	muted,
 }: MediaDisplayProps) {
+	const [ratio, setRatio] = useState(0);
+	const [ready, setReady] = useState(false);
+	const surprise = usesSurprise(item, settings);
 	const videoBackedGif = item.type === "MEDIA" && isVideoBackedGif(item.media_type, item.media_url);
 	const soundMuted = muted || videoBackedGif || settings.volume === 0;
+	// A live profile change keeps the same player, so metadata will not load again.
+	const volume = videoBackedGif ? 0 : settings.volume / 100;
+	const applyVolume = useCallback(
+		(player: HTMLMediaElement | null) => {
+			if (player) player.volume = volume;
+		},
+		[volume],
+	);
+	// A slow image knows its size long before `load`: show its author and caption meanwhile.
+	const watchSlowImage = useCallback((image: HTMLImageElement | null) => {
+		if (!image) return;
+		const poll = setInterval(() => {
+			if (!image.naturalHeight) return;
+			setRatio(image.naturalWidth / image.naturalHeight);
+			clearInterval(poll);
+		}, SLOW_IMAGE_POLL_MS);
+		return () => clearInterval(poll);
+	}, []);
 
 	// Fit-box model: the media fits a `mediaSize × mediaSize` vmin square,
 	// preserving its aspect ratio. vmin (vs vw) keeps the visual size consistent
@@ -250,17 +273,19 @@ export function MediaDisplay({
 	const hasCaption = item.media_type !== "audio" && caption.length > 0;
 	const useOverlay = hasCaption && isOverlayMode(textPosition);
 	const useInlineCaption = hasCaption && !useOverlay;
-	const fitBoxStyle = fitBox(
-		boxSize,
-		mediaMaxHeight({
-			boxSize,
-			hasBadge,
-			bgEnabled,
-			bgPadding,
-			bgBorderWidth,
-			inlineCaptionSize: useInlineCaption ? textSize : null,
-		}),
-	);
+	const fitBoxStyle = surprise
+		? { width: "100%", height: "auto" }
+		: fitBox(
+				boxSize,
+				mediaMaxHeight({
+					boxSize,
+					hasBadge,
+					bgEnabled,
+					bgPadding,
+					bgBorderWidth,
+					inlineCaptionSize: useInlineCaption ? textSize : null,
+				}),
+			);
 
 	const mediaNode = (() => {
 		if (item.media_type === "video" || videoBackedGif) {
@@ -270,10 +295,12 @@ export function MediaDisplay({
 					autoPlay
 					loop={videoBackedGif}
 					muted={soundMuted}
-					onLoadedMetadata={(e) => {
-						(e.currentTarget as HTMLVideoElement).volume = videoBackedGif
-							? 0
-							: settings.volume / 100;
+					ref={applyVolume}
+					onLoadedData={(e) => {
+						const { videoWidth, videoHeight } = e.currentTarget;
+						// A file with sound but no picture still shows its author and caption.
+						setRatio(videoWidth / videoHeight || 16 / 9);
+						setReady(true);
 					}}
 					onPlay={startTimer}
 					onEnded={videoBackedGif ? undefined : onVideoEnd}
@@ -286,9 +313,15 @@ export function MediaDisplay({
 		if (item.media_type === "image" || item.media_type === "gif") {
 			return (
 				<img
+					ref={watchSlowImage}
 					src={item.media_url}
 					alt=""
-					onLoad={startTimer}
+					onLoad={(e) => {
+						const { naturalWidth, naturalHeight } = e.currentTarget;
+						if (naturalHeight) setRatio(naturalWidth / naturalHeight);
+						setReady(true);
+						startTimer();
+					}}
 					onError={onMediaError}
 					style={{ ...fitBoxStyle, opacity }}
 					className="rounded-xl block"
@@ -312,9 +345,7 @@ export function MediaDisplay({
 						autoPlay
 						muted={soundMuted}
 						className="hidden"
-						onLoadedMetadata={(e) => {
-							(e.currentTarget as HTMLAudioElement).volume = settings.volume / 100;
-						}}
+						ref={applyVolume}
 						onPlay={startTimer}
 						onEnded={onVideoEnd}
 						onError={onMediaError}
@@ -345,38 +376,37 @@ export function MediaDisplay({
 		);
 	})();
 
-	// When using an overlay caption, wrap the media in a tight relative box so the
-	// absolute caption is bounded by the rendered media (not by the wider bg container).
-	const mediaWithOverlayCaption = useOverlay ? (
-		<div className="relative inline-block">
-			{mediaNode}
+	// Keep the player under the same elements across live style, caption and background edits.
+	const inlineCaption =
+		!surprise && useInlineCaption ? (
+			<InlineCaption text={caption} width={boxSize} color={textColor} fontSize={textSize} />
+		) : null;
+	const overlayCaption =
+		!surprise && useOverlay ? (
 			<OverlayCaption
 				text={caption}
 				color={textColor}
 				fontSize={textSize}
 				anchorClass={overlayAnchorClass(textPosition)}
 			/>
-		</div>
-	) : (
-		mediaNode
-	);
-
-	const inlineCaptionNode = useInlineCaption ? (
-		<InlineCaption text={caption} width={boxSize} color={textColor} fontSize={textSize} />
-	) : null;
-
-	const mediaContent = (
-		<>
-			{textPosition === "above" && inlineCaptionNode}
-			{mediaWithOverlayCaption}
-			{textPosition === "below" && inlineCaptionNode}
-		</>
-	);
-
+		) : null;
 	return (
 		<div className="flex flex-col items-center gap-2">
-			{authorBadge}
-			{withBackground(mediaContent)}
+			{!surprise && authorBadge}
+			<div style={bgWrapperStyle} className="flex flex-col items-center gap-2">
+				{textPosition === "above" && inlineCaption}
+				<SurpriseMedia
+					item={item}
+					settings={settings}
+					ratio={ratio}
+					ready={ready}
+					enabled={surprise}
+					classicCaption={overlayCaption}
+				>
+					{mediaNode}
+				</SurpriseMedia>
+				{textPosition === "below" && inlineCaption}
+			</div>
 		</div>
 	);
 }

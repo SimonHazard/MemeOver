@@ -1,9 +1,12 @@
+import { EASE_OUT } from "@memeover/ui/lib/motion";
 import { cn } from "@memeover/ui/lib/utils";
-import { useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Collapsible } from "@/components/motion/collapsible";
 import type { OverlayPosition, Settings } from "@/shared/types";
+import { SurpriseMedia } from "@/windows/overlay/components/surprise-media";
 import sampleUrl from "../assets/preview-sample.png";
 
 export type PreviewAspect = "9:16" | "16:9" | "1:1";
@@ -59,6 +62,8 @@ type PreviewSettings = Pick<
 	Settings,
 	| "position"
 	| "mediaSize"
+	| "surpriseOverlay"
+	| "surpriseStyle"
 	| "positionOffsetX"
 	| "positionOffsetY"
 	| "mediaOpacity"
@@ -82,6 +87,7 @@ interface PositionPreviewProps {
 	author: string;
 	caption: string;
 	previewAspect: PreviewAspect;
+	replay: number;
 }
 
 /**
@@ -94,6 +100,7 @@ export function PositionPreview({
 	author,
 	caption,
 	previewAspect,
+	replay,
 }: PositionPreviewProps) {
 	const { t } = useTranslation();
 	const reduced = useReducedMotion();
@@ -126,7 +133,9 @@ export function PositionPreview({
 
 	const anchor = anchorOf(position);
 	const offscreen =
-		isFitBoxOffscreen(position, mediaSize, positionOffsetX, positionOffsetY) || sampleCut;
+		(!settings.surpriseOverlay &&
+			isFitBoxOffscreen(position, mediaSize, positionOffsetX, positionOffsetY)) ||
+		sampleCut;
 	const glide = gliding && !reduced ? "transform 220ms var(--ease-in-out)" : "none";
 	const ownAnchor: CSSProperties = {
 		transform: `translate(${-anchor.x * 100}%, ${-anchor.y * 100}%)`,
@@ -179,22 +188,25 @@ export function PositionPreview({
 							transition: glide,
 						}}
 					>
-						{/* The fit-box — the square bounds inside which any media fits. */}
-						<div
-							aria-hidden="true"
-							className={cn(
-								"absolute top-0 left-0 border border-dashed rounded transition-colors",
-								offscreen ? "border-destructive" : "border-white/35",
-							)}
-							style={{ height: `${mediaSize}%`, aspectRatio: "1 / 1", ...ownAnchor }}
-						/>
+						{!settings.surpriseOverlay && (
+							<div
+								aria-hidden="true"
+								className={cn(
+									"absolute top-0 left-0 border border-dashed rounded transition-colors",
+									offscreen ? "border-destructive" : "border-white/35",
+								)}
+								style={{ height: `${mediaSize}%`, aspectRatio: "1 / 1", ...ownAnchor }}
+							/>
+						)}
 						<div ref={sample} className="memo-preview-sample" style={ownAnchor}>
-							<span
-								className="memo-preview-author"
-								style={{ fontSize: BADGE_FONT_SIZE, maxWidth: `max(${mediaSize}cqh, 8em)` }}
-							>
-								{author}
-							</span>
+							{!settings.surpriseOverlay && (
+								<span
+									className="memo-preview-author"
+									style={{ fontSize: BADGE_FONT_SIZE, maxWidth: `max(${mediaSize}cqh, 8em)` }}
+								>
+									{author}
+								</span>
+							)}
 							<div
 								className="memo-preview-content"
 								style={
@@ -208,49 +220,92 @@ export function PositionPreview({
 										: undefined
 								}
 							>
-								{textPosition === "above" && captionNode}
-								<div
-									className="memo-preview-media"
-									style={{
-										width: `min(${mediaSize}cqh, ${mediaSize * ratio}cqh, (${room}) * ${ratio})`,
-										aspectRatio: ratio,
-									}}
-								>
-									<img
-										src={sampleUrl}
-										alt=""
-										draggable={false}
-										style={{ opacity: settings.mediaOpacity / 100 }}
-									/>
-									{overlaid && captionNode}
-								</div>
-								{textPosition === "below" && captionNode}
+								{settings.surpriseOverlay ? (
+									<SurpriseMedia
+										key={replay}
+										replay={replay > 0}
+										item={{
+											author_username: author,
+											author_id: "preview",
+											author_avatar_url: "",
+											text: caption,
+										}}
+										settings={settings}
+										ratio={ratio}
+										previewHeight={monitorHeight}
+									>
+										<div className="memo-preview-media" style={{ aspectRatio: ratio }}>
+											<img
+												src={sampleUrl}
+												alt=""
+												draggable={false}
+												style={{
+													opacity: settings.mediaOpacity / 100,
+												}}
+											/>
+										</div>
+									</SurpriseMedia>
+								) : (
+									<>
+										{textPosition === "above" && captionNode}
+										<div
+											className="memo-preview-media"
+											style={{
+												width: `min(${mediaSize}cqh, ${mediaSize * ratio}cqh, (${room}) * ${ratio})`,
+												aspectRatio: ratio,
+											}}
+										>
+											<img
+												src={sampleUrl}
+												alt=""
+												draggable={false}
+												style={{ opacity: settings.mediaOpacity / 100 }}
+											/>
+											{overlaid && captionNode}
+										</div>
+										{textPosition === "below" && captionNode}
+									</>
+								)}
 							</div>
 						</div>
 					</div>
 				</div>
 
 				{/* Off-screen badge — floats in the top-right corner of the preview */}
-				{offscreen && (
-					<div
-						className={cn(
-							"absolute top-1.5 right-1.5 flex items-center gap-1",
-							"bg-destructive text-destructive-foreground rounded px-1.5 py-0.5",
-							"text-[10px] font-medium tracking-wide uppercase shadow-sm",
-						)}
-					>
-						<AlertTriangle className="h-3 w-3" />
-						{t("display.preview_offscreen_badge")}
-					</div>
-				)}
+				<AnimatePresence>
+					{offscreen && (
+						<motion.div
+							key="offscreen-badge"
+							initial={{ opacity: 0, scale: reduced ? 1 : 0.92 }}
+							animate={{
+								opacity: 1,
+								scale: 1,
+								transition: { duration: reduced ? 0.12 : 0.16, ease: EASE_OUT },
+							}}
+							exit={{
+								opacity: 0,
+								scale: reduced ? 1 : 0.94,
+								transition: { duration: 0.11, ease: EASE_OUT },
+							}}
+							className={cn(
+								"absolute top-1.5 right-1.5 flex items-center gap-1",
+								"bg-destructive text-destructive-foreground rounded px-1.5 py-0.5",
+								"text-[10px] font-medium tracking-wide uppercase shadow-sm",
+							)}
+						>
+							<AlertTriangle className="h-3 w-3" />
+							{t("display.preview_offscreen_badge")}
+						</motion.div>
+					)}
+				</AnimatePresence>
 			</div>
 
-			{offscreen && (
+			<Collapsible open={offscreen}>
 				<p className="text-xs text-destructive flex items-center gap-1.5">
 					<AlertTriangle className="h-3.5 w-3.5 shrink-0" />
 					{t("display.preview_offscreen_hint")}
 				</p>
-			)}
+			</Collapsible>
 		</div>
 	);
 }
