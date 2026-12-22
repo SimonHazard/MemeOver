@@ -12,7 +12,7 @@
     },
     "app": {
       "name": "@memeover/app",
-      "version": "1.20.0",
+      "version": "1.20.1",
       "dependencies": {
         "@memeover/shared": "workspace:*",
         "@memeover/ui": "workspace:*",
@@ -60,7 +60,7 @@
     },
     "bot": {
       "name": "@memeover/bot",
-      "version": "1.8.0",
+      "version": "1.8.1",
       "dependencies": {
         "@logtail/pino": "^0.6.1",
         "@memeover/shared": "workspace:*",
@@ -109,7 +109,7 @@
     },
     "site": {
       "name": "@memeover/site",
-      "version": "1.20.0",
+      "version": "1.20.1",
       "dependencies": {
         "@astrojs/react": "7.1.10",
         "@astrojs/sitemap": "3.7.8",

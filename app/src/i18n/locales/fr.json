@@ -762,6 +762,14 @@
 		"saveError": "Impossible d’enregistrer votre confirmation. Réessayez.",
 		"close": "C’est noté",
 		"releases": {
+			"1_20": {
+				"title": "Effet surprise, lecture et raccourcis",
+				"items": [
+					"Essayez l’Effet surprise dans l’onglet Overlay : le pseudo ondule et le média surgit. Votre style actuel reste en place tant que vous ne changez rien.",
+					"Mettez en pause, passez un média ou gérez la file depuis tous les onglets. Dans Discord, utilisez /memeover skip.",
+					"Définissez vos raccourcis clavier dans Paramètres pour agir sans quitter votre jeu."
+				]
+			},
 			"1_17": {
 				"title": "Un nouveau style pour Memo",
 				"items": [
