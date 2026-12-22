@@ -135,6 +135,8 @@ export function Canvas({
 				onLostPointerCapture={end}
 				onPointerCancel={end}
 				onPointerUp={end}
+				// WebKit does not focus a clicked button, so the arrow keys would do nothing on macOS.
+				onClick={(e) => e.currentTarget.focus({ preventScroll: true })}
 				onKeyDown={(e) => {
 					if (
 						current.locked ||
@@ -151,6 +153,8 @@ export function Canvas({
 							e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0,
 							group,
 						),
+						// A held arrow is one gesture, so it stays one undo step.
+						e.repeat,
 					);
 				}}
 			>

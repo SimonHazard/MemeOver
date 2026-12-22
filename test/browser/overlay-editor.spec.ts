@@ -143,6 +143,51 @@ test("keyboard edits, lock, local examples and cancellation stay temporary", asy
 	await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
 });
 
+test("a clicked element answers to the arrow keys and a held key or drag is one undo step", async ({
+	page,
+}) => {
+	const editor = await open(page);
+	const caption = await editor.locator('[data-overlay-part="caption"]').boundingBox();
+	if (!caption) throw Error("Missing caption");
+	await page.mouse.click(caption.x + caption.width / 2, caption.y + caption.height / 2);
+	const offset = editor.getByRole("slider", { name: "Horizontal offset" });
+	const undo = editor.getByRole("button", { name: "Undo" });
+	await page.keyboard.down("Shift");
+	for (let i = 0; i < 6; i++) await page.keyboard.down("ArrowRight");
+	await page.keyboard.up("ArrowRight");
+	await page.keyboard.up("Shift");
+	await expect(offset).toHaveValue("6");
+	await undo.click();
+	await expect(offset).toHaveValue("0");
+	await expect(undo).toBeDisabled();
+
+	for (let i = 0; i < 2; i++) {
+		const thumb = await offset.boundingBox();
+		if (!thumb) throw Error("Missing slider thumb");
+		const x = thumb.x + thumb.width / 2;
+		const y = thumb.y + thumb.height / 2;
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x + 30, y, { steps: 6 });
+		await page.mouse.up();
+	}
+	await undo.click();
+	await expect(undo).toBeEnabled();
+	await expect(offset).not.toHaveValue("0");
+	await undo.click();
+	await expect(offset).toHaveValue("0");
+	await expect(undo).toBeDisabled();
+});
+
+test("resetting an element back to its saved look leaves nothing to save", async ({ page }) => {
+	const editor = await open(page);
+	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
+	await editor.getByRole("button", { name: "Reset this element" }).click();
+	await editor.getByRole("button", { name: "Apply", exact: true }).click();
+	await expect(editor).toBeHidden();
+	await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+});
+
 test("the desktop receives live draft changes and clears the sample on close", async ({
 	page,
 	context,

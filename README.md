@@ -102,7 +102,7 @@ une image fixe ou lancez le défilement pour essayer plusieurs formats. Les mess
 restent prioritaires. Fermer l’éditeur arrête le test. La source navigateur OBS ne reçoit
 pas les exemples. Une capture de l’écran entier peut les montrer.
 
-Cliquez sur **Appliquer**, puis **Enregistrer** dans l’onglet Overlay pour garder vos modifications.
+Cliquez sur **Appliquer**, puis **Sauvegarder** dans l’onglet Overlay pour garder vos modifications.
 Le pseudo et le texte de test restent dans l’éditeur.
 
 Après **Continuer avec Discord**, autorisez l’accès dans votre navigateur puis cliquez sur **Connecter**

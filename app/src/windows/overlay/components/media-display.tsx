@@ -294,21 +294,22 @@ export function MediaDisplay({
 		);
 	}
 
-	// TEXT branch — opacity intentionally not applied: text must stay fully readable
+	// TEXT branch — opacity intentionally not applied: text must stay fully readable.
+	// Hiding the caption targets text under a media. Here the text is the message itself, and
+	// the enabled types already decide whether text messages appear.
 	if (item.type === "TEXT") {
 		return (
 			<div className="flex flex-col items-center gap-2">
 				{authorBadge}
-				{!layout.caption.hidden &&
-					withBackground(
-						<TextDisplay
-							text={item.text}
-							width={boxSize}
-							textSize={textSize}
-							textColor={textColor}
-							partStyle={layout.caption}
-						/>,
-					)}
+				{withBackground(
+					<TextDisplay
+						text={item.text}
+						width={boxSize}
+						textSize={textSize}
+						textColor={textColor}
+						partStyle={layout.caption}
+					/>,
+				)}
 			</div>
 		);
 	}

@@ -317,6 +317,23 @@ describe("overlay renderers expose data-overlay-part and preserve #178 + mountin
 		expect(html).not.toContain("translate:");
 	});
 
+	test("hiding the caption keeps text-only messages readable", () => {
+		const overlayLayout = createDefaultOverlayLayout();
+		overlayLayout.caption.hidden = true;
+		const { media_url: _url, media_type: _type, ...author } = sampleItem;
+		const html = renderToStaticMarkup(
+			<MediaDisplay
+				item={{ ...author, type: "TEXT", text: "Only words" }}
+				settings={{ ...DEFAULT_SETTINGS, overlayLayout }}
+				onVideoEnd={noop}
+				startTimer={noop}
+				onMediaError={noop}
+				muted={false}
+			/>,
+		);
+		expect(html).toContain("Only words");
+	});
+
 	test("SurpriseMedia exposes all four targets and preserves #178 stage/opacity/zoom/wave", () => {
 		const settings: Settings = {
 			...DEFAULT_SETTINGS,

@@ -57,7 +57,7 @@
 		"screen": "Afficher sur mon écran",
 		"stop": "Arrêter le test",
 		"local": "Test local uniquement. Les vrais messages restent prioritaires.",
-		"saveHint": "Après avoir appliqué les modifications, enregistrez-les dans l’onglet Overlay.",
+		"saveHint": "Après avoir appliqué les modifications, sauvegardez-les dans l’onglet Overlay.",
 		"cancel": "Annuler",
 		"apply": "Appliquer"
 	},

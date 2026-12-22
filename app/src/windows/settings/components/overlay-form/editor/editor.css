@@ -33,7 +33,33 @@
 	width: 100%;
 	margin-top: 0.25rem;
 }
-.overlay-editor input:is([type="checkbox"], [type="range"]) {
+.overlay-editor fieldset > label {
+	display: block;
+}
+/* The fieldset already dims locked controls; the slider's own dimming would nearly erase it. */
+.overlay-editor fieldset:disabled [data-disabled] {
+	opacity: 1;
+}
+/* Without a border, a white swatch disappears on the light theme. */
+.overlay-editor input[type="color"] {
+	width: 2.75rem;
+	height: 1.5rem;
+	padding: 0;
+	border: 2px solid var(--foreground);
+	border-radius: 0.375rem;
+	background: none;
+	cursor: pointer;
+	appearance: none;
+	overflow: hidden;
+}
+.overlay-editor input[type="color"]::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+.overlay-editor input[type="color"]::-webkit-color-swatch {
+	border: 0;
+	border-radius: 0;
+}
+.overlay-editor input[type="checkbox"] {
 	accent-color: var(--foreground);
 	cursor: pointer;
 	vertical-align: middle;
@@ -65,6 +91,8 @@
 	right: 0;
 	width: 14px;
 	height: 14px;
+	/* Straddles the corner so the end of a short caption stays readable. */
+	translate: 50% 50%;
 	background: #f5e642;
 	border: 2px solid #20182c;
 	border-radius: 3px;

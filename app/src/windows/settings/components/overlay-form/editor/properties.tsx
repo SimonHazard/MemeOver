@@ -1,9 +1,9 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
+import { Slider } from "@memeover/ui/components/ui/slider";
 import { DURATION } from "@memeover/ui/lib/motion";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
-	defaultPartStyle,
 	type OverlayPart,
 	PART_ALIGNS,
 	PART_FONTS,
@@ -17,6 +17,7 @@ export function Properties({
 	select,
 	style,
 	update,
+	reset,
 	baseColor,
 	surprise,
 }: {
@@ -24,6 +25,7 @@ export function Properties({
 	select: (part: OverlayPart) => void;
 	style: PartStyle;
 	update: (patch: Partial<PartStyle>, merge?: boolean) => void;
+	reset: () => void;
 	baseColor: string;
 	surprise: boolean;
 }) {
@@ -50,7 +52,7 @@ export function Properties({
 		fallback = 0,
 	) {
 		return (
-			<label className="grid gap-1">
+			<div className="grid gap-2">
 				<span className="flex justify-between">
 					{t(`editor.${key}`)}
 					<b className="tabular-nums">
@@ -58,24 +60,25 @@ export function Properties({
 						{unit}
 					</b>
 				</span>
-				<input
-					type="range"
+				<Slider
 					min={min}
 					max={max}
+					disabled={style.locked}
 					aria-label={t(`editor.${key}`)}
 					value={style[key] ?? fallback}
-					onPointerDown={() => {
+					// A canceled drag never commits, so each press starts a new undo step too.
+					onPointerDownCapture={() => {
 						adjusting.current = false;
 					}}
-					onLostPointerCapture={() => {
-						adjusting.current = false;
+					onValueChange={(value) => {
+						update({ [key]: value }, adjusting.current);
+						adjusting.current = true;
 					}}
-					onChange={(event) => {
-						update({ [key]: event.target.valueAsNumber }, adjusting.current);
-						adjusting.current = event.target.matches(":active");
+					onValueCommit={() => {
+						adjusting.current = false;
 					}}
 				/>
-			</label>
+			</div>
 		);
 	}
 	function color(key: "color" | "outlineColor" | "shadowColor", fallback: string) {
@@ -233,21 +236,7 @@ export function Properties({
 						{selected === "media" && range("exitMs", 0, 800, " ms", DURATION.exit * 1000)}
 					</details>
 				)}
-				<NbButton
-					type="button"
-					size="sm"
-					variant="outline"
-					onClick={() =>
-						update({
-							...defaultPartStyle,
-							radius: undefined,
-							enterMs: undefined,
-							delayMs: undefined,
-							amplitude: undefined,
-							exitMs: undefined,
-						})
-					}
-				>
+				<NbButton type="button" size="sm" variant="outline" onClick={reset}>
 					{t("editor.reset")}
 				</NbButton>
 			</fieldset>

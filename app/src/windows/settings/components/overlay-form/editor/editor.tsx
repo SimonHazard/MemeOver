@@ -5,7 +5,7 @@ import { Monitor, Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { editorItem, editorSamples } from "@/shared/editor-samples";
-import type { OverlayLayout, OverlayPart } from "@/shared/overlay-layout";
+import { defaultPartStyle, type OverlayLayout, type OverlayPart } from "@/shared/overlay-layout";
 import { useAppStore } from "@/shared/store";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import { settingsCloseRequests, usePageWork } from "../../../settings-close";
@@ -116,7 +116,9 @@ export default function Editor({
 	}, [cycle, values.duration]);
 	function change(next: OverlayLayout, merge = false) {
 		setPlaying(false);
-		setHistory(({ steps, at }) => {
+		setHistory((current) => {
+			const { steps, at } = current;
+			if (JSON.stringify(next) === JSON.stringify(steps[at])) return current;
 			const result = steps.slice(0, merge && at > 0 ? at : at + 1);
 			if (result.length >= 80) result.splice(1, 1);
 			result.push(next);
@@ -286,6 +288,7 @@ export default function Editor({
 					update={(patch, merge) =>
 						change({ ...layout, [selected]: { ...layout[selected], ...patch } }, merge)
 					}
+					reset={() => change({ ...layout, [selected]: { ...defaultPartStyle } })}
 				/>
 			</div>
 			<footer className="flex flex-wrap items-center gap-2 border-t pt-3">
