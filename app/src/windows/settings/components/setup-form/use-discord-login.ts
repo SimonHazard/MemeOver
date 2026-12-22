@@ -7,7 +7,7 @@ import { useTheme } from "@/components/theme";
 import { settingsCloseRequests } from "../../settings-close";
 import type { SetupValues } from "./schema";
 
-type LoginStatus = "disabled" | "available" | "signed_in";
+type LoginStatus = "disabled" | "available" | "signed_in" | "legacy_session";
 type Action = "load" | "refresh" | "connect" | "logout";
 type LoginProgress = { requestId: string } & (
 	| { stage: "browser_opened" | "returned" }

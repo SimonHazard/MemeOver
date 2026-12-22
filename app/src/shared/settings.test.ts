@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { extractDefaults } from "@/windows/settings/components/overlay-form/schema";
 import { DEFAULT_BROWSER_SOURCE_PORT } from "./browser-source-port";
+import { defaultOverlayLayout, defaultPartStyle } from "./overlay-layout";
 import { pickOverlayProfileSettings, pickStoredProfileSettings } from "./profile-settings";
 import { normalizeSettings } from "./settings-normalization";
 import {
@@ -498,4 +499,50 @@ test("v18 → v19 adds opt-in machine-local shortcuts, sanitizes values and stay
 	expect(OVERLAY_PROFILE_FIELDS as readonly string[]).not.toContain("shortcuts");
 	expect("shortcuts" in pickOverlayProfileSettings(normalized)).toBe(false);
 	expect("shortcuts" in extractDefaults(normalized)).toBe(false);
+});
+
+test("v20 → v21 migrates portable overlayLayout defaults, clamps invalid fields and includes profiles", () => {
+	const migrated = normalizeSettings({ schemaVersion: 20, volume: 45, guildId: "999" });
+	expect(migrated).toMatchObject({
+		schemaVersion: CURRENT_SCHEMA_VERSION,
+		overlayLayout: defaultOverlayLayout,
+		volume: 45,
+		guildId: "999",
+	});
+
+	const normalized = normalizeSettings({
+		schemaVersion: CURRENT_SCHEMA_VERSION,
+		overlayLayout: {
+			media: { x: 180, y: -120, scale: 500, opacity: -10, locked: true },
+			avatar: "invalid",
+			caption: {
+				font: "Impact",
+				weight: 900,
+				color: "#ffcc00",
+				outline: 15,
+				shadow: 45,
+				align: "left",
+				lineHeight: 1.5,
+			},
+		},
+	});
+	expect(normalized.overlayLayout).toEqual({
+		media: { ...defaultPartStyle, x: 100, y: -100, scale: 400, opacity: 0, locked: true },
+		avatar: defaultPartStyle,
+		name: defaultPartStyle,
+		caption: {
+			...defaultPartStyle,
+			font: "Impact",
+			weight: 900,
+			color: "#ffcc00",
+			outline: 10,
+			shadow: 30,
+			align: "left",
+			lineHeight: 1.5,
+		},
+	});
+
+	expect(OVERLAY_PROFILE_FIELDS).toContain("overlayLayout");
+	expect(pickOverlayProfileSettings(normalized).overlayLayout).toEqual(normalized.overlayLayout);
+	expect(extractDefaults(normalized).overlayLayout).toEqual(normalized.overlayLayout);
 });

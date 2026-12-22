@@ -1,8 +1,9 @@
 import { NbTabsFrame, NbTabsList, NbTabsTrigger } from "@memeover/ui/components/branded/nb-tabs";
 import { Tabs, TabsContent } from "@memeover/ui/components/ui/tabs";
 import { cn } from "@memeover/ui/lib/utils";
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { KeyRound } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { DiscordMark, DiscordPanel } from "./discord-panel";
@@ -13,6 +14,9 @@ import {
 	rememberConnectionMethod,
 	useDiscordLogin,
 } from "./use-discord-login";
+
+// Matches TabNav so the active pill glides and stays interruptible on rapid switches.
+const PILL_SPRING = { type: "spring", duration: 0.34, bounce: 0.14 } as const;
 
 export type ConnectionMethod = "discord" | "code";
 
@@ -47,7 +51,10 @@ export function useConnectionMethods({
 		rememberConnectionMethod("discord");
 	});
 	const usable =
-		discord.login !== null || discord.status === "available" || discord.status === "signed_in";
+		discord.login !== null ||
+		discord.status === "available" ||
+		discord.status === "signed_in" ||
+		discord.status === "legacy_session";
 	// On first-run outages, offer retry alongside the code until the user picks Discord.
 	const retryOffered = offerRetryOnError && discord.status === null && discord.error !== null;
 	// Self-hosted connections keep the tab: opening it is how they ask for the official bot.
@@ -88,6 +95,8 @@ export function ConnectionMethods({
 	children: ReactNode;
 }) {
 	const { t } = useTranslation();
+	const tabGroupId = useId();
+	const reducedMotion = useReducedMotion() === true;
 	const discord = methods.method === "discord";
 
 	return (
@@ -99,16 +108,40 @@ export function ConnectionMethods({
 			className="memo-connection-methods"
 		>
 			{methods.showTabs && (
-				<NbTabsList aria-label={t("connection.methodLabel")}>
-					<NbTabsTrigger value="discord" disabled={saving}>
-						<DiscordMark />
-						{t("connection.methodDiscord")}
-					</NbTabsTrigger>
-					<NbTabsTrigger value="code" disabled={saving}>
-						<KeyRound aria-hidden="true" />
-						{t("connection.methodCode")}
-					</NbTabsTrigger>
-				</NbTabsList>
+				<LayoutGroup id={tabGroupId}>
+					<NbTabsList aria-label={t("connection.methodLabel")}>
+						<NbTabsTrigger value="discord" disabled={saving}>
+							{discord && (
+								<motion.span
+									layoutId="connection-method-pill"
+									transition={reducedMotion ? { duration: 0 } : PILL_SPRING}
+									className="memo-connection-method-pill absolute inset-0"
+									style={{ borderRadius: 8 }}
+									aria-hidden="true"
+								/>
+							)}
+							<span className="memo-connection-method-content relative z-10">
+								<DiscordMark />
+								{t("connection.methodDiscord")}
+							</span>
+						</NbTabsTrigger>
+						<NbTabsTrigger value="code" disabled={saving}>
+							{!discord && (
+								<motion.span
+									layoutId="connection-method-pill"
+									transition={reducedMotion ? { duration: 0 } : PILL_SPRING}
+									className="memo-connection-method-pill absolute inset-0"
+									style={{ borderRadius: 8 }}
+									aria-hidden="true"
+								/>
+							)}
+							<span className="memo-connection-method-content relative z-10">
+								<KeyRound aria-hidden="true" />
+								{t("connection.methodCode")}
+							</span>
+						</NbTabsTrigger>
+					</NbTabsList>
+				</LayoutGroup>
 			)}
 			{/* Without Discord sign-in there is nothing to choose: the setup code sits in the card as
 			    is. The tree stays the same either way so a typed code survives the switch. */}

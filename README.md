@@ -92,6 +92,19 @@ Dans **Overlay → Tester sur mon écran**, choisissez **Memo fantôme** ou **Me
 voir une image de démonstration sur votre bureau avec vos réglages enregistrés. L’essai fonctionne
 sans bot et reste hors de l’historique.
 
+Pour régler l’overlay à la souris, cliquez sur **Modifier** dans l’aperçu. Faites glisser le
+média, l’avatar, le pseudo ou le texte. Tirez sur le coin jaune pour changer la taille de
+l’élément sélectionné. Les flèches du clavier permettent d’affiner sa position. Vous pouvez
+verrouiller un élément ou déplacer les autres ensemble.
+
+**Afficher sur mon écran** garde un exemple sur le bureau pendant les réglages. Choisissez
+une image fixe ou lancez le défilement pour essayer plusieurs formats. Les messages reçus
+restent prioritaires. Fermer l’éditeur arrête le test. La source navigateur OBS ne reçoit
+pas les exemples. Une capture de l’écran entier peut les montrer.
+
+Cliquez sur **Appliquer**, puis **Enregistrer** dans l’onglet Overlay pour garder vos modifications.
+Le pseudo et le texte de test restent dans l’éditeur.
+
 Après **Continuer avec Discord**, autorisez l’accès dans votre navigateur puis cliquez sur **Connecter**
 à côté d’un serveur déjà configuré. Une fois connecté, le tableau de bord résume la connexion sur une ligne ; **Changer** la rouvre. Actualisez la liste après la configuration d’un serveur. Reconnectez-vous à Discord pour
 voir un nouveau serveur commun ou de nouveaux droits. L’app garde la session du bot officiel sur

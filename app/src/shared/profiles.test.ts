@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { resolveBrowserSourceProfile } from "./browser-source";
 import { CLASSIC_PROFILE_ID, SURPRISE_LOOK, withBuiltInProfiles } from "./built-in-profiles";
+import { createDefaultOverlayLayout, defaultPartStyle } from "./overlay-layout";
 import {
 	parseOverlayProfileImport,
 	pickOverlayProfileSettings,
@@ -155,4 +156,23 @@ test("keyboard shortcuts stay machine-local across profile export and import", (
 		}),
 	);
 	expect("shortcuts" in (imported.settings as Record<string, unknown>)).toBe(false);
+});
+
+test("overlayLayout survives profile export/import and older profiles keep the current layout", () => {
+	const customLayout = {
+		...createDefaultOverlayLayout(),
+		caption: { ...defaultPartStyle, x: -12, y: 8, font: "Georgia" as const, color: "#00ff88" },
+	};
+	const custom = { ...profile, settings: { ...settings, overlayLayout: customLayout } };
+	const exported = serializeOverlayProfile(custom);
+	expect(parseOverlayProfileImport(exported).settings.overlayLayout).toEqual(customLayout);
+
+	const { overlayLayout: _absent, ...legacy } = settings;
+	const importedLegacy = parseOverlayProfileImport(
+		JSON.stringify({ name: "Pre-v21", settings: legacy }),
+	);
+	expect("overlayLayout" in importedLegacy.settings).toBe(false);
+	expect(
+		resolveOverlayProfileSettings(importedLegacy.settings, custom.settings).overlayLayout,
+	).toEqual(customLayout);
 });

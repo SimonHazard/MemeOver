@@ -31,6 +31,30 @@ try {
 	await browser.waitUntil(async () => (await browser.getWindowHandles()).includes("settings"));
 	await browser.switchToWindow("settings");
 	await browser.$('main nav button[aria-current="page"]').waitForDisplayed();
+	// The embedded macOS driver can report a successful pointer click on a background
+	// window without activating the button. Exercise the same mounted controls via the DOM.
+	async function activate(selector) {
+		await browser.$(selector).waitForExist();
+		await browser.execute((target) => document.querySelector(target).click(), selector);
+	}
+	const notes = '[role="dialog"]:has([id^="whats-new-"])';
+	if (await browser.$(notes).isExisting()) {
+		await activate(`${notes} [data-slot="dialog-footer"] button:last-child`);
+		await browser.$(notes).waitForExist({ reverse: true });
+	}
+	await activate('button[data-route="/overlay"]');
+	await activate("[data-edit-overlay]");
+	await activate("[data-screen-test-toggle]");
+	await browser.switchToWindow("overlay");
+	await browser.waitUntil(() => browser.execute(() => {
+		const image = document.querySelector('[data-screen-test="active"] img[draggable="false"]');
+		return image?.naturalWidth > 0 && image.getBoundingClientRect().width > 0;
+	}));
+	await browser.switchToWindow("settings");
+	await activate("[data-screen-test-toggle]");
+	await browser.switchToWindow("overlay");
+	await browser.$('[data-screen-test="active"]').waitForExist({ reverse: true });
+	await browser.switchToWindow("settings");
 	await browser.closeWindow();
 	await browser.waitUntil(async () => !(await browser.getWindowHandles()).includes("settings"));
 	assert.deepEqual(await browser.getWindowHandles(), ["overlay"]);

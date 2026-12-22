@@ -1,20 +1,27 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
-import { useState } from "react";
+import { Dialog, DialogContent, DialogTrigger } from "@memeover/ui/components/ui/dialog";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { OverlayPart } from "@/shared/overlay-layout";
 import { useMonitor } from "@/windows/settings/hooks/useMonitor";
 import { AspectToggle } from "../../aspect-toggle";
 import { POSITION_LABEL_KEYS } from "../../position-grid";
 import type { PreviewAspect } from "../../position-preview";
 import { PositionPreview } from "../../position-preview";
+import { hitPart } from "../editor/geometry";
 import { useOverlayFormContext } from "../form-hook";
 import { PreviewDock } from "./preview-dock";
 
+const Editor = lazy(() => import("../editor/editor"));
 const FALLBACK_MONITOR_HEIGHT = 1080;
 
 export function StickyPreview() {
 	const form = useOverlayFormContext();
 	const { t, i18n } = useTranslation();
 	const [replay, setReplay] = useState(0);
+	const [open, setOpen] = useState(false);
+	const [part, setPart] = useState<OverlayPart>("media");
+	const preview = useRef<HTMLDivElement>(null);
 	const monitor = useMonitor();
 	const [previewAspect, setPreviewAspect] = useState<PreviewAspect>("9:16");
 
@@ -23,14 +30,59 @@ export function StickyPreview() {
 			<form.Subscribe selector={(s) => s.values}>
 				{(values) => (
 					<>
-						<PositionPreview
-							settings={values}
-							replay={replay}
-							monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
-							previewAspect={previewAspect}
-							author="Camille"
-							caption={t("display.preview_caption")}
-						/>
+						<div className="relative" ref={preview}>
+							<PositionPreview
+								settings={values}
+								replay={replay}
+								monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
+								previewAspect={previewAspect}
+								author="Camille"
+								caption={t("display.preview_caption")}
+							/>
+							<form.Field name="overlayLayout">
+								{(field) => (
+									<Dialog closeOnOutsidePress={false} open={open} onOpenChange={setOpen}>
+										<DialogTrigger
+											render={
+												<button
+													type="button"
+													data-edit-overlay=""
+													className="group absolute top-0 left-0 aspect-video w-full cursor-zoom-in rounded-sm"
+													onPointerDown={(e) =>
+														setPart(
+															preview.current
+																? (hitPart(preview.current, e.clientX, e.clientY) ?? "media")
+																: "media",
+														)
+													}
+												/>
+											}
+										>
+											<span className="absolute left-1 bottom-1 rounded border border-foreground bg-background px-1.5 py-0.5 text-xs font-semibold shadow-[1px_1px_0_var(--foreground)] group-hover:bg-primary group-hover:text-primary-foreground">
+												{t("editor.open")}
+											</span>
+										</DialogTrigger>
+										<DialogContent className="overlay-editor" showCloseButton={false}>
+											{open && (
+												<Suspense fallback={null}>
+													<Editor
+														values={values}
+														initialPart={part}
+														aspect={previewAspect}
+														monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
+														cancel={() => setOpen(false)}
+														apply={(layout) => {
+															field.handleChange(layout);
+															setOpen(false);
+														}}
+													/>
+												</Suspense>
+											)}
+										</DialogContent>
+									</Dialog>
+								)}
+							</form.Field>
+						</div>
 						<div className="memo-preview-foot">
 							<p className="memo-preview-summary">
 								{t("display.preview_summary", {

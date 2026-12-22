@@ -1,5 +1,6 @@
 import { DEFAULT_BROWSER_SOURCE_PORT } from "./browser-source-port";
 import { SURPRISE_LOOK } from "./built-in-profiles";
+import { defaultOverlayLayout, type OverlayLayout } from "./overlay-layout";
 import { DEFAULT_TWITCH_OPTIONS, type TwitchOptions } from "./twitch/options";
 
 export interface MutedAuthor {
@@ -209,6 +210,8 @@ export interface Settings {
 	mediaSize: number;
 	/** Surprise look, set by applying a profile. The usual fields below adjust it. */
 	surpriseOverlay: boolean;
+	/** Independent per-part layout and styling overrides (portable across profiles and browser sources). */
+	overlayLayout: OverlayLayout;
 	/** Local, never copied into a profile or source link. */
 	offerSurpriseOverlay: boolean;
 	/** Seconds to display each media item (1–30) */
@@ -283,6 +286,7 @@ export const OVERLAY_PROFILE_FIELDS = [
 	"maxQueuedPerAuthor",
 	"mediaSize",
 	"surpriseOverlay",
+	"overlayLayout",
 	"duration",
 	"volume",
 	"position",
@@ -323,7 +327,7 @@ export interface OverlayProfile {
 }
 
 /** Current settings schema version. Bump + add a branch in `migrateSettings` when introducing a breaking change. */
-export const CURRENT_SCHEMA_VERSION = 20;
+export const CURRENT_SCHEMA_VERSION = 21;
 
 /** Error codes returned by `start_browser_source`; anything else is an unexpected failure. */
 export type BrowserSourceStartError =
@@ -351,6 +355,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	expertMode: false,
 	mediaSize: 60,
 	...SURPRISE_LOOK,
+	overlayLayout: defaultOverlayLayout,
 	offerSurpriseOverlay: false,
 	duration: 6,
 	volume: 80,

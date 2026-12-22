@@ -38,7 +38,7 @@ type View = "checking" | "unavailable" | "signedOut" | "waiting" | "signedIn";
 function viewOf(discord: DiscordLogin): View {
 	if (discord.login) return "waiting";
 	if (discord.status === "signed_in") return "signedIn";
-	if (discord.status === "available") return "signedOut";
+	if (discord.status === "available" || discord.status === "legacy_session") return "signedOut";
 	if (discord.status === "disabled" || discord.error) return "unavailable";
 	return "checking";
 }
@@ -130,6 +130,13 @@ export function DiscordPanel({
 					)}
 					{view === "signedOut" && (
 						<div className="flex flex-col gap-3">
+							{discord.status === "legacy_session" && !discord.error && (
+								<Alert role="status" className="border-2 border-foreground">
+									<AlertDescription className="text-card-foreground">
+										{t("discordLogin.legacySession")}
+									</AlertDescription>
+								</Alert>
+							)}
 							<div className="flex items-start gap-3">
 								<DiscordMark className="mt-0.5 size-7 shrink-0" />
 								<div className="min-w-0">

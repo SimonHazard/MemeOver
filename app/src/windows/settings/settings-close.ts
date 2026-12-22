@@ -28,6 +28,7 @@ export async function requestSettingsClose(close: () => Promise<void>) {
 export async function closeSettingsWindow(
 	win: Pick<ReturnType<typeof getCurrentWindow>, "hide" | "destroy"> = getCurrentWindow(),
 ) {
+	settingsCloseRequests.dispatchEvent(new Event("closing"));
 	if ([...pageWork].some((busy) => busy())) await win.hide();
 	else await win.destroy();
 }

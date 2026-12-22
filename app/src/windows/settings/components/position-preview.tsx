@@ -1,3 +1,4 @@
+import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/avatar";
 import { EASE_OUT } from "@memeover/ui/lib/motion";
 import { cn } from "@memeover/ui/lib/utils";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -5,7 +6,16 @@ import { AlertTriangle } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Collapsible } from "@/components/motion/collapsible";
+import {
+	type BaseTranslate,
+	buildBoxPartStyle,
+	buildTextPartStyle,
+	defaultOverlayLayout,
+	type OverlayLayout,
+	previewLayoutUnits,
+} from "@/shared/overlay-layout";
 import type { OverlayPosition, Settings } from "@/shared/types";
+import { fallbackAvatarColor, isAuthorDetached } from "@/windows/overlay/components/author-badge";
 import { SurpriseMedia, surpriseLayout } from "@/windows/overlay/components/surprise-media";
 import sampleUrl from "../assets/preview-sample.png";
 
@@ -31,6 +41,7 @@ const PREVIEW_ASPECT_H_W_RATIO = 9 / 16;
 const MIN_TEXT = "7px";
 const BADGE_FONT_SIZE = `max(${MIN_TEXT}, 1.5cqh)`;
 const CAPTION_LINE_HEIGHT = 1.375;
+const PREVIEW_CAPTION_SHADOW = "-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000";
 
 /** Which part of the media sits on the anchor point: 0 = start edge, 0.5 = centre, 1 = end edge. */
 function anchorOf(position: OverlayPosition) {
@@ -77,7 +88,9 @@ type PreviewSettings = Pick<
 	| "bgBorderOpacity"
 	| "bgBorderWidth"
 	| "bgBorderRadius"
->;
+> & {
+	overlayLayout?: OverlayLayout;
+};
 
 interface PositionPreviewProps {
 	settings: PreviewSettings;
@@ -87,6 +100,10 @@ interface PositionPreviewProps {
 	caption: string;
 	previewAspect: PreviewAspect;
 	replay: number;
+	sampleSrc?: string;
+	video?: boolean;
+	avatarUrl?: string;
+	anonymous?: boolean;
 }
 
 /**
@@ -100,6 +117,10 @@ export function PositionPreview({
 	caption,
 	previewAspect,
 	replay,
+	sampleSrc,
+	video,
+	avatarUrl,
+	anonymous,
 }: PositionPreviewProps) {
 	const { t } = useTranslation();
 	const reduced = useReducedMotion();
@@ -122,12 +143,37 @@ export function PositionPreview({
 	// The author and the caption extend the sample past the media box measured by isFitBoxOffscreen.
 	useEffect(() => {
 		if (!stage.current || !sample.current) return;
+		const root = sample.current;
+		// Moving a child with translate or scale leaves the stack's bounds unchanged.
+		const clipped = new Set<Element>();
 		const observer = new IntersectionObserver(
-			(entries) => setSampleCut((entries[entries.length - 1]?.intersectionRatio ?? 1) < 0.995),
-			{ root: stage.current, threshold: [0, 0.5, 0.9, 0.97, 0.99, 0.995, 1] },
+			(entries) => {
+				for (const entry of entries) {
+					if (
+						entry.intersectionRatio < 0.995 &&
+						root.contains(entry.target) &&
+						getComputedStyle(entry.target).visibility !== "hidden"
+					)
+						clipped.add(entry.target);
+					else clipped.delete(entry.target);
+				}
+				setSampleCut(clipped.size > 0);
+			},
+			{ root: stage.current, threshold: [0, 0.995, 1] },
 		);
-		observer.observe(sample.current);
-		return () => observer.disconnect();
+		function observeParts() {
+			observer.disconnect();
+			clipped.clear();
+			observer.observe(root);
+			for (const part of root.querySelectorAll("[data-overlay-part]")) observer.observe(part);
+		}
+		observeParts();
+		const mounted = new MutationObserver(observeParts);
+		mounted.observe(root, { subtree: true, childList: true });
+		return () => {
+			mounted.disconnect();
+			observer.disconnect();
+		};
 	}, []);
 
 	const anchor = anchorOf(position);
@@ -139,33 +185,127 @@ export function PositionPreview({
 		transition: glide,
 	};
 
+	const layout = settings.overlayLayout ?? defaultOverlayLayout;
+	const units = previewLayoutUnits(monitorHeight);
+	const mediaSrc = sampleSrc || sampleUrl;
+	const showClassicAvatar = !anonymous && !layout.avatar.hidden;
+	const showClassicName = !anonymous && !layout.name.hidden;
+	const showClassicAuthor = !settings.surpriseOverlay && (showClassicAvatar || showClassicName);
+	const classicAuthorDetached = isAuthorDetached(
+		layout.avatar,
+		layout.name,
+		showClassicAvatar,
+		showClassicName,
+	);
 	const px = (value: number) => `${value} * 100cqh / ${monitorHeight}`;
 	const overlaid = textPosition.startsWith("overlay-");
 	const fontSize = `max(${MIN_TEXT}, ${px(settings.textSize)})`;
 	const frame = settings.bgEnabled ? 2 * (settings.bgPadding + settings.bgBorderWidth) : 0;
-	const captionRoom = overlaid ? "0px" : `2 * ${CAPTION_LINE_HEIGHT} * ${fontSize}`;
-	const classicRoom = `100cqh - ${2 * EDGE_INSET_PCT}cqh - 2.1 * ${BADGE_FONT_SIZE} - ${captionRoom} - ${px(frame)} - ${px(16)}`;
+	const badgeRoom = showClassicAuthor ? `2.1 * ${BADGE_FONT_SIZE}` : "0px";
+	const captionRoom =
+		overlaid || layout.caption.hidden || !caption
+			? "0px"
+			: `2 * ${CAPTION_LINE_HEIGHT} * ${fontSize}`;
+	const classicRoom = `100cqh - ${2 * EDGE_INSET_PCT}cqh - ${badgeRoom} - ${captionRoom} - ${px(frame)} - ${px(16)}`;
 	const ratio = ASPECT_RATIO[previewAspect];
 	const room = settings.surpriseOverlay
-		? surpriseLayout(settings, { text: caption }, monitorHeight).maxHeight
+		? surpriseLayout(settings, { text: caption, anonymous }, monitorHeight).maxHeight
 		: classicRoom;
+	const baseMediaWidth = `min(${mediaSize}cqh, ${mediaSize * ratio}cqh, (${room}) * ${ratio})`;
+	const previewMediaWidth =
+		layout.media.width === 100
+			? baseMediaWidth
+			: `calc((${baseMediaWidth}) * ${layout.media.width / 100})`;
 	const mediaStyle: CSSProperties = {
-		width: `min(${mediaSize}cqh, ${mediaSize * ratio}cqh, (${room}) * ${ratio})`,
+		width: previewMediaWidth,
 		aspectRatio: ratio,
 	};
+	const classicMediaStyle = buildBoxPartStyle(layout.media, units, {
+		outlineRadius: "1cqh",
+		hideWithVisibility: true,
+	});
+	const authorBaseMaxWidth = `max(${mediaSize}cqh, 8em)`;
+	const authorContainerMaxWidth =
+		layout.name.width > 100
+			? `calc(${authorBaseMaxWidth} * ${layout.name.width / 100})`
+			: authorBaseMaxWidth;
+	const classicAvatarStyle: CSSProperties = {
+		...(layout.avatar.width !== 100
+			? {
+					width: `${(1.6 * layout.avatar.width) / 100}em`,
+					height: `${(1.6 * layout.avatar.width) / 100}em`,
+				}
+			: {}),
+		...buildBoxPartStyle(layout.avatar, units, { outlineRadius: "9999px" }),
+	};
+	const classicNameStyle: CSSProperties = {
+		...(layout.name.width !== 100
+			? {
+					maxWidth: `calc(${authorBaseMaxWidth} * ${layout.name.width / 100})`,
+					...(layout.name.align !== "inherit"
+						? { width: `calc(${authorBaseMaxWidth} * ${layout.name.width / 100})` }
+						: {}),
+				}
+			: {}),
+		...buildTextPartStyle(layout.name, units),
+	};
+	const captionBaseTranslate: BaseTranslate | undefined = overlaid
+		? layout.caption.width !== 100
+			? {
+					x: "-50%",
+					y: textPosition === "overlay-middle" ? "-50%" : undefined,
+					force: true,
+				}
+			: textPosition === "overlay-middle"
+				? { y: "-50%" }
+				: undefined
+		: undefined;
+	const captionWidthStyle: CSSProperties = overlaid
+		? layout.caption.width !== 100
+			? {
+					left: "50%",
+					right: "auto",
+					width: `${(92 * layout.caption.width) / 100}%`,
+				}
+			: {}
+		: layout.caption.width !== 100
+			? {
+					maxWidth: `calc(${mediaSize}cqh * ${layout.caption.width / 100})`,
+					width: `calc(${mediaSize}cqh * ${layout.caption.width / 100})`,
+				}
+			: layout.caption.align !== "inherit"
+				? { width: `${mediaSize}cqh` }
+				: { maxWidth: `${mediaSize}cqh` };
 
-	const captionNode = (
-		<p
-			className={cn(
-				"memo-preview-caption",
-				overlaid ? "line-clamp-3 font-black uppercase" : "line-clamp-2 font-semibold",
-			)}
-			data-caption={textPosition}
-			style={{ color: settings.textColor, fontSize }}
-		>
-			{caption}
-		</p>
-	);
+	const captionNode =
+		!layout.caption.hidden && caption ? (
+			<p
+				data-overlay-part="caption"
+				className={cn(
+					"memo-preview-caption",
+					overlaid ? "line-clamp-3 font-black uppercase" : "line-clamp-2 font-semibold",
+				)}
+				data-caption={textPosition}
+				style={{
+					color: settings.textColor,
+					fontSize,
+					...captionWidthStyle,
+					...buildTextPartStyle(layout.caption, units, {
+						baseTranslate: captionBaseTranslate,
+						defaultTextShadow: PREVIEW_CAPTION_SHADOW,
+					}),
+				}}
+			>
+				{caption}
+			</p>
+		) : null;
+
+	const renderPreviewMedia = (style?: CSSProperties) =>
+		video ? (
+			<video src={mediaSrc} autoPlay loop muted playsInline draggable={false} style={style} />
+		) : (
+			<img src={mediaSrc} alt="" draggable={false} style={style} />
+		);
 
 	return (
 		<div className="space-y-2">
@@ -201,12 +341,49 @@ export function PositionPreview({
 							style={{ height: `${mediaSize}%`, aspectRatio: "1 / 1", ...ownAnchor }}
 						/>
 						<div ref={sample} className="memo-preview-sample" style={ownAnchor}>
-							{!settings.surpriseOverlay && (
+							{showClassicAuthor && (
 								<span
 									className="memo-preview-author"
-									style={{ fontSize: BADGE_FONT_SIZE, maxWidth: `max(${mediaSize}cqh, 8em)` }}
+									data-detached={classicAuthorDetached || undefined}
+									data-parts={
+										showClassicAvatar && showClassicName
+											? undefined
+											: showClassicAvatar
+												? "avatar"
+												: "name"
+									}
+									style={{ fontSize: BADGE_FONT_SIZE, maxWidth: authorContainerMaxWidth }}
 								>
-									{author}
+									{showClassicAvatar && (
+										<span
+											data-overlay-part="avatar"
+											className="memo-preview-avatar"
+											style={
+												Object.keys(classicAvatarStyle).length > 0 ? classicAvatarStyle : undefined
+											}
+										>
+											<Avatar className="size-full ring-1 ring-white/15">
+												<AvatarImage src={avatarUrl ?? ""} alt="" />
+												<AvatarFallback
+													className="font-bold text-[0.7em] text-white"
+													style={{ backgroundColor: fallbackAvatarColor("preview") }}
+												>
+													{author.charAt(0).toUpperCase()}
+												</AvatarFallback>
+											</Avatar>
+										</span>
+									)}
+									{showClassicName && (
+										<span
+											data-overlay-part="name"
+											className="memo-preview-name"
+											style={
+												Object.keys(classicNameStyle).length > 0 ? classicNameStyle : undefined
+											}
+										>
+											{author}
+										</span>
+									)}
 								</span>
 							)}
 							<div
@@ -229,26 +406,28 @@ export function PositionPreview({
 										item={{
 											author_username: author,
 											author_id: "preview",
-											author_avatar_url: "",
+											author_avatar_url: avatarUrl ?? "",
+											anonymous,
 											text: caption,
 										}}
 										settings={settings}
 										previewHeight={monitorHeight}
 									>
 										<div className="memo-preview-media" style={mediaStyle}>
-											<img src={sampleUrl} alt="" draggable={false} />
+											{renderPreviewMedia()}
 										</div>
 									</SurpriseMedia>
 								) : (
 									<>
 										{textPosition === "above" && captionNode}
-										<div className="memo-preview-media" style={mediaStyle}>
-											<img
-												src={sampleUrl}
-												alt=""
-												draggable={false}
-												style={{ opacity: settings.mediaOpacity / 100 }}
-											/>
+										<div className="relative inline-block">
+											<div
+												data-overlay-part="media"
+												className="memo-preview-media"
+												style={{ ...mediaStyle, ...classicMediaStyle }}
+											>
+												{renderPreviewMedia({ opacity: settings.mediaOpacity / 100 })}
+											</div>
 											{overlaid && captionNode}
 										</div>
 										{textPosition === "below" && captionNode}

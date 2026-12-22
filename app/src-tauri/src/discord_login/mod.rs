@@ -12,7 +12,7 @@ use std::sync::{
 use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
 use tauri_plugin_opener::OpenerExt;
 
-use self::local::{Loopback, Session};
+use self::local::{Loopback, Session, StoredSession};
 
 const LOGIN_EVENT: &str = "discord-login-progress";
 
@@ -35,12 +35,13 @@ pub enum LoginError {
     Cancelled,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum LoginStatus {
     Disabled,
     Available,
     SignedIn,
+    LegacySession,
 }
 
 #[derive(Clone, Serialize)]
@@ -81,17 +82,22 @@ impl DiscordLoginState {
     }
 }
 
+fn resolve_status(stored: StoredSession, enabled: bool) -> LoginStatus {
+    match stored {
+        StoredSession::Current(_) => LoginStatus::SignedIn,
+        StoredSession::LegacyOfficial if enabled => LoginStatus::LegacySession,
+        StoredSession::None if enabled => LoginStatus::Available,
+        StoredSession::LegacyOfficial | StoredSession::None => LoginStatus::Disabled,
+    }
+}
+
 #[tauri::command]
 pub async fn discord_login_status(app: AppHandle) -> Result<LoginStatus, LoginError> {
     let broker = Broker::official()?;
-    if Session::load(&app, &broker.origin)?.is_some() {
-        return Ok(LoginStatus::SignedIn);
+    match Session::inspect(&app, &broker.origin, &broker.legacy_origins)? {
+        StoredSession::Current(_) => Ok(LoginStatus::SignedIn),
+        stored => Ok(resolve_status(stored, broker.capability().await?.enabled)),
     }
-    Ok(if broker.capability().await?.enabled {
-        LoginStatus::Available
-    } else {
-        LoginStatus::Disabled
-    })
 }
 
 #[tauri::command]
@@ -325,4 +331,39 @@ pub async fn discord_login_logout(app: AppHandle) -> Result<(), LoginError> {
     };
     broker.revoke(&session.token).await?;
     clear_current(&app, &session)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_stored_session_and_capability_to_login_status() {
+        let current = StoredSession::Current(Session {
+            origin: "https://bot.memeover.app".into(),
+            request_id: "req".into(),
+            token: "a".repeat(64),
+        });
+        assert_eq!(resolve_status(current, false), LoginStatus::SignedIn);
+        assert_eq!(
+            resolve_status(StoredSession::LegacyOfficial, true),
+            LoginStatus::LegacySession
+        );
+        assert_eq!(
+            resolve_status(StoredSession::LegacyOfficial, false),
+            LoginStatus::Disabled
+        );
+        assert_eq!(
+            resolve_status(StoredSession::None, true),
+            LoginStatus::Available
+        );
+        assert_eq!(
+            resolve_status(StoredSession::None, false),
+            LoginStatus::Disabled
+        );
+        assert_eq!(
+            serde_json::to_string(&LoginStatus::LegacySession).unwrap(),
+            r#""legacy_session""#
+        );
+    }
 }

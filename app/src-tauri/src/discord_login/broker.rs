@@ -72,6 +72,7 @@ struct BrokerError {
 pub struct Broker {
     http: Client,
     pub origin: String,
+    pub legacy_origins: Vec<String>,
     ws: Url,
     legacy_ws: Vec<Url>,
 }
@@ -87,11 +88,14 @@ impl Broker {
             .iter()
             .map(|url| parse_official_ws(url))
             .collect::<Result<Vec<_>, _>>()?;
-        let host = ws.host_str().ok_or(LoginError::Unavailable)?;
-        let origin = match ws.port() {
-            Some(port) => format!("https://{host}:{port}"),
-            None => format!("https://{host}"),
-        };
+        let origin = origin_of(&ws)?;
+        let legacy_origins = legacy_ws
+            .iter()
+            .map(origin_of)
+            .collect::<Result<Vec<_>, _>>()?
+            .into_iter()
+            .filter(|candidate| candidate != &origin)
+            .collect();
         let http = Client::builder()
             .redirect(redirect::Policy::none())
             .timeout(Duration::from_secs(15))
@@ -100,6 +104,7 @@ impl Broker {
         Ok(Self {
             http,
             origin,
+            legacy_origins,
             ws,
             legacy_ws,
         })
@@ -210,6 +215,14 @@ fn parse_official_ws(value: &str) -> Result<Url, LoginError> {
     Ok(ws)
 }
 
+fn origin_of(ws: &Url) -> Result<String, LoginError> {
+    let host = ws.host_str().ok_or(LoginError::Unavailable)?;
+    Ok(match ws.port() {
+        Some(port) => format!("https://{host}:{port}"),
+        None => format!("https://{host}"),
+    })
+}
+
 fn authorization_url(value: &str) -> Result<Url, LoginError> {
     let url = Url::parse(value).map_err(|_| LoginError::Unavailable)?;
     if url.scheme() == "https"
@@ -248,6 +261,10 @@ mod tests {
         let broker = Broker::official().expect("official broker config");
         assert_eq!(broker.origin, "https://bot.memeover.app");
         assert_eq!(
+            broker.legacy_origins,
+            vec!["https://bot-memeover.simonhazard.com"]
+        );
+        assert_eq!(
             broker
                 .normalize_connection_ws("wss://bot.memeover.app/ws")
                 .expect("current official URL"),
@@ -262,5 +279,19 @@ mod tests {
         assert!(broker
             .normalize_connection_ws("wss://other.example/ws")
             .is_err());
+    }
+
+    #[test]
+    fn derives_https_origin_with_optional_port() {
+        let default_port = parse_official_ws("wss://bot.memeover.app/ws").unwrap();
+        assert_eq!(
+            origin_of(&default_port).unwrap(),
+            "https://bot.memeover.app"
+        );
+        let custom_port = parse_official_ws("wss://bot.memeover.app:8443/ws").unwrap();
+        assert_eq!(
+            origin_of(&custom_port).unwrap(),
+            "https://bot.memeover.app:8443"
+        );
     }
 }

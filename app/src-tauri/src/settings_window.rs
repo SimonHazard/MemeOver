@@ -176,6 +176,7 @@ fn attach_close_behavior(win: &WebviewWindow) {
                 .0
                 .fetch_add(1, Ordering::SeqCst);
             let _ = app.emit("shortcuts-force-resume", ());
+            let _ = app.emit_to("overlay", "overlay-screen-test-stop", ());
             #[cfg(target_os = "macos")]
             let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
         }

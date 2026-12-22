@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { overlayLayoutSchema } from "@/shared/overlay-layout";
 import {
 	CONNECTION_NOTIFICATION_POSITIONS,
 	FLOATING_REACTION_PRESETS,
@@ -14,6 +15,7 @@ export const OverlaySettingsSchema = z.object({
 	connectionNotificationDuration: z.number().int().min(1).max(30),
 	maxQueuedPerAuthor: z.number().int().min(0).max(10),
 	surpriseOverlay: z.boolean(),
+	overlayLayout: overlayLayoutSchema,
 	mediaSize: z.number().min(10).max(90),
 	duration: z.number().min(1).max(30),
 	syncMediaDuration: z.boolean(),

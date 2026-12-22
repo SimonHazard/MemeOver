@@ -2,6 +2,15 @@ import { DISCORD_SNOWFLAKE_REGEX, normalizeOfficialBotWsUrl } from "@memeover/sh
 import { BROWSER_SOURCE_HEARTBEAT_PREFIX, BROWSER_SOURCE_PATH } from "./browser-source-contract";
 import { normalizeMutedAuthors } from "./muted-authors";
 import {
+	defaultOverlayLayout,
+	defaultPartStyle,
+	isDefaultPartStyle,
+	OVERLAY_PARTS,
+	type OverlayLayout,
+	type PartStyle,
+	scaleOverlayLayoutPixels,
+} from "./overlay-layout";
+import {
 	pickOverlayProfileSettings,
 	pickStoredProfileSettings,
 	resolveOverlayProfileSettings,
@@ -85,6 +94,32 @@ function filtersPayload(mutedAuthors: readonly MutedAuthor[], hideAnonymous: boo
 	return { m: mutedAuthors.map((author) => author.id), a: hideAnonymous };
 }
 
+/**
+ * Strips neutral defaults from `overlayLayout` on the wire so browser source URLs and the
+ * 8 KB native HEAD controls header stay compact while preserving explicit resets to defaults.
+ */
+function compactOverlayLayout(layout: OverlayLayout): Record<string, Record<string, unknown>> {
+	const compact: Record<string, Record<string, unknown>> = {};
+	for (const part of OVERLAY_PARTS) {
+		const style = layout[part];
+		if (isDefaultPartStyle(style)) continue;
+		const diff: Record<string, unknown> = {};
+		for (const key of Object.keys(style) as (keyof PartStyle)[]) {
+			if (style[key] !== defaultPartStyle[key]) diff[key] = style[key];
+		}
+		compact[part] = diff;
+	}
+	return compact;
+}
+
+function compactProfileForWire<T extends Partial<OverlayProfileSettings>>(profile: T): T {
+	if (!("overlayLayout" in profile) || !profile.overlayLayout) return profile;
+	return {
+		...profile,
+		overlayLayout: compactOverlayLayout(profile.overlayLayout),
+	};
+}
+
 export function buildBrowserSourceUrl({
 	followDisplay,
 	origin,
@@ -98,7 +133,9 @@ export function buildBrowserSourceUrl({
 	referenceSize,
 	language,
 }: BrowserSourceUrlInput) {
-	const encodedProfile = encodeBase64Url(JSON.stringify(pickOverlayProfileSettings(profile)));
+	const encodedProfile = encodeBase64Url(
+		JSON.stringify(compactProfileForWire(pickOverlayProfileSettings(profile))),
+	);
 	const encodedFilters = encodeBase64Url(
 		JSON.stringify(filtersPayload(mutedAuthors, hideAnonymous)),
 	);
@@ -223,7 +260,7 @@ export function encodeSourceControls({
 			s: skip,
 			c: clear,
 			q: commandLog,
-			p: profile && pickStoredProfileSettings(profile),
+			p: profile && compactProfileForWire(pickStoredProfileSettings(profile)),
 		}),
 	);
 }
@@ -308,6 +345,7 @@ export function scalePixelSettings(settings: Settings, scale: number): Settings 
 		bgBorderWidth: settings.bgBorderWidth * scale,
 		bgBorderRadius: settings.bgBorderRadius * scale,
 		bgPadding: settings.bgPadding * scale,
+		overlayLayout: scaleOverlayLayoutPixels(settings.overlayLayout ?? defaultOverlayLayout, scale),
 	};
 }
 

@@ -8,6 +8,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- App/site (1.22.0): move and resize overlay elements directly in the preview, fine-tune lettering and try local samples on your screen before saving. The connection tabs now slide between methods and explain when a previous Discord session belongs to the old official bot address.
+
 - App/site (1.20.0): add optional global keyboard shortcuts for playback and overlay actions. They work in other apps and in game, even when Settings is closed, and stay on this computer. Set them from Settings or the Playback Dock. On Linux, they need an X11 session.
 
 - Bot (1.8.0): add the `/memeover skip` slash command and `skip_current` WebSocket feature so any server member can ask connected overlays running MemeOver 1.19+ to skip the current media. Discord confirms sending the request.

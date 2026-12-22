@@ -239,15 +239,60 @@
 }
 
 .memo-preview-author {
-	overflow: hidden;
-	padding: 0.3em 0.85em;
+	position: relative;
+	z-index: 10;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45em;
+	padding: 0.25em 0.85em 0.25em 0.25em;
 	border-radius: 999px;
 	background: rgb(0 0 0 / 65%);
 	color: #fff;
 	font-weight: 600;
-	line-height: 1.5;
+	line-height: 1;
+}
+
+.memo-preview-author[data-parts="avatar"] {
+	padding: 0.25em;
+}
+
+.memo-preview-author[data-parts="name"] {
+	padding: 0.25em 0.85em;
+}
+
+.memo-preview-author[data-detached="true"] {
+	gap: 0.25em;
+	padding: 0.25em;
+	background: transparent;
+}
+
+.memo-preview-author[data-detached="true"][data-parts="name"] {
+	padding: 0;
+}
+
+.memo-preview-avatar {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 1.6em;
+	height: 1.6em;
+	border-radius: 999px;
+	color: #fff;
+}
+
+.memo-preview-name {
+	min-width: 0;
+	overflow: hidden;
+	line-height: 1.25;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.memo-preview-author[data-detached="true"] .memo-preview-name {
+	padding: 0.175em 0.75em;
+	border-radius: 999px;
+	background: rgb(0 0 0 / 65%);
 }
 
 .memo-preview-content {
@@ -262,7 +307,7 @@
 	position: relative;
 }
 
-.memo-preview-media img {
+.memo-preview-media :is(img, video) {
 	/* Out of flow: its natural size would otherwise stretch the previewed ratio. */
 	position: absolute;
 	inset: 0;
@@ -273,6 +318,8 @@
 }
 
 .memo-preview-caption {
+	position: relative;
+	z-index: 10;
 	overflow: hidden;
 	line-height: 1.375;
 	text-align: center;
