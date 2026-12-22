@@ -132,9 +132,7 @@
 	},
 	"actions": {
 		"clearQueue": "Clear queue",
-		"skipCurrent": "Skip",
-		"queueSizeLabel_one": "pending",
-		"queueSizeLabel_other": "pending"
+		"skipCurrent": "Skip"
 	},
 	"playback": {
 		"dockLabel": "Overlay playback",

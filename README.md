@@ -140,7 +140,7 @@ le mixeur.
 - Passer un meme, vider la file, masquer un auteur et le choix sur les memes anonymes agissent
   aussi sur une source déjà chargée en une ou deux secondes, tant que MemeOver est lancé.
   La pause agit uniquement sur le bureau. La connexion de la source ne confirme pas la lecture.
-  « Passer » reste disponible lorsqu'une source est connectée, même si l'overlay du bureau est
+  « Passer » reste disponible lorsqu'une source est chargée, même si l'overlay du bureau est
   fermé ou vide. Les passages successifs et les vidages de file gardent leur ordre ; si une
   source suspendue manque plus de 64 actions, elle abandonne les memes en cours et en attente.
 - L'onglet **Stream** indique si une source est connectée, si son lien est refusé ou si son son
@@ -391,7 +391,7 @@ sound can have its own mixer entry.
 - Skipping a meme, clearing the queue, muting an author and your choice about anonymous memes
   also reach a loaded source within a couple of seconds, as long as MemeOver is running.
   Pause affects desktop playback only. The source reports its connection status, not playback.
-  Skip stays available while a source is connected, even when the desktop overlay is closed or
+  Skip stays available while a source is loaded, even when the desktop overlay is closed or
   empty. Repeated skips and queue clears keep their order; a suspended source that misses more
   than 64 actions discards its current and waiting memes.
 - The **Stream** tab shows whether a source is connected, its link refused or its sound blocked.

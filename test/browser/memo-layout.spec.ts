@@ -558,6 +558,19 @@ test("the French overlay toolbar and persistent playback dock fit a full queue a
 	await expect(skip).toBeEnabled();
 	await expect(clear).toBeEnabled();
 	await expect(dock.getByText("50", { exact: true })).toBeVisible();
+	// A paused queue has nothing on screen to skip.
+	const pauseLocally = (paused: boolean) =>
+		page.evaluate(
+			(value) =>
+				(
+					window as unknown as { testEmit: (name: string, value: boolean) => Promise<void> }
+				).testEmit("local-pause-changed", value),
+			paused,
+		);
+	await pauseLocally(true);
+	await expect(skip).toBeDisabled();
+	await pauseLocally(false);
+	await expect(skip).toBeEnabled();
 	await page.evaluate(() => document.fonts.ready);
 	const centers = await toolbar.getByRole("button").evaluateAll((buttons) =>
 		buttons.map((button) => {
@@ -585,6 +598,33 @@ test("the French overlay toolbar and persistent playback dock fit a full queue a
 		});
 	});
 	expect(disabled).toEqual({ opacity: "0.4", transition: "none" });
+});
+
+test("toasts and the floating preview stay clear of the French playback dock", async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+	await page.goto(fixture);
+	await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
+	await page.evaluate(() =>
+		(window as unknown as { testEmit: (name: string, value: number) => Promise<void> }).testEmit(
+			"queue-size-changed",
+			3,
+		),
+	);
+	const dock = page.locator(".memo-playback-dock");
+	const gapAbove = async (element: Locator) => {
+		const [box, dockBox] = await Promise.all([element.boundingBox(), dock.boundingBox()]);
+		return box && dockBox ? dockBox.y - box.y - box.height : Number.NEGATIVE_INFINITY;
+	};
+	for (const width of [640, 767, 960]) {
+		await page.setViewportSize({ width, height: 700 });
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		await dock.getByRole("button", { name: fr.actions.clearQueue, exact: true }).click();
+		const toast = page.locator('[data-sonner-toast][data-front="true"]');
+		await expect.poll(() => gapAbove(toast)).toBeGreaterThan(0);
+		if (width < 768) {
+			expect(await gapAbove(page.locator(".memo-preview-dock"))).toBeGreaterThan(0);
+		}
+	}
 });
 
 test("the compact toolbar keeps profile drafts, live commands and save within reach", async ({

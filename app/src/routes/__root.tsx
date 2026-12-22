@@ -86,7 +86,8 @@ function RootLayout() {
 	return (
 		<ThemeProvider>
 			<QueryClientProvider client={queryClient}>
-				<ThemedToaster richColors closeButton position="bottom-right" />
+				{/* Keep toasts above the sticky playback dock. */}
+				<ThemedToaster richColors closeButton position="bottom-right" offset={{ bottom: "5rem" }} />
 				<WhatsNewOnUpdate />
 				{/* The tab transition starts past the edge: clip it so no scrollbar flashes. */}
 				<main className="flex min-h-screen flex-col overflow-x-clip bg-background">

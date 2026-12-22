@@ -94,14 +94,15 @@ export function PlaybackDock() {
 	const source = useSourceConnection(sourceRunning);
 	const refused = source === "linkRefused";
 	const connected = source === "connected" || source === "soundBlocked";
-	// A reconnecting page still polls local controls and can have media queued.
-	const sourceControllable = connected || source === "reconnecting";
+	// A loaded page still polls local controls and can have media queued, even with its link refused.
+	const sourceControllable = source !== "waiting";
 	const [queueOpen, setQueueOpen] = useState(false);
 
 	const hasActiveMedia =
 		desktopEnabled && overlayAlive && (isDisplaying || currentPlayback !== null);
 	const canSkip =
-		sourceControllable || (desktopEnabled && overlayAlive && (hasActiveMedia || queueSize > 0));
+		sourceControllable ||
+		(desktopEnabled && overlayAlive && (hasActiveMedia || (!localPaused && queueSize > 0)));
 	const canClear = sourceControllable || (desktopEnabled && queueSize > 0);
 
 	const title = !desktopEnabled
@@ -183,6 +184,7 @@ export function PlaybackDock() {
 					</div>
 				</div>
 
+				{/* Disable items on ToolbarButton: disabling only the rendered button strands the tab stop. */}
 				<Toolbar
 					aria-label={t("playback.toolbarLabel")}
 					className="flex flex-wrap items-center gap-1.5"
@@ -191,6 +193,8 @@ export function PlaybackDock() {
 						<TooltipTrigger
 							render={
 								<ToolbarButton
+									disabled={!desktopEnabled || !overlayAlive}
+									focusableWhenDisabled={false}
 									render={
 										<NbButton
 											type="button"
@@ -198,7 +202,6 @@ export function PlaybackDock() {
 											size="sm"
 											aria-pressed={localPaused}
 											aria-label={localPaused ? t("playback.resume") : t("playback.pause")}
-											disabled={!desktopEnabled || !overlayAlive}
 											className="gap-1.5 disabled:transition-none"
 											onClick={() => void toggleLocalPause()}
 										/>
@@ -221,12 +224,13 @@ export function PlaybackDock() {
 					</Tooltip>
 
 					<ToolbarButton
+						disabled={!canSkip}
+						focusableWhenDisabled={false}
 						render={
 							<NbButton
 								type="button"
 								variant={canSkip ? "default" : "outline"}
 								size="sm"
-								disabled={!canSkip}
 								className="gap-1.5 disabled:transition-none"
 								onClick={() => void skipCurrentItem()}
 							/>
@@ -354,13 +358,14 @@ export function PlaybackDock() {
 						<TooltipTrigger
 							render={
 								<ToolbarButton
+									disabled={!canClear}
+									focusableWhenDisabled={false}
 									render={
 										<NbButton
 											type="button"
 											variant={canClear ? "destructive" : "outline"}
 											size="sm"
 											aria-label={t("actions.clearQueue")}
-											disabled={!canClear}
 											className="gap-1.5 disabled:transition-none"
 											onClick={() => void handleClearQueue()}
 										/>

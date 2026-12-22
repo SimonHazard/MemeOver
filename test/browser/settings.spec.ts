@@ -629,6 +629,9 @@ test("the stream tab says what a loaded source reports", async ({ page }) => {
 	await page.getByRole("button", { name: "Stream only", exact: true }).click();
 	await expect(pause).toBeDisabled();
 	await expect(dock.getByText("Waiting for source")).toBeVisible();
+	// Tab reaches the toolbar only if its single tab stop is on an enabled button.
+	const tabStop = dock.locator('button[tabindex="0"]:enabled');
+	await expect(tabStop).toHaveCount(1);
 	const report = (query: string) =>
 		page.evaluate((value) => localStorage.setItem("test-source-heartbeat", value), query);
 	await report("source=1&sound=on&bot=connected");
@@ -642,8 +645,10 @@ test("the stream tab says what a loaded source reports", async ({ page }) => {
 	await report("source=1&sound=on&bot=rejected");
 	await expect(page.getByText(/The bot refused this source's link/)).toBeVisible();
 	await expect(dock.getByText("Source link refused")).toBeVisible();
-	await expect(skip).toBeDisabled();
-	await expect(clear).toBeDisabled();
+	// The source still plays what it had queued before the refusal.
+	await expect(skip).toBeEnabled();
+	await expect(clear).toBeEnabled();
+	await expect(tabStop).toHaveCount(1);
 	await report("source=1&sound=on&bot=reconnecting");
 	await expect(
 		page.getByText("A source is loaded but not connected to the bot yet."),

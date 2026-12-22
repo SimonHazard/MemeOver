@@ -132,9 +132,7 @@
 	},
 	"actions": {
 		"clearQueue": "Vider la file",
-		"skipCurrent": "Passer",
-		"queueSizeLabel_one": "en attente",
-		"queueSizeLabel_other": "en attente"
+		"skipCurrent": "Passer"
 	},
 	"playback": {
 		"dockLabel": "Lecture de l’overlay",

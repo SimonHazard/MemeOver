@@ -92,7 +92,8 @@ function MountedCollapsible({
 			<div
 				// A settled open panel stops clipping so focus rings and offset shadows reach past its
 				// edge. A settled closed one leaves the tab order in engines without `inert`.
-				className={cn("min-h-0", !(open && settled) && "overflow-hidden")}
+				// `relative` clips its sr-only inputs, which would otherwise lengthen the page.
+				className={cn("relative min-h-0", !(open && settled) && "overflow-hidden")}
 				style={{ visibility: !open && settled ? "hidden" : undefined }}
 			>
 				{children}
