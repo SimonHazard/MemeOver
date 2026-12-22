@@ -440,26 +440,30 @@ test("only new installs start with surprise and the offer stays local", () => {
 	expect(pickOverlayProfileSettings(migrated)).not.toHaveProperty("offerSurpriseOverlay");
 });
 
-test("v17 keeps its chosen layout and inherits portable surprise controls", () => {
-	const migrated = normalizeSettings({
-		schemaVersion: 17,
-		surpriseOverlay: false,
-		offerSurpriseOverlay: false,
+test("v19 → v20 turns the former surprise controls into the regular text size, once", () => {
+	const saved = (surpriseOverlay: boolean, textSize: number, captionScale: unknown) => ({
+		schemaVersion: 19,
+		surpriseOverlay,
+		textSize,
+		surpriseStyle: { captionScale, avatar: false },
 	});
-	expect(migrated).toMatchObject({
-		surpriseOverlay: false,
-		offerSurpriseOverlay: false,
-		surpriseStyle: { zoomMs: 160 },
-	});
-	const profile = pickStoredProfileSettings({
-		surpriseStyle: { zoomMs: 80, avatar: false, ringColor: "invalid", waveMs: -5 },
-	});
-	expect(profile.surpriseStyle).toMatchObject({
-		zoomMs: 80,
-		avatar: false,
-		ringColor: "#91ff27",
-		waveMs: 320,
-	});
+	for (const [settings, textSize] of [
+		[saved(true, 20, 300), DEFAULT_SETTINGS.textSize],
+		[saved(true, 30, 100), 20],
+		[saved(true, 20, "broken"), DEFAULT_SETTINGS.textSize],
+		[saved(true, 96, 400), 96],
+		[saved(false, 20, 300), 20],
+	] as const) {
+		const migrated = normalizeSettings(settings);
+		expect(migrated).toMatchObject({ surpriseOverlay: settings.surpriseOverlay, textSize });
+		expect(migrated).not.toHaveProperty("surpriseStyle");
+		expect(normalizeSettings(migrated)).toEqual(migrated);
+		// Saved profiles and exports go through the same conversion.
+		expect(pickStoredProfileSettings(settings)).toEqual({
+			surpriseOverlay: settings.surpriseOverlay,
+			textSize,
+		});
+	}
 });
 
 test("v18 → v19 adds opt-in machine-local shortcuts, sanitizes values and stays out of profiles", () => {

@@ -275,7 +275,8 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
 					const media = document.querySelector(".surprise-media");
 					const caption = document.querySelector(".surprise-caption");
 					const last = document.querySelector(".surprise-name > span:last-child");
-					if (media && caption && media.clientWidth)
+					// The media has a size before it is loaded, but stays hidden until then.
+					if (media && caption && getComputedStyle(media).visibility === "visible")
 						frames.push([
 							media.getBoundingClientRect().width / media.clientWidth,
 							caption.getBoundingClientRect().width,

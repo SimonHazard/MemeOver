@@ -1,5 +1,5 @@
 import { DEFAULT_BROWSER_SOURCE_PORT } from "./browser-source-port";
-import { defaultSurpriseStyle, type SurpriseStyle } from "./surprise-style";
+import { SURPRISE_LOOK } from "./built-in-profiles";
 import { DEFAULT_TWITCH_OPTIONS, type TwitchOptions } from "./twitch/options";
 
 export interface MutedAuthor {
@@ -203,12 +203,12 @@ export interface Settings {
 	wsUrl: string;
 	/** When true, reveals advanced fields (custom wsUrl). Off by default to streamline onboarding. */
 	expertMode: boolean;
-	/** Maximum height in surprise mode, or largest dimension in classic mode (% of vmin, 10–90).
+	/** Largest dimension of the media, whatever the look (% of vmin, 10–90).
 	 *  With the fit-box renderer, the media fits a `mediaSize × mediaSize` vmin
 	 *  square while preserving its aspect ratio. */
 	mediaSize: number;
+	/** Surprise look, set by applying a profile. The usual fields below adjust it. */
 	surpriseOverlay: boolean;
-	surpriseStyle: SurpriseStyle;
 	/** Local, never copied into a profile or source link. */
 	offerSurpriseOverlay: boolean;
 	/** Seconds to display each media item (1–30) */
@@ -230,7 +230,7 @@ export interface Settings {
 	textSize: number;
 	/** Where the caption / text sits relative to the media */
 	textPosition: TextPosition;
-	/** Opacity of the media element (0 = invisible, 100 = fully opaque) */
+	/** Opacity of the media, with its author and caption in the Surprise look (0–100) */
 	mediaOpacity: number;
 	/** When true, video/audio overlays stay visible until the media ends (ignores duration timer) */
 	syncMediaDuration: boolean;
@@ -283,7 +283,6 @@ export const OVERLAY_PROFILE_FIELDS = [
 	"maxQueuedPerAuthor",
 	"mediaSize",
 	"surpriseOverlay",
-	"surpriseStyle",
 	"duration",
 	"volume",
 	"position",
@@ -324,7 +323,7 @@ export interface OverlayProfile {
 }
 
 /** Current settings schema version. Bump + add a branch in `migrateSettings` when introducing a breaking change. */
-export const CURRENT_SCHEMA_VERSION = 19;
+export const CURRENT_SCHEMA_VERSION = 20;
 
 /** Error codes returned by `start_browser_source`; anything else is an unexpected failure. */
 export type BrowserSourceStartError =
@@ -351,8 +350,7 @@ export const DEFAULT_SETTINGS: Settings = {
 	wsUrl: DEFAULT_WS_URL,
 	expertMode: false,
 	mediaSize: 60,
-	surpriseOverlay: true,
-	surpriseStyle: defaultSurpriseStyle,
+	...SURPRISE_LOOK,
 	offerSurpriseOverlay: false,
 	duration: 6,
 	volume: 80,
@@ -362,11 +360,8 @@ export const DEFAULT_SETTINGS: Settings = {
 	enabledTypes: { image: true, gif: true, video: true, audio: true, text: true, sticker: true },
 	showBotAppSources: false,
 	schemaVersion: CURRENT_SCHEMA_VERSION,
-	textSize: 20,
-	textPosition: "overlay-bottom",
 	mediaOpacity: 100,
 	syncMediaDuration: false,
-	bgEnabled: false,
 	bgColor: "#000000",
 	bgOpacity: 70,
 	bgBorderColor: "#000000",
@@ -374,7 +369,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	bgBorderWidth: 0,
 	bgBorderRadius: 12,
 	bgPadding: 16,
-	textColor: "#FFFFFF",
 	overlayMonitor: null,
 	floatingReactionsEnabled: true,
 	floatingReactionPreset: "random",

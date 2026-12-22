@@ -459,7 +459,6 @@ test("the preview sample follows the draft before it is saved", async ({ page })
 	await page.getByRole("navigation").getByRole("button", { name: en.tabs.overlay }).click();
 	const stage = page.locator(".memo-preview-stage");
 	const sample = stage.locator(".memo-preview-media");
-	const image = sample.locator("img");
 	async function place() {
 		const [frame, media] = [await stage.boundingBox(), await sample.boundingBox()];
 		if (!frame || !media) throw new Error("The preview sample must be rendered");
@@ -524,9 +523,11 @@ test("the preview sample follows the draft before it is saved", async ({ page })
 	await expect(offscreen).toBeVisible();
 	await button(en.display.reset_offset).click();
 
-	await expect(image).toHaveCSS("opacity", "1");
+	// The opacity fades the whole Surprise group, lettering included.
+	const group = stage.locator(".surprise-stage");
+	await expect(group).toHaveCSS("opacity", "1");
 	await slider(en.display.opacity).press("Home");
-	await expect(image).toHaveCSS("opacity", "0");
+	await expect(group).toHaveCSS("opacity", "0");
 	await expect(stage.getByText(en.display.preview_caption, { exact: true })).toBeVisible();
 	const saved = await page.evaluate(
 		() => JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings,

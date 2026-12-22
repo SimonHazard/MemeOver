@@ -37,6 +37,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.21.0): the Surprise effect is now a built-in overlay profile, listed with MemeOver Classic in Overlay profiles and in the browser source's profile menu. The usual size, position, text, background and opacity settings adjust it. Its switch and separate customization panel are gone: existing custom ring, glow, timing and hidden name, avatar or caption choices are dropped, and the caption size is converted to the regular text size. Switching to Surprise saves the current classic display, which MemeOver Classic restores in full.
+
 - App/site (1.17.18): polish settings motion, shared UI micro-interactions, tab transitions and card icons across Settings windows.
 
 - App/site (1.17.17): destroy the Settings WebView on close to reduce idle memory, move background desktop services to the persistent overlay, and remove Framer Motion from the overlay and browser-source bundles.
@@ -73,6 +75,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 - App/site (1.13.3), bot (1.6.31): update dependencies to the latest compatible patch and minor versions (including React 19.3, Vite 8.4, Astro 7.4, Tauri 2.12.7, discord.js 14.28, Biome 2.6 and Effect 4.1.6), with no breaking change for the APIs in use.
 
 ### Fixed
+
+- App/site (1.21.0): Media size now limits the width as well as the height with the Surprise effect, so a media keeps the same size in both styles and small GIFs are no longer enlarged. Opacity also applies to the name, avatar and caption.
 
 - App/site (1.20.2): keep the Playback Dock pinned to the bottom of narrow Settings windows, in a more compact layout that toasts and the floating preview stay clear of, and show “Overlay ready” in green.
 - Bot (1.7.11): broadcast a Discord media preview once when the pasted Discord CDN link in the message text has expired and Discord refreshes its signed embed URL.

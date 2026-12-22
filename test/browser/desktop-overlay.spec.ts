@@ -135,10 +135,11 @@ test("the settings play both Memo samples on the desktop without storing history
 		}
 		await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640);
 		displayed.add(await image.getAttribute("src"));
-		await expect(image).toHaveCSS("opacity", "0.64");
+		await expect(overlay.locator(".surprise-stage")).toHaveCSS("opacity", "0.64");
 		const bounds = await image.boundingBox();
 		expect(bounds).not.toBeNull();
-		// Surprise mode sizes by height (35vmin tall 16:9 image) and reserves top headroom for the author badge.
+		// 35 % of the 800px side, on the media's largest dimension. The entrance scales the bounds.
+		expect(await image.evaluate((img: HTMLElement) => img.offsetWidth)).toBe(280);
 		expect((bounds?.x ?? 0) + (bounds?.width ?? 0) / 2).toBeGreaterThan(overlayWidth / 2);
 		expect(bounds?.y).toBeLessThan(180);
 		await expect(image).toHaveCount(0, { timeout: 4_000 });
@@ -585,6 +586,37 @@ const picture = {
 		"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='640'></svg>",
 	media_type: "image",
 };
+
+test("the media keeps the same size in the classic and surprise looks", async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 720 });
+	for (const [width, height, mediaSize, expected] of [
+		[1920, 1080, 60, [432, 243]],
+		[1080, 1920, 60, [243, 432]],
+		[1920, 1080, 30, [216, 121.5]],
+		[160, 90, 60, [160, 90]],
+	] as const) {
+		const media_url = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'></svg>`;
+		for (const surpriseOverlay of [false, true]) {
+			await openOverlay(
+				page,
+				{ surpriseOverlay, mediaSize, mediaOpacity: 40 },
+				{ ...picture, media_url, text: "A long caption that wraps. ".repeat(4) },
+			);
+			const image = page.locator('img[draggable="false"]');
+			await expect(image).toBeVisible();
+			// Layout size, as the entrance scales the media.
+			const size = await image.evaluate((el: HTMLElement) => [el.offsetWidth, el.offsetHeight]);
+			expect(Math.abs(size[0] - expected[0])).toBeLessThanOrEqual(1);
+			expect(Math.abs(size[1] - expected[1])).toBeLessThanOrEqual(1);
+			if (!surpriseOverlay) continue;
+			// The author and the caption fade with the media and the caption stays within the size.
+			await expect(page.locator(".surprise-stage")).toHaveCSS("opacity", "0.4");
+			await expect(image).toHaveCSS("opacity", "1");
+			const caption = await page.locator(".surprise-caption").boundingBox();
+			expect(caption?.width).toBeLessThanOrEqual((mediaSize / 100) * 720 + 1);
+		}
+	}
+});
 
 test("surprise keeps right-to-left names in one piece", async ({ page }) => {
 	await openOverlay(

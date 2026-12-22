@@ -1,7 +1,6 @@
 import { normalizeOfficialBotWsUrl } from "@memeover/shared";
 import { DEFAULT_BROWSER_SOURCE_PORT, isValidBrowserSourcePort } from "./browser-source-port";
 import { normalizeMutedAuthors } from "./muted-authors";
-import { defaultSurpriseStyle, surpriseStyleSchema } from "./surprise-style";
 import { normalizeTwitchOptions } from "./twitch/options";
 import {
 	CONNECTION_NOTIFICATION_POSITIONS,
@@ -199,6 +198,20 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	out.volume = clampNumber(out.volume, 0, 100, DEFAULT_SETTINGS.volume);
 	out.positionOffsetX = clampNumber(out.positionOffsetX, -20, 20, DEFAULT_SETTINGS.positionOffsetX);
 	out.positionOffsetY = clampNumber(out.positionOffsetY, -20, 20, DEFAULT_SETTINGS.positionOffsetY);
+	// v19 → v20: Surprise uses the regular settings. Profiles, exports and source links have no
+	// version of their own, so its former style object identifies them. Captions were multiplied by
+	// `captionScale` over a media almost twice as wide, hence the 2/3.
+	const formerStyle = out.surpriseStyle;
+	delete out.surpriseStyle;
+	if (
+		out.surpriseOverlay === true &&
+		typeof out.textSize === "number" &&
+		formerStyle &&
+		typeof formerStyle === "object"
+	) {
+		const { captionScale } = formerStyle as Record<string, unknown>;
+		out.textSize *= (clampNumber(captionScale, 100, 400, 300) / 100) * (2 / 3);
+	}
 	out.textSize = clampNumber(out.textSize, 12, 96, DEFAULT_SETTINGS.textSize);
 	out.mediaOpacity = clampNumber(out.mediaOpacity, 0, 100, DEFAULT_SETTINGS.mediaOpacity);
 	out.bgOpacity = clampNumber(out.bgOpacity, 0, 100, DEFAULT_SETTINGS.bgOpacity);
@@ -222,8 +235,6 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	const existing = saved && typeof saved === "object" && !Array.isArray(saved);
 	if (existing && typeof out.surpriseOverlay !== "boolean") out.surpriseOverlay = false;
 	out.offerSurpriseOverlay = (existing && savedVersion < 17) || out.offerSurpriseOverlay === true;
-	// v18 adds portable controls for the surprise entrance.
-	out.surpriseStyle = surpriseStyleSchema.safeParse(out.surpriseStyle).data ?? defaultSurpriseStyle;
 	// Every on/off display preference: anything but a real boolean falls back to its default.
 	for (const field of OVERLAY_PROFILE_FIELDS) {
 		if (typeof DEFAULT_SETTINGS[field] === "boolean" && typeof out[field] !== "boolean") {

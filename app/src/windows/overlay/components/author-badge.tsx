@@ -2,7 +2,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/
 import { DURATION } from "@memeover/ui/lib/motion";
 
 import type { CSSProperties } from "react";
-import type { SurpriseStyle } from "@/shared/surprise-style";
 import { BADGE_ENTER_DELAY_S } from "./overlay-motion";
 
 // Lands just after the media pop has started: the media reads first, then who sent it.
@@ -24,15 +23,7 @@ export function fallbackAvatarColor(authorId: string): string {
 	return FALLBACK_COLORS[Math.abs(hash) % FALLBACK_COLORS.length];
 }
 
-const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter() : undefined;
-// One box per letter would reverse these names and unjoin their letters.
-const RIGHT_TO_LEFT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
-
 interface AuthorBadgeProps {
-	surpriseSize?: string;
-	surprise?: SurpriseStyle;
-	still?: boolean;
-	edge?: string;
 	authorId: string;
 	username: string;
 	displayName?: string;
@@ -42,10 +33,6 @@ interface AuthorBadgeProps {
 }
 
 export function AuthorBadge({
-	surpriseSize,
-	surprise,
-	still,
-	edge,
 	authorId,
 	username,
 	displayName,
@@ -53,53 +40,6 @@ export function AuthorBadge({
 	maxWidth,
 }: AuthorBadgeProps) {
 	const name = displayName ?? username;
-	const reduceMotion =
-		typeof window !== "undefined" &&
-		typeof window.matchMedia === "function" &&
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-	if (surpriseSize && surprise) {
-		return (
-			<div
-				className="surprise-author"
-				data-edge={edge}
-				style={{ fontSize: surpriseSize, maxWidth }}
-			>
-				{surprise.avatar && (
-					<Avatar className="surprise-avatar">
-						<AvatarImage src={avatarUrl} alt="" />
-						<AvatarFallback
-							style={{ backgroundColor: fallbackAvatarColor(authorId), fontSize: "0.8em" }}
-						>
-							{name.charAt(0).toUpperCase()}
-						</AvatarFallback>
-					</Avatar>
-				)}
-				{surprise.name && (
-					<span
-						className="surprise-name"
-						style={{ textTransform: surprise.caps ? "uppercase" : "none" }}
-					>
-						{still ||
-						!surprise.waveMs ||
-						!surprise.waveHeight ||
-						reduceMotion ||
-						!graphemes ||
-						RIGHT_TO_LEFT.test(name)
-							? name
-							: Array.from(graphemes.segment(name), ({ segment, index }, order) => (
-									<span
-										key={index}
-										style={{ animationDelay: `${Math.min(order, 16) * surprise.staggerMs}ms` }}
-									>
-										{segment}
-									</span>
-								))}
-					</span>
-				)}
-			</div>
-		);
-	}
 
 	return (
 		<div

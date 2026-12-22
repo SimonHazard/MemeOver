@@ -52,7 +52,7 @@ export function StickyPreview() {
 								type="button"
 								onClick={() => setReplay((n) => n + 1)}
 							>
-								{t("surprise.replay")}
+								{t("display.surprise_replay")}
 							</NbButton>
 						)}
 					</>

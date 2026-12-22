@@ -1,4 +1,5 @@
 import { Store } from "@tauri-apps/plugin-store";
+import { CLASSIC_PROFILE_ID } from "./built-in-profiles";
 import {
 	normalizeProfile,
 	parseOverlayProfileImport,
@@ -26,9 +27,9 @@ export async function saveOverlayProfiles(profiles: OverlayProfile[]): Promise<v
 	await store.save();
 }
 
-/** Both desktop windows can run the same migration on startup. Accepting Surprise replaces it. */
+/** Both desktop windows can run the same migration on startup. Leaving a classic look replaces it. */
 export async function backupClassicOverlay(settings: OverlayProfileSettings, replace = false) {
-	const id = "memeover-before-surprise";
+	const id = CLASSIC_PROFILE_ID;
 	const profiles = await loadOverlayProfiles();
 	if (!replace && profiles.some((profile) => profile.id === id)) return;
 	const now = Date.now();

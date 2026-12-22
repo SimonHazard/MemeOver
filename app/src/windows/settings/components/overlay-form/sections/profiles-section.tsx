@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ConfirmActionButton } from "@/components/confirm-action-button";
 import { AnimatedList } from "@/components/motion/animated-list";
+import { withBuiltInProfiles } from "@/shared/built-in-profiles";
 import {
 	pickOverlayProfileSettings,
 	resolveOverlayProfileSettings,
@@ -122,7 +123,19 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 		onError: () => toast.error(t("toast.profileApplyError")),
 	});
 
-	const profiles = profilesQuery.data ?? [];
+	const [surprise, classic, ...profiles] = withBuiltInProfiles(profilesQuery.data ?? []);
+	const builtIn = [
+		{
+			profile: { ...surprise, name: t("display.surprise") },
+			hint: t("display.surprise_profile_hint"),
+			used: currentSettings.surpriseOverlay,
+		},
+		{
+			profile: classic,
+			hint: t(classic.updatedAt ? "display.classic_saved_hint" : "display.classic_hint"),
+			used: !currentSettings.surpriseOverlay,
+		},
+	];
 	const trimmedName = profileName.trim();
 	const canCreate = trimmedName.length > 0 && !createMutation.isPending;
 	const isBusy =
@@ -154,6 +167,45 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 
 	return (
 		<div className="flex flex-col gap-5">
+			<section className="flex flex-col gap-3" aria-labelledby="built-in-profiles">
+				<h3 id="built-in-profiles" className="font-display text-xs tracking-wide">
+					{t("display.profile_built_in")}
+				</h3>
+				{builtIn.map(({ profile, hint, used }) => (
+					<div
+						key={profile.id}
+						className="flex flex-wrap items-center gap-3 rounded-md border bg-background/60 p-3"
+					>
+						<div className="min-w-48 flex-1">
+							<p className="flex flex-wrap items-center gap-2 font-medium">
+								{profile.name}
+								{used && (
+									<span className="rounded-full border border-foreground px-2 text-xs">
+										{t("display.profile_current_style")}
+									</span>
+								)}
+							</p>
+							<p className="text-xs text-muted-foreground">{hint}</p>
+						</div>
+						{!used && (
+							<NbButton
+								type="button"
+								size="sm"
+								disabled={isBusy || profilesQuery.isPending}
+								aria-label={t("display.profile_apply_named", { name: profile.name })}
+								onClick={() => applyMutation.mutate(profile)}
+							>
+								<Check data-icon="inline-start" aria-hidden="true" />
+								{t("display.profile_apply")}
+							</NbButton>
+						)}
+					</div>
+				))}
+			</section>
+
+			<Separator />
+
+			<h3 className="font-display text-xs tracking-wide">{t("display.profile_own")}</h3>
 			<form
 				className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
 				onSubmit={(event) => {
@@ -200,8 +252,6 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 					/>
 				</div>
 			</form>
-
-			<Separator />
 
 			<AnimatedList
 				items={profiles}
