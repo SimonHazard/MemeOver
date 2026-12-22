@@ -290,6 +290,11 @@
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 	cursor: pointer;
+	transition:
+		background-color 150ms var(--ease-out),
+		border-color 150ms var(--ease-out),
+		color 150ms var(--ease-out),
+		scale 150ms var(--ease-out);
 }
 
 .memo-film-frame[aria-disabled="true"] {
@@ -309,6 +314,33 @@
 
 .memo-film-frame:not([aria-disabled="true"]):hover {
 	background: #553c63;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.memo-film-frame:not([aria-disabled="true"]):active {
+		scale: 0.96;
+	}
+
+	.memo-projected-stage .memo-projection > *,
+	.memo-projected-stage .memo-frame-caption {
+		animation: memo-frame-enter 160ms var(--ease-out) backwards;
+	}
+}
+
+@keyframes memo-frame-enter {
+	from {
+		opacity: 0.35;
+		translate: var(--frame-dir, 0px) 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.memo-film-frame {
+		transition:
+			background-color 120ms ease,
+			border-color 120ms ease,
+			color 120ms ease;
+	}
 }
 
 .memo-film-image,
@@ -436,9 +468,8 @@
 		display: grid;
 	}
 
-	.memo-reel-empty {
-		display: grid;
-		align-content: center;
+	.memo-history-reel:has(.memo-reel-empty) {
+		align-self: start;
 	}
 
 	.memo-club {
@@ -446,13 +477,7 @@
 	}
 
 	.memo-club-poster {
-		--memo-club-padding: clamp(1rem, 4cqi, 1.5rem);
-		grid-template-columns: minmax(0, 1fr) auto;
-		grid-template-areas:
-			"mascot count"
-			"copy copy";
-		align-items: center;
-		row-gap: 0.9rem;
+		--memo-club-padding: 1.15rem;
 	}
 
 	.memo-club:not([data-editor-open]) .memo-club-poster {
@@ -461,15 +486,16 @@
 	}
 
 	.memo-club-mascot {
+		align-self: start;
 		width: 2.75rem;
 	}
 
 	.memo-club-name {
-		font-size: clamp(1.5rem, 1rem + 4cqi, 2.5rem);
+		font-size: clamp(1.3rem, 4.7cqi, 2rem);
 	}
 
 	.memo-club-name-fallback {
-		font-size: clamp(1.25rem, 0.8rem + 3cqi, 1.875rem);
+		font-size: clamp(1.3rem, 4.7cqi, 2rem);
 	}
 
 	.memo-projection {
@@ -497,4 +523,45 @@
 	.memo-projected-item {
 		grid-template-columns: minmax(0, 1fr);
 	}
+}
+
+/* The inactive code form stays mounted to preserve drafts, even during tab exits. */
+.memo-connection-methods [data-slot="tabs-panel"]:not([data-selected]) {
+	display: none;
+}
+.memo-club-editor .memo-signed-in {
+	background: transparent;
+	color: var(--foreground);
+	/* Dropping the 2px border instead would shift the card before its height animates. */
+	margin-inline: -2px;
+	border-color: transparent;
+}
+.memo-club-editor .memo-signed-in > div > div {
+	padding: calc(0.5rem - 2px) 0 0;
+}
+.memo-club-editor .memo-connection-methods [data-slot="tabs-list"] {
+	width: 100%;
+}
+.memo-club-editor .memo-connection-methods [data-slot="tabs-tab"] {
+	flex: 1;
+}
+.memo-club-editor .memo-signed-in ul > li {
+	padding-block: 0.15rem;
+}
+.memo-reel-empty {
+	display: grid;
+	justify-items: center;
+	align-content: center;
+	text-align: center;
+	padding: 1.75rem 1.25rem;
+	border: 2px solid var(--foreground);
+	border-radius: 1.1rem;
+	box-shadow: 4px 5px var(--nb-shadow);
+}
+.memo-reel-empty img {
+	margin-bottom: 0.65rem;
+}
+.memo-reel-empty p {
+	max-width: 39ch;
+	text-wrap: balance;
 }

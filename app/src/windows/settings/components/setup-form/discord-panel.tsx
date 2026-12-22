@@ -82,7 +82,6 @@ export function DiscordPanel({
 	if (discord.error && discord.error !== shownError) setShownError(discord.error);
 
 	return (
-		// The violet surface and its border come from the Discord tab's frame.
 		<AutoHeight className="font-text" contentClassName="flex flex-col gap-3">
 			<AnimatePresence initial={false}>
 				{discord.error && (
@@ -231,7 +230,7 @@ function SignedIn({
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 				<Monogram label={name ?? "?"} className="rounded-full bg-primary-300" />
 				<p className="min-w-0 flex-1 basis-32 leading-tight">
-					<span className="block text-xs text-white/80">{t("discordLogin.accountLabel")}</span>
+					<span className="block text-xs opacity-85">{t("discordLogin.accountLabel")}</span>
 					{name && <span className="block truncate font-semibold">{name}</span>}
 				</p>
 				<div className="flex items-center gap-2">
@@ -319,7 +318,7 @@ function SignedIn({
 				)}
 			</div>
 
-			<p className="text-xs text-white/80">{t("discordLogin.refreshHint")}</p>
+			<p className="text-xs opacity-85">{t("discordLogin.refreshHint")}</p>
 		</div>
 	);
 }

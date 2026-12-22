@@ -1,12 +1,21 @@
 import { Toaster, type ToasterProps } from "@memeover/ui/components/ui/sonner";
+import { EASE_OUT } from "@memeover/ui/lib/motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { createRootRoute, Outlet, useMatches } from "@tanstack/react-router";
+import { useLayoutEffect, useRef } from "react";
 import { ThemeProvider, useTheme } from "@/components/theme";
 import { TabNav } from "@/windows/settings/components/tab-nav";
 import { WhatsNewOnUpdate } from "@/windows/settings/components/whats-new";
 import { pageWork } from "@/windows/settings/settings-close";
 import appCss from "../App.css?url";
 import "./settings-toaster.css";
+
+const ROUTE_ORDER = ["/", "/overlay", "/stream", "/server", "/settings"] as const;
+const ROUTE_EASE = `cubic-bezier(${EASE_OUT.join(",")})`;
+
+function routeIndex(pathname: string): number {
+	return ROUTE_ORDER.indexOf(pathname as (typeof ROUTE_ORDER)[number]);
+}
 
 // ─── Themed toaster — must live inside ThemeProvider ──────────────────────────
 
@@ -27,17 +36,61 @@ pageWork.add(() => queryClient.isMutating() > 0);
 
 // ─── Root layout ──────────────────────────────────────────────────────────────
 
+function RouteTransition() {
+	// The location changes before a lazy page is ready; the matches change with the rendered page.
+	const pathname = useMatches({ select: (matches) => matches[matches.length - 1].pathname });
+	const stageRef = useRef<HTMLDivElement>(null);
+	const prevPath = useRef(pathname);
+	const activeAnim = useRef<Animation | null>(null);
+
+	useLayoutEffect(() => {
+		const previous = prevPath.current;
+		prevPath.current = pathname;
+		if (previous === pathname) return;
+
+		const prevIdx = routeIndex(previous);
+		const nextIdx = routeIndex(pathname);
+		if (prevIdx === -1 || nextIdx === -1 || prevIdx === nextIdx) return;
+
+		const stage = stageRef.current;
+		if (!stage) return;
+
+		activeAnim.current?.cancel();
+		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		if (reduce) return;
+
+		const dir = nextIdx > prevIdx ? 1 : -1;
+		// Even a zero translate makes the stage the containing block for the fixed preview.
+		// Match the floating dock breakpoint in settings-pages.css.
+		const fixedPreview =
+			pathname === "/overlay" &&
+			window.matchMedia("(36rem <= width < 48rem) and (min-height: 28rem)").matches;
+		const frames: PropertyIndexedKeyframes = { opacity: [0.88, 1] };
+		if (!fixedPreview) frames.translate = [`${dir * 6}px 0`, "0px 0"];
+		activeAnim.current = stage.animate(frames, { duration: 150, easing: ROUTE_EASE });
+		return () => {
+			activeAnim.current?.cancel();
+			activeAnim.current = null;
+		};
+	}, [pathname]);
+
+	return (
+		<div ref={stageRef} className="flex-1">
+			<Outlet />
+		</div>
+	);
+}
+
 function RootLayout() {
 	return (
 		<ThemeProvider>
 			<QueryClientProvider client={queryClient}>
 				<ThemedToaster richColors closeButton position="bottom-right" />
 				<WhatsNewOnUpdate />
-				<main className="flex min-h-screen flex-col bg-background">
+				{/* The tab transition starts past the edge: clip it so no scrollbar flashes. */}
+				<main className="flex min-h-screen flex-col overflow-x-clip bg-background">
 					<TabNav />
-					<div className="flex-1">
-						<Outlet />
-					</div>
+					<RouteTransition />
 				</main>
 			</QueryClientProvider>
 		</ThemeProvider>

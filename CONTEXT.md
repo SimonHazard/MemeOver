@@ -18,7 +18,7 @@ MemeOver puts Discord media, text and reactions over a player’s desktop. Strea
 
 | Surface | Shipped design decision |
 | --- | --- |
-| Settings | The operator sees controls and persistent status here. A guild pause appears beside the [overlay controls](app/src/windows/settings/components/overlay-form/sections/overlay-controls.tsx). Tab content switches immediately while the [active tab indicator](app/src/windows/settings/components/tab-nav.tsx) can move. |
+| Settings | The operator sees controls and persistent status here. A guild pause appears beside the [overlay controls](app/src/windows/settings/components/overlay-form/sections/overlay-controls.tsx). Tab content is interactive immediately, with a [short fade](app/src/routes/__root.tsx), while the [active tab indicator](app/src/windows/settings/components/tab-nav.tsx) can move. |
 | Desktop overlay | Media and reactions appear over the user’s activity. A guild pause leaves the overlay free of banners. Enabled arrival notifications can still appear during a pause and respect the user’s duration and corner. [Notification regressions](test/browser/notifications.spec.ts) |
 | Browser source | Viewers see the media on a transparent scene. Desktop and source share the [media stage](app/src/windows/overlay/OverlayStage.tsx). The [source page](app/src/windows/browser-source/BrowserSourceApp.tsx) owns the temporary preview aids. |
 | Site | Explain shipped behavior to prospective users. Both languages share the [home page](site/src/components/home-page.astro). Describe which player receives a feature when that affects what viewers will see. |

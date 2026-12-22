@@ -1,9 +1,18 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components/ui/tooltip";
-import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	type KeyboardEvent,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatTime } from "@/shared/helpers";
 import type { HistoryItem } from "@/shared/history";
 import { getMediaExpiresAt, isMediaExpired } from "@/shared/history-expiry";
+import ghost from "../../assets/memo-demo-ghost.svg";
 import { getMediaConfig, HistoryItemCard, HistoryItemImage } from "./history-item";
 
 function frameKey(item: HistoryItem) {
@@ -63,6 +72,20 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 	const available = frames.filter((frame) => !frame.expired);
 	const current = frames.find((frame) => frame.key === selectedKey) ?? available[0] ?? frames[0];
 	const activeKey = current?.key;
+	const activeIndex = frames.findIndex((frame) => frame.key === activeKey);
+	const prevFrame = useRef<{ key?: string; index: number }>({
+		key: activeKey,
+		index: activeIndex,
+	});
+	const frameDirection = useRef(0);
+	if (prevFrame.current.key !== activeKey) {
+		if (prevFrame.current.key !== undefined && activeIndex >= 0 && prevFrame.current.index >= 0) {
+			frameDirection.current = activeIndex >= prevFrame.current.index ? 1 : -1;
+		} else {
+			frameDirection.current = 0;
+		}
+		prevFrame.current = { key: activeKey, index: activeIndex };
+	}
 	const tabStopKey = frames.find((frame) => frame.key === focusKey)?.key ?? activeKey;
 	const nextExpiry = available.reduce(
 		(earliest, frame) => Math.min(earliest, frame.expiresAt ?? Infinity),
@@ -167,24 +190,31 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 						</span>
 					)}
 					{current && (
-						<HistoryItemCard
-							item={current.item}
-							expired={current.expired}
-							disabled={disabled}
-							onMuteAuthor={onMuteAuthor}
-							onReplay={(item) => {
-								if (!isMediaExpired(item, Date.now())) onReplay(item);
-							}}
-						/>
+						<div
+							key={current.key}
+							className={frameDirection.current !== 0 ? "memo-projected-stage" : undefined}
+							style={
+								frameDirection.current !== 0
+									? ({ "--frame-dir": `${frameDirection.current * 6}px` } as CSSProperties)
+									: undefined
+							}
+						>
+							<HistoryItemCard
+								item={current.item}
+								expired={current.expired}
+								disabled={disabled}
+								onMuteAuthor={onMuteAuthor}
+								onReplay={(item) => {
+									if (!isMediaExpired(item, Date.now())) onReplay(item);
+								}}
+							/>
+						</div>
 					)}
 				</div>
 			) : (
-				<div
-					ref={emptyState}
-					tabIndex={-1}
-					className="memo-reel-empty border-l-4 border-primary bg-card px-4 py-4"
-				>
-					<p className="font-text text-sm font-semibold">{t("history.empty")}</p>
+				<div ref={emptyState} tabIndex={-1} className="memo-reel-empty bg-card">
+					<img src={ghost} alt="" width="160" height="90" />
+					<p className="font-text font-semibold">{t("history.empty")}</p>
 					{!disabled && (
 						<p className="mt-1 font-text text-sm text-muted-foreground">{t("history.emptyHint")}</p>
 					)}

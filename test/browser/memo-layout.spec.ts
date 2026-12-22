@@ -86,6 +86,95 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 	});
 }
 
+test("the fixed preview stays anchored during the overlay tab fade", async ({ page }) => {
+	await page.setViewportSize({ width: 640, height: 600 });
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto(fixture);
+	// Freeze the entrance on mount so even a slow browser measures the transition.
+	const tab = page.getByRole("button", { name: en.tabs.overlay, exact: true });
+	const sample = await tab.evaluateHandle(() => {
+		const observer = new MutationObserver(() => {
+			const dock = document.querySelector(".memo-preview-dock");
+			const stage = dock?.closest("main > div");
+			const animation = stage?.getAnimations()[0];
+			if (!dock || !stage || !animation) return;
+			observer.disconnect();
+			animation.pause();
+			animation.currentTime = 0;
+			const { bottom, right } = dock.getBoundingClientRect();
+			const opacity = Number(getComputedStyle(stage).opacity);
+			animation.finish();
+			const end = dock.getBoundingClientRect();
+			result.frame = { opacity, dx: right - end.right, dy: bottom - end.bottom };
+		});
+		const result: { frame?: { opacity: number; dx: number; dy: number } } = {};
+		observer.observe(document.body, { childList: true, subtree: true });
+		return result;
+	});
+	await tab.click();
+	await expect(page.locator(".memo-preview-dock")).toHaveCSS("position", "fixed");
+	const frame = await sample.evaluate((result) => result.frame);
+	expect(frame?.opacity).toBeLessThan(1);
+	expect(frame).toMatchObject({ dx: 0, dy: 0 });
+});
+
+test("the tab fade starts on the new page without widening the window", async ({ page }) => {
+	await page.setViewportSize({ width: 960, height: 800 });
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto(fixture);
+	const outgoing = page.locator(".memo-dashboard-layout");
+	await expect(outgoing).toBeVisible();
+	const starts = await page.evaluateHandle(() => {
+		const starts: { outgoing: boolean; overflow: number }[] = [];
+		const animate = Element.prototype.animate;
+		Element.prototype.animate = function (...args) {
+			const animation = animate.apply(this, args);
+			if (this.matches("main > div")) {
+				const { scrollWidth, clientWidth } = document.documentElement;
+				starts.push({
+					outgoing: document.querySelector(".memo-dashboard-layout") !== null,
+					overflow: scrollWidth - clientWidth,
+				});
+			}
+			return animation;
+		};
+		return starts;
+	});
+	await page.getByRole("button", { name: en.tabs.stream, exact: true }).click();
+	await expect(outgoing).toBeHidden();
+	await expect.poll(() => starts.jsonValue()).toEqual([{ outgoing: false, overflow: 0 }]);
+});
+
+for (const signedIn of [false, true]) {
+	test(`switching the connection method slides the history without a jump (${signedIn ? "server list" : "sign-in"})`, async ({
+		page,
+	}) => {
+		await page.setViewportSize({ width: 800, height: 900 });
+		await page.emulateMedia({ reducedMotion: "no-preference" });
+		await page.addInitScript((signedIn) => {
+			localStorage.setItem("connection-method", "discord");
+			localStorage.setItem("test-discord-status", "available");
+			if (signedIn) localStorage.setItem("test-discord-signed-in", "1");
+		}, signedIn);
+		await page.goto(fixture);
+		const history = page.getByRole("heading", { name: en.history.title, exact: true });
+		const change = page.getByRole("button", { name: en.connection.change, exact: true });
+		// Sampling the opening also waits for it to end.
+		await sampleCardPositions(change, history);
+		for (const name of [en.connection.methodCode, en.connection.methodDiscord]) {
+			const tab = page.getByRole("tab", { name, exact: true });
+			const frames = await sampleCardPositions(tab, history);
+			const [start, end] = [frames[0], frames[frames.length - 1]];
+			expect(Math.abs(end - start)).toBeGreaterThan(50);
+			expect(frames.some((top) => Math.min(Math.abs(top - start), Math.abs(top - end)) > 5)).toBe(
+				true,
+			);
+			expect(Math.min(...frames)).toBeGreaterThan(Math.min(start, end) - 1);
+			expect(Math.max(...frames)).toBeLessThan(Math.max(start, end) + 1);
+		}
+	});
+}
+
 test("the compact preview docks independently of the overlay draft", async ({ page }) => {
 	await page.setViewportSize({ width: 640, height: 844 });
 	await page.goto(fixture);
@@ -301,7 +390,8 @@ test("all five routes fit a narrow French window and its short dialogs can scrol
 		if (key === "overlay" || key === "stream") {
 			await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
 		}
-		await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+		// The page clips sideways overflow, so only its own box still reports it.
+		await expect.poll(() => page.locator("main").evaluate((main) => main.scrollWidth)).toBe(390);
 	}
 	const settings = nav.getByRole("button", { name: fr.tabs.settings, exact: true });
 	await settings.click();

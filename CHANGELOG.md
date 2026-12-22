@@ -30,6 +30,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.17.18): polish settings motion, shared UI micro-interactions, tab transitions and card icons across Settings windows.
+
 - App/site (1.17.17): destroy the Settings WebView on close to reduce idle memory, move background desktop services to the persistent overlay, and remove Framer Motion from the overlay and browser-source bundles.
 
 - App/site (1.17.16), bot (1.7.13): update dependencies and tooling (TypeScript 7.1, Biome 2.6.11, Astro 7.5, Tauri 2.13.1, Elysia 2 RC.10, Effect 4.2.1, ui-sdk beta.26 and Framer Motion 15).

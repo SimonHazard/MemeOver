@@ -3,9 +3,9 @@ import { cn } from "@memeover/ui/lib/utils";
 import type { FileRoutesByPath } from "@tanstack/react-router";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { isTauri } from "@tauri-apps/api/core";
-import { motion, useReducedMotion } from "framer-motion";
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { LayoutDashboard, Monitor, Radio, Server, Settings } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/shared/store";
 import "./tab-nav-chrome.css";
@@ -20,8 +20,8 @@ interface TabDef {
 	labelKey: string;
 }
 
-// The same spring follows route changes. A resized tab row is measured and snapped.
-const PILL_SPRING = { type: "spring", duration: 0.3, bounce: 0.15 } as const;
+// One shared layoutId spring glides between tabs and stays interruptible on rapid switches.
+const PILL_SPRING = { type: "spring", duration: 0.34, bounce: 0.14 } as const;
 
 // ─── Tab definitions ──────────────────────────────────────────────────────────
 
@@ -40,104 +40,75 @@ export function TabNav() {
 	const navigate = useNavigate();
 	const { t } = useTranslation();
 	const updateAvailable = useAppStore((s) => s.updateAvailable);
-	const groupRef = useRef<HTMLDivElement>(null);
-	const reducedMotion = useReducedMotion();
+	const navRef = useRef<HTMLElement>(null);
+	const reducedMotion = useReducedMotion() === true;
 	const nativeTitlebar = isTauri() && navigator.userAgent.includes("Macintosh");
-	const [pill, setPill] = useState<{
-		x: number;
-		y: number;
-		width: number;
-		height: number;
-		move: boolean;
-		revision: number;
-	}>();
 
 	useLayoutEffect(() => {
-		const group = groupRef.current;
-		const nav = group?.parentElement;
-		if (!group || !nav) return;
+		const nav = navRef.current;
+		if (!nav) return;
 		const root = document.documentElement;
-		function measure(move: boolean, force = false) {
-			if (nav) root.style.setProperty("--memo-nav-height", `${nav.offsetHeight}px`);
-			const active = group?.querySelector<HTMLButtonElement>(
-				`button[data-route="${CSS.escape(pathname)}"]`,
-			);
-			if (!active) return;
-			const { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height } = active;
-			setPill((current) =>
-				!force &&
-				current &&
-				current.x === x &&
-				current.y === y &&
-				current.width === width &&
-				current.height === height
-					? current
-					: { x, y, width, height, move, revision: (current?.revision ?? 0) + (move ? 0 : 1) },
-			);
-		}
-		measure(document.hasFocus());
-		// Font loading and wrapping can change the active tab without changing its route.
-		const observer = new ResizeObserver(() => measure(false));
+		const measure = () => root.style.setProperty("--memo-nav-height", `${nav.offsetHeight}px`);
+		measure();
+		const observer = new ResizeObserver(measure);
 		observer.observe(nav);
-		observer.observe(group);
-		for (const tab of group.querySelectorAll("button")) observer.observe(tab);
-		const snap = () => measure(false, true);
-		window.addEventListener("resize", snap);
-		return () => {
-			observer.disconnect();
-			window.removeEventListener("resize", snap);
-		};
-	}, [pathname]);
+		return () => observer.disconnect();
+	}, []);
 
 	return (
-		<nav className="memo-tab-nav" data-tauri-drag-region={nativeTitlebar ? "deep" : undefined}>
-			<div className="memo-tab-group" ref={groupRef}>
-				{pill && (
-					<motion.span
-						key={pill.revision}
-						initial={false}
-						animate={{ x: pill.x, y: pill.y, width: pill.width, height: pill.height }}
-						transition={pill.move && !reducedMotion ? PILL_SPRING : { duration: 0 }}
-						className="memo-tab-pill absolute left-0 top-0 rounded-full"
-						aria-hidden="true"
-					/>
-				)}
-				{TABS.map((tab) => {
-					const isActive = pathname === tab.route;
-					const Icon = tab.icon;
-					const showUpdateDot = tab.route === "/settings" && updateAvailable;
-					return (
-						<Button
-							key={tab.route}
-							variant="ghost"
-							size="sm"
-							onClick={() => navigate({ to: tab.route })}
-							data-route={tab.route}
-							aria-current={isActive ? "page" : undefined}
-							className={cn(
-								"relative h-9 gap-1.5 rounded-full border-transparent bg-transparent text-[13px] font-text font-semibold cursor-pointer",
-								isActive
-									? "memo-tab-active hover:bg-transparent dark:hover:bg-transparent"
-									: "text-muted-foreground hover:text-foreground hover:bg-accent",
-							)}
-						>
-							<span className="memo-tab-content">
-								<Icon className="h-3.5 w-3.5" aria-hidden="true" />
-								{t(tab.labelKey)}
-							</span>
-							{showUpdateDot && (
-								<span className="pointer-events-none absolute -top-1 -right-1 flex size-2.5">
-									<span
-										className="absolute inline-flex h-full w-full rounded-full bg-secondary-500 opacity-75 motion-safe:animate-ping"
-										style={{ animationIterationCount: 2 }}
+		<nav
+			ref={navRef}
+			className="memo-tab-nav"
+			data-tauri-drag-region={nativeTitlebar ? "deep" : undefined}
+		>
+			<LayoutGroup id="memo-tab-nav">
+				<div className="memo-tab-group">
+					{TABS.map((tab) => {
+						const isActive = pathname === tab.route;
+						const Icon = tab.icon;
+						const showUpdateDot = tab.route === "/settings" && updateAvailable;
+						return (
+							<Button
+								key={tab.route}
+								variant="ghost"
+								size="sm"
+								onClick={() => navigate({ to: tab.route })}
+								data-route={tab.route}
+								aria-current={isActive ? "page" : undefined}
+								className={cn(
+									"relative h-9 gap-1.5 rounded-full border-transparent bg-transparent text-[13px] font-text font-semibold cursor-pointer active:scale-100",
+									isActive
+										? "memo-tab-active hover:bg-transparent dark:hover:bg-transparent"
+										: "text-muted-foreground hover:text-foreground hover:bg-accent/80",
+								)}
+							>
+								{isActive && (
+									<motion.span
+										layoutId="tab-nav-pill"
+										transition={reducedMotion ? { duration: 0 } : PILL_SPRING}
+										className="memo-tab-pill absolute inset-0 rounded-full"
+										style={{ borderRadius: 9999 }}
+										aria-hidden="true"
 									/>
-									<span className="relative inline-flex size-2.5 rounded-full bg-secondary-500 border border-foreground" />
+								)}
+								<span className="memo-tab-content relative z-10 transition-transform duration-150 ease-out">
+									<Icon className="h-3.5 w-3.5" aria-hidden="true" />
+									{t(tab.labelKey)}
 								</span>
-							)}
-						</Button>
-					);
-				})}
-			</div>
+								{showUpdateDot && (
+									<span className="pointer-events-none absolute -top-1 -right-1 z-20 flex size-2.5">
+										<span
+											className="absolute inline-flex h-full w-full rounded-full bg-secondary-500 opacity-75 motion-safe:animate-ping"
+											style={{ animationIterationCount: 2 }}
+										/>
+										<span className="relative inline-flex size-2.5 rounded-full bg-secondary-500 border border-foreground" />
+									</span>
+								)}
+							</Button>
+						);
+					})}
+				</div>
+			</LayoutGroup>
 		</nav>
 	);
 }

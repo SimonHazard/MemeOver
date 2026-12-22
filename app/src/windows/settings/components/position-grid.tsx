@@ -1,5 +1,6 @@
 import { ToggleGroup, ToggleGroupItem } from "@memeover/ui/components/ui/toggle-group";
 import { cn } from "@memeover/ui/lib/utils";
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import {
 	ArrowDown,
 	ArrowDownLeft,
@@ -14,6 +15,8 @@ import {
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { OverlayPosition } from "@/shared/types";
+
+const GRID_SPRING = { type: "spring", duration: 0.24, bounce: 0.12 } as const;
 
 const POSITIONS: Array<{ value: OverlayPosition; icon: ReactNode; labelKey: string; cls: string }> =
 	[
@@ -79,11 +82,11 @@ export const POSITION_LABEL_KEYS = Object.fromEntries(
 ) as Record<OverlayPosition, string>;
 
 const ITEM_BASE = [
-	"relative flex h-8 w-full items-center justify-center p-0",
+	"group/pos relative flex h-8 w-full items-center justify-center p-0",
 	"rounded-sm! border border-border bg-accent/50 text-muted-foreground",
-	"transition-[background-color,border-color,color] duration-75 ease-out",
+	"transition-[background-color,border-color,color] duration-150 ease-out",
 	"hover:border-foreground hover:text-foreground",
-	"data-pressed:border-foreground data-pressed:bg-primary data-pressed:text-primary-foreground",
+	"data-pressed:border-foreground data-pressed:text-primary-foreground",
 	"data-pressed:ring-1 data-pressed:ring-foreground",
 	"focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 ].join(" ");
@@ -95,26 +98,42 @@ interface PositionGridProps {
 
 export function PositionGrid({ value, onChange }: PositionGridProps) {
 	const { t } = useTranslation();
+	const reduced = useReducedMotion() === true;
 
 	return (
-		<ToggleGroup
-			value={[value]}
-			onValueChange={([next]) => {
-				if (next) onChange(next);
-			}}
-			className="memo-position-grid grid w-full grid-cols-3 grid-rows-3 gap-1"
-		>
-			{POSITIONS.map((pos) => (
-				<ToggleGroupItem
-					key={pos.value}
-					value={pos.value}
-					aria-label={t(pos.labelKey)}
-					title={t(pos.labelKey)}
-					className={cn(pos.cls, ITEM_BASE)}
-				>
-					{pos.icon}
-				</ToggleGroupItem>
-			))}
-		</ToggleGroup>
+		<LayoutGroup id="position-grid">
+			<ToggleGroup
+				value={[value]}
+				onValueChange={([next]) => {
+					if (next) onChange(next);
+				}}
+				className="memo-position-grid grid w-full grid-cols-3 grid-rows-3 gap-1"
+			>
+				{POSITIONS.map((pos) => {
+					const selected = pos.value === value;
+					return (
+						<ToggleGroupItem
+							key={pos.value}
+							value={pos.value}
+							aria-label={t(pos.labelKey)}
+							title={t(pos.labelKey)}
+							className={cn(pos.cls, ITEM_BASE)}
+						>
+							{selected && (
+								<motion.span
+									layoutId="position-grid-active"
+									transition={reduced ? { duration: 0 } : GRID_SPRING}
+									className="pointer-events-none absolute inset-0 rounded-[inherit] bg-primary"
+									aria-hidden="true"
+								/>
+							)}
+							<span className="relative z-10 transition-transform duration-150 ease-out group-active/pos:scale-90 motion-reduce:group-active/pos:scale-100">
+								{pos.icon}
+							</span>
+						</ToggleGroupItem>
+					);
+				})}
+			</ToggleGroup>
+		</LayoutGroup>
 	);
 }

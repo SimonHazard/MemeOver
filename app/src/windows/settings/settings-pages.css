@@ -171,6 +171,16 @@
 	border-radius: 0.75rem;
 	background: var(--memo-caption);
 	box-shadow: 3px 4px #3b2648;
+	transition:
+		box-shadow 160ms var(--ease-out),
+		scale 160ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.memo-preview-dock[data-dragging="true"] {
+		scale: 1.02;
+		box-shadow: 6px 8px #3b2648;
+	}
 }
 
 .memo-preview-heading {
@@ -445,6 +455,23 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: clamp(0.8rem, 2.2vw, 1.5rem);
+}
+
+.memo-card-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.7rem;
+	height: 1.7rem;
+	flex-shrink: 0;
+	border-radius: 0.4rem;
+	background: var(--accent);
+	color: var(--foreground);
+}
+
+.memo-card-icon svg {
+	width: 1rem;
+	height: 1rem;
 }
 
 .memo-register-section h2 {

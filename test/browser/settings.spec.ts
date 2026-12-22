@@ -130,11 +130,17 @@ test("unsaved dialog supports stay, escape, discard, save and failed save", asyn
 	await page.keyboard.press("ArrowLeft");
 	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
-	await dialog.getByRole("button", { name: "Save and continue" }).click();
+	const save = dialog.getByRole("button", { name: "Save and continue" });
+	await save.click();
+	// The dialog also stays visible while the first write is still pending.
+	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
 	await expect(dialog).toBeVisible();
+	await expect(save).toBeEnabled();
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
-	await dialog.getByRole("button", { name: "Save and continue" }).click();
+	await save.click();
+	await expect(page.getByText("Settings saved!", { exact: true })).toBeVisible();
 	await expect(dialog).toBeHidden();
+	await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
 });
 
 /** Simulates the native close button or tray. `isTauri` mounts the page's own close listener. */
@@ -176,7 +182,10 @@ test("closing keeps the page while Twitch waits for the browser step", async ({ 
 	await page.getByRole("button", { name: "Connect Twitch", exact: true }).click();
 	await expect(page.getByText("TESTCODE", { exact: true })).toBeVisible();
 	expect(await closeSettings(page)).toEqual(["hide"]);
-	await page.getByRole("button", { name: "Cancel", exact: true }).click();
+	const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+	// The previous step fades out with its own Cancel button.
+	await expect(cancel).toHaveCount(1);
+	await cancel.click();
 	await expect(page.getByRole("button", { name: "Connect Twitch", exact: true })).toBeVisible();
 	expect(await closeSettings(page)).toEqual(["destroy"]);
 });
@@ -345,7 +354,8 @@ test("settings tabs fit the minimum window width in French", async ({ page }) =>
 	const box = await tabs.boundingBox();
 	expect(box?.x).toBeGreaterThanOrEqual(0);
 	expect((box?.x ?? 0) + (box?.width ?? Number.POSITIVE_INFINITY)).toBeLessThanOrEqual(800);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(800);
+	// The page clips sideways overflow, so only its own box still reports it.
+	expect(await page.locator("main").evaluate((main) => main.scrollWidth)).toBeLessThanOrEqual(800);
 });
 
 async function streamTab(page: Page) {

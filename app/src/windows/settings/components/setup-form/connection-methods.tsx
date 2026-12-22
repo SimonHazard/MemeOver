@@ -116,6 +116,7 @@ export function ConnectionMethods({
 				firstTabActive={discord}
 				className={cn(
 					discord ? "memo-connection-discord bg-secondary-600 text-white" : "bg-background",
+					discord && methods.discord.status === "signed_in" && "memo-signed-in",
 					// The bare form keeps a little room so input focus rings are not clipped.
 					!methods.showTabs && "-m-1 border-0 bg-transparent",
 				)}

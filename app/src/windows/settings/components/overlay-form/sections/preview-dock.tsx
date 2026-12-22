@@ -1,10 +1,24 @@
+import { EASE_OUT } from "@memeover/ui/lib/motion";
 import { Move, ScreenShare } from "lucide-react";
-import { type PointerEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+	type PointerEvent,
+	type ReactNode,
+	useEffect,
+	useId,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { POSITION_LABEL_KEYS } from "../../position-grid";
 
 const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"] as const;
 type Corner = (typeof CORNERS)[number];
+
+const DOCK_EASE = `cubic-bezier(${EASE_OUT.join(",")})`;
+// Subtle spring curve for dock corner settle (small bounce at drag end).
+const DOCK_SPRING =
+	"linear(0, .146, .411, .653, .826, .931, .986, 1.009, 1.015, 1.013, 1.01, 1.006, 1.003, 1.001, 1)";
 
 function cornerAt(left: boolean, top: boolean): Corner {
 	return `${top ? "top" : "bottom"}-${left ? "left" : "right"}`;
@@ -18,11 +32,15 @@ export function PreviewDock({ children }: { children: ReactNode }) {
 	const grip = useRef<HTMLButtonElement>(null);
 	const optionsId = useId();
 	const drag = useRef<{ id: number; x: number; y: number; box: DOMRect; moved: boolean }>(null);
+	const settleFrom = useRef<{ left: number; top: number; to: Corner } | null>(null);
+	const settleAnim = useRef<Animation | null>(null);
 	const skipClick = useRef(false);
 
 	function start(event: PointerEvent<HTMLButtonElement>) {
 		if (event.button !== 0 || !event.isPrimary || !panel.current) return;
 		event.preventDefault();
+		settleAnim.current?.cancel();
+		settleAnim.current = null;
 		skipClick.current = false;
 		drag.current = {
 			id: event.pointerId,
@@ -42,6 +60,7 @@ export function PreviewDock({ children }: { children: ReactNode }) {
 		const y = event.clientY - active.y;
 		if (!active.moved && Math.hypot(x, y) < 5) return;
 		active.moved = true;
+		panel.current.dataset.dragging = "true";
 		const left = Math.max(0, Math.min(innerWidth - box.width, box.left + x));
 		const top = Math.max(0, Math.min(innerHeight - box.height, box.top + y));
 		panel.current.style.translate = `${left - box.left}px ${top - box.top}px`;
@@ -50,19 +69,42 @@ export function PreviewDock({ children }: { children: ReactNode }) {
 	function end(event: PointerEvent<HTMLButtonElement>) {
 		const active = drag.current;
 		if (!active || active.id !== event.pointerId || !panel.current) return;
+		delete panel.current.dataset.dragging;
 		if (event.type === "pointerup" && active.moved) {
 			const box = panel.current.getBoundingClientRect();
-			setCorner(
-				cornerAt(
-					box.left + box.width / 2 < innerWidth / 2,
-					box.top + box.height / 2 < innerHeight / 2,
-				),
+			const nextCorner = cornerAt(
+				box.left + box.width / 2 < innerWidth / 2,
+				box.top + box.height / 2 < innerHeight / 2,
 			);
+			settleFrom.current = { left: box.left, top: box.top, to: nextCorner };
+			panel.current.style.removeProperty("translate");
+			if (nextCorner === corner) {
+				// Released in the same corner: animate smoothly back to resting slot.
+				const rest = panel.current.getBoundingClientRect();
+				settleAnim.current = animateDockSettle(
+					panel.current,
+					box.left - rest.left,
+					box.top - rest.top,
+				);
+				settleFrom.current = null;
+			} else {
+				setCorner(nextCorner);
+			}
 			skipClick.current = true;
+		} else {
+			panel.current.style.removeProperty("translate");
 		}
-		panel.current.style.removeProperty("translate");
 		drag.current = null;
 	}
+
+	useLayoutEffect(() => {
+		const from = settleFrom.current;
+		const dock = panel.current;
+		if (!from || !dock || from.to !== corner) return;
+		settleFrom.current = null;
+		const next = dock.getBoundingClientRect();
+		settleAnim.current = animateDockSettle(dock, from.left - next.left, from.top - next.top);
+	}, [corner]);
 
 	function closeChoice() {
 		setChoosing(false);
@@ -160,4 +202,14 @@ export function PreviewDock({ children }: { children: ReactNode }) {
 			</span>
 		</div>
 	);
+}
+
+function animateDockSettle(dock: HTMLElement, dx: number, dy: number): Animation | null {
+	if (Math.hypot(dx, dy) < 1) return null;
+	if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+	const easing = CSS.supports("animation-timing-function", DOCK_SPRING) ? DOCK_SPRING : DOCK_EASE;
+	return dock.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0px 0px" }], {
+		duration: 280,
+		easing,
+	});
 }

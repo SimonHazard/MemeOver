@@ -189,7 +189,13 @@ test("the English assistant leads with Discord and finishes after choosing a ser
 
 	const requestId = await loginRequest(page, "Continue with Discord");
 	await nativeProgress(page, { requestId, stage: "returned" });
-	await page.getByRole("button", { name: "Connect to Ready Server", exact: true }).click();
+	// Wait for the server list to expand before WebKit scrolls the target into view.
+	const servers = page.getByRole("list", { name: "Servers on the official bot" });
+	await expect(servers.getByRole("listitem").last()).toHaveCSS("opacity", "1");
+	const connect = servers.getByRole("button", { name: "Connect to Ready Server", exact: true });
+	await expect(connect).toBeInViewport({ ratio: 1 });
+	await connect.click();
+	await expect.poll(() => local(page, "test-discord-connect-request")).toBe(readyGuild);
 	await page.getByRole("button", { name: "Get started" }).click();
 	await expect(page.getByText("Server picked with Discord", { exact: true })).toBeVisible();
 	await openEditor(page);
@@ -320,6 +326,12 @@ test("the red unlink button stays in the Discord tab and keeps the saved overlay
 	await expect(page.getByRole("button", unlinkButton)).toBeHidden();
 
 	await page.getByRole("tab", { name: "With Discord" }).click();
+	// The outgoing form must take no space even before its exit transition ends.
+	expect(
+		await page
+			.locator("#connection-code")
+			.evaluate((input) => input.getBoundingClientRect().height),
+	).toBe(0);
 	const panel = page.getByRole("tabpanel", { name: "With Discord" });
 	const unlink = panel.getByRole("button", unlinkButton);
 	await expect(unlink).toBeEnabled();

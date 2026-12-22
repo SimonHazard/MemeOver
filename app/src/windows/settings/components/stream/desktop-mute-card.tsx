@@ -33,24 +33,26 @@ export function DesktopMuteCard() {
 	return (
 		<NbCard className="memo-stream-mute">
 			<div className="space-y-3">
-				<div className="flex items-start gap-4">
-					<Icon className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-					<div className="min-w-0 flex-1">
-						<div className="flex items-start justify-between gap-4">
-							<h2 className="font-display text-base tracking-wide">
-								<Label htmlFor="desktop-overlay-muted">{t("stream.desktopMute.title")}</Label>
-							</h2>
-							<NbSwitch
-								id="desktop-overlay-muted"
-								checked={muted}
-								disabled={isPending}
-								onCheckedChange={(checked) => mutate(checked)}
-							/>
-						</div>
-						<p className="text-sm font-text text-muted-foreground mt-1">
-							{t("stream.desktopMute.desc")}
-						</p>
+				<div>
+					<div className="flex items-center justify-between gap-4">
+						<h2 className="flex min-w-0 items-center gap-2.5 font-display text-base tracking-wide">
+							<span className="memo-card-icon" aria-hidden="true">
+								<Icon />
+							</span>
+							<Label htmlFor="desktop-overlay-muted" className="cursor-pointer">
+								{t("stream.desktopMute.title")}
+							</Label>
+						</h2>
+						<NbSwitch
+							id="desktop-overlay-muted"
+							checked={muted}
+							disabled={isPending}
+							onCheckedChange={(checked) => mutate(checked)}
+						/>
 					</div>
+					<p className="text-sm font-text text-muted-foreground mt-1.5">
+						{t("stream.desktopMute.desc")}
+					</p>
 				</div>
 				{desktopHidden ? (
 					<p role="status" className="flex gap-2 text-xs font-text text-muted-foreground">
