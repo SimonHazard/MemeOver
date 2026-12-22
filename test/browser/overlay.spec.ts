@@ -164,6 +164,83 @@ for (const position of ["center", "top", "bottom", "bottom-left"]) {
 	}
 }
 
+test("a media hidden during its entrance leaves from its current scale", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/test/browser/overlay.html?popup");
+	const states = await page.locator(".overlay-pop").evaluate(async (node) => {
+		const element = node as HTMLElement;
+		const named = (name: string) =>
+			element.getAnimations().find((item) => (item as CSSAnimation).animationName === name);
+		const state = () => {
+			const { transform, opacity } = getComputedStyle(element);
+			return [new DOMMatrix(transform).a, Number(opacity)];
+		};
+		const button = (name: string) =>
+			[...document.querySelectorAll("button")].find((item) => item.textContent === name);
+		// Restart after navigation so slow runners can seek the same points deterministically.
+		element.style.animationName = "none";
+		void element.offsetWidth;
+		element.style.animationName = "";
+		const entrance = named("overlay-pop");
+		entrance?.pause();
+		if (entrance) entrance.currentTime = 70;
+		const before = state();
+		button("Hide media")?.click();
+		await Promise.resolve();
+		const exit = named("overlay-exit");
+		exit?.pause();
+		const seek = (ms: number) => {
+			if (exit) exit.currentTime = ms;
+			return state();
+		};
+		return { before, start: seek(0), middle: seek(40), end: seek(129.9) };
+	});
+	expect(states.start[0]).toBeCloseTo(states.before[0], 2);
+	expect(states.start[1]).toBeCloseTo(states.before[1], 2);
+	expect(states.middle[0]).toBeGreaterThan(states.before[0]);
+	expect(states.middle[0]).toBeLessThan(0.96);
+	expect(states.middle[1]).toBeLessThan(states.before[1]);
+	expect(states.end[0]).toBeCloseTo(0.96, 2);
+	expect(states.end[1]).toBeCloseTo(0, 2);
+});
+
+test("a media hidden after its entrance only plays the exit", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/test/browser/overlay.html?popup");
+	const popup = page.locator(".overlay-pop");
+	await popup.evaluate((node) => Promise.all(node.getAnimations().map((item) => item.finished)));
+	const running = await popup.evaluate(async (node) => {
+		[...document.querySelectorAll("button")]
+			.find((item) => item.textContent === "Hide media")
+			?.click();
+		await Promise.resolve();
+		return node.getAnimations().map((item) => (item as CSSAnimation).animationName);
+	});
+	expect(running).toEqual(["overlay-exit"]);
+	await expect(popup).toHaveCount(0);
+	await expect(page.locator("#exits")).toHaveText("1");
+});
+
+test("entrances still move in engines without linear() easing", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/test/browser/overlay.html?popup");
+	const easings = await page.evaluate(() => {
+		// Such an engine skips the @supports block, so remove it.
+		for (const sheet of document.styleSheets) {
+			for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+				const rule = sheet.cssRules[i];
+				if (rule instanceof CSSSupportsRule && rule.conditionText.includes("linear(0"))
+					sheet.deleteRule(i);
+			}
+		}
+		return [".overlay-pop", ".overlay-avatar"].map((selector) => {
+			const node = document.querySelector(selector);
+			return node ? getComputedStyle(node).animationTimingFunction : "";
+		});
+	});
+	for (const easing of easings) expect(easing).toMatch(/^cubic-bezier\(/);
+});
+
 test("the media spring starts at 0.3, overshoots and settles at 280 ms", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await page.goto("/test/browser/overlay.html?popup");

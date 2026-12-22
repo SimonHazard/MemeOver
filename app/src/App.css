@@ -181,11 +181,20 @@
 	height: 24px;
 }
 
+/* Closest curves to the two springs below for Chromium before 113 and Safari before 17.2, which
+   lack linear(). In a declaration using var(), it would drop the whole animation there. */
+.overlay-pop {
+	--pop-ease: cubic-bezier(0.44, 1.18, 0.15, 0.99);
+	animation: overlay-pop var(--pop-duration) var(--pop-ease);
+}
+.overlay-avatar {
+	--avatar-ease: cubic-bezier(0.43, 1.35, 0.09, 0.99);
+}
 /* Sampled from Motion 14.14 spring({ duration: 280, bounce: 0.2 }) every 5ms.
    Apply the curve to the whole transform so the compositor can run it. */
-.overlay-pop {
-	animation: overlay-pop var(--pop-duration)
-		linear(
+@supports (animation-timing-function: linear(0, 1)) {
+	.overlay-pop {
+		--pop-ease: linear(
 			0,
 			0.01184,
 			0.04342,
@@ -244,9 +253,57 @@
 			1.00047,
 			1
 		);
+	}
+	.overlay-avatar {
+		--avatar-ease: linear(
+			0,
+			0.03458,
+			0.12058,
+			0.23567,
+			0.36293,
+			0.49014,
+			0.60905,
+			0.71465,
+			0.80441,
+			0.87766,
+			0.93502,
+			0.97793,
+			1.00832,
+			1.02827,
+			1.0399,
+			1.04516,
+			1.04577,
+			1.04322,
+			1.03869,
+			1.03312,
+			1.02721,
+			1.02146,
+			1.01619,
+			1.01158,
+			1.00772,
+			1.00462,
+			1.00222,
+			1.00046,
+			0.99924,
+			0.99847,
+			0.99805,
+			0.99789,
+			0.99792,
+			0.99808,
+			0.99831,
+			1
+		);
+	}
 }
 .overlay-exit {
 	animation: overlay-exit var(--exit-duration) var(--popup-ease) forwards;
+}
+/* An entrance still running continues under the exit, which then starts from its current scale.
+   A finished one does not replay. */
+.overlay-pop.overlay-exit {
+	animation:
+		overlay-pop var(--pop-duration) var(--pop-ease),
+		overlay-exit var(--exit-duration) var(--popup-ease) forwards;
 }
 @keyframes overlay-pop {
 	from {
@@ -279,46 +336,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
 	.overlay-avatar {
-		animation: overlay-avatar 0.35s
-			linear(
-				0,
-				0.03458,
-				0.12058,
-				0.23567,
-				0.36293,
-				0.49014,
-				0.60905,
-				0.71465,
-				0.80441,
-				0.87766,
-				0.93502,
-				0.97793,
-				1.00832,
-				1.02827,
-				1.0399,
-				1.04516,
-				1.04577,
-				1.04322,
-				1.03869,
-				1.03312,
-				1.02721,
-				1.02146,
-				1.01619,
-				1.01158,
-				1.00772,
-				1.00462,
-				1.00222,
-				1.00046,
-				0.99924,
-				0.99847,
-				0.99805,
-				0.99789,
-				0.99792,
-				0.99808,
-				0.99831,
-				1
-			)
-			var(--badge-enter-delay) backwards;
+		animation: overlay-avatar 0.35s var(--avatar-ease) var(--badge-enter-delay) backwards;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
@@ -327,5 +345,10 @@
 	}
 	.overlay-exit {
 		animation: overlay-exit-fade var(--reduced-duration) var(--popup-ease) forwards;
+	}
+	.overlay-pop.overlay-exit {
+		animation:
+			overlay-author-fade var(--reduced-duration) var(--popup-ease),
+			overlay-exit-fade var(--reduced-duration) var(--popup-ease) forwards;
 	}
 }

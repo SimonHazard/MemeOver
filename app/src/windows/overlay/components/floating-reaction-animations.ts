@@ -15,7 +15,6 @@ type Ease = keyof typeof easing;
 type Timing = { duration: number; times: number[]; ease: Ease | Ease[] };
 type Transition = Timing | (Record<string, Timing> & { times?: never });
 type Track = {
-	initial: Record<string, number | string>;
 	animate: Record<string, Array<number | string>>;
 	transition: Transition;
 };
@@ -117,7 +116,6 @@ export function buildReactionKeyframes(
 	if (reduceMotion) {
 		const times = [0, fadeIn, fadeOut, 1];
 		return {
-			initial: { x: "0vw", y: "0vh", opacity: 0, rotate: 0, scale: 0.97 },
 			animate: {
 				x: ["0vw", "0vw", "0vw", "0vw"],
 				y: ["0vh", "0vh", "0vh", "0vh"],
@@ -153,7 +151,6 @@ export function buildReactionKeyframes(
 			0,
 		];
 		return {
-			initial: { y: "18vh", opacity: 0, scale: 1 },
 			animate: {
 				x: ["0vw", "0vw", "0vw", "0vw"],
 				y: ["18vh", "0vh", "-104vh", "-120vh"],
@@ -169,7 +166,6 @@ export function buildReactionKeyframes(
 				scale: { duration, ease: "linear" as const, times: verticalTimes },
 			},
 			child: {
-				initial: { x: "0vw", rotate: 0 },
 				animate: { x, rotate: childRotate },
 				transition: {
 					x: { duration, ease: "easeInOut" as const, times: waveTimes },
@@ -183,7 +179,6 @@ export function buildReactionKeyframes(
 		const times = [0, 0.15, 0.3, 0.42, 0.54, 0.64, 0.74, 0.82, 0.9, 0.96, 1];
 		const segmentEase = bounceEaseSegments(times);
 		return {
-			initial: { y: "0vh", opacity: 0, scaleX: 0.9, scaleY: 0.9 },
 			animate: {
 				x: times.map((time) => `${direction * (time * 126)}vw`),
 				y: ["0vh", "-42vh", "0vh", "-29vh", "0vh", "-19vh", "0vh", "-11vh", "0vh", "-5vh", "0vh"],
@@ -211,7 +206,6 @@ export function buildReactionKeyframes(
 		const times = [0, fadeIn, driftTime, settleTime, fadeOut, 1];
 		const drift = direction * (amp * 2.4);
 		return {
-			initial: { x: "0vw", y: "18vh", opacity: 0, rotate: -rotate * 0.4, scale: 0.82 },
 			animate: {
 				x: [
 					"0vw",
@@ -239,7 +233,6 @@ export function buildReactionKeyframes(
 	if (reaction.animation === "pop") {
 		const times = [0, 0.16, 0.34, Math.min(0.68, fadeOut - 0.01), fadeOut, 1];
 		return {
-			initial: { x: "0vw", y: "6vh", opacity: 0, rotate: 0, scale: 0.35 },
 			animate: {
 				x: ["0vw", "0vw", `${direction * 1.2}vw`, `${direction * -0.7}vw`, "0vw", "0vw"],
 				y: ["6vh", "-4vh", "-7vh", "-9vh", "-18vh", "-24vh"],
@@ -265,7 +258,6 @@ export function buildReactionKeyframes(
 		const times = [0, 0.22, 0.48, Math.min(0.62, fadeOut - 0.01), fadeOut, 1];
 		const particleTimes = [0, 0.48, 0.7, 1];
 		return {
-			initial: { x: "0vw", y: "20vh", opacity: 0, rotate: 0, scale: 0.72 },
 			animate: {
 				x: [
 					"0vw",
@@ -289,7 +281,6 @@ export function buildReactionKeyframes(
 			},
 			particles: FIREWORK_PARTICLES.map((particle) => ({
 				id: particle.id,
-				initial: { x: "0vw", y: "0vh", opacity: 0, scale: 0.25, rotate: 0 },
 				animate: {
 					x: ["0vw", "0vw", `${particle.x}vw`, `${particle.x * 1.35}vw`],
 					y: ["0vh", "0vh", `${particle.y}vh`, `${particle.y * 1.2 + 6}vh`],
@@ -311,7 +302,6 @@ export function buildReactionKeyframes(
 	const middle = fadeIn + (fadeOut - fadeIn) / 2;
 	const straightTimes = [0, fadeIn, middle, fadeOut, 1];
 	return {
-		initial: { y: "20vh", opacity: 0, scale: 1 },
 		animate: {
 			x: ["0vw", "0vw", "0vw", "0vw", "0vw"],
 			y: ["20vh", "0vh", "-50vh", "-96vh", "-120vh"],

@@ -57,7 +57,7 @@ export function MediaPopup({
 				}}
 			>
 				<div
-					className={isVisible ? "overlay-pop" : "overlay-exit"}
+					className={isVisible ? "overlay-pop" : "overlay-pop overlay-exit"}
 					style={
 						{
 							"--pop-duration": `${SPRING_MEDIA_POP.duration}s`,
