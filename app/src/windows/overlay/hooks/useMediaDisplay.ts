@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toQueueItemSummary } from "@/shared/helpers";
 import { useAppStore } from "@/shared/store";
 import type { DisplayQueueItem } from "@/shared/types";
 
@@ -33,7 +34,9 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 	const dequeue = useAppStore((s) => s.dequeue);
 	const setCurrentAuthorId = useAppStore((s) => s.setCurrentAuthorId);
 	const setCurrentTwitchItem = useAppStore((s) => s.setCurrentTwitchItem);
+	const setCurrentPlayback = useAppStore((s) => s.setCurrentPlayback);
 	const setIsDisplaying = useAppStore((s) => s.setIsDisplaying);
+	const localPaused = useAppStore((s) => s.localPaused);
 	const duration = useAppStore((s) => s.settings.duration);
 	const syncMediaDuration = useAppStore((s) => s.settings.syncMediaDuration);
 	const overlayHealth = useAppStore((s) => s.overlayHealth);
@@ -45,6 +48,10 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 	// Primary display timer
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const timerReasonRef = useRef<DisplayTimerReason | null>(null);
+	const timerDeadlineRef = useRef<number | null>(null);
+	const pausedRemainingMsRef = useRef<number | null>(null);
+	const localPausedRef = useRef(localPaused);
+	localPausedRef.current = localPaused;
 	// Safety fallback timer (arms a normal-duration timer if onLoad/onPlay never fires)
 	const safetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -65,6 +72,8 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 			timerRef.current = null;
 		}
 		timerReasonRef.current = null;
+		timerDeadlineRef.current = null;
+		pausedRemainingMsRef.current = null;
 		if (safetyTimerRef.current !== null) {
 			clearTimeout(safetyTimerRef.current);
 			safetyTimerRef.current = null;
@@ -79,25 +88,32 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		(reason: DisplayTimerReason) => {
 			const item = currentRef.current;
 			const synced = !shouldArmDisplayTimer(item, syncMediaDurationRef.current);
-			if (timerRef.current !== null) {
+			if (timerRef.current !== null || pausedRemainingMsRef.current !== null) {
 				// Synced media that finally starts playing replaces the stalled-media fallback.
 				if (!(synced && reason === "started" && timerReasonRef.current === "fallback")) return;
-				clearTimeout(timerRef.current);
-				timerRef.current = null;
+				if (timerRef.current !== null) {
+					clearTimeout(timerRef.current);
+					timerRef.current = null;
+				}
+				timerDeadlineRef.current = null;
+				pausedRemainingMsRef.current = null;
 			}
 			if (safetyTimerRef.current !== null) {
 				clearTimeout(safetyTimerRef.current);
 				safetyTimerRef.current = null;
 			}
 			timerReasonRef.current = reason;
-			timerRef.current = setTimeout(
-				hide,
-				displayTimerMs(
-					item,
-					{ duration: durationRef.current, syncMediaDuration: syncMediaDurationRef.current },
-					reason,
-				),
+			const delayMs = displayTimerMs(
+				item,
+				{ duration: durationRef.current, syncMediaDuration: syncMediaDurationRef.current },
+				reason,
 			);
+			if (localPausedRef.current) {
+				pausedRemainingMsRef.current = delayMs;
+				return;
+			}
+			timerDeadlineRef.current = Date.now() + delayMs;
+			timerRef.current = setTimeout(hide, delayMs);
 		},
 		[hide],
 	);
@@ -127,26 +143,55 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		}
 	}, [canDisplay, hide]);
 
+	// Pause/resume active video/audio elements and suspend/restore the display timer.
+	useEffect(() => {
+		if (localPaused) {
+			document.querySelectorAll("video, audio").forEach((el) => {
+				(el as HTMLMediaElement).pause();
+			});
+			if (timerRef.current !== null && timerDeadlineRef.current !== null) {
+				clearTimeout(timerRef.current);
+				timerRef.current = null;
+				pausedRemainingMsRef.current = Math.max(100, timerDeadlineRef.current - Date.now());
+				timerDeadlineRef.current = null;
+			}
+			return;
+		}
+		if (!canDisplay) return;
+		document.querySelectorAll("video, audio").forEach((el) => {
+			void (el as HTMLMediaElement).play().catch(() => {});
+		});
+		if (pausedRemainingMsRef.current !== null && currentRef.current !== null) {
+			const remaining = pausedRemainingMsRef.current;
+			pausedRemainingMsRef.current = null;
+			timerDeadlineRef.current = Date.now() + remaining;
+			timerRef.current = setTimeout(hide, remaining);
+		}
+	}, [localPaused, canDisplay, hide]);
+
 	// biome-ignore lint/correctness/useExhaustiveDependencies: setIsDisplaying is a stable Zustand setter — omitted from deps intentionally
 	useEffect(() => {
 		setIsDisplaying(current !== null);
+		setCurrentPlayback(current ? toQueueItemSummary(current) : null);
 		setCurrentAuthorId(
 			current?.type === "MEDIA" && current.anonymous ? "secret" : (current?.author_id ?? null),
 		);
 		setCurrentTwitchItem(current?.origin === "twitch" ? current : null);
-	}, [current, setCurrentAuthorId, setCurrentTwitchItem]);
+	}, [current, setCurrentAuthorId, setCurrentTwitchItem, setCurrentPlayback]);
 
 	// Admit the current queue head immediately. A guild pause empties the queue and drops
 	// server events upstream, so only explicit history replays can be admitted while paused.
 	useEffect(() => {
-		if (!canDisplay || !shouldDequeue(current, queue.length)) return;
+		if (!canDisplay || localPaused || !shouldDequeue(current, queue.length)) return;
 		const next = queue[0];
 		if (!next) return;
 		dequeue();
+		// Media that loads during its exit animation arms a timer the next item must not inherit.
+		hide();
 		currentRef.current = next;
 		setCurrent(next);
 		setIsVisible(true);
-	}, [queue, current, dequeue, canDisplay]);
+	}, [queue, current, dequeue, canDisplay, localPaused, hide]);
 
 	// Text has no load or play event, so its fallback starts the timer immediately.
 	useEffect(() => {

@@ -57,3 +57,11 @@ export async function moveOverlayToMonitor(
 export async function skipCurrentItem(): Promise<void> {
 	await emit("skip-current");
 }
+
+export async function removeQueueItem(queueId: string): Promise<void> {
+	await emit("remove-queue-item", queueId);
+}
+
+export async function toggleLocalPause(): Promise<void> {
+	await emit("toggle-local-pause");
+}

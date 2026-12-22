@@ -132,9 +132,47 @@
 	},
 	"actions": {
 		"clearQueue": "Vider la file",
-		"skipCurrent": "Passer",
-		"queueSizeLabel_one": "en attente",
-		"queueSizeLabel_other": "en attente"
+		"skipCurrent": "Passer"
+	},
+	"playback": {
+		"dockLabel": "Lecture de l’overlay",
+		"toolbarLabel": "Contrôles de lecture",
+		"pause": "Pause",
+		"resume": "Reprendre",
+		"pausedTitle": "Lecture en pause",
+		"pausedStatus": "En pause en local",
+		"idleTitle": "Aucun média sur le bureau",
+		"playingFallback": "Média à l’écran",
+		"overlayOffline": "Overlay hors ligne",
+		"liveDesktop": "Lecture sur le bureau",
+		"streamTitle": "Source navigateur",
+		"source": {
+			"waiting": "En attente de la source",
+			"connected": "Source connectée",
+			"soundBlocked": "Source connectée · Son bloqué",
+			"linkRefused": "Lien de la source refusé",
+			"reconnecting": "Reconnexion de la source"
+		},
+		"ready": "Overlay prêt",
+		"queueLabel": "File",
+		"openQueue": "Ouvrir la file ({{count}} en attente)",
+		"queueTitle": "File d’attente ({{count}})",
+		"queueListLabel": "Médias en attente",
+		"queueEmpty": "Aucun média en attente dans la file.",
+		"queueStreamHidden": "La file du stream n’est pas visible ici.",
+		"queueDesktopOnly": "Cette file est celle du bureau. Retirer un média ne le retire pas du stream ; « Vider la file », si.",
+		"queueSummaryOnly": "{{count}} média(s) en attente dans la file.",
+		"queueCleared": "File vidée",
+		"queueClearedCount_one": "File vidée (1 élément retiré)",
+		"queueClearedCount_other": "File vidée ({{count}} éléments retirés)",
+		"removeItem": "Retirer l’élément de {{author}} de la file",
+		"anonymous": "Anonyme",
+		"kindImage": "Image",
+		"kindGif": "GIF",
+		"kindVideo": "Vidéo",
+		"kindAudio": "Audio",
+		"kindSticker": "Sticker",
+		"kindText": "Texte"
 	},
 	"display": {
 		"group_notifications": "Notifications de connexion",
@@ -325,6 +363,8 @@
 	"tray": {
 		"show": "Afficher les paramètres",
 		"hide": "Masquer les paramètres",
+		"skipCurrent": "Passer le média en cours",
+		"clearQueue": "Vider la file",
 		"quit": "Quitter",
 		"muteOverlay": "Couper le son de l'overlay"
 	},

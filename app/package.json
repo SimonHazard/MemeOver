@@ -1,7 +1,7 @@
 {
 	"name": "@memeover/app",
 	"private": true,
-	"version": "1.18.0",
+	"version": "1.19.0",
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
@@ -29,6 +29,7 @@
 		"@tauri-apps/plugin-store": "^2.5.1",
 		"@tauri-apps/plugin-updater": "^2.14.1",
 		"@ui-sdk/core": "0.1.0-beta.26",
+		"@ui-sdk/react": "0.1.0-beta.26",
 		"framer-motion": "^15.0.3",
 		"i18next": "^27.2.16",
 		"lucide-react": "^1.94.0",

@@ -1,6 +1,6 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { PauseIndicator } from "@/windows/overlay/components/pause-indicator";
-import { OverlayControls, QueueBadge, SkipButton } from "./overlay-controls";
+import { OverlayControls } from "./overlay-controls";
 import { OverlaySamples } from "./overlay-samples";
 
 const HEIGHT_VAR = "--memo-overlay-bar-height";
@@ -42,10 +42,6 @@ export function OverlayToolbar({
 		<div ref={bar} className="memo-overlay-bar">
 			<div className="memo-overlay-bar-group">
 				<OverlayControls />
-				<div className="memo-overlay-bar-playback">
-					<SkipButton />
-					<QueueBadge />
-				</div>
 				<OverlaySamples desktopEnabled={desktopEnabled} />
 			</div>
 			<div ref={actions} className="memo-overlay-bar-group memo-overlay-bar-actions">

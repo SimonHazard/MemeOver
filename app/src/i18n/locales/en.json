@@ -132,9 +132,47 @@
 	},
 	"actions": {
 		"clearQueue": "Clear queue",
-		"skipCurrent": "Skip",
-		"queueSizeLabel_one": "pending",
-		"queueSizeLabel_other": "pending"
+		"skipCurrent": "Skip"
+	},
+	"playback": {
+		"dockLabel": "Overlay playback",
+		"toolbarLabel": "Playback controls",
+		"pause": "Pause",
+		"resume": "Resume",
+		"pausedTitle": "Playback paused",
+		"pausedStatus": "Paused locally",
+		"idleTitle": "Nothing playing on desktop",
+		"playingFallback": "Playing on overlay",
+		"overlayOffline": "Overlay offline",
+		"liveDesktop": "Playing on desktop",
+		"streamTitle": "Browser source",
+		"source": {
+			"waiting": "Waiting for source",
+			"connected": "Source connected",
+			"soundBlocked": "Source connected · Sound blocked",
+			"linkRefused": "Source link refused",
+			"reconnecting": "Source reconnecting"
+		},
+		"ready": "Overlay ready",
+		"queueLabel": "Queue",
+		"openQueue": "Open queue ({{count}} waiting)",
+		"queueTitle": "Queue ({{count}})",
+		"queueListLabel": "Queued media",
+		"queueEmpty": "No media waiting in the queue.",
+		"queueStreamHidden": "The stream’s queue is not visible here.",
+		"queueDesktopOnly": "This is the desktop queue. Removing an item does not remove it from the stream, but “Clear queue” does.",
+		"queueSummaryOnly": "{{count}} item(s) waiting in the queue.",
+		"queueCleared": "Queue cleared",
+		"queueClearedCount_one": "Queue cleared (1 item removed)",
+		"queueClearedCount_other": "Queue cleared ({{count}} items removed)",
+		"removeItem": "Remove {{author}}'s item from queue",
+		"anonymous": "Anonymous",
+		"kindImage": "Image",
+		"kindGif": "GIF",
+		"kindVideo": "Video",
+		"kindAudio": "Audio",
+		"kindSticker": "Sticker",
+		"kindText": "Text"
 	},
 	"display": {
 		"group_notifications": "Connection notifications",
@@ -325,6 +363,8 @@
 	"tray": {
 		"show": "Show settings",
 		"hide": "Hide settings",
+		"skipCurrent": "Skip current media",
+		"clearQueue": "Clear queue",
 		"quit": "Quit",
 		"muteOverlay": "Mute overlay"
 	},

@@ -14,6 +14,7 @@ export async function handleHelp(interaction: ChatInputCommandInteraction): Prom
 		["/memeover status", t(locale, "help.status")],
 		["/memeover pause duration:<5m|15m|30m|1h|2h|indefinite>", t(locale, "help.pause")],
 		["/memeover resume", t(locale, "help.resume")],
+		["/memeover skip", t(locale, "help.skip")],
 		["/memeover help", t(locale, "help.help")],
 	].map(([name, description]) => `**${name}**\n${description}`);
 

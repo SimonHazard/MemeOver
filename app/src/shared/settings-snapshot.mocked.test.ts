@@ -64,5 +64,7 @@ test("reopening restores status silently, preserves concurrent changes and resum
 	);
 	const list = rust.match(/for name in \[([\s\S]*?)\]/)?.[1] ?? "";
 	const retained = [...list.matchAll(/"([a-z-]+)"/g)].map((match) => match[1]);
+	// The queue carries names and captions: the page asks the overlay for it instead.
+	retained.push("queue-snapshot-changed");
 	expect(retained.sort()).toEqual([...events.keys()].sort());
 });

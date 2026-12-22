@@ -73,6 +73,20 @@ test("clear queue", () => {
 	useAppStore.getState().clearQueue();
 	expect(useAppStore.getState().queue).toEqual([]);
 });
+test("removeQueueItem drops only the targeted entry", () => {
+	useAppStore.getState().enqueue(item("a"));
+	useAppStore.getState().enqueue(item("b"));
+	useAppStore.getState().enqueue(item("c"));
+	useAppStore.getState().removeQueueItem("b");
+	expect(useAppStore.getState().queue.map((q) => q.queueId)).toEqual(["a", "c"]);
+});
+test("local pause toggles cleanly", () => {
+	useAppStore.getState().setLocalPaused(false);
+	useAppStore.getState().toggleLocalPaused();
+	expect(useAppStore.getState().localPaused).toBe(true);
+	useAppStore.getState().toggleLocalPaused();
+	expect(useAppStore.getState().localPaused).toBe(false);
+});
 test("skip version increments", () => {
 	useAppStore.getState().bumpSkip();
 	useAppStore.getState().bumpSkip();

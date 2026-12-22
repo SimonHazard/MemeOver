@@ -71,6 +71,7 @@ pub fn setup(app: &tauri::App) {
         "ws-session-revoked",
         "overlay-health-changed",
         "queue-size-changed",
+        "local-pause-changed",
         "member-count-changed",
         "overlay-displaying-changed",
         "update-available",

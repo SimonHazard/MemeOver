@@ -8,6 +8,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- Bot (1.8.0): add the `/memeover skip` slash command and `skip_current` WebSocket feature so any server member can ask connected overlays running MemeOver 1.19+ to skip the current media. Discord confirms sending the request.
+- App/site (1.19.0): add a persistent Playback Dock across Settings tabs with local pause/resume, skip, queue preview popover with per-item removal and clear queue, handle server `SKIP_CURRENT` events, and add Skip/Clear queue actions to the system tray menu.
+
 - App/site (1.18.0): add the customizable Surprise overlay style (animated name wave, portrait ring, outlined caption and zoom entrance) enabled by default on fresh installs, while preserving existing layouts in a “MemeOver Classic” backup profile with an opt-in switch banner.
 
 - App/site (1.17.0): discover a different style of Memo on the Dashboard with each major or minor release.

@@ -622,19 +622,82 @@ test("the stream tab says what a loaded source reports", async ({ page }) => {
 	await streamTab(page);
 	await page.getByRole("switch", { name: "Browser source" }).click();
 	await expect(page.getByText(/No source connected yet/)).toBeVisible();
+	const dock = page.getByRole("complementary", { name: "Overlay playback" });
+	const pause = dock.getByRole("button", { name: "Pause" });
+	const skip = dock.getByRole("button", { name: "Skip" });
+	const clear = dock.getByRole("button", { name: "Clear queue" });
+	await page.getByRole("button", { name: "Stream only", exact: true }).click();
+	await expect(pause).toBeDisabled();
+	await expect(dock.getByText("Waiting for source")).toBeVisible();
+	// Tab reaches the toolbar only if its single tab stop is on an enabled button.
+	const tabStop = dock.locator('button[tabindex="0"]:enabled');
+	await expect(tabStop).toHaveCount(1);
 	const report = (query: string) =>
 		page.evaluate((value) => localStorage.setItem("test-source-heartbeat", value), query);
 	await report("source=1&sound=on&bot=connected");
 	await expect(page.getByText("A source is connected and its sound can play.")).toBeVisible();
+	await expect(dock.getByText("Source connected")).toBeVisible();
+	await expect(skip).toBeEnabled();
 	await report("source=1&sound=blocked&bot=connected");
 	await expect(page.getByText(/its sound stays off until someone clicks/)).toBeVisible();
+	await expect(dock.getByText("Source connected · Sound blocked")).toBeVisible();
+	await expect(clear).toBeEnabled();
 	await report("source=1&sound=on&bot=rejected");
 	await expect(page.getByText(/The bot refused this source's link/)).toBeVisible();
+	await expect(dock.getByText("Source link refused")).toBeVisible();
+	// The source still plays what it had queued before the refusal.
+	await expect(skip).toBeEnabled();
+	await expect(clear).toBeEnabled();
+	await expect(tabStop).toHaveCount(1);
 	await report("source=1&sound=on&bot=reconnecting");
 	await expect(
 		page.getByText("A source is loaded but not connected to the bot yet."),
 	).toBeVisible();
+	await expect(dock.getByText("Source reconnecting")).toBeVisible();
+	await page.getByRole("button", { name: "Desktop and stream", exact: true }).click();
+	await expect(pause).toBeEnabled();
+	await report("source=1&sound=on&bot=connected");
+	await expect(dock.getByText("Overlay ready · Source connected")).toBeVisible();
+	await page.evaluate(() =>
+		(window as unknown as { testEmit: (name: string, value: boolean) => Promise<void> }).testEmit(
+			"overlay-displaying-changed",
+			true,
+		),
+	);
+	await expect(dock.getByText("Playing on desktop · Source connected")).toBeVisible();
 	await expect(page.getByText(/OBS|VB-Cable|WebView2/)).toHaveCount(0);
+});
+
+test("the dock says its queue only covers the desktop when a source is enabled", async ({
+	page,
+}) => {
+	await streamTab(page);
+	const dock = page.getByRole("complementary", { name: "Overlay playback" });
+	const queue = dock.getByRole("button", { name: /Open queue/ });
+	const setQueue = (size: number) =>
+		page.evaluate(
+			(value) =>
+				(
+					window as unknown as { testEmit: (name: string, value: number) => Promise<void> }
+				).testEmit("queue-size-changed", value),
+			size,
+		);
+	const desktopOnly = page.getByText(/This is the desktop queue/);
+	await setQueue(3);
+	await queue.click();
+	await expect(page.getByText("3 item(s) waiting in the queue.")).toBeVisible();
+	await expect(desktopOnly).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await page.getByRole("switch", { name: "Browser source" }).click();
+	await expect(page.getByLabel("Source link", { exact: true })).toBeVisible();
+	await queue.click();
+	await expect(desktopOnly).toBeVisible();
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Stream only", exact: true }).click();
+	await setQueue(0);
+	await queue.click();
+	await expect(page.getByText("The stream’s queue is not visible here.")).toBeVisible();
+	await expect(page.getByText("No media waiting in the queue.")).toHaveCount(0);
 });
 
 test("an enabled source starts again at launch, before the Stream tab is opened", async ({
@@ -1340,6 +1403,8 @@ test("tray labels follow the interface language from startup", async ({ page }) 
 	await expect.poll(tray).toEqual({
 		showLabel: "Show settings",
 		hideLabel: "Hide settings",
+		skipLabel: "Skip current media",
+		clearQueueLabel: "Clear queue",
 		muteLabel: "Mute overlay",
 		quitLabel: "Quit",
 	});
@@ -1348,6 +1413,8 @@ test("tray labels follow the interface language from startup", async ({ page }) 
 	await expect.poll(tray).toEqual({
 		showLabel: "Afficher les paramètres",
 		hideLabel: "Masquer les paramètres",
+		skipLabel: "Passer le média en cours",
+		clearQueueLabel: "Vider la file",
 		muteLabel: "Couper le son de l'overlay",
 		quitLabel: "Quitter",
 	});

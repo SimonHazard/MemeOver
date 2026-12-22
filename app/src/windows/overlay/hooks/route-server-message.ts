@@ -39,6 +39,7 @@ export type OverlayAction =
 	| { kind: "server_error"; message: ErrorMessage }
 	| { kind: "session_revoked"; code: SessionRevocationCode }
 	| { kind: "guild_state"; pausedUntil: number | null }
+	| { kind: "skip_current" }
 	| { kind: "pong" }
 	| { kind: "member_count"; count: number }
 	| { kind: "drop"; reason: DropReason; detail?: unknown };
@@ -113,6 +114,11 @@ export function routeServerMessage(raw: string, ctx: RouteContext): OverlayActio
 				msg.guild_id === ctx.guildId
 					? { kind: "guild_state", pausedUntil: msg.paused_until }
 					: drop("other_guild"),
+		)
+		.with(
+			{ type: "SKIP_CURRENT" },
+			(msg): OverlayAction =>
+				msg.guild_id === ctx.guildId ? { kind: "skip_current" } : drop("other_guild"),
 		)
 		.with({ type: "PING" }, (): OverlayAction => ({ kind: "pong" }))
 		.with(

@@ -27,6 +27,7 @@ a lightweight WebSocket server.
 | `/memeover status` | Manage Server | Show watched channels, active overlays and uptime |
 | `/memeover pause duration:<5m\|15m\|30m\|1h\|2h\|indefinite>` | Manage Server | Pause broadcasts; incoming events are dropped |
 | `/memeover resume` | Manage Server | Resume broadcasts |
+| `/memeover skip` | Everyone | Ask connected overlays to skip the current media (MemeOver 1.19+) |
 | `/memeover help` | Everyone | List command help |
 
 ## Development

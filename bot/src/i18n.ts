@@ -7,6 +7,14 @@ export const translations = {
 		"commands.pause.duration.description": "How long to pause broadcasts",
 		"commands.resume.name": "resume",
 		"commands.resume.description": "Resume broadcasts for this server",
+		"commands.skip.name": "skip",
+		"commands.skip.description":
+			"Ask connected overlays to skip the current media (MemeOver 1.19+)",
+		"skip.successTitle": "Skip request sent",
+		"skip.successDescription":
+			"Only overlays running MemeOver 1.19+ can skip a media item if one is playing.",
+		"skip.noOverlaysTitle": "No connected overlays",
+		"skip.noOverlaysDescription": "No overlay is currently connected to this server.",
 		"pause.successTitle": "Broadcasts paused",
 		"pause.successUntil": "Paused until",
 		"pause.successIndefinite": "Paused until an admin runs /memeover resume",
@@ -24,6 +32,7 @@ export const translations = {
 		"secret.pausedDescription": "An admin paused broadcasts. Try again after the pause.",
 		"help.pause": "Pause all broadcasts (Manage Server). Events are dropped, not held.",
 		"help.resume": "Resume broadcasts (Manage Server).",
+		"help.skip": "Ask connected overlays to skip the current media (MemeOver 1.19+).",
 		"commands.pause.choice.5m": "5 minutes",
 		"commands.pause.choice.15m": "15 minutes",
 		"commands.pause.choice.30m": "30 minutes",
@@ -195,6 +204,14 @@ export const translations = {
 		"commands.pause.duration.description": "Durée de la pause",
 		"commands.resume.name": "resume",
 		"commands.resume.description": "Reprendre la diffusion de ce serveur",
+		"commands.skip.name": "skip",
+		"commands.skip.description":
+			"Demander aux overlays connectés de passer le média en cours (MemeOver 1.19+)",
+		"skip.successTitle": "Demande envoyée",
+		"skip.successDescription":
+			"Seuls les overlays sous MemeOver 1.19+ peuvent passer un média si la lecture est en cours.",
+		"skip.noOverlaysTitle": "Aucun overlay connecté",
+		"skip.noOverlaysDescription": "Aucun overlay n’est connecté à ce serveur pour le moment.",
 		"pause.successTitle": "Diffusion en pause",
 		"pause.successUntil": "En pause jusqu’à",
 		"pause.successIndefinite": "En pause jusqu’à /memeover resume par un administrateur",
@@ -214,6 +231,7 @@ export const translations = {
 		"help.pause":
 			"Mettre toute la diffusion en pause (Gérer le serveur). Les événements sont ignorés, pas conservés.",
 		"help.resume": "Reprendre la diffusion (Gérer le serveur).",
+		"help.skip": "Demander aux overlays connectés de passer le média en cours (MemeOver 1.19+).",
 		"commands.pause.choice.5m": "5 minutes",
 		"commands.pause.choice.15m": "15 minutes",
 		"commands.pause.choice.30m": "30 minutes",

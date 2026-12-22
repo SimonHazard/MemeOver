@@ -61,16 +61,19 @@ function broadcastMemberCount(guildId: string): void {
 	}
 }
 
-export function broadcastToGuild(guildId: string, event: ServerMessage): void {
+export function broadcastToGuild(guildId: string, event: ServerMessage): number {
 	// Snapshot the Set before iterating — removeClient() mutates the live Set
 	const memberIds = [...store.getGuildMembers(guildId)];
 	const payload = JSON.stringify(event satisfies ServerMessage);
+	let accepted = 0;
 
 	for (const wsId of memberIds) {
 		const client = store.getClient(wsId);
 		if (!client) continue;
 
-		if (!delivered(client.ws_ref, payload)) {
+		if (delivered(client.ws_ref, payload)) {
+			accepted++;
+		} else {
 			log.warn(
 				{ ...discordRefLogFields({ wsId }), event: "send_failed" },
 				"Failed to send to client, removing",
@@ -81,6 +84,7 @@ export function broadcastToGuild(guildId: string, event: ServerMessage): void {
 
 	// Count one event regardless of how many sockets receive it.
 	stats.messageBroadcast();
+	return accepted;
 }
 
 /** Remove membership synchronously before notifying or closing revoked clients. */

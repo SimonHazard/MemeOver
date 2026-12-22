@@ -163,6 +163,9 @@ export function useOverlayWs(playbackEnabled = true): void {
 					}
 					break;
 				}
+				case "skip_current":
+					useAppStore.getState().bumpSkip();
+					break;
 				case "pong":
 					sendClientMessage({ type: "PONG" });
 					break;
