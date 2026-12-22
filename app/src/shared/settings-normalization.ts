@@ -53,7 +53,7 @@ function coerceFloatingReactionPreset(out: Record<string, unknown>): FloatingRea
 	return DEFAULT_SETTINGS.floatingReactionPreset;
 }
 
-export function normalizeOverlayShortcuts(value: unknown): OverlayShortcuts {
+function normalizeOverlayShortcuts(value: unknown): OverlayShortcuts {
 	const raw =
 		value && typeof value === "object" && !Array.isArray(value)
 			? (value as Record<string, unknown>)
@@ -242,7 +242,7 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	);
 	// v15 → v16: account-bound Twitch options, off by default.
 	out.twitch = normalizeTwitchOptions(out.twitch);
-	// v18 → v19: opt-in machine-local global and in-app shortcuts.
+	// v18 → v19: opt-in machine-local global shortcuts.
 	out.shortcuts = normalizeOverlayShortcuts(out.shortcuts);
 	out.schemaVersion = CURRENT_SCHEMA_VERSION;
 

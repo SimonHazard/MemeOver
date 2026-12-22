@@ -632,7 +632,6 @@
 		"dialogTitle": "Raccourcis clavier",
 		"dialogDescription": "Contrôlez la lecture et l’overlay depuis n’importe où, même en jeu.",
 		"hint": "Les raccourcis globaux fonctionnent même en jeu. Laissez une action vide pour la désactiver.",
-		"open": "Raccourcis",
 		"openDialog": "Configurer les raccourcis clavier",
 		"groupPlayback": "Lecture & file",
 		"groupOverlay": "Overlay",
@@ -650,6 +649,7 @@
 		"resetAllConfirm": "Tout réinitialiser",
 		"resetSuccess": "Tous les raccourcis ont été effacés",
 		"macosNote": "Sur macOS, si un raccourci global ne répond pas en arrière-plan, autorisez MemeOver dans Réglages Système → Confidentialité et sécurité → Accessibilité.",
+		"linuxNote": "Sous Linux, les raccourcis globaux nécessitent une session X11 : ils peuvent ne pas répondre sous Wayland.",
 		"actions": {
 			"skipCurrent": {
 				"label": "Passer le média",
@@ -678,6 +678,7 @@
 		},
 		"errors": {
 			"modifierRequired": "Ajoutez un modificateur (Ctrl, Alt ou Cmd), ou utilisez F1–F24.",
+			"reserved": "Vos applications utilisent déjà cette combinaison (copier, coller, fermer…). Choisissez-en une autre.",
 			"unsupportedKey": "Cette touche n’est pas prise en charge en raccourci global. Essayez une lettre, un chiffre, une flèche ou une touche de fonction.",
 			"duplicate": "Déjà attribué à « {{action}} ». Choisissez une autre combinaison ou effacez d’abord l’autre action.",
 			"conflictOs": "Déjà utilisé par une autre application ou par le système. Choisissez une autre combinaison.",

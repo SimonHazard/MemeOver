@@ -6,8 +6,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect } from "react";
 import { useLanguageSync } from "@/i18n/use-language-sync";
 import { routeTree } from "@/routeTree.gen";
-import { initSettingsShortcutsBridge, useInAppOverlayShortcuts } from "@/shared/shortcuts";
-import { useAppStore } from "@/shared/store";
+import { initSettingsShortcutsBridge } from "@/shared/shortcuts";
 import { closeSettingsWindow, requestSettingsClose } from "./settings-close";
 
 // ─── Router ───────────────────────────────────────────────────────────────────
@@ -28,8 +27,6 @@ declare module "@tanstack/react-router" {
 
 export function SettingsApp() {
 	useLanguageSync();
-	const shortcuts = useAppStore((s) => s.settings.shortcuts);
-	useInAppOverlayShortcuts(shortcuts);
 	useEffect(() => {
 		const stopShortcutsBridge = initSettingsShortcutsBridge();
 		if (!isTauri()) return stopShortcutsBridge;

@@ -1,24 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import { ariaKeyshortcuts, formatShortcut } from "@ui-sdk/react/shortcuts";
-import { recordedShortcut } from "./shortcut-format";
 import {
 	areOverlayShortcutsEqual,
-	emitShortcutTriggered,
 	normalizeShortcutKey,
-	parseOverlayShortcut,
-	subscribeShortcutTriggered,
+	recordedShortcut,
 	toTauriAccelerator,
 	toUiSdkShortcut,
-	useShortcutRuntimeStore,
 	validateOverlayShortcut,
-} from "./shortcuts";
+} from "./shortcut-format";
 import { DEFAULT_OVERLAY_SHORTCUTS, type OverlayShortcuts } from "./types";
 
 describe("shortcut conversion", () => {
 	for (const platform of ["mac", "windows", "linux"] as const) {
 		test(`${platform} resolves AZERTY letters and punctuation to native keys and typed hints`, () => {
 			const mac = platform === "mac";
-			const chord = recordedShortcut("Mod+[KeyQ]", "a");
+			const chord = recordedShortcut("Mod+[KeyQ]", "a", platform);
 			expect(toTauriAccelerator(chord, platform)).toBe(
 				mac ? "CommandOrControl+Q" : "CommandOrControl+A",
 			);
@@ -29,16 +25,18 @@ describe("shortcut conversion", () => {
 			expect(normalizeShortcutKey(chord, platform)).not.toBe(
 				normalizeShortcutKey(mac ? "Mod+A" : "Mod+Q", platform),
 			);
-			const comma = recordedShortcut("Control+[KeyM]", ",");
+			const comma = recordedShortcut("Control+[KeyM]", ",", platform);
 			expect(toTauriAccelerator(comma, platform)).toBe(mac ? "Control+M" : "Control+Comma");
 			expect(toUiSdkShortcut(comma)).toBe("ctrl+,");
-			expect(recordedShortcut("Mod+[KeyA]", "A")).toBe("Mod+[KeyA]");
-			expect(toUiSdkShortcut(recordedShortcut("Control+[Semicolon]", "m"))).toBe("ctrl+m");
+			expect(recordedShortcut("Mod+[KeyA]", "A", platform)).toBe("Mod+[KeyA]");
+			expect(toUiSdkShortcut(recordedShortcut("Control+[Semicolon]", "m", platform))).toBe(
+				"ctrl+m",
+			);
 			expect(toTauriAccelerator("Mod+[Enter:A]", platform)).toBeNull();
 			expect(toTauriAccelerator("Mod+[KeyM:Enter]", platform)).toBeNull();
 		});
 		test(`${platform} validates keypad Enter against the native Return binding`, () => {
-			const chord = recordedShortcut("Control+[NumpadEnter]", "Enter");
+			const chord = recordedShortcut("Control+[NumpadEnter]", "Enter", platform);
 			expect(toTauriAccelerator(chord, platform)).toBe(
 				platform === "mac"
 					? "Control+NumpadEnter"
@@ -57,6 +55,75 @@ describe("shortcut conversion", () => {
 			else expect(result).toEqual({ ok: false, code: "duplicate", conflictAction: "skipCurrent" });
 		});
 	}
+	// global-hotkey turns these positions into US virtual keys (Windows) or keysyms (X11), while
+	// macOS registers the position itself.
+	test("rejects keys that would register another one outside macOS", () => {
+		for (const [chord, key] of [
+			// AZERTY: ² ù ! : ; ) ^ ? and * on their US positions.
+			["Control+[Backquote]", "²"],
+			["Control+[Quote]", "ù"],
+			["Control+[Slash]", "!"],
+			["Control+[Period]", ":"],
+			["Control+[Comma]", ";"],
+			["Control+[Minus]", ")"],
+			["Control+[BracketLeft]", "^"],
+			["Control+[BracketLeft]", "Dead"],
+			["Control+Shift+[KeyM]", "?"],
+			["Control+[Backslash]", "*"],
+			// QWERTZ: ü + # and ß.
+			["Control+[BracketLeft]", "ü"],
+			["Control+[BracketRight]", "+"],
+			["Control+[Backslash]", "#"],
+			["Control+[Minus]", "ß"],
+			// UK keyboards swap these two virtual keys, and X11 has no plain quote keysym here.
+			["Control+[Quote]", "'"],
+			["Control+[Backquote]", "`"],
+		]) {
+			for (const platform of ["windows", "linux"] as const) {
+				expect(
+					validateOverlayShortcut(
+						recordedShortcut(chord, key, platform),
+						"skipCurrent",
+						DEFAULT_OVERLAY_SHORTCUTS,
+						platform,
+					),
+				).toEqual({ ok: false, code: "unsupported_key" });
+			}
+			expect(toTauriAccelerator(recordedShortcut(chord, key, "mac"), "mac")).not.toBeNull();
+		}
+	});
+
+	test("registers the typed letter, digit or layout-independent key outside macOS", () => {
+		for (const [chord, key, accelerator] of [
+			// AZERTY.
+			["Control+[KeyW]", "z", "Control+Z"],
+			["Control+[Digit6]", "-", "Control+6"],
+			["Control+[Digit2]", "é", "Control+2"],
+			["Control+[KeyM]", ",", "Control+Comma"],
+			["Control+Shift+[Comma]", ".", "Control+Shift+Period"],
+			["Control+[Equal]", "=", "Control+Equal"],
+			["Control+Shift+[Equal]", "+", "Control+Shift+Equal"],
+			// QWERTZ.
+			["Control+[KeyZ]", "y", "Control+Y"],
+			["Control+[Slash]", "-", "Control+Minus"],
+			["Control+[Digit7]", "7", "Control+7"],
+			// QWERTY.
+			["Control+[BracketLeft]", "[", "Control+BracketLeft"],
+			["Control+Shift+[BracketLeft]", "{", "Control+Shift+BracketLeft"],
+			["Control+[Semicolon]", ";", "Control+Semicolon"],
+			["Control+Shift+[Slash]", "?", "Control+Shift+Slash"],
+			["Control+[Space]", " ", "Control+Space"],
+			// Cyrillic.
+			["Control+[KeyS]", "ы", "Control+S"],
+		]) {
+			for (const platform of ["windows", "linux"] as const) {
+				expect(toTauriAccelerator(recordedShortcut(chord, key, platform), platform)).toBe(
+					accelerator,
+				);
+			}
+		}
+	});
+
 	test("converts TanStack Hotkeys chords to Tauri global-hotkey accelerators", () => {
 		expect(toTauriAccelerator("Mod+Shift+ArrowRight")).toBe("CommandOrControl+Shift+Right");
 		expect(toTauriAccelerator("Mod+Alt+M")).toBe("CommandOrControl+Alt+M");
@@ -91,7 +158,6 @@ describe("shortcut conversion", () => {
 		]) {
 			expect(toTauriAccelerator(invalid)).toBeNull();
 			expect(toUiSdkShortcut(invalid)).toBeNull();
-			expect(parseOverlayShortcut(invalid)).toBeNull();
 		}
 	});
 
@@ -121,23 +187,40 @@ describe("shortcut validation", () => {
 		}
 	});
 
+	test("rejects shortcuts every application relies on, by typed key", () => {
+		const validate = (shortcut: string | null, platform: "mac" | "windows" | "linux") =>
+			validateOverlayShortcut(shortcut, "skipCurrent", DEFAULT_OVERLAY_SHORTCUTS, platform);
+		const reserved = { ok: false, code: "reserved" } as const;
+		for (const platform of ["mac", "windows", "linux"] as const) {
+			for (const letter of "ACVXZQW") {
+				expect(validate(`Mod+[Key${letter}]`, platform)).toEqual(reserved);
+				expect(validate(`Control+${letter}`, platform)).toEqual(reserved);
+				expect(validate(`Mod+Shift+${letter}`, platform).ok).toBe(true);
+				expect(validate(`Mod+Alt+${letter}`, platform).ok).toBe(true);
+			}
+			expect(validate("Alt+[F4]", platform)).toEqual(reserved);
+			expect(validate("Alt+Tab", platform)).toEqual(reserved);
+			expect(validate("Mod+F4", platform).ok).toBe(true);
+			// QWERTZ undo sits on KeyY, and its KeyZ types Y.
+			expect(validate(recordedShortcut("Mod+[KeyY]", "z", platform), platform)).toEqual(reserved);
+			expect(validate(recordedShortcut("Mod+[KeyZ]", "y", platform), platform).ok).toBe(true);
+		}
+	});
+
 	test("allows standalone function keys (F1-F24) and media keys without modifiers", () => {
 		expect(validateOverlayShortcut("F8", "skipCurrent", DEFAULT_OVERLAY_SHORTCUTS)).toEqual({
 			ok: true,
 			accelerator: "F8",
-			uiSdkKeys: "f8",
 		});
 		expect(
 			validateOverlayShortcut("MediaTrackNext", "skipCurrent", DEFAULT_OVERLAY_SHORTCUTS),
 		).toEqual({
 			ok: true,
 			accelerator: "MediaTrackNext",
-			uiSdkKeys: "mediatracknext",
 		});
 		expect(validateOverlayShortcut("Shift+F9", "clearQueue", DEFAULT_OVERLAY_SHORTCUTS)).toEqual({
 			ok: true,
 			accelerator: "Shift+F9",
-			uiSdkKeys: "shift+f9",
 		});
 	});
 
@@ -162,7 +245,6 @@ describe("shortcut validation", () => {
 		expect(validateOverlayShortcut("Mod+Shift+ArrowRight", "skipCurrent", existing)).toEqual({
 			ok: true,
 			accelerator: "CommandOrControl+Shift+Right",
-			uiSdkKeys: "mod+shift+arrowright",
 		});
 	});
 
@@ -174,28 +256,14 @@ describe("shortcut validation", () => {
 	});
 });
 
-describe("shortcut runtime helpers", () => {
-	test("emitShortcutTriggered notifies subscribers and updates runtime store", () => {
-		const received: string[] = [];
-		const unsubscribe = subscribeShortcutTriggered((action) => received.push(action));
-		try {
-			emitShortcutTriggered("skipCurrent");
-			expect(received).toEqual(["skipCurrent"]);
-			expect(useShortcutRuntimeStore.getState().lastTriggered?.action).toBe("skipCurrent");
-		} finally {
-			unsubscribe();
-		}
-	});
-
-	test("areOverlayShortcutsEqual detects exact equality across all actions", () => {
-		expect(
-			areOverlayShortcutsEqual(DEFAULT_OVERLAY_SHORTCUTS, { ...DEFAULT_OVERLAY_SHORTCUTS }),
-		).toBe(true);
-		expect(
-			areOverlayShortcutsEqual(DEFAULT_OVERLAY_SHORTCUTS, {
-				...DEFAULT_OVERLAY_SHORTCUTS,
-				reloadOverlay: "Mod+Shift+R",
-			}),
-		).toBe(false);
-	});
+test("areOverlayShortcutsEqual detects exact equality across all actions", () => {
+	expect(
+		areOverlayShortcutsEqual(DEFAULT_OVERLAY_SHORTCUTS, { ...DEFAULT_OVERLAY_SHORTCUTS }),
+	).toBe(true);
+	expect(
+		areOverlayShortcutsEqual(DEFAULT_OVERLAY_SHORTCUTS, {
+			...DEFAULT_OVERLAY_SHORTCUTS,
+			reloadOverlay: "Mod+Shift+R",
+		}),
+	).toBe(false);
 });

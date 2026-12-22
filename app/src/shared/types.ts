@@ -272,7 +272,7 @@ export interface Settings {
 	streamDestination: "both" | "stream";
 	/** Mutes media sound in the desktop overlay only; the browser source keeps its sound. */
 	desktopOverlayMuted: boolean;
-	/** Machine-local global and in-app keyboard shortcuts; all opt-in (null by default). */
+	/** Machine-local global keyboard shortcuts; all opt-in (null by default). */
 	shortcuts: OverlayShortcuts;
 }
 

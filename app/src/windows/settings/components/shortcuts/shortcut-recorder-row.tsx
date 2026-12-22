@@ -3,14 +3,15 @@ import { useHotkeyRecorder } from "@tanstack/react-hotkeys";
 import { AlertCircle, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { recordedShortcut } from "@/shared/shortcut-format";
 import {
-	ShortcutKbd,
-	type ShortcutRegistrationError,
-	useOverlayShortcutHint,
+	recordedShortcut,
+	type ShortcutValidationError,
 	validateOverlayShortcut,
-} from "@/shared/shortcuts";
+} from "@/shared/shortcut-format";
+import { ShortcutKbd, useOverlayShortcutHint } from "@/shared/shortcut-kbd";
+import type { ShortcutRegistrationError } from "@/shared/shortcuts";
 import type { OverlayShortcutAction, OverlayShortcuts } from "@/shared/types";
+import { settingsCloseRequests } from "../../settings-close";
 
 interface ShortcutRecorderRowProps {
 	action: OverlayShortcutAction;
@@ -23,13 +24,8 @@ interface ShortcutRecorderRowProps {
 	onChange: (action: OverlayShortcutAction, shortcut: string | null) => void;
 }
 
-type LocalError =
-	| { code: "modifier_required" }
-	| { code: "unsupported_key" }
-	| { code: "duplicate"; conflictAction: OverlayShortcutAction };
-
-function decodeValidationMessage(message: string | undefined): LocalError {
-	if (message === "modifier_required") return { code: "modifier_required" };
+function decodeValidationMessage(message: string | undefined): ShortcutValidationError {
+	if (message === "modifier_required" || message === "reserved") return { code: message };
 	if (message?.startsWith("duplicate:")) {
 		return {
 			code: "duplicate",
@@ -52,8 +48,9 @@ export function ShortcutRecorderRow({
 	const { t } = useTranslation();
 	const errorId = useId();
 	const hintId = useId();
+	const rowRef = useRef<HTMLDivElement>(null);
 	const buttonRef = useRef<HTMLButtonElement>(null);
-	const [localError, setLocalError] = useState<LocalError | null>(null);
+	const [localError, setLocalError] = useState<ShortcutValidationError | null>(null);
 
 	const actionLabel = t(`shortcuts.actions.${action}.label`);
 	const actionDesc = t(`shortcuts.actions.${action}.desc`);
@@ -107,6 +104,21 @@ export function ShortcutRecorderRow({
 		};
 	}, [stopRecording]);
 
+	// The dock's dialog can cover this row and closing may only hide the window: neither may leave
+	// it listening, with global shortcuts suspended.
+	useEffect(() => {
+		if (!isRecording) return;
+		const onPointerDown = (event: PointerEvent) => {
+			if (!rowRef.current?.contains(event.target as Node)) cancelRecording();
+		};
+		window.addEventListener("pointerdown", onPointerDown, true);
+		settingsCloseRequests.addEventListener("close", cancelRecording);
+		return () => {
+			window.removeEventListener("pointerdown", onPointerDown, true);
+			settingsCloseRequests.removeEventListener("close", cancelRecording);
+		};
+	}, [isRecording, cancelRecording]);
+
 	const handleToggleRecord = () => {
 		if (disabled) return;
 		if (isRecording) {
@@ -133,6 +145,8 @@ export function ShortcutRecorderRow({
 			switch (localError.code) {
 				case "modifier_required":
 					return t("shortcuts.errors.modifierRequired");
+				case "reserved":
+					return t("shortcuts.errors.reserved");
 				case "duplicate":
 					return t("shortcuts.errors.duplicate", {
 						action: t(`shortcuts.actions.${localError.conflictAction}.label`),
@@ -159,7 +173,7 @@ export function ShortcutRecorderRow({
 		[isRecording ? hintId : null, hasError ? errorId : null].filter(Boolean).join(" ") || undefined;
 
 	return (
-		<div className="memo-register-row items-start">
+		<div ref={rowRef} className="memo-register-row items-start">
 			<div className="min-w-0 space-y-0.5">
 				<span className="block text-sm font-semibold font-text text-foreground">{actionLabel}</span>
 				<p className="max-w-[65ch] text-xs leading-relaxed text-pretty font-text text-muted-foreground">
@@ -171,7 +185,8 @@ export function ShortcutRecorderRow({
 				<button
 					ref={buttonRef}
 					type="button"
-					disabled={disabled}
+					// Unlike `disabled`, keeps the focus here while the new shortcut is saved.
+					aria-disabled={disabled || undefined}
 					aria-pressed={isRecording}
 					aria-invalid={hasError || undefined}
 					aria-describedby={describedBy}
@@ -192,7 +207,7 @@ export function ShortcutRecorderRow({
 						"transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-150 ease-out",
 						"active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none",
 						"outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-						"disabled:pointer-events-none disabled:opacity-50",
+						"aria-disabled:opacity-50",
 						isRecording
 							? "border-primary bg-primary/10 text-foreground ring-2 ring-primary/30 shadow-none"
 							: value

@@ -632,7 +632,6 @@
 		"dialogTitle": "Keyboard shortcuts",
 		"dialogDescription": "Control playback and the overlay from anywhere, even in game.",
 		"hint": "Optional global shortcuts work even while you are in game. Leave an action unset to disable it.",
-		"open": "Shortcuts",
 		"openDialog": "Configure keyboard shortcuts",
 		"groupPlayback": "Playback & queue",
 		"groupOverlay": "Overlay",
@@ -650,6 +649,7 @@
 		"resetAllConfirm": "Reset all shortcuts",
 		"resetSuccess": "All shortcuts cleared",
 		"macosNote": "On macOS, if global shortcuts do not respond in the background, allow MemeOver in System Settings → Privacy & Security → Accessibility.",
+		"linuxNote": "On Linux, global shortcuts need an X11 session: they may not respond under Wayland.",
 		"actions": {
 			"skipCurrent": {
 				"label": "Skip current media",
@@ -678,6 +678,7 @@
 		},
 		"errors": {
 			"modifierRequired": "Add a modifier key (Ctrl, Alt, or Cmd), or use F1–F24.",
+			"reserved": "Your apps already use this combination (copy, paste, close…). Pick a different one.",
 			"unsupportedKey": "This key is not supported as a global shortcut. Try a letter, number, arrow, or function key.",
 			"duplicate": "Already assigned to “{{action}}”. Pick another combination or clear that action first.",
 			"conflictOs": "Already used by another app or the system. Pick a different combination.",

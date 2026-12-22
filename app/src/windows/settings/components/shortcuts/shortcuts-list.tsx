@@ -1,3 +1,4 @@
+import { detectPlatform } from "@tanstack/react-hotkeys";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Info } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -8,7 +9,6 @@ import { loadSettings, patchSettings } from "@/shared/settings";
 import {
 	pauseGlobalShortcuts,
 	resumeGlobalShortcuts,
-	syncGlobalShortcuts,
 	useShortcutRuntimeStore,
 } from "@/shared/shortcuts";
 import { useAppStore } from "@/shared/store";
@@ -37,15 +37,7 @@ const SHORTCUT_GROUPS: ReadonlyArray<{
 	},
 ];
 
-function detectMacPlatform(): boolean {
-	if (typeof navigator === "undefined") return false;
-	const platform =
-		(navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ??
-		navigator.userAgent;
-	return /mac/i.test(platform);
-}
-
-export interface ShortcutsListProps {
+interface ShortcutsListProps {
 	/** Notifies parent containers (such as ShortcutsDialog) when a row is actively recording. */
 	onRecordingStateChange?: (recording: boolean) => void;
 }
@@ -59,12 +51,8 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 	const [activeRecordingAction, setActiveRecordingAction] = useState<OverlayShortcutAction | null>(
 		null,
 	);
-	const [isMac, setIsMac] = useState(false);
 	const pausedRef = useRef(false);
-
-	useEffect(() => {
-		setIsMac(detectMacPlatform());
-	}, []);
+	const platform = detectPlatform();
 
 	const shortcuts: OverlayShortcuts = settings?.shortcuts ?? storeShortcuts;
 	const hasAnyShortcut = OVERLAY_SHORTCUT_ACTIONS.some((action) => shortcuts[action] !== null);
@@ -94,8 +82,6 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 
 	const { mutate: saveShortcuts, isPending: isSaving } = useMutation({
 		mutationFn: async (next: OverlayShortcuts) => {
-			// Update latestShortcuts synchronously before any resume so global shortcuts apply once.
-			void syncGlobalShortcuts(next);
 			useAppStore.getState().updateSettings({ shortcuts: next });
 			return patchSettings((current) => ({ ...current, shortcuts: next }));
 		},
@@ -109,7 +95,6 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 			if (current) {
 				queryClient.setQueryData(["settings"], current);
 				useAppStore.getState().updateSettings({ shortcuts: current.shortcuts });
-				void syncGlobalShortcuts(current.shortcuts);
 			}
 		},
 	});
@@ -170,10 +155,10 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 
 			<div className="memo-register-detail flex flex-wrap items-center justify-between gap-3">
 				<div className="min-w-0 flex-1">
-					{isMac && (
+					{platform !== "windows" && (
 						<p className="flex max-w-[65ch] items-start gap-2 text-xs leading-relaxed text-pretty font-text text-muted-foreground">
 							<Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-							<span>{t("shortcuts.macosNote")}</span>
+							<span>{t(platform === "mac" ? "shortcuts.macosNote" : "shortcuts.linuxNote")}</span>
 						</p>
 					)}
 				</div>

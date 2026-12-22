@@ -2,7 +2,7 @@ import { cn } from "@memeover/ui/lib/utils";
 import { useShortcutHint } from "@ui-sdk/react/shortcuts";
 import { toUiSdkShortcut } from "./shortcut-format";
 
-export interface OverlayShortcutHint {
+interface OverlayShortcutHint {
 	text: string;
 	ariaKeyshortcuts: string;
 }
@@ -17,7 +17,7 @@ export function useOverlayShortcutHint(
 	return hint;
 }
 
-export interface ShortcutKbdProps {
+interface ShortcutKbdProps {
 	shortcut: string | null | undefined;
 	size?: "sm" | "default";
 	className?: string;

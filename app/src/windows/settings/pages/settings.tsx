@@ -8,7 +8,7 @@ import { FullscreenInfoDialog } from "@/windows/settings/components/fullscreen-i
 import { HistorySettingsCard } from "@/windows/settings/components/history/history-settings-card";
 import { LangToggle } from "@/windows/settings/components/lang-toggle";
 import { RegisterSection } from "@/windows/settings/components/register-section";
-import { ShortcutsSection } from "@/windows/settings/components/shortcuts";
+import { ShortcutsSection } from "@/windows/settings/components/shortcuts/shortcuts-section";
 import { ThemeToggle } from "@/windows/settings/components/theme-toggle";
 import { UpdateChecker } from "@/windows/settings/components/update-checker";
 import { WhatsNewButton } from "@/windows/settings/components/whats-new";

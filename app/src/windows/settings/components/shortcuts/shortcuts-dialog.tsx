@@ -7,23 +7,20 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	DialogTrigger,
 } from "@memeover/ui/components/ui/dialog";
 import { NB_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
 import { Keyboard } from "lucide-react";
-import { type ReactElement, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShortcutsList } from "./shortcuts-list";
 
-export interface ShortcutsDialogProps {
-	open?: boolean;
-	onOpenChange?: (open: boolean) => void;
-	/** Custom trigger element. Pass `null` to omit the trigger when controlling `open` externally. */
-	trigger?: ReactElement | null;
+interface ShortcutsDialogProps {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
 }
 
-/** Reusable dialog for configuring global and in-app shortcuts from the Settings page or player Dock. */
-export function ShortcutsDialog({ open, onOpenChange, trigger }: ShortcutsDialogProps) {
+/** Configures global shortcuts from the player Dock. */
+export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
 	const { t } = useTranslation();
 	const [isRecording, setIsRecording] = useState(false);
 
@@ -34,22 +31,13 @@ export function ShortcutsDialog({ open, onOpenChange, trigger }: ShortcutsDialog
 				details.cancel();
 				return;
 			}
-			onOpenChange?.(nextOpen);
+			onOpenChange(nextOpen);
 		},
 		[isRecording, onOpenChange],
 	);
 
-	const defaultTrigger = (
-		<NbButton variant="outline" size="sm" aria-label={t("shortcuts.openDialog")}>
-			<Keyboard className="size-3.5" aria-hidden="true" />
-			{t("shortcuts.open")}
-		</NbButton>
-	);
-
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			{trigger !== null && <DialogTrigger render={trigger ?? defaultTrigger} />}
-
 			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
 					<div className="flex items-center gap-3">

@@ -38,11 +38,12 @@ import {
 	toggleLocalPause,
 } from "@/shared/overlay-window";
 import { loadSettings } from "@/shared/settings";
-import { ShortcutKbd, useOverlayShortcutHint, useShortcutPressed } from "@/shared/shortcuts";
+import { ShortcutKbd, useOverlayShortcutHint } from "@/shared/shortcut-kbd";
+import { useShortcutPressed } from "@/shared/shortcuts";
 import { useAppStore } from "@/shared/store";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import type { QueueItemSummary } from "@/shared/types";
-import { ShortcutsDialog } from "@/windows/settings/components/shortcuts";
+import { ShortcutsDialog } from "@/windows/settings/components/shortcuts/shortcuts-dialog";
 import { useSourceConnection } from "@/windows/settings/components/stream/use-source-connection";
 
 function MediaKindIcon({ item, paused }: { item: QueueItemSummary | null; paused: boolean }) {
@@ -431,9 +432,10 @@ export function PlaybackDock() {
 						<TooltipContent side="top">{t("shortcuts.openDialog")}</TooltipContent>
 					</Tooltip>
 				</Toolbar>
-			</div>
 
-			<ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} trigger={null} />
+				{/* The dialog renders in place: directly under the aside it would ignore the mouse. */}
+				<ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+			</div>
 		</aside>
 	);
 }

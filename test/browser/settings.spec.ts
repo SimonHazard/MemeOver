@@ -1637,7 +1637,7 @@ test("surprise customization previews and persists", async ({ page }) => {
 });
 
 for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
-	test(`shortcut recording on ${platform} keeps AZERTY labels, conflicts and Enter behavior across reload`, async ({
+	test(`shortcut recording on ${platform} keeps AZERTY labels, conflicts and Enter across reload`, async ({
 		page,
 	}) => {
 		const mac = platform === "MacIntel";
@@ -1662,7 +1662,7 @@ for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
 			name: /^(Set|Change) shortcut for Mute or unmute overlay/i,
 		});
 		const reset = page.getByRole("button", { name: "Reset all", exact: true });
-		const letter = { key: "a", code: "KeyQ", metaKey: mac, ctrlKey: !mac };
+		const letter = { key: "A", code: "KeyQ", shiftKey: true, metaKey: mac, ctrlKey: !mac };
 		const comma = { key: ",", code: "KeyM", ctrlKey: true };
 		const mainEnter = { key: "Enter", code: "Enter", ctrlKey: true };
 		const keypadEnter = { ...mainEnter, code: "NumpadEnter", location: 3 };
@@ -1678,7 +1678,7 @@ for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
 		await expect(reset).toBeDisabled();
 		await body.dispatchEvent("keydown", {
 			...letter,
-			key: mac ? "q" : "a",
+			key: mac ? "Q" : "A",
 			code: mac ? "KeyQ" : "KeyA",
 		});
 		await expect(page.getByRole("alert").filter({ hasText: "Skip current media" })).toBeVisible();
@@ -1717,29 +1717,112 @@ for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
 		await expect(mute).toContainText(",");
 		if (mac) await expect(pause).toContainText(/numpadenter/i);
 		else await expect(pause).not.toContainText(/numpadenter/i);
-		const triggered = await page.evaluate(
-			(presses) => {
-				const actions: string[][] = [];
-				window.addEventListener("memeover:shortcut-triggered", (event) => {
-					actions[actions.length - 1].push((event as CustomEvent).detail);
-				});
-				for (const press of presses) {
-					actions.push([]);
-					document.body.dispatchEvent(
-						new KeyboardEvent("keydown", { ...press, bubbles: true, cancelable: true }),
-					);
-					document.body.dispatchEvent(new KeyboardEvent("keyup", { ...press, bubbles: true }));
-				}
-				return actions;
-			},
-			[letter, mainEnter, keypadEnter, { ...comma, key: "m" }, comma],
-		);
-		expect(triggered).toEqual([
-			["skipCurrent"],
-			[mac ? "clearQueue" : "toggleLocalPause"],
-			linux ? [] : ["toggleLocalPause"],
-			[],
-			["toggleOverlayMute"],
-		]);
 	});
 }
+
+test("shortcuts can be recorded with the mouse from the playback dock", async ({ page }) => {
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Configure keyboard shortcuts" }).click();
+	const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+	const skip = dialog.getByRole("button", {
+		name: /^(Set|Change|Recording) shortcut for Skip current/,
+	});
+	await skip.click();
+	await expect(skip).toHaveAttribute("aria-pressed", "true");
+	await page.keyboard.press("Control+Shift+K");
+	await expect(skip).toContainText("K");
+	await expect
+		.poll(async () => (await settings(page)).shortcuts.skipCurrent)
+		.toBe("Control+Shift+[KeyK]");
+	await expect(dialog).toBeVisible();
+	// Every other application would lose a combination like this one.
+	const pause = dialog.getByRole("button", {
+		name: /^(Set|Recording) shortcut for Pause or resume/,
+	});
+	await pause.click();
+	await page.keyboard.press("Control+C");
+	await expect(dialog.getByRole("alert")).toContainText("Your apps already use this combination");
+	expect((await settings(page)).shortcuts.toggleLocalPause).toBeNull();
+});
+
+test("recording a shortcut keeps the keyboard focus while it is saved", async ({ page }) => {
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	const skip = page.getByRole("button", {
+		name: /^(Set|Change|Recording) shortcut for Skip current/,
+	});
+	await page.evaluate(() => localStorage.setItem("test-defer-settings-save", "1"));
+	await skip.press("Enter");
+	await expect(skip).toHaveAttribute("aria-pressed", "true");
+	await page.keyboard.press("Control+Shift+K");
+	await expect
+		.poll(() => page.evaluate(() => localStorage.getItem("test-settings-save-pending")))
+		.toBe("1");
+	await expect(skip).toHaveAttribute("aria-disabled", "true");
+	await expect(skip).toBeFocused();
+	await page.evaluate(() =>
+		(window as unknown as { testSettingsReleaseSave: () => void }).testSettingsReleaseSave(),
+	);
+	await expect(skip).not.toHaveAttribute("aria-disabled");
+	await expect(skip).toBeFocused();
+});
+
+test("leaving a recording row cancels it and resumes global shortcuts", async ({ page }) => {
+	// With the native flag, this page also owns the global shortcuts, like the overlay does.
+	await page.addInitScript(() => Object.assign(window, { isTauri: true }));
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	const skip = page.getByRole("button", {
+		name: /^(Set|Change|Recording) shortcut for Skip current/,
+	});
+	await skip.click();
+	await page.keyboard.press("Control+Shift+K");
+	await expect
+		.poll(async () => (await settings(page)).shortcuts.skipCurrent)
+		.toBe("Control+Shift+[KeyK]");
+	await page.evaluate(() => {
+		const calls: string[] = [];
+		const ipc = (window as unknown as { __TAURI_INTERNALS__: { invoke: unknown } })
+			.__TAURI_INTERNALS__;
+		const invoke = ipc.invoke as (command: string, ...rest: unknown[]) => unknown;
+		ipc.invoke = (command: string, ...rest: unknown[]) => {
+			if (command.startsWith("plugin:global-shortcut|") || command.startsWith("plugin:window|"))
+				calls.push(command.split("|")[1]);
+			return invoke(command, ...rest);
+		};
+		Object.assign(window, { testShortcutCalls: calls });
+	});
+	const lastCall = (name: RegExp) =>
+		page.evaluate(
+			(source) =>
+				(window as unknown as { testShortcutCalls: string[] }).testShortcutCalls
+					.filter((call) => new RegExp(source).test(call))
+					.pop(),
+			name.source,
+		);
+
+	// Closing may only hide the window, while a sign-in or an update continues.
+	await skip.click();
+	await expect.poll(() => lastCall(/register/)).toBe("unregister_all");
+	await page.evaluate(() =>
+		(window as unknown as { testEmit: (event: string, id: number) => void }).testEmit(
+			"settings-close-requested",
+			1,
+		),
+	);
+	await expect.poll(() => lastCall(/destroy|hide/)).toBe("destroy");
+	await expect(skip).toHaveAttribute("aria-pressed", "false");
+	await expect.poll(() => lastCall(/register/)).toBe("register");
+
+	// The dock's dialog covers the row.
+	await skip.click();
+	await expect.poll(() => lastCall(/register/)).toBe("unregister_all");
+	await page.getByRole("button", { name: "Configure keyboard shortcuts" }).click();
+	await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+	await expect.poll(() => lastCall(/register/)).toBe("register");
+	await page.keyboard.press("Control+Shift+L");
+	await expect(page.locator('[aria-pressed="true"]').filter({ hasText: "Press keys" })).toHaveCount(
+		0,
+	);
+	expect((await settings(page)).shortcuts.skipCurrent).toBe("Control+Shift+[KeyK]");
+});

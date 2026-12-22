@@ -5,9 +5,9 @@ import {
 	type OverlayShortcuts,
 } from "./types";
 
-export type CanonicalShortcutModifier = "Mod" | "Control" | "Alt" | "Shift" | "Meta";
+type CanonicalShortcutModifier = "Mod" | "Control" | "Alt" | "Shift" | "Meta";
 
-export interface ParsedOverlayShortcut {
+interface ParsedOverlayShortcut {
 	modifiers: CanonicalShortcutModifier[];
 	/** Canonical key token matching `global-hotkey` / Tauri accelerator naming. */
 	tauriKey: string;
@@ -18,18 +18,26 @@ export interface ParsedOverlayShortcut {
 }
 
 export type ShortcutValidationError =
-	| { code: "empty" }
 	| { code: "unsupported_key" }
 	| { code: "modifier_required" }
+	| { code: "reserved" }
 	| { code: "duplicate"; conflictAction: OverlayShortcutAction };
 
-export type ShortcutValidationResult =
-	| {
-			ok: true;
-			accelerator: string;
-			uiSdkKeys: string;
-	  }
-	| ({ ok: false } & ShortcutValidationError);
+type ShortcutValidationResult =
+	{ ok: true; accelerator: string } | ({ ok: false } & ShortcutValidationError);
+
+// A system-wide shortcut takes these from every application, so copying or closing would stop working.
+const RESERVED_SHORTCUTS = [
+	"mod+a",
+	"mod+c",
+	"mod+v",
+	"mod+x",
+	"mod+z",
+	"mod+q",
+	"mod+w",
+	"alt+f4",
+	"alt+tab",
+];
 
 const MODIFIER_ORDER: readonly CanonicalShortcutModifier[] = [
 	"Mod",
@@ -178,17 +186,46 @@ function unwrapPhysicalToken(token: string): string {
 	return token;
 }
 
+// US characters of the positions global-hotkey turns into a US virtual key or keysym. Backquote and
+// Quote are absent: UK keyboards swap their virtual keys, and X11 looks Quote up as a curly quote.
+const US_PUNCTUATION: Record<string, string> = {
+	BracketLeft: "[{",
+	BracketRight: "]}",
+	Backslash: "\\|",
+	Semicolon: ";:",
+	Slash: "/?",
+	Comma: "<",
+	Period: ">",
+	Minus: "_",
+	Equal: "+",
+};
+
+/** Whether Windows and X11 would register the key that was pressed, whatever the keyboard layout. */
+function registersPressedKey(physical: string, key: string): boolean {
+	return (
+		// These virtual keys and keysyms follow the typed character.
+		/^[a-z0-9,.=-]$/i.test(key) ||
+		US_PUNCTUATION[physical]?.includes(key) ||
+		// Cyrillic, Greek and other letters keep the Latin letter of their position.
+		(/^[A-Z]$/.test(physical) && /^\p{L}$/u.test(key))
+	);
+}
+
 // Save both the US position and the typed key when they differ, e.g.
 // [KeyQ:A] and [KeyM:Comma] on AZERTY. Named tokens keep separators unambiguous.
-export function recordedShortcut(chord: string, key: string): string {
-	if (key.length !== 1) return chord;
-	const typed = resolvePhysicalKey(key);
-	if (!typed) return chord;
-	return chord.replace(/\[([a-z]+)\]$/i, (token, code: string) => {
-		const physical = resolvePhysicalKey(code);
-		if (physical?.uiSdk.length !== 1 || physical.tauri === typed.tauri) return token;
-		return `[${code}:${typed.tauri}]`;
-	});
+// Returns null for a key that would register another one.
+export function recordedShortcut(
+	chord: string,
+	key: string,
+	platform: HotkeyPlatform = detectPlatform(),
+): string | null {
+	const code = /\[([a-z]+)\]$/i.exec(chord)?.[1];
+	const physical = code ? resolvePhysicalKey(code) : null;
+	if (physical?.uiSdk.length !== 1) return chord;
+	if (platform !== "mac" && !registersPressedKey(physical.tauri, key)) return null;
+	const typed = key.length === 1 ? resolvePhysicalKey(key) : null;
+	if (!typed || typed.tauri === physical.tauri) return chord;
+	return chord.replace(`[${code}]`, `[${code}:${typed.tauri}]`);
 }
 
 function resolveKeyMapping(rawToken: string, platform: HotkeyPlatform): KeyMapping | null {
@@ -241,7 +278,7 @@ function resolvePhysicalKey(token: string): KeyMapping | null {
 	return null;
 }
 
-export function parseOverlayShortcut(
+function parseOverlayShortcut(
 	shortcut: string | null | undefined,
 	platform: HotkeyPlatform = detectPlatform(),
 ): ParsedOverlayShortcut | null {
@@ -291,8 +328,11 @@ export function toTauriAccelerator(
 }
 
 /** Converts a stored hotkey (e.g. `Mod+Shift+ArrowRight`) to `@ui-sdk/react/shortcuts` syntax (`mod+shift+arrowright`). */
-export function toUiSdkShortcut(shortcut: string | null | undefined): string | null {
-	const parsed = parseOverlayShortcut(shortcut);
+export function toUiSdkShortcut(
+	shortcut: string | null | undefined,
+	platform: HotkeyPlatform = detectPlatform(),
+): string | null {
+	const parsed = parseOverlayShortcut(shortcut, platform);
 	if (!parsed) return null;
 	return [...parsed.modifiers.map((mod) => UISDK_MODIFIER_MAP[mod]), parsed.uiSdkKey].join("+");
 }
@@ -306,7 +346,7 @@ export function normalizeShortcutKey(
 }
 
 /** True when a chord has a non-Shift modifier (Ctrl/Alt/Meta/Mod), preventing global shortcuts from hijacking plain typing. */
-export function hasGlobalModifier(modifiers: readonly CanonicalShortcutModifier[]): boolean {
+function hasGlobalModifier(modifiers: readonly CanonicalShortcutModifier[]): boolean {
 	return modifiers.some((mod) => mod !== "Shift");
 }
 
@@ -316,10 +356,6 @@ export function validateOverlayShortcut(
 	currentShortcuts: OverlayShortcuts,
 	platform: HotkeyPlatform = detectPlatform(),
 ): ShortcutValidationResult {
-	if (typeof shortcut !== "string" || shortcut.trim().length === 0) {
-		return { ok: false, code: "empty" };
-	}
-
 	const parsed = parseOverlayShortcut(shortcut, platform);
 	if (!parsed) {
 		return { ok: false, code: "unsupported_key" };
@@ -327,6 +363,11 @@ export function validateOverlayShortcut(
 
 	if (!parsed.standaloneAllowed && !hasGlobalModifier(parsed.modifiers)) {
 		return { ok: false, code: "modifier_required" };
+	}
+
+	const typedKeys = toUiSdkShortcut(shortcut, platform)?.replace(/^ctrl\+/, "mod+");
+	if (typedKeys && RESERVED_SHORTCUTS.includes(typedKeys)) {
+		return { ok: false, code: "reserved" };
 	}
 
 	const accelerator = [
@@ -343,12 +384,7 @@ export function validateOverlayShortcut(
 		}
 	}
 
-	const uiSdkKeys = [
-		...parsed.modifiers.map((mod) => UISDK_MODIFIER_MAP[mod]),
-		parsed.uiSdkKey,
-	].join("+");
-
-	return { ok: true, accelerator, uiSdkKeys };
+	return { ok: true, accelerator };
 }
 
 export function areOverlayShortcutsEqual(a: OverlayShortcuts, b: OverlayShortcuts): boolean {
