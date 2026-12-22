@@ -228,6 +228,11 @@ export const fr: Translations = {
 			"Le code de l’application et du bot est ouvert sous licence MIT. Retrouvez le projet sur GitHub ou passez sur Discord pour échanger avec la communauté.",
 	},
 	footer: {
+		app: "Application",
+		guides: "Guides",
+		communityTitle: "Communauté",
+		invite: "Ajouter le bot Discord",
+		host: "Héberger le bot",
 		community: "Discord",
 		madeWith: "Fait avec ❤️ par",
 		author: "Simon Hazard",

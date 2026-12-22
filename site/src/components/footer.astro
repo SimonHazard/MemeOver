@@ -11,78 +11,79 @@ interface Props {
 const { lang } = Astro.props;
 const dict = getTranslations(lang);
 
-const legalHref = getLocalizedPath(lang, "/legal");
-const downloadHref = `${getLocalizedPath(lang, "/")}#download`;
+const { footer } = dict;
+const home = getLocalizedPath(lang, "/");
+const groups = [
+	{
+		title: footer.app,
+		links: [
+			{ href: `${home}#download`, label: dict.nav.download },
+			{ href: getLocalizedPath(lang, "/changelog"), label: dict.changelog.title },
+			...(inviteHref ? [{ href: inviteHref, label: footer.invite }] : []),
+		],
+	},
+	{
+		title: footer.guides,
+		links: [
+			{ href: getLocalizedPath(lang, "/livechat-discord"), label: dict.livechatDiscord.navLabel },
+			{ href: getLocalizedPath(lang, "/commands"), label: dict.commands.title },
+			{ href: getLocalizedPath(lang, "/self-host"), label: footer.host },
+		],
+	},
+	{
+		title: footer.communityTitle,
+		links: [
+			{ href: communityDiscordHref, label: footer.community },
+			{ href: "https://github.com/SimonHazard/MemeOver", label: "GitHub" },
+		],
+	},
+];
 ---
 
-<footer class="border-t-2 border-foreground bg-card py-10 px-4">
-	<div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
-		<div class="flex items-center gap-2">
-			<img src="/memo-face.svg" alt="" width={22} height={23} class="dark:drop-shadow-[0_0_1px_white]" />
-			<span class="font-display text-sm tracking-wide">MemeOver</span>
-		</div>
-
-		<nav class="flex flex-wrap items-center justify-center gap-4 text-sm" aria-label={dict.menu.footerLabel}>
-			<a
-				href="https://github.com/SimonHazard/MemeOver"
-				target="_blank"
-				rel="noopener noreferrer"
-				class="transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-			>
-				GitHub
-			</a>
-			<span class="text-foreground/20">·</span>
-			<a
-				href={communityDiscordHref}
-				target="_blank"
-				rel="noopener noreferrer"
-				class="transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-			>
-				{dict.footer.community}
-			</a>
-			<span class="text-foreground/20">·</span>
-			<a
-				href={downloadHref}
-				class="transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-			>
-				{dict.nav.download}
-			</a>
-			{inviteHref && (
-				<>
-					<span class="text-foreground/20">·</span>
-					<a
-						href={inviteHref}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-					>
-						Discord Bot
-					</a>
-				</>
-			)}
-			{[
-				["/livechat-discord", dict.livechatDiscord.navLabel],
-				["/commands", dict.commands.title],
-				["/self-host", dict.selfHost.title],
-				["/changelog", dict.changelog.title],
-			].map(([path, label]) => (
-				<a href={getLocalizedPath(lang, path)} class="underline-offset-4 hover:underline">
-					{label}
+<footer class="border-t-2 border-foreground bg-card text-sm">
+	<div class="mx-auto max-w-6xl px-4">
+		<div class="grid gap-6 py-7 lg:grid-cols-[1fr_3fr] lg:py-10">
+			<div>
+				<a href={home} class="inline-flex min-h-11 items-center gap-2 font-display text-xl tracking-wide">
+					<img src="/memo-face.svg" alt="" width={32} height={33} class="dark:drop-shadow-[0_0_1px_white]" />
+					MemeOver
 				</a>
-			))}
- <span class="text-foreground/20">·</span>
- <a href={legalHref}
-				class="transition-colors duration-200 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
-			>
-				{dict.footer.legal}
-			</a>
-		</nav>
-
-		<div class="flex flex-col items-center sm:items-end gap-1 text-xs text-muted-foreground">
-			<span>
-				{dict.footer.madeWith} <a href="https://www.simonhazard.com/" target="_blank" rel="noopener noreferrer" class="font-medium transition-colors duration-200 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card">{dict.footer.author}</a>
-			</span>
-			<span>{dict.footer.license}</span>
+				<p class="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+					{footer.madeWith}
+					<a href="https://www.simonhazard.com/" target="_blank" rel="noopener noreferrer" class="site-link font-medium text-foreground">{footer.author}</a>
+				</p>
+			</div>
+			<nav class="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3" aria-label={dict.menu.footerLabel}>
+				{groups.map(({ title, links }) => (
+					<div class="last:col-span-full sm:last:col-auto">
+						<h2 class="flex h-11 items-center font-display tracking-wide">{title}</h2>
+						<ul class="flex flex-col">
+							{links.map(({ href, label }) => (
+								<li>
+									<a class="site-link" href={href} {...(href.startsWith("https:") ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+										<span>{label}</span>
+										{href.startsWith("https:") && <span class="external-arrow" aria-hidden="true">↗</span>}
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
+			</nav>
+		</div>
+		<div class="flex flex-wrap items-center justify-between gap-x-4 border-t border-foreground/20 py-2 text-xs text-muted-foreground">
+			<span>{footer.license}</span>
+			<a href={getLocalizedPath(lang, "/legal")} class="site-link">{footer.legal}</a>
 		</div>
 	</div>
 </footer>
+
+<style>
+	@media (width < 40rem) {
+		nav > div:last-child ul {
+			display: grid;
+			grid-template-columns: repeat(2, 1fr);
+			gap: 1rem;
+		}
+	}
+</style>
