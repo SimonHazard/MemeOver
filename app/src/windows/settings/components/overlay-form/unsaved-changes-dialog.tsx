@@ -8,10 +8,19 @@ import {
 	DialogTitle,
 } from "@memeover/ui/components/ui/dialog";
 import { useBlocker } from "@tanstack/react-router";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { closeSettingsWindow, settingsCloseRequests } from "../../settings-close";
 import { useOverlayFormContext } from "./form-hook";
+
+/** The tray can ask a covered or minimized window to close. */
+async function bringToFront() {
+	const win = getCurrentWindow();
+	await win.unminimize();
+	await win.show();
+	await win.setFocus();
+}
 
 export function UnsavedChangesDialog({ isPending }: { isPending: boolean }) {
 	const form = useOverlayFormContext();
@@ -22,6 +31,7 @@ export function UnsavedChangesDialog({ isPending }: { isPending: boolean }) {
 			if (!form.state.isDefaultValue || form.state.isSubmitting || isPending) {
 				event.preventDefault();
 				setCloseRequested(true);
+				void bringToFront().catch((error) => console.warn("[Settings] Could not focus:", error));
 			}
 		}
 		settingsCloseRequests.addEventListener("close", onClose);

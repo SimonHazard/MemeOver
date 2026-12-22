@@ -30,6 +30,7 @@ import {
 } from "@/shared/server-creator";
 import { patchSettings } from "@/shared/settings";
 import type { ServerStep } from "@/windows/settings/components/server/types";
+import { pageWork } from "../settings-close";
 
 const START_SERVER = { mutationKey: ["serverCreatorStart"], exact: true } as const;
 
@@ -53,6 +54,7 @@ interface ServerFormFields {
  *  navigation — the page unmounts and useState would wipe them. */
 const useServerFormStore = create<
 	ServerFormFields & {
+		touched: boolean;
 		setField: <K extends keyof ServerFormFields>(key: K, value: ServerFormFields[K]) => void;
 	}
 >((set) => ({
@@ -65,8 +67,10 @@ const useServerFormStore = create<
 	guildId: "",
 	guildToken: "",
 	administratorInvite: false,
-	setField: (key, value) => set({ [key]: value } as Partial<ServerFormFields>),
+	touched: false,
+	setField: (key, value) => set({ [key]: value, touched: true } as Partial<ServerFormFields>),
 }));
+pageWork.add(() => useServerFormStore.getState().touched);
 
 export function useServerPage() {
 	const { t } = useTranslation();
@@ -106,9 +110,9 @@ export function useServerPage() {
 
 	useEffect(() => {
 		if (!installDir && status?.defaultInstallDir) {
-			setField("installDir", status.defaultInstallDir);
+			useServerFormStore.setState({ installDir: status.defaultInstallDir });
 		}
-	}, [installDir, status?.defaultInstallDir, setField]);
+	}, [installDir, status?.defaultInstallDir]);
 
 	const inviteUrl = useMemo(
 		() => createDiscordInviteUrl(discordClientId, administratorInvite),

@@ -168,6 +168,9 @@ export async function initSettingsStore(): Promise<void> {
 			({ port, error }) =>
 				useAppStore.setState({ browserSourceRunningPort: port, browserSourceError: error }),
 		),
+		track<boolean>("whats-new-dismissed", (whatsNewDismissed) =>
+			useAppStore.setState({ whatsNewDismissed }),
+		),
 	]);
 	try {
 		const snapshot = await invoke<Record<string, unknown>>("settings_snapshot");

@@ -137,6 +137,79 @@ test("unsaved dialog supports stay, escape, discard, save and failed save", asyn
 	await expect(dialog).toBeHidden();
 });
 
+/** Simulates the native close button or tray. `isTauri` mounts the page's own close listener. */
+async function closeSettings(page: Page): Promise<string[]> {
+	return page.evaluate(() =>
+		(window as unknown as { testCloseSettings: () => Promise<string[]> }).testCloseSettings(),
+	);
+}
+
+test("closing with unsaved edits brings the confirmation to the front", async ({ page }) => {
+	await page.addInitScript(() => Object.assign(window, { isTauri: true }));
+	await overlay(page);
+	await page.locator('[data-slot="slider"] input').first().focus();
+	await page.keyboard.press("ArrowLeft");
+	expect(await closeSettings(page)).toEqual(["unminimize", "show", "set_focus"]);
+	await page
+		.getByRole("dialog")
+		.getByRole("button", { name: /discard/i })
+		.click();
+	await expect(page.getByRole("dialog")).toBeHidden();
+	expect(await closeSettings(page)).toEqual(["destroy"]);
+});
+
+test("closing keeps the page while Twitch waits for the browser step", async ({ page }) => {
+	await page.addInitScript(() => Object.assign(window, { isTauri: true }));
+	await page.route("https://id.twitch.tv/oauth2/device", (route) =>
+		route.fulfill({
+			json: {
+				device_code: "test-device",
+				user_code: "TESTCODE",
+				verification_uri: "https://www.twitch.tv/activate",
+				expires_in: 1800,
+				interval: 60,
+			},
+		}),
+	);
+	await streamTab(page);
+	expect(await closeSettings(page)).toEqual(["destroy"]);
+	await page.getByRole("button", { name: "Connect Twitch", exact: true }).click();
+	await expect(page.getByText("TESTCODE", { exact: true })).toBeVisible();
+	expect(await closeSettings(page)).toEqual(["hide"]);
+	await page.getByRole("button", { name: "Cancel", exact: true }).click();
+	await expect(page.getByRole("button", { name: "Connect Twitch", exact: true })).toBeVisible();
+	expect(await closeSettings(page)).toEqual(["destroy"]);
+});
+
+test("closing keeps the page during a server action or once the wizard has input", async ({
+	page,
+}) => {
+	await page.addInitScript(() => {
+		Object.assign(window, { isTauri: true });
+		localStorage.setItem("test-dedicated-server-installed", "1");
+	});
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Dedicated server", exact: true }).click();
+	const start = page.getByRole("button", { name: "Start", exact: true });
+	await expect(start).toBeEnabled();
+	// The folder is filled in from the native status here, which is not user input.
+	await expect(page.locator('input[value="/test/server"]')).toBeVisible();
+	expect(await closeSettings(page)).toEqual(["destroy"]);
+
+	await start.click();
+	await expect(start).toBeDisabled();
+	expect(await closeSettings(page)).toEqual(["hide"]);
+	await page.evaluate(() =>
+		(window as unknown as { testFinishServerStart: () => void }).testFinishServerStart(),
+	);
+	await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeEnabled();
+	await expect.poll(() => closeSettings(page)).toEqual(["destroy"]);
+
+	await page.locator('input[type="password"]').first().fill("typed-token");
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	expect(await closeSettings(page)).toEqual(["hide"]);
+});
+
 for (const { lang, title, notice, connect, enable } of [
 	{
 		lang: "en",
@@ -662,6 +735,23 @@ test("a busy browser source port is reported and another port can be chosen", as
 	await expect(page.getByLabel("Source link", { exact: true })).toBeVisible();
 	expect((await settings(page)).browserSourcePort).toBe(5123);
 	expect(await page.evaluate(() => sessionStorage.getItem("test-source-running"))).toBe("5123");
+});
+
+test("a busy port alert does not return once the source was switched off", async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem("test-source-busy-port", "4466"));
+	await streamTab(page);
+	const toggle = page.getByRole("switch", { name: "Browser source" });
+	const alert = page.getByText(/Port 4466 is used by another program/);
+	await toggle.click();
+	await expect(alert).toBeVisible();
+	await toggle.click();
+	await expect(alert).toHaveCount(0);
+	await page.evaluate(() =>
+		(window as unknown as { testReopenSettings: () => void }).testReopenSettings(),
+	);
+	await page.getByRole("button", { name: "Stream", exact: true }).click();
+	await expect(toggle).toHaveAttribute("aria-checked", "false");
+	await expect(alert).toHaveCount(0);
 });
 
 test("the desktop overlay mute follows the Stream tab and the tray", async ({ page }) => {

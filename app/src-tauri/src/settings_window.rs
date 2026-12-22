@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
-use tauri::{Emitter, Listener, Manager, UserAttentionType, WebviewWindow};
+use tauri::{Emitter, Listener, LogicalSize, Manager, UserAttentionType, WebviewWindow};
 
 /// How long the settings page has to acknowledge a close request before Rust destroys
 /// the window itself (page still loading, crashed or frozen).
@@ -30,10 +30,28 @@ struct CloseRequests(AtomicU64);
 
 type Snapshot = BTreeMap<&'static str, Value>;
 
+/// Size of the window when it last closed, for this app run only.
+#[derive(Clone, Copy, Default)]
+struct LastSize {
+    normal: Option<LogicalSize<f64>>,
+    maximized: bool,
+}
+
+impl LastSize {
+    /// A maximized window keeps the size it restores to.
+    fn record(&mut self, size: LogicalSize<f64>, maximized: bool) {
+        self.maximized = maximized;
+        if !maximized {
+            self.normal = Some(size);
+        }
+    }
+}
+
 // Retain only public status events. In particular, never cache settings or media payloads.
 pub fn setup(app: &tauri::App) {
     app.manage(CloseRequests::default());
     app.manage(Mutex::new(Snapshot::new()));
+    app.manage(Mutex::new(LastSize::default()));
     let handle = app.handle().clone();
     app.listen_any("settings-close-ack", move |event| {
         if let Ok(id) = event.payload().parse::<u64>() {
@@ -58,6 +76,7 @@ pub fn setup(app: &tauri::App) {
         "update-available",
         "update-staged",
         "browser-source-status-changed",
+        "whats-new-dismissed",
     ] {
         let handle = app.handle().clone();
         app.listen_any(name, move |event| {
@@ -103,8 +122,17 @@ fn open(handle: &tauri::AppHandle) {
         .iter()
         .find(|w| w.label == "settings")
         .expect("settings config");
+    let last = *handle.state::<Mutex<LastSize>>().lock().unwrap();
     match tauri::WebviewWindowBuilder::from_config(handle, config)
-        .and_then(|builder| builder.build())
+        .map(|builder| match last.normal {
+            // The monitor it was sized for may be gone.
+            Some(size) => builder
+                .inner_size(size.width, size.height)
+                .center()
+                .prevent_overflow(),
+            None => builder,
+        })
+        .and_then(|builder| builder.maximized(last.maximized).build())
     {
         Ok(win) => {
             attach_close_behavior(&win);
@@ -114,11 +142,26 @@ fn open(handle: &tauri::AppHandle) {
     }
 }
 
+fn remember_size(win: &WebviewWindow) -> tauri::Result<()> {
+    // Neither state reports a size worth reopening with.
+    if win.is_minimized()? || win.is_fullscreen()? {
+        return Ok(());
+    }
+    let size = win.inner_size()?.to_logical(win.scale_factor()?);
+    let maximized = win.is_maximized()?;
+    let state = win.state::<Mutex<LastSize>>();
+    state.lock().unwrap().record(size, maximized);
+    Ok(())
+}
+
 fn attach_close_behavior(win: &WebviewWindow) {
     let app = win.app_handle().clone();
     win.on_window_event(move |event| match event {
         tauri::WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();
+            if let Some(win) = app.get_webview_window("settings") {
+                let _ = remember_size(&win);
+            }
             let id = app
                 .state::<CloseRequests>()
                 .0
@@ -151,4 +194,21 @@ fn schedule_fallback(app: tauri::AppHandle, id: u64) {
             }
         });
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_maximized_window_keeps_its_previous_size() {
+        let mut last = LastSize::default();
+        last.record(LogicalSize::new(1100.0, 800.0), false);
+        last.record(LogicalSize::new(2560.0, 1440.0), true);
+        assert!(last.maximized);
+        assert_eq!(last.normal, Some(LogicalSize::new(1100.0, 800.0)));
+        last.record(LogicalSize::new(900.0, 600.0), false);
+        assert!(!last.maximized);
+        assert_eq!(last.normal, Some(LogicalSize::new(900.0, 600.0)));
+    }
 }

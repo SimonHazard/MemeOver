@@ -13,6 +13,7 @@ import {
 	startDeviceFlow,
 	validateToken,
 } from "@/shared/twitch/oauth";
+import { pageWork } from "../../settings-close";
 
 export type TwitchConnectState =
 	| { phase: "idle" | "starting" }
@@ -51,7 +52,10 @@ export function useTwitchConnect() {
 	}, [authVersion, queryClient]);
 	useEffect(() => {
 		mounted.current = true;
+		const connecting = () => operation.current !== null;
+		pageWork.add(connecting);
 		return () => {
+			pageWork.delete(connecting);
 			mounted.current = false;
 			operation.current?.abort();
 		};

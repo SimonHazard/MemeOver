@@ -19,7 +19,7 @@ function toStartError(error: unknown): BrowserSourceStartError {
 		: "unknown";
 }
 
-function reportSource(port: number | null, error: BrowserSourceStartError | null) {
+export function reportSource(port: number | null, error: BrowserSourceStartError | null) {
 	const state = useAppStore.getState();
 	if (state.browserSourceRunningPort === port && state.browserSourceError === error) return;
 	useAppStore.setState({ browserSourceRunningPort: port, browserSourceError: error });

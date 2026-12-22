@@ -1,4 +1,5 @@
 import { expect, mock, test } from "bun:test";
+import { readFileSync } from "node:fs";
 
 const events = new Map<string, (event: { payload: unknown }) => void>();
 const notify = mock(() => {});
@@ -56,4 +57,12 @@ test("reopening restores status silently, preserves concurrent changes and resum
 	events.get("ws-status-changed")?.({ payload: "connected" });
 	expect(notify).toHaveBeenCalledTimes(1);
 	expect(useAppStore.getState().wsRevokedReason).toBeNull();
+	// An event missing from the native list would silently never be restored.
+	const rust = readFileSync(
+		new URL("../../src-tauri/src/settings_window.rs", import.meta.url),
+		"utf8",
+	);
+	const list = rust.match(/for name in \[([\s\S]*?)\]/)?.[1] ?? "";
+	const retained = [...list.matchAll(/"([a-z-]+)"/g)].map((match) => match[1]);
+	expect(retained.sort()).toEqual([...events.keys()].sort());
 });

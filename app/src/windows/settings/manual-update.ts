@@ -1,5 +1,6 @@
 import type { Update } from "@tauri-apps/plugin-updater";
 import { create } from "zustand";
+import { pageWork } from "./settings-close";
 
 export interface UpdateMeta {
 	version: string;
@@ -15,6 +16,10 @@ export type ManualUpdate =
 
 // The downloaded bytes belong to this WebView. Keep the handle across route changes.
 export const useManualUpdate = create<ManualUpdate | null>(() => null);
+pageWork.add(() => {
+	const status = useManualUpdate.getState()?.status;
+	return status === "downloading" || status === "ready-to-install";
+});
 
 export async function downloadManualUpdate(
 	update: Pick<Update, "download" | "install">,

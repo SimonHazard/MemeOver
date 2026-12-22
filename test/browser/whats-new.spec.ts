@@ -55,6 +55,24 @@ test("an upgrade from before release notes lists every release", async ({ page }
 	await expect(dialog(page)).toBeVisible();
 });
 
+test("dismissed notes stay quiet when settings reopen, until the next launch", async ({ page }) => {
+	await page.goto("/test/browser/settings.html?whats-new=1.12.4");
+	await expect(dialog(page)).toBeVisible();
+	const reopen = () =>
+		page.evaluate(() =>
+			(window as unknown as { testReopenSettings: () => void }).testReopenSettings(),
+		);
+	await reopen();
+	// Closing settings without dismissing the notes keeps them for the next opening.
+	await expect(dialog(page)).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(dialog(page)).toHaveCount(0);
+	await reopen();
+	await expectNoNotes(page);
+	await page.reload();
+	await expect(dialog(page)).toBeVisible();
+});
+
 test("a new release announces its notes after a previously acknowledged version", async ({
 	page,
 }) => {
