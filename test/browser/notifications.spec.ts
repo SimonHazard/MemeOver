@@ -265,6 +265,7 @@ test("notification preferences save, reload and disable duration and corner cont
 	await expect(page.getByRole("listbox")).toBeVisible();
 	await expect(page.getByRole("option", { name: "Top left", exact: true })).toBeFocused();
 	await page.keyboard.press("End");
+	await expect(page.getByRole("option", { name: "Bottom right", exact: true })).toBeFocused();
 	await page.keyboard.press("Enter");
 	await expect(position).toHaveText("Bottom right");
 });

@@ -189,7 +189,13 @@ test("the English assistant leads with Discord and finishes after choosing a ser
 
 	const requestId = await loginRequest(page, "Continue with Discord");
 	await nativeProgress(page, { requestId, stage: "returned" });
-	await page.getByRole("button", { name: "Connect to Ready Server", exact: true }).click();
+	// Wait for the server list to expand before WebKit scrolls the target into view.
+	const servers = page.getByRole("list", { name: "Servers on the official bot" });
+	await expect(servers.getByRole("listitem").last()).toHaveCSS("opacity", "1");
+	const connect = servers.getByRole("button", { name: "Connect to Ready Server", exact: true });
+	await expect(connect).toBeInViewport({ ratio: 1 });
+	await connect.click();
+	await expect.poll(() => local(page, "test-discord-connect-request")).toBe(readyGuild);
 	await page.getByRole("button", { name: "Get started" }).click();
 	await expect(page.getByText("Server picked with Discord", { exact: true })).toBeVisible();
 	await openEditor(page);

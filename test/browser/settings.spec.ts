@@ -130,11 +130,17 @@ test("unsaved dialog supports stay, escape, discard, save and failed save", asyn
 	await page.keyboard.press("ArrowLeft");
 	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
-	await dialog.getByRole("button", { name: "Save and continue" }).click();
+	const save = dialog.getByRole("button", { name: "Save and continue" });
+	await save.click();
+	// The dialog also stays visible while the first write is still pending.
+	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
 	await expect(dialog).toBeVisible();
+	await expect(save).toBeEnabled();
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
-	await dialog.getByRole("button", { name: "Save and continue" }).click();
+	await save.click();
+	await expect(page.getByText("Settings saved!", { exact: true })).toBeVisible();
 	await expect(dialog).toBeHidden();
+	await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
 });
 
 /** Simulates the native close button or tray. `isTauri` mounts the page's own close listener. */
