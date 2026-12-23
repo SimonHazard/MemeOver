@@ -1751,6 +1751,67 @@ test("every part of the look has its own setting, shown in the preview, and a pr
 	expect(await settings(page)).toMatchObject(custom);
 });
 
+test("undoing a profile keeps the Classic backup, and the offer to undo leaves with the tab", async ({
+	page,
+}) => {
+	await overlay(page);
+	const profiles = page.getByRole("button", { name: "Overlay profiles", exact: true });
+	const apply = (name: string) => page.getByRole("button", { name: `Apply profile ${name}` });
+	// A dismissed toast stays in the page while it fades.
+	const undo = page
+		.locator('[data-sonner-toast][data-removed="false"]')
+		.getByRole("button", { name: "Undo", exact: true });
+	const backup = () =>
+		page.evaluate(() =>
+			(
+				JSON.parse(localStorage.getItem("test-store:overlay-profiles.json") ?? "{}").profiles ?? []
+			).map(({ settings }: { settings: { mediaSize: number } }) => settings.mediaSize),
+		);
+	const size = page.getByRole("slider", { name: "Media size", exact: true });
+	const save = page.getByRole("button", { name: "Save", exact: true });
+
+	// Leaving a classic display of size 10 saves it.
+	await profiles.click();
+	await apply("MemeOver Classic").click();
+	await expect(page.locator(".overlay-author-badge")).toBeVisible();
+	await size.press("Home");
+	await save.click();
+	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
+	await profiles.click();
+	await apply("Surprise effect").click();
+	await expect.poll(backup).toEqual([10]);
+	await expect.poll(async () => (await settings(page)).authorStyle).toBe("lettering");
+
+	// Undoing puts back what the profile replaced, backup included.
+	await undo.click();
+	await expect.poll(async () => (await settings(page)).authorStyle).toBe("badge");
+	await expect.poll(backup).toEqual([]);
+
+	// From Surprise, applying then undoing a classic profile leaves the backup alone.
+	await profiles.click();
+	await apply("Surprise effect").click();
+	await expect.poll(backup).toEqual([10]);
+	// The offer comes once the profile is saved. Edits made before that belong to the old display.
+	await expect(undo).toBeVisible();
+	await size.press("End");
+	await save.click();
+	await expect.poll(async () => (await settings(page)).mediaSize).toBe(90);
+	await profiles.click();
+	await apply("MemeOver Classic").click();
+	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
+	await undo.click();
+	await expect
+		.poll(() => settings(page))
+		.toMatchObject({ authorStyle: "lettering", mediaSize: 90 });
+	expect(await backup()).toEqual([10]);
+
+	await profiles.click();
+	await apply("MemeOver Classic").click();
+	await expect(undo).toBeVisible();
+	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+	await expect(undo).toHaveCount(0);
+});
+
 for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
 	test(`shortcut recording on ${platform} keeps AZERTY labels, conflicts and Enter across reload`, async ({
 		page,

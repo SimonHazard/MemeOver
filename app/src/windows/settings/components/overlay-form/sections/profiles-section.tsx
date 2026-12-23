@@ -4,7 +4,7 @@ import { Label } from "@memeover/ui/components/ui/label";
 import { Separator } from "@memeover/ui/components/ui/separator";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, Import, Save, Upload } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ConfirmActionButton } from "@/components/confirm-action-button";
@@ -59,7 +59,8 @@ interface ProfilesListProps {
 	currentSettings: OverlayProfileSettings;
 	/** Resolves with a function that undoes it. */
 	onApplyProfile: (settings: OverlayProfileSettings) => Promise<() => Promise<void>>;
-	onApplied: () => void;
+	/** Receives the toast that offers to undo it. */
+	onApplied: (undoToast: string | number) => void;
 }
 
 function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesListProps) {
@@ -120,15 +121,16 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 			return { profile, undo };
 		},
 		onSuccess: ({ profile, undo }) => {
-			onApplied();
-			toast.success(t("toast.profileApplied", { name: profile.name }), {
-				duration: 10_000,
-				action: {
-					label: t("toast.profileUndo"),
-					// The mutation behind it already reports a failure.
-					onClick: () => void undo().catch(() => {}),
-				},
-			});
+			onApplied(
+				toast.success(t("toast.profileApplied", { name: profile.name }), {
+					duration: 10_000,
+					action: {
+						label: t("toast.profileUndo"),
+						// The mutation behind it already reports a failure.
+						onClick: () => void undo().catch(() => {}),
+					},
+				}),
+			);
 		},
 		onError: () => toast.error(t("toast.profileApplyError")),
 	});
@@ -341,6 +343,12 @@ export function ProfilesSection({ onApplyProfile }: ProfilesSectionProps) {
 	const form = useOverlayFormContext();
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
+	const undoToast = useRef<string | number | undefined>(undefined);
+	const dismissUndo = useCallback(() => {
+		if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
+	}, []);
+	// Undoing also resets this form. A form opened later would keep, then save, the undone profile.
+	useEffect(() => dismissUndo, [dismissUndo]);
 
 	return (
 		<OverlayDialog
@@ -357,7 +365,12 @@ export function ProfilesSection({ onApplyProfile }: ProfilesSectionProps) {
 					<ProfilesList
 						currentSettings={values}
 						onApplyProfile={onApplyProfile}
-						onApplied={() => setOpen(false)}
+						onApplied={(id) => {
+							// Only the last profile can be undone.
+							dismissUndo();
+							undoToast.current = id;
+							setOpen(false);
+						}}
 					/>
 				)}
 			</form.Subscribe>

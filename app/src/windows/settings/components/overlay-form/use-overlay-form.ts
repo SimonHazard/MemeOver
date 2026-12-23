@@ -48,14 +48,35 @@ export function useOverlayForm(initialData: Settings) {
 		mutationFn: async (values: OverlaySettingsValues) => {
 			const previous = form.state.values;
 			// The Classic profile always restores the display used before Surprise.
-			if (isSurprise(values) && !isSurprise(previous)) {
-				await backupClassicOverlay(previous, true);
-				void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
-			}
+			const leavesClassic = isSurprise(values) && !isSurprise(previous);
+			const undoBackup = leavesClassic ? await backupClassicOverlay(previous, true) : undefined;
+			if (leavesClassic) void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
 			await persistOverlayValues(values);
+			return undoBackup;
 		},
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: ["settings"] });
+		},
+		onError: () => {
+			toast.error(t("toast.settingsError"));
+		},
+	});
+
+	// Not `apply`: going back to Surprise would replace the Classic backup with the undone profile.
+	const { mutateAsync: undoApply, isPending: isUndoPending } = useMutation({
+		mutationFn: async ({
+			saved,
+			undoBackup,
+		}: {
+			saved: OverlaySettingsValues;
+			undoBackup?: () => Promise<void>;
+		}) => {
+			await persistOverlayValues(saved);
+			await undoBackup?.();
+		},
+		onSuccess: () => {
+			void queryClient.invalidateQueries({ queryKey: ["settings"] });
+			void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
 		},
 		onError: () => {
 			toast.error(t("toast.settingsError"));
@@ -90,12 +111,12 @@ export function useOverlayForm(initialData: Settings) {
 		const next = values as OverlaySettingsValues;
 		const saved = baseValues;
 		const draft = form.state.values;
-		await apply(next);
+		const undoBackup = await apply(next);
 		setBaseValues(next);
 		form.reset(next);
 		/** Brings back what was saved, and what was not as unsaved changes. */
 		return async function undo() {
-			await apply(saved);
+			await undoApply({ saved, undoBackup });
 			setBaseValues(saved);
 			form.reset(saved);
 			restoreDraft(draft, saved);
@@ -113,7 +134,7 @@ export function useOverlayForm(initialData: Settings) {
 		form,
 		acceptSurprise,
 		declineSurprise,
-		isPending: isDeclining || isSavePending || isApplyPending,
+		isPending: isDeclining || isSavePending || isApplyPending || isUndoPending,
 		saveAndApplyValues,
 	};
 }
