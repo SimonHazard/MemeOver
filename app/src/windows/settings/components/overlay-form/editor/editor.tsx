@@ -4,12 +4,14 @@ import { DURATION, EASE_OUT, SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
 import { Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SettingsToaster } from "@/components/settings-toaster";
 import { editorItem, editorSamples } from "@/shared/editor-samples";
 import { defaultPartStyle, type OverlayLayout, type OverlayPart } from "@/shared/overlay-layout";
 import { useAppStore } from "@/shared/store";
 import { settingsCloseRequests, usePageWork } from "../../../settings-close";
 import { PositionPreview, type PreviewAspect } from "../../position-preview";
 import { ScreenTestButton, type ScreenTestToggle } from "../components/screen-test-button";
+import { useOverlayFormContext } from "../form-hook";
 import type { OverlaySettingsValues } from "../schema";
 import { FormActions } from "../sections/form-actions";
 import { useScreenTest } from "../use-screen-test";
@@ -41,6 +43,7 @@ export default function Editor({
 	close: () => void;
 }) {
 	const { t } = useTranslation();
+	const form = useOverlayFormContext();
 	const settings = useAppStore((s) => s.settings);
 	const [selected, select] = useState(initialPart);
 	const [history, setHistory] = useState({ steps: [values.overlayLayout], at: 0 });
@@ -297,11 +300,20 @@ export default function Editor({
 					{t("editor.close")}
 				</NbButton>
 				<p className="min-w-0 flex-1 text-end text-xs text-muted-foreground">
-					{test.active ? t("editor.local") : modified && t("editor.unsaved")}
+					{test.active ? (
+						t("editor.local")
+					) : (
+						// A failed save leaves the draft in the form, which is still not saved.
+						<form.Subscribe selector={(s) => s.isDefaultValue}>
+							{(saved) => (modified || !saved) && t("editor.unsaved")}
+						</form.Subscribe>
+					)}
 				</p>
 				<ScreenTestButton test={test} />
 				<FormActions modified={modified} onSave={() => save(layout)} />
 			</footer>
+			{/* The page toaster stays behind this modal. At the top, messages leave Save reachable. */}
+			<SettingsToaster position="top-center" />
 		</>
 	);
 }

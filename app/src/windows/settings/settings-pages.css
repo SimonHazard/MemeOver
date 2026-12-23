@@ -413,7 +413,7 @@
 
 	/* On a short window the screen is narrower than the card: a dark surround fills the row and
 	   reaches the heading through the body's padding. */
-	.memo-preview-frame .memo-preview-stage {
+	.memo-preview-frame > div > .memo-preview-stage {
 		box-shadow: 0 0 0 100vmax #3b2648;
 		clip-path: inset(-0.55rem -100vmax 0);
 	}

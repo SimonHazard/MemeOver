@@ -94,7 +94,8 @@ bouton l’ouvre. Pour voir une lecture complète avec vos réglages enregistré
 l’overlay, puis sur **Memo fantôme** ou **Memo au casque**. Les essais fonctionnent sans bot et
 restent hors de l’historique.
 
-En haut de l’onglet **Overlay**, l’aperçu occupe toute la largeur. Un geste de
+En haut de l’onglet **Overlay**, l’aperçu occupe toute la largeur si la fenêtre fait au moins
+768 × 640 pixels. Un geste de
 défilement vers le bas le range d’un coup à côté des réglages. Tout en haut, défilez encore vers le
 haut pour l’agrandir. Le bouton dans son titre fait la même chose.
 
@@ -366,8 +367,16 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 In the **Overlay** tab, click **Test on my screen** to keep a sample on your desktop. It follows
 your settings live, even before you save. If the overlay is closed, the button opens it. To see one
 full playback with your saved settings, click the overlay status, then **Ghost Memo** or **Memo with
-headphones**. Tests work without a bot and stay out of your history. The same button and **Save**
-(Ctrl+S, or ⌘S on Mac) are available in the preview editor.
+headphones**. Tests work without a bot and stay out of your history.
+
+At the top of the **Overlay** tab, the preview spans the page when the window is at least 768 × 640
+pixels. Scroll down to move it beside the settings, and scroll up again at the top to enlarge it. The
+button in its heading does the same.
+
+To adjust the overlay with your mouse, click **Edit** in the preview. Drag the media, avatar, name or
+caption to move it, and drag the yellow corner to resize it. Arrow keys fine-tune its position. You
+can lock an element or move the others together. **Test on my screen** and **Save** (Ctrl+S, or ⌘S on
+Mac) are also in the editor, and saving keeps it open. Leaving the Overlay tab ends the test.
 
 After **Continue with Discord**, approve access in your browser and click **Connect** next to a
 configured server. Once connected, the dashboard sums up the connection on one line; **Change** reopens it. Refresh

@@ -1,15 +1,14 @@
-import { Toaster, type ToasterProps } from "@memeover/ui/components/ui/sonner";
 import { EASE_OUT } from "@memeover/ui/lib/motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, Outlet, useMatches } from "@tanstack/react-router";
 import { useLayoutEffect, useRef } from "react";
-import { ThemeProvider, useTheme } from "@/components/theme";
+import { SettingsToaster } from "@/components/settings-toaster";
+import { ThemeProvider } from "@/components/theme";
 import { PlaybackDock } from "@/windows/settings/components/playback-dock";
 import { TabNav } from "@/windows/settings/components/tab-nav";
 import { WhatsNewOnUpdate } from "@/windows/settings/components/whats-new";
 import { pageWork } from "@/windows/settings/settings-close";
 import appCss from "../App.css?url";
-import "./settings-toaster.css";
 
 const ROUTE_ORDER = ["/", "/overlay", "/stream", "/server", "/settings"] as const;
 /** Keeps toasts above the sticky playback dock, which publishes its own height. */
@@ -18,13 +17,6 @@ const ROUTE_EASE = `cubic-bezier(${EASE_OUT.join(",")})`;
 
 function routeIndex(pathname: string): number {
 	return ROUTE_ORDER.indexOf(pathname as (typeof ROUTE_ORDER)[number]);
-}
-
-// ─── Themed toaster — must live inside ThemeProvider ──────────────────────────
-
-function ThemedToaster(props: Omit<ToasterProps, "theme">) {
-	const { theme } = useTheme();
-	return <Toaster theme={theme} className="settings-toaster" {...props} />;
 }
 
 // ─── Query client ─────────────────────────────────────────────────────────────
@@ -89,9 +81,7 @@ function RootLayout() {
 		<ThemeProvider>
 			<QueryClientProvider client={queryClient}>
 				{/* Sonner reads mobileOffset instead of offset up to 600px wide. */}
-				<ThemedToaster
-					richColors
-					closeButton
+				<SettingsToaster
 					position="bottom-right"
 					offset={{ bottom: ABOVE_DOCK }}
 					mobileOffset={{ bottom: ABOVE_DOCK }}

@@ -236,7 +236,13 @@ export function Properties({
 						{selected === "media" && range("exitMs", 0, 800, " ms", DURATION.exit * 1000)}
 					</details>
 				)}
-				<NbButton type="button" size="sm" variant="outline" onClick={reset}>
+				<NbButton
+					type="button"
+					size="sm"
+					variant="outline"
+					className="h-auto min-h-8 max-w-full whitespace-normal"
+					onClick={reset}
+				>
 					{t("editor.reset")}
 				</NbButton>
 			</fieldset>

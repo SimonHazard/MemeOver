@@ -64,6 +64,14 @@
 	cursor: pointer;
 	vertical-align: middle;
 }
+/* WebKit draws a pale tick on a pale box, which reads as disabled. */
+.dark .overlay-editor input[type="checkbox"] {
+	accent-color: var(--primary);
+}
+/* The editor shows the same messages above its own content. */
+body:has(.overlay-editor) .settings-toaster:not(.overlay-editor *) {
+	visibility: hidden;
+}
 .editor-canvas {
 	position: relative;
 	max-width: min(100%, 93vh);

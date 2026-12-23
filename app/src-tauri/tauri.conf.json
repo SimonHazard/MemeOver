@@ -24,7 +24,8 @@
         "hiddenTitle": true,
         "trafficLightPosition": { "x": 16, "y": 20 },
         "resizable": true,
-        "visible": false
+        "visible": false,
+        "backgroundThrottling": "disabled"
       }
     ],
     "security": {

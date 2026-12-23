@@ -56,7 +56,6 @@ export function ScreenTestButton({ test }: { test: ScreenTestToggle }) {
 			// Green like the live overlay status: yellow stays for Save, right beside it.
 			className={test.active ? "bg-emerald-400 text-black hover:bg-emerald-400/90" : undefined}
 			title={label}
-			aria-pressed={test.active}
 			onClick={() => void test.toggle()}
 		>
 			{test.active ? <Square aria-hidden="true" /> : <MonitorPlay aria-hidden="true" />}

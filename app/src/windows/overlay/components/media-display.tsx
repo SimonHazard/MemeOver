@@ -175,7 +175,7 @@ function OverlayCaption({
 					defaultTextShadow: OVERLAY_CAPTION_SHADOW,
 				}),
 			}}
-			className={`absolute z-10 ${anchorClass} w-[92%] font-black uppercase text-center leading-tight tracking-wide line-clamp-3 overflow-hidden px-1 pointer-events-none`}
+			className={`absolute z-10 ${anchorClass} w-[92%] font-black uppercase text-center leading-tight tracking-wide line-clamp-3 overflow-hidden ${partStyle.outline ? "px-1" : ""} pointer-events-none`}
 		>
 			<InlineText text={text} emojiHeight={`${fontSize * 1.1}px`} />
 		</p>

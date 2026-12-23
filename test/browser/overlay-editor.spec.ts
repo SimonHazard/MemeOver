@@ -294,7 +294,7 @@ test("the sample cycles, stays fixed on demand and keeps per-element edits", asy
 	await editor.getByRole("button", { name: "Reset this element" }).click();
 	await expect(editor.locator('[data-overlay-part="avatar"]')).toHaveCSS("scale", "none");
 	await editor.getByRole("button", { name: /^Play for/ }).click();
-	await editor.getByRole("button", { name: "Return to still preview" }).click();
+	await editor.getByRole("button", { name: "Stop playback" }).click();
 	await expect(editor.getByRole("button", { name: /^Play for/ })).toBeVisible();
 });
 
@@ -328,7 +328,18 @@ test("a failed save keeps the draft and can be retried from the editor", async (
 	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
 	const save = editor.getByRole("button", { name: "Save", exact: true });
 	await save.click();
-	await expect(page.locator("[data-sonner-toast][data-type=error]")).toBeVisible();
+	const failure = editor.locator("[data-sonner-toast][data-type=error]");
+	await expect(failure).toBeVisible();
+	// A modal dialog covers the page toaster, which toBeVisible() does not notice.
+	await expect
+		.poll(() =>
+			failure.evaluate((toast) => {
+				const { x, y, width, height } = toast.getBoundingClientRect();
+				return toast.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+			}),
+		)
+		.toBe(true);
+	await expect(editor.getByText("Unsaved changes")).toBeVisible();
 	await expect(save).toBeEnabled();
 	await expect(editor.getByRole("slider", { name: "Corner radius" })).toHaveValue("50");
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
