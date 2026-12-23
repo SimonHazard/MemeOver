@@ -523,6 +523,30 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 	});
 }
 
+test("a slow layout does not let the rest of the gesture scroll the form", async ({ page }) => {
+	await page.setViewportSize({ width: 960, height: 700 });
+	await page.goto(fixture);
+	await page.getByRole("button", { name: en.tabs.overlay, exact: true }).click();
+	const grid = page.locator(".memo-display-grid");
+	await expect(grid).toHaveAttribute("data-hero", "true");
+	// Moving the preview blocks the page for longer than the pause between two gestures.
+	await grid.evaluate((element) => {
+		new MutationObserver(() => {
+			const until = performance.now() + 400;
+			while (performance.now() < until);
+		}).observe(element, { attributeFilter: ["data-hero"] });
+	});
+	await page.mouse.move(480, 400);
+	for (let i = 0; i < 5; i++) await page.mouse.wheel(0, 120);
+	await expect(grid).not.toHaveAttribute("data-hero");
+	// Longer than a smooth scroll takes to start.
+	await page.waitForTimeout(300);
+	expect(await page.evaluate(() => scrollY)).toBe(0);
+
+	await page.mouse.wheel(0, 300);
+	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+});
+
 test("the preview moves aside from its button and for keyboard users", async ({ page }) => {
 	await page.setViewportSize({ width: 960, height: 700 });
 	await page.goto(fixture);

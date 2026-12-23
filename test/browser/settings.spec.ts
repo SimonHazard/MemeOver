@@ -25,6 +25,8 @@ test.afterEach(async ({ page }) => {
 });
 
 test("all settings sliders support pointer, keyboard, bounds and persistence", async ({ page }) => {
+	// Thirty sliders, each with some forty browser steps, outlast the default limit on a CI runner.
+	test.slow();
 	await overlay(page);
 	// Enable the background controls and unfold their accordions.
 	const switches = page.getByRole("switch");
