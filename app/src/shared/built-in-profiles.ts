@@ -177,12 +177,13 @@ export function styleFromFormerLook(saved: Raw): Raw {
 	} = surprise ? SURPRISE_LOOK : CLASSIC_LOOK;
 	const out: Raw = { ...style };
 	if (!surprise) {
+		const onMedia = typeof textPosition !== "string" || textPosition.startsWith("overlay-");
 		if (typeof textPosition !== "string") out.textPosition = CLASSIC_LOOK.textPosition;
-		// Captions outside the media were in lower case with a thinner outline.
-		else if (!textPosition.startsWith("overlay-")) {
-			out.captionUppercase = false;
-			out.captionOutline = 10;
-		}
+		// Captions outside the media were in lower case.
+		if (!onMedia) out.captionUppercase = false;
+		// The outline was 2px on the media and 1px outside it, whatever the text size.
+		const textSize = typeof saved.textSize === "number" ? saved.textSize : CLASSIC_LOOK.textSize;
+		out.captionOutline = Math.round((onMedia ? 200 : 100) / textSize);
 	} else {
 		// Names took the text color, and the caption at the bottom sat across the edge.
 		if (typeof saved.textColor === "string") out.nameColor = saved.textColor;

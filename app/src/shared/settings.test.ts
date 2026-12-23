@@ -548,6 +548,24 @@ test("updating from 1.18–1.20 brings back the Surprise details 1.21 dropped", 
 	});
 });
 
+test("a classic text keeps the thickness of its outline at any size", () => {
+	for (const textSize of [12, 20, 40, 60, 96]) {
+		for (const [textPosition, px] of [
+			["overlay-bottom", 2],
+			["below", 1],
+		] as const) {
+			const { captionOutline } = normalizeSettings({
+				schemaVersion: 20,
+				surpriseOverlay: false,
+				textSize,
+				textPosition,
+			});
+			// Outlines are whole percentages, so half a step of rounding remains.
+			expect(Math.abs((captionOutline * textSize) / 100 - px)).toBeLessThanOrEqual(textSize / 200);
+		}
+	}
+});
+
 test("invalid style values fall back or are clamped", () => {
 	expect(
 		normalizeSettings({
