@@ -129,28 +129,37 @@ export function usePreviewHero() {
 		}
 
 		const grid = ref.current;
-		function aside() {
-			let release = window.setTimeout(end, GESTURE_GAP_MS);
+		function aside(start: number) {
+			let last = start;
 			const limit = window.setTimeout(end, MAX_HOLD_MS);
 			function hold(event: WheelEvent) {
 				if (!scrollsPage(event)) return;
+				if (event.timeStamp - last > GESTURE_GAP_MS) {
+					end();
+					return;
+				}
 				event.preventDefault();
-				window.clearTimeout(release);
-				release = window.setTimeout(end, GESTURE_GAP_MS);
+				last = event.timeStamp;
 			}
 			function end() {
-				window.clearTimeout(release);
 				window.clearTimeout(limit);
 				window.removeEventListener("wheel", hold);
 			}
 			window.addEventListener("wheel", hold, { passive: false });
 			move(false);
+			// Moving the preview can take longer than the gap on a slow machine. That time is not a
+			// pause in the gesture, so the gap counts from the first frame after it.
+			requestAnimationFrame(() =>
+				requestAnimationFrame(() => {
+					last = Math.max(last, performance.now());
+				}),
+			);
 		}
 		function down(event: WheelEvent) {
 			if (event.deltaY <= 0 || !wide.matches || !scrollsPage(event)) return;
 			event.preventDefault();
 			window.removeEventListener("wheel", down);
-			aside();
+			aside(event.timeStamp);
 		}
 		// Keyboard, scrollbar and touch scrolling.
 		function scrolled() {

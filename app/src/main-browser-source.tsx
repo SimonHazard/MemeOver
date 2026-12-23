@@ -7,6 +7,7 @@ import {
 	parseBrowserSourceFragment,
 	scalePixelSettings,
 } from "./shared/browser-source";
+import { resolveOverlayProfileSettings } from "./shared/profile-settings";
 import { useAppStore } from "./shared/store";
 import { DEFAULT_SETTINGS, type OverlayProfileSettings, type Settings } from "./shared/types";
 import { detectSourceMode, type SourceMode } from "./windows/browser-source/autoplay";
@@ -39,8 +40,7 @@ function applyLink(
 		scalePixelSettings(
 			{
 				...DEFAULT_SETTINGS,
-				surpriseOverlay: false, // Links created before schema 17.
-				...profile,
+				...resolveOverlayProfileSettings(profile ?? {}, DEFAULT_SETTINGS),
 				guildId: config.guildId,
 				token: config.token,
 				wsUrl: config.wsUrl,

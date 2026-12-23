@@ -7,7 +7,9 @@ import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import type { Settings } from "@/shared/types";
 import { ScreenTestButton, useScreenTestToggle } from "./components/screen-test-button";
 import { FullscreenCompatibilityNotice } from "./fullscreen-compatibility-notice";
+import { AnimationSection } from "./sections/animation-section";
 import { AppearanceSection } from "./sections/appearance-section";
+import { AuthorSection } from "./sections/author-section";
 import { FormActions } from "./sections/form-actions";
 import { MediaTypesSection } from "./sections/media-types-section";
 import { NotificationsSection } from "./sections/notifications-section";
@@ -16,6 +18,7 @@ import { PlacementSection } from "./sections/placement-section";
 import { ProfilesSection } from "./sections/profiles-section";
 import { ReactionsSection } from "./sections/reactions-section";
 import { StickyPreview } from "./sections/sticky-preview";
+import { TextSection } from "./sections/text-section";
 import { TimingSoundSection } from "./sections/timing-sound-section";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
 import { useOverlayForm } from "./use-overlay-form";
@@ -48,7 +51,7 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 						<FormActions isPending={isPending} formId={formId} />
 					</OverlayToolbar>
 					{initialData.offerSurpriseOverlay && (
-						<form.Subscribe selector={(s) => s.isDefaultValue && !s.values.surpriseOverlay}>
+						<form.Subscribe selector={(s) => s.isDefaultValue && s.values.authorStyle === "badge"}>
 							{(open) => (
 								<Collapsible open={open}>
 									<NbCard className="mb-4 flex flex-row flex-wrap items-center gap-3 p-4">
@@ -96,15 +99,27 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 								</NbCard>
 
 								<NbCard>
+									<AuthorSection />
+								</NbCard>
+
+								<NbCard>
+									<AnimationSection />
+								</NbCard>
+
+								<NbCard>
+									<TextSection />
+								</NbCard>
+
+								<NbCard>
+									<AppearanceSection />
+								</NbCard>
+
+								<NbCard>
 									<MediaTypesSection />
 								</NbCard>
 
 								<NbCard>
 									<TimingSoundSection />
-								</NbCard>
-
-								<NbCard>
-									<AppearanceSection />
 								</NbCard>
 
 								<NbCard>

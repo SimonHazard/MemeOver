@@ -27,11 +27,15 @@ export async function saveOverlayProfiles(profiles: OverlayProfile[]): Promise<v
 	await store.save();
 }
 
-/** Both desktop windows can run the same migration on startup. Leaving a classic look replaces it. */
+/**
+ * Both desktop windows can run the same migration on startup. Leaving a classic look replaces it.
+ * Resolves with a function that brings back the previous backup.
+ */
 export async function backupClassicOverlay(settings: OverlayProfileSettings, replace = false) {
 	const id = CLASSIC_PROFILE_ID;
 	const profiles = await loadOverlayProfiles();
-	if (!replace && profiles.some((profile) => profile.id === id)) return;
+	const before = profiles.filter((profile) => profile.id === id);
+	if (!replace && before.length > 0) return;
 	const now = Date.now();
 	await saveOverlayProfiles([
 		{
@@ -43,6 +47,10 @@ export async function backupClassicOverlay(settings: OverlayProfileSettings, rep
 		},
 		...profiles.filter((profile) => profile.id !== id),
 	]);
+	return async () => {
+		const current = await loadOverlayProfiles();
+		await saveOverlayProfiles([...before, ...current.filter((profile) => profile.id !== id)]);
+	};
 }
 
 export async function createOverlayProfile(

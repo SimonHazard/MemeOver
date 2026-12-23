@@ -14,8 +14,11 @@ export const OVERLAY_SCREEN_TEST_READY = "overlay-screen-test-ready";
 export const SCREEN_TEST_THROTTLE_MS = 50;
 /** Keep-alive interval while the editor screen test is active. */
 export const SCREEN_TEST_HEARTBEAT_MS = 2_000;
-/** Receiver expires the test automatically if the settings window crashes or freezes. */
-export const SCREEN_TEST_TTL_MS = 6_000;
+/**
+ * Receiver expires the test automatically if the settings window crashes or freezes. A window
+ * minimized for a few minutes can have its timers slowed to one a minute, which must not expire it.
+ */
+export const SCREEN_TEST_TTL_MS = 90_000;
 
 const MAX_SESSION_ID_LENGTH = 128;
 const MAX_STOPPED_SESSIONS = 32;

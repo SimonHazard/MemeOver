@@ -51,7 +51,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 		await page.goto(fixture);
 		await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
 		const triggers = page.locator("[data-overlay-section]");
-		await expect(triggers).toHaveCount(6);
+		await expect(triggers).toHaveCount(9);
 		await page.evaluate(() => document.fonts.ready);
 		const offsets = await triggers.evaluateAll((buttons) =>
 			buttons.map((button) => {
@@ -67,7 +67,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 		const firstCard = page.locator(".memo-display-fields > [data-slot='card']").first();
 		const placement = page.getByRole("button", { name: fr.display.group_placement, exact: true });
 		const nextCard = page.locator("[data-slot='card']").filter({
-			has: page.getByRole("button", { name: fr.display.group_types, exact: true }),
+			has: page.getByRole("button", { name: fr.display.group_author, exact: true }),
 		});
 		for (const { trigger, card, direction } of [
 			{ trigger: dismiss, card: firstCard, direction: -1 },
@@ -190,7 +190,8 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	const dock = page.locator(".memo-preview-dock");
 	const grip = dock.getByRole("button", { name: en.display.preview, exact: true });
 	const size = page.getByRole("slider", { name: en.display.size, exact: true });
-	const overlayPosition = await dock.locator(".memo-preview-summary").textContent();
+	const sample = dock.locator(".memo-preview-sample");
+	const overlayPosition = (await sample.getAttribute("style")) ?? "";
 	await expect(dock).toHaveAttribute("data-corner", "bottom-right");
 	await grip.press("ArrowUp");
 	await expect(dock).toHaveAttribute("data-corner", "top-right");
@@ -199,7 +200,7 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	await dock.getByRole("button", { name: en.display.position_bottom_left, exact: true }).click();
 	await expect(grip).toBeFocused();
 	await expect(dock).toHaveAttribute("data-corner", "bottom-left");
-	await expect(dock.locator(".memo-preview-summary")).toHaveText(overlayPosition ?? "");
+	await expect(sample).toHaveAttribute("style", overlayPosition);
 
 	await size.press("End");
 	await expect(size).toHaveValue("90");
@@ -212,12 +213,18 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	await expect(dock).toHaveAttribute("data-corner", "top-right");
 	await expect(size).toBeFocused();
 	await expect(size).toHaveValue("90");
-	await expect(dock.locator(".memo-preview-summary")).toContainText("90%");
+	await expect(dock.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
+		"style",
+		/height: 90%/,
+	);
 
 	await page.setViewportSize({ width: 960, height: 700 });
 	await expect(grip).toBeHidden();
 	await expect(dock).toBeVisible();
-	await expect(dock.locator(".memo-preview-summary")).toContainText("90%");
+	await expect(dock.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
+		"style",
+		/height: 90%/,
+	);
 	await page.setViewportSize({ width: 640, height: 844 });
 	const notice = page.locator(".memo-display [data-slot='alert']").first();
 	await expect
@@ -285,12 +292,12 @@ test("overlay sections remember their state for the window session and navigatio
 	const types = page.getByRole("button", { name: en.display.group_types, exact: true });
 	const timing = page.getByRole("button", { name: en.display.group_timing, exact: true });
 	await expect(placement).toHaveAttribute("aria-expanded", "true");
-	await expect(closed).toHaveCount(5);
+	await expect(closed).toHaveCount(8);
 	await placement.press("Enter");
 	await expect(placement).toHaveAttribute("aria-expanded", "false");
 	await types.click();
 	await timing.click();
-	await expect(closed).toHaveCount(4);
+	await expect(closed).toHaveCount(7);
 	// The page grows while the sections open.
 	await expect
 		.poll(() =>
@@ -308,7 +315,7 @@ test("overlay sections remember their state for the window session and navigatio
 	await page.reload();
 	await overlay.click();
 	await expect(placement).toHaveAttribute("aria-expanded", "true");
-	await expect(closed).toHaveCount(5);
+	await expect(closed).toHaveCount(8);
 });
 
 test("wide French layouts align the Stream and server cards and balance the Overlay columns", async ({
@@ -516,6 +523,30 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 	});
 }
 
+test("a slow layout does not let the rest of the gesture scroll the form", async ({ page }) => {
+	await page.setViewportSize({ width: 960, height: 700 });
+	await page.goto(fixture);
+	await page.getByRole("button", { name: en.tabs.overlay, exact: true }).click();
+	const grid = page.locator(".memo-display-grid");
+	await expect(grid).toHaveAttribute("data-hero", "true");
+	// Moving the preview blocks the page for longer than the pause between two gestures.
+	await grid.evaluate((element) => {
+		new MutationObserver(() => {
+			const until = performance.now() + 400;
+			while (performance.now() < until);
+		}).observe(element, { attributeFilter: ["data-hero"] });
+	});
+	await page.mouse.move(480, 400);
+	for (let i = 0; i < 5; i++) await page.mouse.wheel(0, 120);
+	await expect(grid).not.toHaveAttribute("data-hero");
+	// Longer than a smooth scroll takes to start.
+	await page.waitForTimeout(300);
+	expect(await page.evaluate(() => scrollY)).toBe(0);
+
+	await page.mouse.wheel(0, 300);
+	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(200);
+});
+
 test("the preview moves aside from its button and for keyboard users", async ({ page }) => {
 	await page.setViewportSize({ width: 960, height: 700 });
 	await page.goto(fixture);
@@ -605,14 +636,15 @@ test("the preview sample follows the draft before it is saved", async ({ page })
 	// At 60%, the media box still fits: only the author and caption around it are cut.
 	await slider(en.display.size).press("Home");
 	for (let step = 0; step < 50; step++) await slider(en.display.size).press("ArrowRight");
-	await button(en.display.group_appearance).click();
+	await button(en.display.group_text).click();
 	await button(en.display.textPos_below).click();
 	await slider(en.display.offsetY).press("End");
 	await expect(offscreen).toBeVisible();
 	await button(en.display.reset_offset).click();
 
-	// The opacity fades the whole Surprise group, lettering included.
-	const group = stage.locator(".surprise-stage");
+	// The opacity fades the whole group, lettering included.
+	await button(en.display.group_appearance).click();
+	const group = stage.locator(".overlay-stage");
 	await expect(group).toHaveCSS("opacity", "1");
 	await slider(en.display.opacity).press("Home");
 	await expect(group).toHaveCSS("opacity", "0");
@@ -789,7 +821,10 @@ test("the compact toolbar keeps profile drafts, live commands and save within re
 	await page.getByRole("button", { name: en.display.profile_apply, exact: true }).click();
 	await expect(evening).toBeHidden();
 	await expect(profiles).toBeFocused();
-	await expect(page.locator(".memo-preview-summary")).toContainText("90%");
+	await expect(page.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
+		"style",
+		/height: 90%/,
+	);
 	await expect(size).toHaveValue("90");
 	await expect(save).toBeDisabled();
 

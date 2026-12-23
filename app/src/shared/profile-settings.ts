@@ -1,3 +1,4 @@
+import { styleFromFormerLook } from "./built-in-profiles";
 import { defaultOverlayLayout } from "./overlay-layout";
 import { normalizeSettings } from "./settings-normalization";
 import {
@@ -46,10 +47,12 @@ export function pickOverlayProfileSettings(settings: unknown): OverlayProfileSet
  */
 export function pickStoredProfileSettings(settings: unknown): Partial<OverlayProfileSettings> {
 	if (!isRecord(settings)) return {};
-	const normalized = pickOverlayProfileSettings(settings);
+	const former = "surpriseOverlay" in settings && !("authorStyle" in settings);
+	const source = former ? { ...settings, ...styleFromFormerLook(settings) } : settings;
+	const normalized = pickOverlayProfileSettings(source);
 	return OVERLAY_PROFILE_FIELDS.reduce(
 		(acc, key) => {
-			if (key in settings) acc[key] = normalized[key] as never;
+			if (key in source) acc[key] = normalized[key] as never;
 			return acc;
 		},
 		{} as Partial<OverlayProfileSettings>,
@@ -60,11 +63,12 @@ export function resolveOverlayProfileSettings(
 	stored: Partial<OverlayProfileSettings>,
 	current: OverlayProfileSettings,
 ): OverlayProfileSettings {
-	// Older profiles used classic styling and had no per-element offsets or hidden parts.
+	// Profiles saved or exported before the look could be changed were classic, with every part in place.
+	const style = "authorStyle" in stored ? {} : styleFromFormerLook(stored);
 	return pickOverlayProfileSettings({
 		...current,
-		surpriseOverlay: false,
 		overlayLayout: defaultOverlayLayout,
+		...style,
 		...stored,
 	});
 }

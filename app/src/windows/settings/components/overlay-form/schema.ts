@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { overlayLayoutSchema } from "@/shared/overlay-layout";
 import {
+	AUTHOR_STYLES,
+	ENTRANCES,
+	STYLE_COLORS,
+	STYLE_RANGES,
+	STYLE_SWITCHES,
+	type StyleRange,
+} from "@/shared/overlay-style";
+import {
 	CONNECTION_NOTIFICATION_POSITIONS,
 	FLOATING_REACTION_PRESETS,
 	OVERLAY_POSITIONS,
@@ -9,12 +17,22 @@ import {
 	TEXT_POSITIONS,
 } from "@/shared/types";
 
+function shapeOf<K extends string, V>(keys: readonly K[], value: (key: K) => V) {
+	return Object.fromEntries(keys.map((key) => [key, value(key)])) as Record<K, V>;
+}
+
 export const OverlaySettingsSchema = z.object({
+	...shapeOf(Object.keys(STYLE_RANGES) as StyleRange[], (key) =>
+		z.number().min(STYLE_RANGES[key][0]).max(STYLE_RANGES[key][1]),
+	),
+	...shapeOf(STYLE_COLORS, () => z.string()),
+	...shapeOf(STYLE_SWITCHES, () => z.boolean()),
+	authorStyle: z.enum(AUTHOR_STYLES),
+	entrance: z.enum(ENTRANCES),
 	connectionNotificationsEnabled: z.boolean(),
 	connectionNotificationPosition: z.enum(CONNECTION_NOTIFICATION_POSITIONS),
 	connectionNotificationDuration: z.number().int().min(1).max(30),
 	maxQueuedPerAuthor: z.number().int().min(0).max(10),
-	surpriseOverlay: z.boolean(),
 	overlayLayout: overlayLayoutSchema,
 	mediaSize: z.number().min(10).max(90),
 	duration: z.number().min(1).max(30),

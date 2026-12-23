@@ -57,7 +57,7 @@ Use the closest [branded component](packages/ui/src/components/branded/nb-button
 
 For a visual change, compare the same state before and after in the affected surface. Pick the case that could expose the regression: a French label at minimum window width, a toast in light and dark themes, or the [same media on desktop and stream](test/browser/overlay-parity.spec.ts). A settings preview is only evidence for what it actually renders.
 
-Use [motion tokens](packages/ui/src/lib/motion.ts), explicit transition properties (including `translate` and `scale` when used) and `ease-out` or `ease-in-out`. Provide a reduced-motion path. Preserve the media entrance from 0.3 to 1 with the 0.28 s, 0.2-bounce spring. Keep keyboard and frequent actions free of decorative motion.
+Use [motion tokens](packages/ui/src/lib/motion.ts), explicit transition properties (including `translate` and `scale` when used) and `ease-out` or `ease-in-out`. Provide a reduced-motion path. The user picks the media entrance and its timing: preserve the [defaults of each one](app/src/shared/overlay-style.ts) and the 0.2-bounce spring of `bounce`. Keep keyboard and frequent actions free of decorative motion.
 
 Keep interactive primitives in `packages/ui` and style them with the MemeOver theme. Loading placeholders use the local `Skeleton` component and notifications use Sonner.
 

@@ -4,12 +4,12 @@ import { Label } from "@memeover/ui/components/ui/label";
 import { Separator } from "@memeover/ui/components/ui/separator";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, Import, Save, Upload } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ConfirmActionButton } from "@/components/confirm-action-button";
 import { AnimatedList } from "@/components/motion/animated-list";
-import { withBuiltInProfiles } from "@/shared/built-in-profiles";
+import { isProfileInUse, withBuiltInProfiles } from "@/shared/built-in-profiles";
 import {
 	pickOverlayProfileSettings,
 	resolveOverlayProfileSettings,
@@ -29,7 +29,7 @@ import { useOverlayFormContext } from "../form-hook";
 const PROFILE_NAME_MAX = 48;
 
 interface ProfilesSectionProps {
-	onApplyProfile: (settings: OverlayProfileSettings) => Promise<void>;
+	onApplyProfile: (settings: OverlayProfileSettings) => Promise<() => Promise<void>>;
 }
 
 function downloadProfile(profile: OverlayProfile) {
@@ -57,8 +57,10 @@ function formatProfileDate(locale: string, value: number) {
 
 interface ProfilesListProps {
 	currentSettings: OverlayProfileSettings;
-	onApplyProfile: (settings: OverlayProfileSettings) => Promise<void>;
-	onApplied: () => void;
+	/** Resolves with a function that undoes it. */
+	onApplyProfile: (settings: OverlayProfileSettings) => Promise<() => Promise<void>>;
+	/** Receives the toast that offers to undo it. */
+	onApplied: (undoToast: string | number) => void;
 }
 
 function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesListProps) {
@@ -113,12 +115,22 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 
 	const applyMutation = useMutation({
 		mutationFn: async (profile: OverlayProfile) => {
-			await onApplyProfile(resolveOverlayProfileSettings(profile.settings, currentSettings));
-			return profile;
+			const undo = await onApplyProfile(
+				resolveOverlayProfileSettings(profile.settings, currentSettings),
+			);
+			return { profile, undo };
 		},
-		onSuccess: (profile) => {
-			onApplied();
-			toast.success(t("toast.profileApplied", { name: profile.name }));
+		onSuccess: ({ profile, undo }) => {
+			onApplied(
+				toast.success(t("toast.profileApplied", { name: profile.name }), {
+					duration: 10_000,
+					action: {
+						label: t("toast.profileUndo"),
+						// The mutation behind it already reports a failure.
+						onClick: () => void undo().catch(() => {}),
+					},
+				}),
+			);
 		},
 		onError: () => toast.error(t("toast.profileApplyError")),
 	});
@@ -128,12 +140,10 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 		{
 			profile: { ...surprise, name: t("display.surprise") },
 			hint: t("display.surprise_profile_hint"),
-			used: currentSettings.surpriseOverlay,
 		},
 		{
 			profile: classic,
 			hint: t(classic.updatedAt ? "display.classic_saved_hint" : "display.classic_hint"),
-			used: !currentSettings.surpriseOverlay,
 		},
 	];
 	const trimmedName = profileName.trim();
@@ -171,36 +181,40 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 				<h3 id="built-in-profiles" className="font-display text-xs tracking-wide">
 					{t("display.profile_built_in")}
 				</h3>
-				{builtIn.map(({ profile, hint, used }) => (
-					<div
-						key={profile.id}
-						className="flex flex-wrap items-center gap-3 rounded-md border bg-background/60 p-3"
-					>
-						<div className="min-w-48 flex-1">
-							<p className="flex flex-wrap items-center gap-2 font-medium">
-								{profile.name}
-								{used && (
-									<span className="rounded-full border border-foreground px-2 text-xs">
-										{t("display.profile_current_style")}
-									</span>
-								)}
-							</p>
-							<p className="text-xs text-muted-foreground">{hint}</p>
+				<p className="text-xs text-muted-foreground">{t("display.profile_built_in_hint")}</p>
+				{builtIn.map(({ profile, hint }) => {
+					const used = isProfileInUse(profile, currentSettings);
+					return (
+						<div
+							key={profile.id}
+							className="flex flex-wrap items-center gap-3 rounded-md border bg-background/60 p-3"
+						>
+							<div className="min-w-48 flex-1">
+								<p className="flex flex-wrap items-center gap-2 font-medium">
+									{profile.name}
+									{used && (
+										<span className="rounded-full border border-foreground px-2 text-xs">
+											{t("display.profile_current_style")}
+										</span>
+									)}
+								</p>
+								<p className="text-xs text-muted-foreground">{hint}</p>
+							</div>
+							{!used && (
+								<NbButton
+									type="button"
+									size="sm"
+									disabled={isBusy || profilesQuery.isPending}
+									aria-label={t("display.profile_apply_named", { name: profile.name })}
+									onClick={() => applyMutation.mutate(profile)}
+								>
+									<Check data-icon="inline-start" aria-hidden="true" />
+									{t("display.profile_apply")}
+								</NbButton>
+							)}
 						</div>
-						{!used && (
-							<NbButton
-								type="button"
-								size="sm"
-								disabled={isBusy || profilesQuery.isPending}
-								aria-label={t("display.profile_apply_named", { name: profile.name })}
-								onClick={() => applyMutation.mutate(profile)}
-							>
-								<Check data-icon="inline-start" aria-hidden="true" />
-								{t("display.profile_apply")}
-							</NbButton>
-						)}
-					</div>
-				))}
+					);
+				})}
 			</section>
 
 			<Separator />
@@ -329,6 +343,12 @@ export function ProfilesSection({ onApplyProfile }: ProfilesSectionProps) {
 	const form = useOverlayFormContext();
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
+	const undoToast = useRef<string | number | undefined>(undefined);
+	const dismissUndo = useCallback(() => {
+		if (undoToast.current !== undefined) toast.dismiss(undoToast.current);
+	}, []);
+	// Undoing also resets this form. A form opened later would keep, then save, the undone profile.
+	useEffect(() => dismissUndo, [dismissUndo]);
 
 	return (
 		<OverlayDialog
@@ -344,8 +364,15 @@ export function ProfilesSection({ onApplyProfile }: ProfilesSectionProps) {
 				{(values) => (
 					<ProfilesList
 						currentSettings={values}
-						onApplyProfile={onApplyProfile}
-						onApplied={() => setOpen(false)}
+						onApplyProfile={(settings) => {
+							// Only the last profile can be undone.
+							dismissUndo();
+							return onApplyProfile(settings);
+						}}
+						onApplied={(id) => {
+							undoToast.current = id;
+							setOpen(false);
+						}}
 					/>
 				)}
 			</form.Subscribe>

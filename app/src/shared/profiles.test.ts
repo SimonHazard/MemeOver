@@ -1,6 +1,12 @@
 import { expect, test } from "bun:test";
 import { resolveBrowserSourceProfile } from "./browser-source";
-import { CLASSIC_PROFILE_ID, SURPRISE_LOOK, withBuiltInProfiles } from "./built-in-profiles";
+import {
+	CLASSIC_LOOK,
+	CLASSIC_PROFILE_ID,
+	isProfileInUse,
+	SURPRISE_LOOK,
+	withBuiltInProfiles,
+} from "./built-in-profiles";
 import { createDefaultOverlayLayout, defaultPartStyle } from "./overlay-layout";
 import {
 	parseOverlayProfileImport,
@@ -80,15 +86,21 @@ test("notification duration survives profile export and old profiles preserve th
 });
 
 test("profiles from before Surprise restore Classic on desktop and stream without resetting newer fields", () => {
-	const { surpriseOverlay, connectionNotificationDuration, ...legacy } = settings;
+	const legacy = Object.fromEntries(
+		Object.entries(settings).filter(
+			([field]) =>
+				field !== "connectionNotificationDuration" &&
+				(!(field in SURPRISE_LOOK) || field.startsWith("text") || field === "bgEnabled"),
+		),
+	);
 	const current = {
 		...DEFAULT_SETTINGS,
-		surpriseOverlay: true,
 		connectionNotificationDuration: 12,
 	};
-	for (const [snapshot, surprise] of [
-		[legacy, false],
-		[{ ...legacy, surpriseOverlay }, true],
+	for (const [snapshot, authorStyle] of [
+		[legacy, "badge"],
+		[{ ...legacy, surpriseOverlay: false }, "badge"],
+		[{ ...legacy, surpriseOverlay: true }, "lettering"],
 	] as const) {
 		const imported = parseOverlayProfileImport(
 			JSON.stringify({ name: "Legacy", settings: snapshot }),
@@ -98,7 +110,7 @@ test("profiles from before Surprise restore Classic on desktop and stream withou
 			pickOverlayProfileSettings(current),
 		);
 		expect(applied).toMatchObject({
-			surpriseOverlay: surprise,
+			authorStyle,
 			connectionNotificationDuration: 12,
 		});
 		expect(resolveBrowserSourceProfile(imported.id, current, [imported])).toEqual(applied);
@@ -108,7 +120,7 @@ test("profiles from before Surprise restore Classic on desktop and stream withou
 test("the MemeOver profiles change the look and keep size, position and opacity", () => {
 	const mine = pickOverlayProfileSettings({
 		...DEFAULT_SETTINGS,
-		surpriseOverlay: false,
+		...CLASSIC_LOOK,
 		mediaSize: 35,
 		position: "top-right",
 		mediaOpacity: 50,
@@ -119,11 +131,15 @@ test("the MemeOver profiles change the look and keep size, position and opacity"
 	const applied = resolveOverlayProfileSettings(surprise.settings, mine);
 	expect(applied).toEqual({ ...mine, ...SURPRISE_LOOK });
 	expect(resolveOverlayProfileSettings(classic.settings, applied)).toMatchObject({
-		surpriseOverlay: false,
+		...CLASSIC_LOOK,
 		textSize: 20,
 		mediaSize: 35,
 	});
 	expect(own).toBe(profile);
+	// A profile is a starting point: one changed setting and it no longer describes the display.
+	expect(isProfileInUse(surprise, applied)).toBe(true);
+	expect(isProfileInUse(surprise, { ...applied, haloColor: "#FF0000" })).toBe(false);
+	expect(isProfileInUse(classic, applied)).toBe(false);
 
 	// The saved classic display takes the place of the stock one, unless Surprise overwrote it.
 	const backup = { ...profile, id: CLASSIC_PROFILE_ID, settings: mine };
@@ -161,7 +177,7 @@ test("keyboard shortcuts stay machine-local across profile export and import", (
 test("overlayLayout survives profile export/import and older profiles restore a neutral layout", () => {
 	const customLayout = {
 		...createDefaultOverlayLayout(),
-		caption: { ...defaultPartStyle, x: -12, y: 8, font: "Georgia" as const, color: "#00ff88" },
+		caption: { ...defaultPartStyle, x: -12, y: 8, font: "Georgia" as const },
 	};
 	const custom = { ...profile, settings: { ...settings, overlayLayout: customLayout } };
 	const exported = serializeOverlayProfile(custom);

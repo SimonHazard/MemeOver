@@ -342,6 +342,7 @@ export function scalePixelSettings(settings: Settings, scale: number): Settings 
 	return {
 		...settings,
 		textSize: settings.textSize * scale,
+		mediaRadius: settings.mediaRadius * scale,
 		bgBorderWidth: settings.bgBorderWidth * scale,
 		bgBorderRadius: settings.bgBorderRadius * scale,
 		bgPadding: settings.bgPadding * scale,

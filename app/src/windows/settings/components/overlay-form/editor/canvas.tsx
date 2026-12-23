@@ -12,6 +12,8 @@ interface Drag {
 	startX: number;
 	startY: number;
 	resize: boolean;
+	/** Whether this gesture already has its undo step. */
+	stepped: boolean;
 }
 
 export function Canvas({
@@ -91,6 +93,7 @@ export function Canvas({
 			startX: e.clientX,
 			startY: e.clientY,
 			resize,
+			stepped: false,
 		};
 	}
 	function move(e: PointerEvent<HTMLButtonElement>) {
@@ -100,24 +103,26 @@ export function Canvas({
 		let dx = e.clientX - d.startX,
 			dy = e.clientY - d.startY;
 		if (!active && Math.hypot(dx, dy) < 2) return;
+		let next: OverlayLayout;
 		if (d.resize) {
 			const factor =
 				1 + (2 * (dx * box.width + dy * box.height)) / (box.width ** 2 + box.height ** 2);
-			change(
-				{ ...base, [part]: { ...base[part], scale: limit(base[part].scale * factor, 10, 400) } },
-				active,
-			);
+			next = {
+				...base,
+				[part]: { ...base[part], scale: limit(base[part].scale * factor, 10, 400) },
+			};
 		} else {
 			if (guides && !e.altKey) {
 				dx = snap(dx, box.left - frame.left + box.width / 2, frame.width);
 				dy = snap(dy, box.top - frame.top + box.height / 2, frame.height);
 			}
-			change(
-				moveParts(base, part, (100 * dx) / frame.width, (100 * dy) / frame.height, group),
-				active,
-			);
+			next = moveParts(base, part, (100 * dx) / frame.width, (100 * dy) / frame.height, group);
 		}
 		setActive(true);
+		// The guides can hold the first pixels. Merging the rest would replace the step before.
+		if (!d.stepped && JSON.stringify(next) === JSON.stringify(base)) return;
+		change(next, d.stepped);
+		d.stepped = true;
 	}
 	function end() {
 		drag.current = null;

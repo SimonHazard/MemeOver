@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Browser, expect, type Page, test, type WebSocketRoute } from "@playwright/test";
-import { checkVideoStyleChange, timedVideo } from "./video-style";
+import { checkVideoStyleChange, lookOf, timedVideo } from "./video-style";
 
 const guildId = "123456789012345678";
 const token = "source-test-token";
@@ -931,13 +931,13 @@ test("without autoplay permission, the real probe keeps the sound off and offers
 test("live source keeps the playing video and timer on style changes", async ({ page }) => {
 	await page.clock.install();
 	await openSource(page, { autoplay: true, overrides: { live: "1", p: base64Json(timedVideo) } });
-	await checkVideoStyleChange(page, async (surpriseOverlay) => {
+	await checkVideoStyleChange(page, async (surprise) => {
 		await publishControls(page, {
 			s: 0,
 			c: 0,
 			m: [],
 			a: false,
-			p: { ...timedVideo, surpriseOverlay, volume: surpriseOverlay ? 20 : 80 },
+			p: { ...timedVideo, ...lookOf(surprise), volume: surprise ? 20 : 80 },
 		});
 	});
 });

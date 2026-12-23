@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { extractDefaults } from "@/windows/settings/components/overlay-form/schema";
 import { DEFAULT_BROWSER_SOURCE_PORT } from "./browser-source-port";
+import { CLASSIC_LOOK, SURPRISE_LOOK } from "./built-in-profiles";
 import { defaultOverlayLayout, defaultPartStyle } from "./overlay-layout";
+import { changeEntrance, ENTRANCE_TIMING, STYLE_RANGES } from "./overlay-style";
 import { pickOverlayProfileSettings, pickStoredProfileSettings } from "./profile-settings";
 import { normalizeSettings } from "./settings-normalization";
 import {
@@ -23,7 +25,8 @@ test("invalid positions and on/off display values fall back to defaults", () => 
 			enabledTypes: { video: "no", gif: null, image: false, unknownKind: true },
 		});
 		expect(normalized.position).toBe(DEFAULT_SETTINGS.position);
-		expect(normalized.textPosition).toBe(DEFAULT_SETTINGS.textPosition);
+		// Settings saved before the look could be changed were classic.
+		expect(normalized.textPosition).toBe(CLASSIC_LOOK.textPosition);
 		expect(normalized.bgEnabled).toBe(DEFAULT_SETTINGS.bgEnabled);
 		expect(normalized.syncMediaDuration).toBe(DEFAULT_SETTINGS.syncMediaDuration);
 		expect(normalized.enabledTypes).toEqual({ ...DEFAULT_SETTINGS.enabledTypes, image: false });
@@ -426,12 +429,12 @@ test("local mute migration sanitizes and stays outside profiles", () => {
 
 test("only new installs start with surprise and the offer stays local", () => {
 	expect(normalizeSettings(null)).toMatchObject({
-		surpriseOverlay: true,
+		...SURPRISE_LOOK,
 		offerSurpriseOverlay: false,
 	});
 	const migrated = normalizeSettings({ schemaVersion: 16, mediaSize: 47 });
 	expect(migrated).toMatchObject({
-		surpriseOverlay: false,
+		authorStyle: "badge",
 		offerSurpriseOverlay: true,
 		mediaSize: 47,
 	});
@@ -456,15 +459,143 @@ test("v19 → v20 turns the former surprise controls into the regular text size,
 		[saved(false, 20, 300), 20],
 	] as const) {
 		const migrated = normalizeSettings(settings);
-		expect(migrated).toMatchObject({ surpriseOverlay: settings.surpriseOverlay, textSize });
+		expect(migrated.textSize).toBe(textSize);
 		expect(migrated).not.toHaveProperty("surpriseStyle");
 		expect(normalizeSettings(migrated)).toEqual(migrated);
 		// Saved profiles and exports go through the same conversion.
-		expect(pickStoredProfileSettings(settings)).toEqual({
-			surpriseOverlay: settings.surpriseOverlay,
-			textSize,
-		});
+		expect(pickStoredProfileSettings(settings).textSize).toBe(textSize);
 	}
+});
+
+test("v20 → v21 spells out the look each user had, then leaves every setting free", () => {
+	const upgrade = (saved: object) => normalizeSettings({ schemaVersion: 20, ...saved });
+	const classic = upgrade({
+		surpriseOverlay: false,
+		textPosition: "below",
+		textSize: 24,
+		textColor: "#ff0000",
+	});
+	expect(classic).toMatchObject({
+		schemaVersion: CURRENT_SCHEMA_VERSION,
+		authorStyle: "badge",
+		nameColor: "#FFFFFF",
+		haloSize: 0,
+		mediaRadius: 20,
+		textPosition: "below",
+		textSize: 24,
+		textColor: "#ff0000",
+		// Captions were in capitals only over the media.
+		captionUppercase: false,
+		// The media bursts out whatever the look.
+		entrance: "surge",
+	});
+	expect(upgrade({ surpriseOverlay: false }).captionUppercase).toBe(true);
+
+	const surprise = upgrade({
+		surpriseOverlay: true,
+		textPosition: "overlay-bottom",
+		textColor: "#ff0000",
+	});
+	expect(surprise).toMatchObject({
+		authorStyle: "lettering",
+		nameWave: true,
+		haloSize: 45,
+		// Both used to follow other settings.
+		nameColor: "#ff0000",
+		textPosition: "overlay-edge",
+	});
+	expect(surprise).not.toHaveProperty("surpriseOverlay");
+	expect(normalizeSettings(surprise)).toEqual(surprise);
+	const custom = { ...surprise, haloColor: "#112233", authorStyle: "badge", entrance: "fade" };
+	expect(normalizeSettings(custom)).toMatchObject(custom);
+});
+
+test("updating from 1.18–1.20 brings back the Surprise details 1.21 dropped", () => {
+	const migrated = normalizeSettings({
+		schemaVersion: 19,
+		surpriseOverlay: true,
+		surpriseStyle: {
+			zoomMs: 400,
+			startScale: 20,
+			nameSize: 130,
+			nameColor: "#123456",
+			ringColor: "#ff00ff",
+			glow: 90,
+			outline: 5,
+			outlineColor: "#0000ff",
+			avatar: false,
+			waveMs: 0,
+			corners: 2,
+			caption: "broken",
+		},
+	});
+	expect(migrated).toMatchObject({
+		entrance: "surge",
+		entranceMs: 400,
+		entranceScale: 20,
+		nameSize: 130,
+		nameColor: "#123456",
+		ringColor: "#ff00ff",
+		haloColor: "#ff00ff",
+		haloSize: 90,
+		nameOutline: 5,
+		captionOutline: 5,
+		nameOutlineColor: "#0000ff",
+		avatarVisible: false,
+		nameWave: false,
+		mediaRadius: 22,
+		captionVisible: true,
+	});
+});
+
+test("a classic text keeps the thickness of its outline at any size", () => {
+	for (const textSize of [12, 20, 40, 60, 96]) {
+		for (const [textPosition, px] of [
+			["overlay-bottom", 2],
+			["below", 1],
+		] as const) {
+			const { captionOutline } = normalizeSettings({
+				schemaVersion: 20,
+				surpriseOverlay: false,
+				textSize,
+				textPosition,
+			});
+			// Outlines are whole percentages, so half a step of rounding remains.
+			expect(Math.abs((captionOutline * textSize) / 100 - px)).toBeLessThanOrEqual(textSize / 200);
+		}
+	}
+});
+
+test("invalid style values fall back or are clamped", () => {
+	expect(
+		normalizeSettings({
+			...DEFAULT_SETTINGS,
+			authorStyle: "huge",
+			entrance: 3,
+			haloColor: "red",
+			nameSize: 9999,
+			entranceMs: -5,
+		}),
+	).toMatchObject({
+		authorStyle: DEFAULT_SETTINGS.authorStyle,
+		entrance: DEFAULT_SETTINGS.entrance,
+		haloColor: DEFAULT_SETTINGS.haloColor,
+		nameSize: STYLE_RANGES.nameSize[1],
+		entranceMs: STYLE_RANGES.entranceMs[0],
+	});
+});
+
+test("switching entrance follows its usual timing but keeps the user's own", () => {
+	const surge = { entrance: "surge", ...ENTRANCE_TIMING.surge } as const;
+	expect(changeEntrance(surge, "bounce")).toEqual({
+		entrance: "bounce",
+		...ENTRANCE_TIMING.bounce,
+	});
+	expect(changeEntrance({ ...surge, entranceMs: 700 }, "bounce")).toEqual({
+		entrance: "bounce",
+		entranceMs: 700,
+		entranceScale: ENTRANCE_TIMING.bounce.entranceScale,
+	});
 });
 
 test("v18 → v19 adds opt-in machine-local shortcuts, sanitizes values and stays out of profiles", () => {
@@ -512,14 +643,13 @@ test("v20 → v21 migrates portable overlayLayout defaults, clamps invalid field
 
 	const normalized = normalizeSettings({
 		schemaVersion: CURRENT_SCHEMA_VERSION,
+		authorStyle: "lettering",
 		overlayLayout: {
 			media: { x: 180, y: -120, scale: 500, opacity: -10, locked: true },
 			avatar: "invalid",
 			caption: {
 				font: "Impact",
 				weight: 900,
-				color: "#ffcc00",
-				outline: 15,
 				shadow: 45,
 				align: "left",
 				lineHeight: 1.5,
@@ -534,8 +664,6 @@ test("v20 → v21 migrates portable overlayLayout defaults, clamps invalid field
 			...defaultPartStyle,
 			font: "Impact",
 			weight: 900,
-			color: "#ffcc00",
-			outline: 10,
 			shadow: 30,
 			align: "left",
 			lineHeight: 1.5,
@@ -545,4 +673,54 @@ test("v20 → v21 migrates portable overlayLayout defaults, clamps invalid field
 	expect(OVERLAY_PROFILE_FIELDS).toContain("overlayLayout");
 	expect(pickOverlayProfileSettings(normalized).overlayLayout).toEqual(normalized.overlayLayout);
 	expect(extractDefaults(normalized).overlayLayout).toEqual(normalized.overlayLayout);
+});
+
+test("v21 → v22 moves what the editor kept per part to the settings of the form", () => {
+	const saved = {
+		schemaVersion: 21,
+		surpriseOverlay: true,
+		mediaSize: 50,
+		textSize: 40,
+		textColor: "#EEEEEE",
+		textPosition: "overlay-bottom",
+		overlayLayout: {
+			media: { x: 12, radius: 10, enterMs: 400, amplitude: 60, exitMs: 250, outline: 3 },
+			avatar: { radius: 20, outlineColor: "#ff0000" },
+			name: { color: "#00ff00", outline: 5, enterMs: 0, font: "Impact" },
+			caption: { hidden: true, color: "#0000ff", outline: 4, outlineColor: "#123456" },
+		},
+	};
+	const migrated = normalizeSettings(saved);
+	expect(migrated).toMatchObject({
+		schemaVersion: CURRENT_SCHEMA_VERSION,
+		authorStyle: "lettering",
+		mediaRadius: 54,
+		entranceMs: 400,
+		entranceScale: 40,
+		exitMs: 250,
+		ringColor: "#ff0000",
+		haloColor: "#ff0000",
+		nameColor: "#00ff00",
+		nameOutline: 11,
+		nameWave: false,
+		captionVisible: false,
+		textColor: "#0000ff",
+		captionOutline: 10,
+		captionOutlineColor: "#123456",
+	});
+	expect(migrated.overlayLayout).toEqual({
+		media: { ...defaultPartStyle, x: 12, outline: 3 },
+		avatar: { ...defaultPartStyle, radius: 20 },
+		name: { ...defaultPartStyle, font: "Impact" },
+		caption: defaultPartStyle,
+	});
+	// Loading the result again must not convert it twice.
+	expect(normalizeSettings(migrated)).toEqual(migrated);
+	// A 1.22 profile takes the same path.
+	const { schemaVersion: _version, ...profile } = saved;
+	expect(pickStoredProfileSettings(profile)).toMatchObject({
+		nameColor: "#00ff00",
+		captionVisible: false,
+		overlayLayout: migrated.overlayLayout,
+	});
 });

@@ -166,28 +166,36 @@ for (const position of ["center", "top", "bottom", "bottom-left"]) {
 
 test("a media hidden during its entrance leaves from its current scale", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await page.goto("/test/browser/overlay.html?popup");
-	const states = await page.locator(".overlay-pop").evaluate(async (node) => {
+	await page.goto("/test/browser/overlay.html?popup&bounce");
+	const states = await page.locator(".overlay-stack").evaluate(async (node) => {
 		const element = node as HTMLElement;
 		const named = (name: string) =>
 			element.getAnimations().find((item) => (item as CSSAnimation).animationName === name);
-		const state = () => {
-			const { transform, opacity } = getComputedStyle(element);
-			return [new DOMMatrix(transform).a, Number(opacity)];
-		};
+		// The exit plays on the parent, over an entrance that keeps running.
+		const popup = element.parentElement as HTMLElement;
+		const state = () =>
+			[element, popup]
+				.map((node) => getComputedStyle(node))
+				.reduce(
+					([scale, opacity], style) => [
+						scale * (style.transform === "none" ? 1 : new DOMMatrix(style.transform).a),
+						opacity * Number(style.opacity),
+					],
+					[1, 1],
+				);
 		const button = (name: string) =>
 			[...document.querySelectorAll("button")].find((item) => item.textContent === name);
 		// Restart after navigation so slow runners can seek the same points deterministically.
 		element.style.animationName = "none";
 		void element.offsetWidth;
 		element.style.animationName = "";
-		const entrance = named("overlay-pop");
+		const entrance = named("overlay-bounce");
 		entrance?.pause();
 		if (entrance) entrance.currentTime = 70;
 		const before = state();
 		button("Hide media")?.click();
 		await Promise.resolve();
-		const exit = named("overlay-exit");
+		const exit = popup.getAnimations()[0];
 		exit?.pause();
 		const seek = (ms: number) => {
 			if (exit) exit.currentTime = ms;
@@ -197,24 +205,25 @@ test("a media hidden during its entrance leaves from its current scale", async (
 	});
 	expect(states.start[0]).toBeCloseTo(states.before[0], 2);
 	expect(states.start[1]).toBeCloseTo(states.before[1], 2);
-	expect(states.middle[0]).toBeGreaterThan(states.before[0]);
-	expect(states.middle[0]).toBeLessThan(0.96);
+	expect(states.middle[0]).toBeLessThan(states.before[0]);
 	expect(states.middle[1]).toBeLessThan(states.before[1]);
-	expect(states.end[0]).toBeCloseTo(0.96, 2);
+	expect(states.end[0]).toBeCloseTo(states.before[0] * 0.96, 2);
 	expect(states.end[1]).toBeCloseTo(0, 2);
 });
 
 test("a media hidden after its entrance only plays the exit", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await page.goto("/test/browser/overlay.html?popup");
-	const popup = page.locator(".overlay-pop");
+	await page.goto("/test/browser/overlay.html?popup&bounce");
+	const popup = page.locator(".overlay-stack");
 	await popup.evaluate((node) => Promise.all(node.getAnimations().map((item) => item.finished)));
 	const running = await popup.evaluate(async (node) => {
 		[...document.querySelectorAll("button")]
 			.find((item) => item.textContent === "Hide media")
 			?.click();
 		await Promise.resolve();
-		return node.getAnimations().map((item) => (item as CSSAnimation).animationName);
+		return [node, node.parentElement as Element]
+			.flatMap((element) => element.getAnimations())
+			.map((item) => (item as CSSAnimation).animationName);
 	});
 	expect(running).toEqual(["overlay-exit"]);
 	await expect(popup).toHaveCount(0);
@@ -223,7 +232,7 @@ test("a media hidden after its entrance only plays the exit", async ({ page }) =
 
 test("entrances still move in engines without linear() easing", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await page.goto("/test/browser/overlay.html?popup");
+	await page.goto("/test/browser/overlay.html?popup&bounce");
 	const easings = await page.evaluate(() => {
 		// Such an engine skips the @supports block, so remove it.
 		for (const sheet of document.styleSheets) {
@@ -233,7 +242,7 @@ test("entrances still move in engines without linear() easing", async ({ page })
 					sheet.deleteRule(i);
 			}
 		}
-		return [".overlay-pop", ".overlay-avatar"].map((selector) => {
+		return [".overlay-stack", ".overlay-avatar"].map((selector) => {
 			const node = document.querySelector(selector);
 			return node ? getComputedStyle(node).animationTimingFunction : "";
 		});
@@ -243,8 +252,8 @@ test("entrances still move in engines without linear() easing", async ({ page })
 
 test("the media spring starts at 0.3, overshoots and settles at 280 ms", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await page.goto("/test/browser/overlay.html?popup");
-	const sample = await page.locator(".overlay-pop").evaluate((node) => {
+	await page.goto("/test/browser/overlay.html?popup&bounce");
+	const sample = await page.locator(".overlay-stack").evaluate((node) => {
 		// Restart after navigation so slow runners can seek the same points deterministically.
 		const element = node as HTMLElement;
 		element.style.animationName = "none";
@@ -263,6 +272,30 @@ test("the media spring starts at 0.3, overshoots and settles at 280 ms", async (
 		expect(sample.scales[index]).toBeCloseTo(value, 2);
 });
 
+test("each entrance setting plays its own animation, for its own duration", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	const running = () =>
+		page.locator(".overlay-stack").evaluate((stack) =>
+			[stack, stack.querySelector(".overlay-media") as Element].map((node) => {
+				const { animationName, animationDuration } = getComputedStyle(node);
+				return animationName === "none" ? null : `${animationName} ${animationDuration}`;
+			}),
+		);
+	// The classic look too: only the media bursts out, between an author and a caption in place.
+	await page.goto("/test/browser/overlay.html?popup");
+	await expect(page.locator(".overlay-author-badge")).toBeVisible();
+	await expect.poll(running).toEqual([null, "overlay-surge 0.16s"]);
+	await page.goto("/test/browser/overlay.html?popup&bounce");
+	await expect.poll(running).toEqual(["overlay-bounce 0.28s", null]);
+	// A message has no media: it moves as a whole.
+	await page.goto("/test/browser/overlay.html?popup&text");
+	await expect
+		.poll(() =>
+			page.locator(".overlay-stack").evaluate((node) => getComputedStyle(node).animationName),
+		)
+		.toBe("overlay-surge");
+});
+
 for (const reducedMotion of ["reduce", "no-preference"] as const) {
 	test(`surprise keeps the caption still while the media pops in (${reducedMotion})`, async ({
 		page,
@@ -272,9 +305,9 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
 			const frames: number[][] = [];
 			const framesSeen = new Promise<number[][]>((resolve) => {
 				function record() {
-					const media = document.querySelector(".surprise-media");
-					const caption = document.querySelector(".surprise-caption");
-					const last = document.querySelector(".surprise-name > span:last-child");
+					const media = document.querySelector(".overlay-media");
+					const caption = document.querySelector(".overlay-caption");
+					const last = document.querySelector(".overlay-author-name > span:last-child");
 					// The media has a size before it is loaded, but stays hidden until then.
 					if (media && caption && getComputedStyle(media).visibility === "visible")
 						frames.push([
@@ -292,8 +325,8 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
 			Object.assign(window, { framesSeen });
 		});
 		await page.goto("/test/browser/overlay.html?popup&surprise");
-		await expect(page.locator(".surprise-author")).toBeVisible();
-		await expect(page.locator(".surprise-caption")).toBeVisible();
+		await expect(page.locator(".overlay-author")).toBeVisible();
+		await expect(page.locator(".overlay-caption")).toBeVisible();
 		const frames = await page.evaluate(
 			() => (window as unknown as { framesSeen: Promise<number[][]> }).framesSeen,
 		);
@@ -316,7 +349,30 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
 		expect(frames[0][1]).toBeGreaterThan(settled[1] * 0.85);
 
 		await page.goto("/test/browser/overlay.html?popup&surprise&portrait&anonymous");
-		await expect(page.locator(".surprise-media img")).toBeVisible();
-		await expect(page.locator(".surprise-author")).toHaveCount(0);
+		await expect(page.locator(".overlay-media img")).toBeVisible();
+		await expect(page.locator(".overlay-author")).toHaveCount(0);
 	});
 }
+
+test("outlines stay behind the letters in engines that paint strokes over them", async ({
+	page,
+}) => {
+	await page.goto("/test/browser/overlay.html?popup&surprise");
+	const outline = () =>
+		page.locator(".overlay-caption").evaluate((node) => {
+			const { textShadow, webkitTextStrokeWidth } = getComputedStyle(node);
+			return { shadows: textShadow.split("rgb(").length - 1, stroke: webkitTextStrokeWidth };
+		});
+	expect(await outline()).toEqual({ shadows: 1, stroke: "6px" });
+	await page.evaluate(() => {
+		// Such an engine skips the @supports block, so remove it.
+		for (const sheet of document.styleSheets) {
+			for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+				const rule = sheet.cssRules[i];
+				if (rule instanceof CSSSupportsRule && rule.conditionText.includes("light-dark"))
+					sheet.deleteRule(i);
+			}
+		}
+	});
+	expect(await outline()).toEqual({ shadows: 8, stroke: "0px" });
+});

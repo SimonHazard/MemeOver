@@ -1,7 +1,17 @@
 import { normalizeOfficialBotWsUrl } from "@memeover/shared";
 import { DEFAULT_BROWSER_SOURCE_PORT, isValidBrowserSourcePort } from "./browser-source-port";
+import { styleFromFormerLook } from "./built-in-profiles";
 import { normalizeMutedAuthors } from "./muted-authors";
 import { normalizeOverlayLayout } from "./overlay-layout";
+import {
+	AUTHOR_STYLES,
+	type AuthorStyle,
+	ENTRANCES,
+	type Entrance,
+	STYLE_COLORS,
+	STYLE_RANGES,
+	type StyleRange,
+} from "./overlay-style";
 import { normalizeTwitchOptions } from "./twitch/options";
 import {
 	CONNECTION_NOTIFICATION_POSITIONS,
@@ -199,13 +209,18 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	out.volume = clampNumber(out.volume, 0, 100, DEFAULT_SETTINGS.volume);
 	out.positionOffsetX = clampNumber(out.positionOffsetX, -20, 20, DEFAULT_SETTINGS.positionOffsetX);
 	out.positionOffsetY = clampNumber(out.positionOffsetY, -20, 20, DEFAULT_SETTINGS.positionOffsetY);
-	// v19 → v20: Surprise uses the regular settings. Profiles, exports and source links have no
-	// version of their own, so its former style object identifies them. Captions were multiplied by
-	// `captionScale` over a media almost twice as wide, hence the 2/3.
-	const formerStyle = out.surpriseStyle;
+	const existing = saved && typeof saved === "object" && !Array.isArray(saved);
+	// v21 → v22: every part of the look has its own setting instead of one Surprise switch. Profiles,
+	// exports and source links have no version of their own, so the missing field identifies them.
+	// Only a fresh install starts with the Surprise look.
+	const { surpriseOverlay, surpriseStyle: formerStyle } = out;
+	if (existing && !("authorStyle" in out)) Object.assign(out, styleFromFormerLook(out));
+	delete out.surpriseOverlay;
 	delete out.surpriseStyle;
+	// v19 → v20: Surprise captions were multiplied by `captionScale` over a media almost twice as
+	// wide, hence the 2/3.
 	if (
-		out.surpriseOverlay === true &&
+		surpriseOverlay === true &&
 		typeof out.textSize === "number" &&
 		formerStyle &&
 		typeof formerStyle === "object"
@@ -220,7 +235,15 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	out.bgBorderWidth = clampNumber(out.bgBorderWidth, 0, 20, DEFAULT_SETTINGS.bgBorderWidth);
 	out.bgBorderRadius = clampNumber(out.bgBorderRadius, 0, 30, DEFAULT_SETTINGS.bgBorderRadius);
 	out.bgPadding = clampNumber(out.bgPadding, 0, 100, DEFAULT_SETTINGS.bgPadding);
-	for (const field of ["bgColor", "bgBorderColor", "textColor"] as const) {
+	for (const field of Object.keys(STYLE_RANGES) as StyleRange[]) {
+		const [min, max] = STYLE_RANGES[field];
+		out[field] = clampNumber(out[field], min, max, DEFAULT_SETTINGS[field]);
+	}
+	if (!AUTHOR_STYLES.includes(out.authorStyle as AuthorStyle)) {
+		out.authorStyle = DEFAULT_SETTINGS.authorStyle;
+	}
+	if (!ENTRANCES.includes(out.entrance as Entrance)) out.entrance = DEFAULT_SETTINGS.entrance;
+	for (const field of ["bgColor", "bgBorderColor", "textColor", ...STYLE_COLORS] as const) {
 		if (typeof out[field] !== "string" || !/^#[0-9a-fA-F]{6}$/.test(out[field])) {
 			out[field] = DEFAULT_SETTINGS[field];
 		}
@@ -231,10 +254,6 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	if (!TEXT_POSITIONS.includes(out.textPosition as TextPosition)) {
 		out.textPosition = DEFAULT_SETTINGS.textPosition;
 	}
-	// Only a fresh install starts with the new layout. Missing fields in snapshots
-	// from older players must still render the classic layout.
-	const existing = saved && typeof saved === "object" && !Array.isArray(saved);
-	if (existing && typeof out.surpriseOverlay !== "boolean") out.surpriseOverlay = false;
 	out.offerSurpriseOverlay = (existing && savedVersion < 17) || out.offerSurpriseOverlay === true;
 	// Every on/off display preference: anything but a real boolean falls back to its default.
 	for (const field of OVERLAY_PROFILE_FIELDS) {

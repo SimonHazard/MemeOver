@@ -4,6 +4,8 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import i18n from "../../src/i18n";
 import { useLanguageSync } from "../../src/i18n/use-language-sync";
+import { CLASSIC_LOOK, SURPRISE_LOOK } from "../../src/shared/built-in-profiles";
+import { ENTRANCE_TIMING } from "../../src/shared/overlay-style";
 import { useAppStore } from "../../src/shared/store";
 import {
 	DEFAULT_SETTINGS,
@@ -11,11 +13,12 @@ import {
 	FLOATING_REACTION_ANIMATIONS,
 	type OverlayPosition,
 } from "../../src/shared/types";
-import { AUTHOR_BADGE_HEIGHT } from "../../src/windows/overlay/components/author-badge";
 import { ConnectionNotifications } from "../../src/windows/overlay/components/connection-notifications";
 import { FloatingReactions } from "../../src/windows/overlay/components/floating-reactions";
 import { MediaDisplay } from "../../src/windows/overlay/components/media-display";
 import { MediaPopup } from "../../src/windows/overlay/components/media-popup";
+import { stageLayout } from "../../src/windows/overlay/components/media-stage";
+import { authorHeight } from "../../src/windows/overlay/components/overlay-author";
 import { useOverlayWs } from "../../src/windows/overlay/hooks/useOverlayWs";
 import "../../src/App.css";
 
@@ -51,13 +54,15 @@ const item: DisplayQueueItem = params.has("text")
 		};
 const settings = {
 	...DEFAULT_SETTINGS,
-	surpriseOverlay: params.has("surprise"),
+	...(params.has("surprise") ? SURPRISE_LOOK : CLASSIC_LOOK),
+	entrance: params.has("bounce") ? ("bounce" as const) : ("surge" as const),
+	...ENTRANCE_TIMING[params.has("bounce") ? "bounce" : "surge"],
 	bgEnabled: params.has("background"),
 	bgPadding: 16,
 	bgBorderWidth: 2,
 	bgOpacity: 80,
 	bgColor: "#336699",
-	textPosition: params.has("surprise") ? ("overlay-bottom" as const) : ("below" as const),
+	textPosition: params.has("surprise") ? ("overlay-edge" as const) : ("below" as const),
 };
 // `?position=` renders the real full-screen popup with the largest media size.
 const position = params.get("position") as OverlayPosition | null;
@@ -193,7 +198,12 @@ if (root)
 			) : position ? (
 				<div id="display">
 					{/* Measures the height the layout reserves for the badge. */}
-					<div id="badge-height-probe" style={{ height: AUTHOR_BADGE_HEIGHT }} />
+					<div
+						id="badge-height-probe"
+						style={{
+							height: `calc(${authorHeight(settings)} * ${stageLayout(settings, {}).authorSize})`,
+						}}
+					/>
 					<MediaPopup
 						current={item}
 						isVisible

@@ -136,7 +136,7 @@ test("upgrading backs up the old display once without connection details", async
 	expect(profiles).toEqual([
 		expect.objectContaining({
 			name: "MemeOver Classic",
-			settings: expect.objectContaining({ mediaSize: 49, surpriseOverlay: false }),
+			settings: expect.objectContaining({ mediaSize: 49, authorStyle: "badge" }),
 		}),
 	]);
 	expect(JSON.stringify(profiles)).not.toContain("private");

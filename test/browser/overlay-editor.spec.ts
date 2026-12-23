@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { CLASSIC_LOOK } from "../../app/src/shared/built-in-profiles";
 import { DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
 
@@ -54,11 +55,11 @@ for (const classic of [false, true]) {
 		if (classic) {
 			await open(page);
 			await page.keyboard.press("Escape");
-			await page.evaluate(() => {
+			await page.evaluate((look) => {
 				const store = JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}");
-				store.settings.surpriseOverlay = false;
+				Object.assign(store.settings, look);
 				localStorage.setItem("test-store:settings.json", JSON.stringify(store));
-			});
+			}, CLASSIC_LOOK);
 		}
 		const editor = await open(page);
 		const element = (key: string) => editor.locator(`[data-overlay-part="${key}"]`);
@@ -113,7 +114,7 @@ for (const classic of [false, true]) {
 			"Georgia",
 		);
 		expect(
-			Number(await reopened.getByRole("slider", { name: "Size", exact: true }).inputValue()),
+			Number(await reopened.getByRole("slider", { name: "Scale", exact: true }).inputValue()),
 		).toBeGreaterThan(100);
 		expect(
 			Number(await reopened.getByRole("slider", { name: "Horizontal offset" }).inputValue()),
@@ -185,6 +186,34 @@ test("a clicked element answers to the arrow keys and a held key or drag is one 
 	await expect(undo).toBeDisabled();
 });
 
+test("undoing a drag held by the center guides keeps the change made before it", async ({
+	page,
+}) => {
+	const editor = await open(page);
+	const undo = editor.getByRole("button", { name: "Undo" });
+	const media = await editor.locator('[data-overlay-part="media"]').boundingBox();
+	if (!media) throw Error("Missing media");
+	const [x, y] = [media.x + media.width / 2, media.y + media.height / 2];
+	await page.mouse.click(x, y);
+	const opacity = editor.getByRole("slider", { name: "Opacity", exact: true });
+	await opacity.press("ArrowLeft");
+	await expect(opacity).toHaveValue("99");
+
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 3, y);
+	await page.mouse.move(x + 60, y, { steps: 6 });
+	await page.mouse.up();
+	const offset = editor.getByRole("slider", { name: "Horizontal offset" });
+	await expect(offset).not.toHaveValue("0");
+	await undo.click();
+	await expect(offset).toHaveValue("0");
+	await expect(opacity).toHaveValue("99");
+	await undo.click();
+	await expect(opacity).toHaveValue("100");
+	await expect(undo).toBeDisabled();
+});
+
 test("resetting an element back to its saved look leaves nothing to save", async ({ page }) => {
 	const editor = await open(page);
 	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
@@ -193,6 +222,35 @@ test("resetting an element back to its saved look leaves nothing to save", async
 	await editor.getByRole("button", { name: "Close", exact: true }).click();
 	await expect(editor).toBeHidden();
 	await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+});
+
+test("resetting an element also resets its form settings and keeps the chosen entrance", async ({
+	page,
+}) => {
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	for (const section of ["Name and avatar", "Animations"]) {
+		const toggle = page.getByRole("button", { name: section, exact: true });
+		if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+	}
+	const size = page.getByRole("slider", { name: "Name size" });
+	const duration = page.getByRole("slider", { name: "Entrance duration" });
+	await size.press("End");
+	await page.getByRole("button", { name: "Bounce", exact: true }).click();
+	await expect(duration).toHaveValue("280");
+	await duration.press("End");
+
+	await page.getByRole("button", { name: "Edit", exact: true }).click();
+	const editor = page.getByRole("dialog", { name: "Overlay editor" });
+	for (const part of ["Name", "Media"]) {
+		await editor.getByRole("button", { name: part, exact: true }).click();
+		await editor.getByRole("button", { name: "Reset this element" }).click();
+	}
+	await editor.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+	await editor.getByRole("button", { name: "Close", exact: true }).click();
+	await expect(size).toHaveValue("100");
+	await expect(duration).toHaveValue("280");
 });
 
 test("one test follows the page and the editor drafts on the desktop until it is stopped", async ({
@@ -284,12 +342,17 @@ test("the sample cycles, stays fixed on demand and keeps per-element edits", asy
 	await editor.getByRole("button", { name: "Stop cycling" }).click();
 	await editor.getByRole("button", { name: "Media", exact: true }).click();
 	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
-	await expect(editor.locator(".memo-preview-media img")).toHaveCSS(
-		"border-top-left-radius",
-		"50%",
-	);
+	// 60 px on a 1080-line screen, at the scale of the preview.
+	const radius = await editor
+		.locator(".memo-preview-media")
+		.evaluate(
+			(el) =>
+				Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) /
+				((el.closest(".memo-preview-stage")?.clientHeight ?? 0) / 1080),
+		);
+	expect(radius).toBeCloseTo(60, 0);
 	await editor.getByRole("button", { name: "Avatar", exact: true }).click();
-	await editor.getByRole("slider", { name: "Size", exact: true }).press("End");
+	await editor.getByRole("slider", { name: "Scale", exact: true }).press("End");
 	await expect(editor.locator('[data-overlay-part="avatar"]')).toHaveCSS("scale", "4");
 	await editor.getByRole("button", { name: "Reset this element" }).click();
 	await expect(editor.locator('[data-overlay-part="avatar"]')).toHaveCSS("scale", "none");
@@ -301,16 +364,15 @@ test("the sample cycles, stays fixed on demand and keeps per-element edits", asy
 test("the keyboard shortcut saves the page, and only the editor while it is open", async ({
 	page,
 }) => {
-	const layout = () =>
+	const radius = () =>
 		page.evaluate(
 			() =>
-				JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings.overlayLayout
-					?.media.radius,
+				JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings.mediaRadius,
 		);
 	const editor = await open(page);
 	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
 	await page.keyboard.press("ControlOrMeta+s");
-	await expect.poll(layout).toBe(50);
+	await expect.poll(radius).toBe(60);
 	await expect(editor).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(editor).toBeHidden();
@@ -341,7 +403,7 @@ test("a failed save keeps the draft and can be retried from the editor", async (
 		.toBe(true);
 	await expect(editor.getByText("Unsaved changes")).toBeVisible();
 	await expect(save).toBeEnabled();
-	await expect(editor.getByRole("slider", { name: "Corner radius" })).toHaveValue("50");
+	await expect(editor.getByRole("slider", { name: "Corner radius" })).toHaveValue("60");
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
 	await save.click();
 	await expect(save).toBeDisabled();

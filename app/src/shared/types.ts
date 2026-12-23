@@ -1,6 +1,13 @@
 import { DEFAULT_BROWSER_SOURCE_PORT } from "./browser-source-port";
 import { SURPRISE_LOOK } from "./built-in-profiles";
-import { defaultOverlayLayout, type OverlayLayout } from "./overlay-layout";
+import type { OverlayLayout } from "./overlay-layout";
+import {
+	type OverlayStyle,
+	STYLE_COLORS,
+	STYLE_RANGES,
+	STYLE_SWITCHES,
+	type StyleRange,
+} from "./overlay-style";
 import { DEFAULT_TWITCH_OPTIONS, type TwitchOptions } from "./twitch/options";
 
 export interface MutedAuthor {
@@ -140,6 +147,8 @@ export const TEXT_POSITIONS = [
 	"overlay-top",
 	"overlay-middle",
 	"overlay-bottom",
+	/** Across the bottom edge: the first line covers the media, the second hangs below it. */
+	"overlay-edge",
 ] as const;
 export type TextPosition = (typeof TEXT_POSITIONS)[number];
 
@@ -180,7 +189,7 @@ export const DEFAULT_OVERLAY_SHORTCUTS: OverlayShortcuts = {
 	reloadOverlay: null,
 };
 
-export interface Settings {
+export interface Settings extends OverlayStyle {
 	/** Account-bound Twitch options, never part of a display profile. */
 	twitch: TwitchOptions;
 	/** Show a toast when another overlay connects to this server. */
@@ -204,15 +213,13 @@ export interface Settings {
 	wsUrl: string;
 	/** When true, reveals advanced fields (custom wsUrl). Off by default to streamline onboarding. */
 	expertMode: boolean;
-	/** Largest dimension of the media, whatever the look (% of vmin, 10–90).
+	/** Largest dimension of the media (% of vmin, 10–90).
 	 *  With the fit-box renderer, the media fits a `mediaSize × mediaSize` vmin
 	 *  square while preserving its aspect ratio. */
 	mediaSize: number;
-	/** Surprise look, set by applying a profile. The usual fields below adjust it. */
-	surpriseOverlay: boolean;
-	/** Independent per-part layout and styling overrides (portable across profiles and browser sources). */
+	/** Place and lettering of each part, set in the editor (portable across profiles and browser sources). */
 	overlayLayout: OverlayLayout;
-	/** Local, never copied into a profile or source link. */
+	/** Suggest the Surprise look after an update. Local, never copied into a profile or source link. */
 	offerSurpriseOverlay: boolean;
 	/** Seconds to display each media item (1–30) */
 	duration: number;
@@ -233,7 +240,7 @@ export interface Settings {
 	textSize: number;
 	/** Where the caption / text sits relative to the media */
 	textPosition: TextPosition;
-	/** Opacity of the media, with its author and caption in the Surprise look (0–100) */
+	/** Opacity of the media with its author and caption (0–100) */
 	mediaOpacity: number;
 	/** When true, video/audio overlays stay visible until the media ends (ignores duration timer) */
 	syncMediaDuration: boolean;
@@ -285,8 +292,12 @@ export const OVERLAY_PROFILE_FIELDS = [
 	"connectionNotificationDuration",
 	"maxQueuedPerAuthor",
 	"mediaSize",
-	"surpriseOverlay",
 	"overlayLayout",
+	"authorStyle",
+	"entrance",
+	...(Object.keys(STYLE_RANGES) as StyleRange[]),
+	...STYLE_COLORS,
+	...STYLE_SWITCHES,
 	"duration",
 	"volume",
 	"position",
@@ -327,7 +338,7 @@ export interface OverlayProfile {
 }
 
 /** Current settings schema version. Bump + add a branch in `migrateSettings` when introducing a breaking change. */
-export const CURRENT_SCHEMA_VERSION = 21;
+export const CURRENT_SCHEMA_VERSION = 22;
 
 /** Error codes returned by `start_browser_source`; anything else is an unexpected failure. */
 export type BrowserSourceStartError =
@@ -355,7 +366,6 @@ export const DEFAULT_SETTINGS: Settings = {
 	expertMode: false,
 	mediaSize: 60,
 	...SURPRISE_LOOK,
-	overlayLayout: defaultOverlayLayout,
 	offerSurpriseOverlay: false,
 	duration: 6,
 	volume: 80,
