@@ -1,5 +1,5 @@
 import { EASE_OUT } from "@memeover/ui/lib/motion";
-import { Move, ScreenShare } from "lucide-react";
+import { Maximize2, Minimize2, Move, ScreenShare } from "lucide-react";
 import {
 	type PointerEvent,
 	type ReactNode,
@@ -24,7 +24,15 @@ function cornerAt(left: boolean, top: boolean): Corner {
 	return `${top ? "top" : "bottom"}-${left ? "left" : "right"}`;
 }
 
-export function PreviewDock({ children }: { children: ReactNode }) {
+export function PreviewDock({
+	children,
+	hero,
+	onToggleHero,
+}: {
+	children: ReactNode;
+	hero: boolean;
+	onToggleHero: () => void;
+}) {
 	const { t } = useTranslation();
 	const [corner, setCorner] = useState<Corner>("bottom-right");
 	const [choosing, setChoosing] = useState(false);
@@ -146,6 +154,15 @@ export function PreviewDock({ children }: { children: ReactNode }) {
 					<ScreenShare aria-hidden="true" />
 					{t("display.preview")}
 				</span>
+				<button
+					type="button"
+					className="memo-preview-resize"
+					aria-label={t(hero ? "display.preview_reduce" : "display.preview_enlarge")}
+					title={t(hero ? "display.preview_reduce" : "display.preview_enlarge")}
+					onClick={onToggleHero}
+				>
+					{hero ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+				</button>
 				<button
 					ref={grip}
 					type="button"

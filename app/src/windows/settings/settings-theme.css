@@ -151,12 +151,13 @@
 }
 
 .memo-connection-methods [data-slot="tabs-tab"][data-variant="nb"] {
+	position: relative;
 	height: auto;
 	min-height: 2.15rem;
 	justify-content: center;
 	margin: 0;
 	padding: 0.35rem clamp(0.35rem, 1.3vw, 0.75rem);
-	border: 1px solid transparent;
+	border: 0;
 	border-radius: 0.5rem;
 	background: transparent;
 	font: 600 0.78rem / 1.2 var(--font-text);
@@ -164,9 +165,33 @@
 	white-space: normal;
 }
 
+.memo-connection-methods
+	[data-slot="tabs-tab"][data-variant="nb"]:not([data-selected]):not([data-disabled]):hover {
+	background: color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
 .memo-connection-methods [data-slot="tabs-tab"][data-variant="nb"][data-selected] {
-	background: var(--memo-pill);
+	background: transparent;
 	color: var(--memo-pill-text);
+}
+
+.memo-connection-method-pill {
+	pointer-events: none;
+	border-radius: 0.5rem;
+	background: var(--memo-pill);
+}
+
+.memo-connection-method-content {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.memo-connection-methods [data-slot="tabs-tab"][data-variant="nb"] {
+		transition: none;
+	}
 }
 
 .memo-connection-methods [data-slot="nb-tabs-frame"] {

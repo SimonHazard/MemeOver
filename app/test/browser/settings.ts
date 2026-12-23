@@ -149,9 +149,14 @@ mockIPC(
 		}
 		if (cmd === "discord_login_commit") {
 			localStorage.setItem("test-discord-signed-in", "1");
+			if (localStorage.getItem("test-discord-status") === "legacy_session") {
+				localStorage.setItem("test-discord-status", "available");
+			}
 			return discordAccount;
 		}
 		if (cmd === "discord_login_guilds") {
+			const calls = Number(localStorage.getItem("test-discord-guilds-calls") ?? "0");
+			localStorage.setItem("test-discord-guilds-calls", String(calls + 1));
 			const error = localStorage.getItem("test-discord-guilds-error");
 			if (error === "session_expired") localStorage.removeItem("test-discord-signed-in");
 			if (error) throw error;

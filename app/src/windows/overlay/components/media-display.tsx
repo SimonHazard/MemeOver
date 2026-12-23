@@ -1,5 +1,12 @@
 import type React from "react";
 import { useCallback, useMemo, useState } from "react";
+import {
+	buildTextPartStyle,
+	defaultOverlayLayout,
+	OVERLAY_LIVE_UNITS,
+	type PartStyle,
+	withoutOffsets,
+} from "@/shared/overlay-layout";
 import type { DisplayQueueItem, Settings, TextPosition } from "@/shared/types";
 import { isVideoBackedGif } from "../media/media-kind";
 import { AudioEqualizer } from "./audio-equalizer";
@@ -99,16 +106,37 @@ function InlineCaption({
 	width,
 	color,
 	fontSize,
+	partStyle,
 }: {
 	text: string;
 	width: string;
 	color: string;
 	fontSize: number;
+	partStyle: PartStyle;
 }) {
+	const widthStyle: React.CSSProperties =
+		partStyle.width !== 100
+			? {
+					maxWidth: `calc(${width} * ${partStyle.width / 100})`,
+					width: `calc(${width} * ${partStyle.width / 100})`,
+				}
+			: partStyle.align !== "inherit"
+				? { width }
+				: {};
 	return (
 		<p
-			style={{ maxWidth: width, textShadow: CAPTION_SHADOW, color, fontSize }}
-			className="font-semibold text-center leading-snug line-clamp-2 overflow-hidden px-2"
+			data-overlay-part="caption"
+			style={{
+				maxWidth: width,
+				textShadow: CAPTION_SHADOW,
+				color,
+				fontSize,
+				...widthStyle,
+				...buildTextPartStyle(partStyle, OVERLAY_LIVE_UNITS, {
+					defaultTextShadow: CAPTION_SHADOW,
+				}),
+			}}
+			className="relative z-10 font-semibold text-center leading-snug line-clamp-2 overflow-hidden px-2"
 		>
 			<InlineText text={text} />
 		</p>
@@ -120,20 +148,34 @@ function OverlayCaption({
 	color,
 	fontSize,
 	anchorClass,
+	textPosition,
+	partStyle,
 }: {
 	text: string;
 	color: string;
 	fontSize: number;
 	anchorClass: string;
+	textPosition: TextPosition;
+	partStyle: PartStyle;
 }) {
+	const baseTranslate =
+		textPosition === "overlay-middle" ? { x: "-50%", y: "-50%" } : { x: "-50%" };
+	const widthStyle: React.CSSProperties =
+		partStyle.width !== 100 ? { width: `${(92 * partStyle.width) / 100}%` } : {};
 	return (
 		<p
+			data-overlay-part="caption"
 			style={{
 				textShadow: OVERLAY_CAPTION_SHADOW,
 				color,
 				fontSize,
+				...widthStyle,
+				...buildTextPartStyle(partStyle, OVERLAY_LIVE_UNITS, {
+					baseTranslate,
+					defaultTextShadow: OVERLAY_CAPTION_SHADOW,
+				}),
 			}}
-			className={`absolute ${anchorClass} w-[92%] font-black uppercase text-center leading-tight tracking-wide line-clamp-3 overflow-hidden pointer-events-none`}
+			className={`absolute z-10 ${anchorClass} w-[92%] font-black uppercase text-center leading-tight tracking-wide line-clamp-3 overflow-hidden ${partStyle.outline ? "px-1" : ""} pointer-events-none`}
 		>
 			<InlineText text={text} emojiHeight={`${fontSize * 1.1}px`} />
 		</p>
@@ -227,9 +269,13 @@ export function MediaDisplay({
 		bgPadding,
 	]);
 
+	const savedLayout = settings.overlayLayout ?? defaultOverlayLayout;
+	// Offsets place each part around a media. Without one they would only pull the message apart.
+	const layout = item.type === "TEXT" ? withoutOffsets(savedLayout) : savedLayout;
 	// The author has its own readable pill; the configurable background belongs
 	// only to the content, avoiding two stacked backgrounds around the badge.
-	const hasBadge = item.type === "TEXT" || !item.anonymous;
+	const hasBadge =
+		(item.type === "TEXT" || !item.anonymous) && !(layout.avatar.hidden && layout.name.hidden);
 	const authorBadge = hasBadge && (
 		<AuthorBadge
 			authorId={item.author_id}
@@ -237,6 +283,8 @@ export function MediaDisplay({
 			displayName={item.author_display_name}
 			avatarUrl={item.author_avatar_url}
 			maxWidth={boxSize}
+			avatarPart={layout.avatar}
+			namePart={layout.name}
 		/>
 	);
 	function withBackground(content: React.ReactNode) {
@@ -249,7 +297,9 @@ export function MediaDisplay({
 		);
 	}
 
-	// TEXT branch — opacity intentionally not applied: text must stay fully readable
+	// TEXT branch — opacity intentionally not applied: text must stay fully readable.
+	// Hiding the caption targets text under a media. Here the text is the message itself, and
+	// the enabled types already decide whether text messages appear.
 	if (item.type === "TEXT") {
 		return (
 			<div className="flex flex-col items-center gap-2">
@@ -260,6 +310,7 @@ export function MediaDisplay({
 						width={boxSize}
 						textSize={textSize}
 						textColor={textColor}
+						partStyle={layout.caption}
 					/>,
 				)}
 			</div>
@@ -271,22 +322,26 @@ export function MediaDisplay({
 	const opacity = surprise ? undefined : settings.mediaOpacity / 100;
 	const caption = item.text ?? "";
 	// Audio has its own layout with an integrated caption — external caption modes don't apply.
-	const hasCaption = item.media_type !== "audio" && caption.length > 0;
+	const hasCaption = item.media_type !== "audio" && caption.length > 0 && !layout.caption.hidden;
 	const useOverlay = hasCaption && isOverlayMode(textPosition);
 	const useInlineCaption = hasCaption && !useOverlay;
-	const fitBoxStyle = fitBox(
-		boxSize,
-		surprise
-			? surpriseLayout(settings, item).maxHeight
-			: mediaMaxHeight({
-					boxSize,
-					hasBadge,
-					bgEnabled,
-					bgPadding,
-					bgBorderWidth,
-					inlineCaptionSize: useInlineCaption ? textSize : null,
-				}),
-	);
+	const mediaBoxWidth =
+		layout.media.width === 100 ? boxSize : `calc(${boxSize} * ${layout.media.width / 100})`;
+	const baseMaxHeight = surprise
+		? surpriseLayout(settings, item).maxHeight
+		: mediaMaxHeight({
+				boxSize,
+				hasBadge,
+				bgEnabled,
+				bgPadding,
+				bgBorderWidth,
+				inlineCaptionSize: useInlineCaption ? textSize : null,
+			});
+	const mediaBoxHeight =
+		layout.media.width === 100
+			? baseMaxHeight
+			: `calc((${baseMaxHeight}) * ${layout.media.width / 100})`;
+	const fitBoxStyle = fitBox(mediaBoxWidth, mediaBoxHeight);
 
 	const mediaNode = (() => {
 		if (item.media_type === "video" || videoBackedGif) {
@@ -294,7 +349,7 @@ export function MediaDisplay({
 				<video
 					src={item.media_url}
 					autoPlay
-					loop={videoBackedGif}
+					loop={videoBackedGif || item.replayOf === "screen-test"}
 					muted={soundMuted}
 					ref={applyVolume}
 					onLoadedData={() => {
@@ -328,9 +383,20 @@ export function MediaDisplay({
 			);
 		}
 		if (item.media_type === "audio") {
+			const audioCaptionStyle: React.CSSProperties = {
+				textShadow: CAPTION_SHADOW,
+				color: textColor,
+				fontSize: textSize,
+				...(layout.caption.width !== 100 ? { width: `${layout.caption.width}%` } : {}),
+				...(layout.media.hidden ? { visibility: "visible" as const } : {}),
+				...buildTextPartStyle(layout.caption, OVERLAY_LIVE_UNITS, {
+					defaultTextShadow: CAPTION_SHADOW,
+				}),
+			};
 			return (
 				<div
-					style={{ maxWidth: boxSize, opacity }}
+					data-audio-panel=""
+					style={{ maxWidth: mediaBoxWidth, opacity }}
 					className={
 						bgEnabled
 							? "rounded-xl flex flex-col items-center gap-3"
@@ -348,9 +414,10 @@ export function MediaDisplay({
 						onEnded={onVideoEnd}
 						onError={onMediaError}
 					/>
-					{caption && (
+					{caption && !layout.caption.hidden && (
 						<p
-							style={{ textShadow: CAPTION_SHADOW, color: textColor, fontSize: textSize }}
+							data-overlay-part="caption"
+							style={audioCaptionStyle}
 							className="font-semibold text-center leading-snug line-clamp-2 overflow-hidden w-full"
 						>
 							<InlineText text={caption} />
@@ -361,13 +428,15 @@ export function MediaDisplay({
 		}
 		// Sticker — fit-box with a tighter cap to preserve Discord sticker fidelity
 		const stickerBox = `${Math.min(settings.mediaSize, STICKER_MAX_VMIN)}vmin`;
+		const stickerSize =
+			layout.media.width === 100 ? stickerBox : `calc(${stickerBox} * ${layout.media.width / 100})`;
 		return (
 			<img
 				src={item.media_url}
 				alt=""
 				onLoad={startTimer}
 				onError={onMediaError}
-				style={{ ...fitBox(stickerBox, stickerBox), opacity }}
+				style={{ ...fitBox(stickerSize, stickerSize), opacity }}
 				className="block"
 				draggable={false}
 			/>
@@ -377,7 +446,13 @@ export function MediaDisplay({
 	// Keep the player under the same elements across live style, caption and background edits.
 	const inlineCaption =
 		!surprise && useInlineCaption ? (
-			<InlineCaption text={caption} width={boxSize} color={textColor} fontSize={textSize} />
+			<InlineCaption
+				text={caption}
+				width={boxSize}
+				color={textColor}
+				fontSize={textSize}
+				partStyle={layout.caption}
+			/>
 		) : null;
 	const overlayCaption =
 		!surprise && useOverlay ? (
@@ -386,6 +461,8 @@ export function MediaDisplay({
 				color={textColor}
 				fontSize={textSize}
 				anchorClass={overlayAnchorClass(textPosition)}
+				textPosition={textPosition}
+				partStyle={layout.caption}
 			/>
 		) : null;
 	return (
@@ -400,6 +477,7 @@ export function MediaDisplay({
 					ready={ready}
 					enabled={surprise}
 					classicCaption={overlayCaption}
+					classicMediaRadius={item.media_type === "sticker" ? undefined : "0.75rem"}
 				>
 					{mediaNode}
 				</SurpriseMedia>

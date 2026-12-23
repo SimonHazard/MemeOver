@@ -4,6 +4,7 @@ import { useLanguageSync } from "@/i18n/use-language-sync";
 import { useAppStore } from "@/shared/store";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import { showConnectionNotification } from "./components/connection-notifications";
+import { ScreenTestOverlay } from "./components/screen-test-overlay";
 import { logDisplayedItem } from "./hooks/history-logger";
 import { useTwitchEvents } from "./hooks/useTwitchEvents";
 import { OverlayStage } from "./OverlayStage";
@@ -49,6 +50,7 @@ export function OverlayApp() {
 				onCurrentChange={logDisplayedItem}
 				MediaWrapper={DevMediaWrapper}
 			/>
+			<ScreenTestOverlay muted={muted} playbackEnabled={playbackEnabled} />
 
 			{/* ── DEV badge (always visible in dev, not only in preview) ── */}
 			{import.meta.env.DEV && (

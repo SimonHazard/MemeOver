@@ -1,5 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { emojiUrl, parseInlineEmojis } from "@/shared/helpers";
+import {
+	buildPartTranslate,
+	buildTextPartStyle,
+	defaultPartStyle,
+	OVERLAY_LIVE_UNITS,
+	type PartStyle,
+} from "@/shared/overlay-layout";
 
 // Shadow values: 4 directional black outlines + a soft drop shadow for depth
 const TEXT_SHADOW =
@@ -48,12 +55,33 @@ interface TextDisplayProps {
 	/** Desired font size in pixels. May be auto-reduced if the text doesn't fit. */
 	textSize: number;
 	textColor: string;
+	partStyle?: PartStyle;
 }
 
-export function TextDisplay({ text, width, textSize, textColor }: TextDisplayProps) {
+export function TextDisplay({
+	text,
+	width,
+	textSize,
+	textColor,
+	partStyle = defaultPartStyle,
+}: TextDisplayProps) {
 	const containerRef = useRef<HTMLDivElement>(null);
 	const measureRef = useRef<HTMLSpanElement>(null);
 	const [fontSize, setFontSize] = useState<number>(textSize);
+	const effectiveWidth =
+		partStyle.width === 100 ? width : `calc(${width} * ${partStyle.width / 100})`;
+	const translate = buildPartTranslate(partStyle.x, partStyle.y, OVERLAY_LIVE_UNITS);
+	const containerStyle: CSSProperties = {
+		width: effectiveWidth,
+		...(translate !== undefined ? { translate } : {}),
+		...(partStyle.scale !== 100 ? { scale: String(partStyle.scale / 100) } : {}),
+		...(partStyle.opacity !== 100 ? { opacity: partStyle.opacity / 100 } : {}),
+	};
+	const textOverrides = buildTextPartStyle(
+		{ ...partStyle, x: 0, y: 0, scale: 100, opacity: 100 },
+		OVERLAY_LIVE_UNITS,
+		{ defaultTextShadow: TEXT_SHADOW },
+	);
 
 	useLayoutEffect(() => {
 		const container = containerRef.current;
@@ -80,25 +108,31 @@ export function TextDisplay({ text, width, textSize, textColor }: TextDisplayPro
 
 		recalculate();
 
-		// Recalculate when the container is resized (e.g. mediaSize slider changes)
+		// Recalculate when the container or measured text changes size (e.g. mediaSize, font or weight changes)
 		const observer = new ResizeObserver(recalculate);
 		observer.observe(container);
+		observer.observe(measure);
 		return () => observer.disconnect();
 	}, [textSize]);
 
 	return (
-		<div ref={containerRef} style={{ width }} className="relative overflow-hidden">
+		<div ref={containerRef} data-overlay-part="caption" style={containerStyle} className="relative">
 			{/* Hidden single-line span used to measure the text's natural width at base size */}
-			<span
-				ref={measureRef}
-				aria-hidden
-				className="absolute invisible pointer-events-none whitespace-nowrap font-bold"
-				style={{ fontSize: textSize }}
-			>
-				<InlineText text={text} emojiHeight={`${textSize * 1.2}px`} />
-			</span>
+			<div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none">
+				<span
+					ref={measureRef}
+					className="absolute invisible whitespace-nowrap font-bold"
+					style={{
+						fontSize: textSize,
+						...(textOverrides.fontFamily ? { fontFamily: textOverrides.fontFamily } : {}),
+						...(textOverrides.fontWeight ? { fontWeight: textOverrides.fontWeight } : {}),
+					}}
+				>
+					<InlineText text={text} emojiHeight={`${textSize * 1.2}px`} />
+				</span>
+			</div>
 			<p
-				style={{ textShadow: TEXT_SHADOW, fontSize, color: textColor }}
+				style={{ textShadow: TEXT_SHADOW, fontSize, color: textColor, ...textOverrides }}
 				className="font-bold text-center leading-snug px-4 line-clamp-4 overflow-hidden"
 			>
 				<InlineText text={text} emojiHeight={`${fontSize * 1.2}px`} />

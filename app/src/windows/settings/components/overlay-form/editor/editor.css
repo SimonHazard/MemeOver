@@ -1,0 +1,154 @@
+.overlay-editor {
+	width: min(96vw, 88rem);
+	max-width: none;
+	height: min(94vh, 58rem);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	gap: 1rem;
+	padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+.editor-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) clamp(15rem, 26vw, 20rem);
+	gap: 1.25rem;
+	min-height: 0;
+	font-size: 0.8125rem;
+}
+.editor-body > div {
+	overflow: auto;
+	padding: 0.25rem 0.5rem 0.6rem 0.25rem;
+}
+.editor-body > .editor-properties {
+	border-left: 2px solid var(--border);
+	padding-left: 1rem;
+}
+.overlay-editor :is(select, input[type="text"], textarea) {
+	background: var(--background);
+	border: 2px solid var(--foreground);
+	border-radius: 0.375rem;
+	padding: 0.35rem 0.5rem;
+	min-width: 0;
+}
+.overlay-editor label :is(select, input[type="text"], textarea) {
+	display: block;
+	width: 100%;
+	margin-top: 0.25rem;
+}
+.overlay-editor fieldset > label {
+	display: block;
+}
+/* The fieldset already dims locked controls; the slider's own dimming would nearly erase it. */
+.overlay-editor fieldset:disabled [data-disabled] {
+	opacity: 1;
+}
+/* Without a border, a white swatch disappears on the light theme. */
+.overlay-editor input[type="color"] {
+	width: 2.75rem;
+	height: 1.5rem;
+	padding: 0;
+	border: 2px solid var(--foreground);
+	border-radius: 0.375rem;
+	background: none;
+	cursor: pointer;
+	appearance: none;
+	overflow: hidden;
+}
+.overlay-editor input[type="color"]::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+.overlay-editor input[type="color"]::-webkit-color-swatch {
+	border: 0;
+	border-radius: 0;
+}
+.overlay-editor input[type="checkbox"] {
+	accent-color: var(--foreground);
+	cursor: pointer;
+	vertical-align: middle;
+}
+/* WebKit draws a pale tick on a pale box, which reads as disabled. */
+.dark .overlay-editor input[type="checkbox"] {
+	accent-color: var(--primary);
+}
+/* The editor shows the same messages above its own content. */
+body:has(.overlay-editor) .settings-toaster:not(.overlay-editor *) {
+	visibility: hidden;
+}
+.editor-canvas {
+	position: relative;
+	max-width: min(100%, 93vh);
+	margin-inline: auto;
+}
+.editor-hit {
+	position: absolute;
+	inset: 0 auto auto 0;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	touch-action: none;
+	cursor: move;
+	overflow: hidden;
+	border-radius: 0.3rem;
+}
+.editor-selection {
+	position: absolute;
+	outline: 2px solid #f5e642;
+	box-shadow: 0 0 0 3px #20182c;
+	pointer-events: none;
+}
+.editor-selection [data-resize] {
+	position: absolute;
+	bottom: 0;
+	right: 0;
+	width: 14px;
+	height: 14px;
+	/* Straddles the corner so the end of a short caption stays readable. */
+	translate: 50% 50%;
+	background: #f5e642;
+	border: 2px solid #20182c;
+	border-radius: 3px;
+	cursor: nwse-resize;
+	pointer-events: auto;
+}
+.editor-guides {
+	position: absolute;
+	inset: 0;
+	background:
+		linear-gradient(90deg, transparent calc(50% - 0.5px), white 50%, transparent calc(50% + 0.5px)),
+		linear-gradient(transparent calc(50% - 0.5px), white 50%, transparent calc(50% + 0.5px));
+}
+@media (width < 45rem) {
+	.editor-body {
+		display: block;
+		overflow: auto;
+	}
+	.editor-body > .editor-properties {
+		border: 0;
+		padding: 0.75rem 0.25rem;
+	}
+	.overlay-editor footer p {
+		display: none;
+	}
+}
+
+.editor-body [data-playing] .editor-selection {
+	display: none;
+}
+.editor-body [data-playing] .editor-hit {
+	pointer-events: none;
+}
+
+@media (height <= 42rem) {
+	.overlay-editor {
+		gap: 0.6rem;
+		padding: 0.8rem;
+	}
+	.editor-body {
+		gap: 0.7rem;
+	}
+	.editor-canvas {
+		max-width: min(100%, 76vh);
+	}
+}
+@media (width < 45rem) {
+	.overlay-editor footer button:first-child {
+		margin-right: auto;
+	}
+}

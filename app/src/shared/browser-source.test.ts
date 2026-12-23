@@ -10,6 +10,7 @@ import {
 	scalePixelSettings,
 } from "./browser-source";
 import { isValidBrowserSourcePort } from "./browser-source-port";
+import { createDefaultOverlayLayout, defaultPartStyle } from "./overlay-layout";
 import { pickOverlayProfileSettings } from "./profile-settings";
 import { DEFAULT_SETTINGS, type OverlayProfile } from "./types";
 
@@ -49,9 +50,19 @@ function fragmentWith(overrides: Record<string, string | null>) {
 }
 
 describe("browser source URL", () => {
-	test("round trips credentials and the display profile", () => {
-		const profile = { ...DEFAULT_SETTINGS, volume: 25, position: "top-left" as const };
-		const parsed = parseBrowserSourceFragment(hashOf(build(profile)));
+	test("round trips credentials and the display profile, compacting default overlayLayout", () => {
+		const overlayLayout = {
+			...createDefaultOverlayLayout(),
+			caption: { ...defaultPartStyle, x: -10, color: "#00ffaa" },
+		};
+		const profile = {
+			...DEFAULT_SETTINGS,
+			volume: 25,
+			position: "top-left" as const,
+			overlayLayout,
+		};
+		const url = build(profile);
+		const parsed = parseBrowserSourceFragment(hashOf(url));
 		expect(parsed).toEqual({
 			guildId: GUILD_ID,
 			token: TOKEN,
@@ -64,6 +75,11 @@ describe("browser source URL", () => {
 			referenceSize: null,
 			language: "fr",
 		});
+		// Wire payload stays compact: unchanged parts/fields are omitted and rebuilt on decode.
+		expect(url.length).toBeLessThan(2048);
+		expect(
+			parseBrowserSourceFragment(hashOf(build(DEFAULT_SETTINGS)))?.profile?.overlayLayout,
+		).toEqual(DEFAULT_SETTINGS.overlayLayout);
 	});
 
 	test("only explicitly live links follow display changes", () => {
@@ -139,6 +155,10 @@ describe("browser source URL", () => {
 	});
 
 	test("scales only the settings given in pixels", () => {
+		const layout = {
+			...createDefaultOverlayLayout(),
+			caption: { ...defaultPartStyle, x: 20, scale: 150, outline: 4, shadow: 12, lineHeight: 1.4 },
+		};
 		const scaled = scalePixelSettings(
 			{
 				...DEFAULT_SETTINGS,
@@ -146,6 +166,7 @@ describe("browser source URL", () => {
 				bgBorderWidth: 4,
 				bgBorderRadius: 12,
 				bgPadding: 8,
+				overlayLayout: layout,
 			},
 			1.25,
 		);
@@ -157,6 +178,13 @@ describe("browser source URL", () => {
 			mediaSize: DEFAULT_SETTINGS.mediaSize,
 			floatingReactionSize: DEFAULT_SETTINGS.floatingReactionSize,
 			positionOffsetX: DEFAULT_SETTINGS.positionOffsetX,
+		});
+		expect(scaled.overlayLayout.caption).toMatchObject({
+			x: 20,
+			scale: 150,
+			outline: 5,
+			shadow: 15,
+			lineHeight: 1.4,
 		});
 	});
 

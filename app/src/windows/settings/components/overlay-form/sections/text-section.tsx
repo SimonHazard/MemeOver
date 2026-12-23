@@ -147,11 +147,22 @@ export function TextFields() {
 				{(field) => (
 					<div className="space-y-2">
 						<Label className="font-display tracking-wide text-xs">{t("display.textColor")}</Label>
-						<ColorPicker
-							value={field.state.value}
-							onChange={field.handleChange}
-							onReset={() => field.handleChange(DEFAULT_SETTINGS.textColor)}
-						/>
+						<form.Subscribe selector={(s) => s.values.overlayLayout.caption.color}>
+							{(override) => {
+								function choose(color: string) {
+									// A caption color chosen in the editor would otherwise mask changes here.
+									if (override) form.setFieldValue("overlayLayout.caption.color", "");
+									field.handleChange(color);
+								}
+								return (
+									<ColorPicker
+										value={override || field.state.value}
+										onChange={choose}
+										onReset={() => choose(DEFAULT_SETTINGS.textColor)}
+									/>
+								);
+							}}
+						</form.Subscribe>
 					</div>
 				)}
 			</form.Field>

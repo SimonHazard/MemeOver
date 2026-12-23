@@ -20,12 +20,21 @@ const SESSION_FORMAT: &[u8] = b"memeover-discord-session-v1\n";
 const CONSENT_TIMEOUT: Duration = Duration::from_secs(5 * 60);
 const CALLBACK_PREFIX: &str = "/discord-login/callback?code=";
 
+#[cfg_attr(test, derive(Debug))]
 #[derive(Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Session {
     pub origin: String,
     pub request_id: String,
     pub token: String,
+}
+
+#[cfg_attr(test, derive(Debug, PartialEq))]
+pub enum StoredSession {
+    None,
+    Current(Session),
+    // Drops the legacy secret so a retired official origin's token can never be replayed.
+    LegacyOfficial,
 }
 
 impl Session {
@@ -41,17 +50,50 @@ impl Session {
         Self::load_file(&Self::path(app)?, origin)
     }
 
+    pub fn inspect(
+        app: &AppHandle,
+        origin: &str,
+        legacy_origins: &[String],
+    ) -> Result<StoredSession, LoginError> {
+        Self::inspect_file(&Self::path(app)?, origin, legacy_origins)
+    }
+
     fn load_file(path: &Path, origin: &str) -> Result<Option<Self>, LoginError> {
+        Ok(match Self::inspect_file(path, origin, &[])? {
+            StoredSession::Current(session) => Some(session),
+            StoredSession::None | StoredSession::LegacyOfficial => None,
+        })
+    }
+
+    fn inspect_file(
+        path: &Path,
+        origin: &str,
+        legacy_origins: &[String],
+    ) -> Result<StoredSession, LoginError> {
         let bytes = match fs::read(path) {
             Ok(bytes) => bytes,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Ok(StoredSession::None);
+            }
             Err(_) => return Err(LoginError::Storage),
         };
         let payload = bytes
             .strip_prefix(SESSION_FORMAT)
             .ok_or(LoginError::Storage)?;
         let session: Self = serde_json::from_slice(payload).map_err(|_| LoginError::Storage)?;
-        Ok((session.origin == origin && valid_secret(&session.token)).then_some(session))
+        if !valid_secret(&session.token) {
+            return Ok(StoredSession::None);
+        }
+        if session.origin == origin {
+            return Ok(StoredSession::Current(session));
+        }
+        if legacy_origins
+            .iter()
+            .any(|legacy| legacy == &session.origin)
+        {
+            return Ok(StoredSession::LegacyOfficial);
+        }
+        Ok(StoredSession::None)
     }
 
     pub fn save(&self, app: &AppHandle) -> Result<(), LoginError> {
@@ -395,5 +437,63 @@ mod tests {
                 0o600
             );
         }
+    }
+
+    #[test]
+    fn detects_only_valid_legacy_official_sessions_without_returning_their_secret() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("discord-login.session");
+        let current = "https://bot.memeover.app";
+        let legacy = vec!["https://bot-memeover.simonhazard.com".to_string()];
+
+        assert_eq!(
+            Session::inspect_file(&path, current, &legacy).unwrap(),
+            StoredSession::None
+        );
+
+        let old_session = Session {
+            origin: legacy[0].clone(),
+            request_id: "legacy-req".into(),
+            token: "a".repeat(64),
+        };
+        old_session.save_file(&path).unwrap();
+        assert_eq!(
+            Session::inspect_file(&path, current, &legacy).unwrap(),
+            StoredSession::LegacyOfficial
+        );
+        assert!(Session::load_file(&path, current).unwrap().is_none());
+
+        let invalid_token = Session {
+            origin: legacy[0].clone(),
+            request_id: "legacy-bad".into(),
+            token: "not-a-valid-secret".into(),
+        };
+        invalid_token.save_file(&path).unwrap();
+        assert_eq!(
+            Session::inspect_file(&path, current, &legacy).unwrap(),
+            StoredSession::None
+        );
+
+        let unrelated_origin = Session {
+            origin: "https://other.example".into(),
+            request_id: "other-req".into(),
+            token: "b".repeat(64),
+        };
+        unrelated_origin.save_file(&path).unwrap();
+        assert_eq!(
+            Session::inspect_file(&path, current, &legacy).unwrap(),
+            StoredSession::None
+        );
+
+        let new_session = Session {
+            origin: current.into(),
+            request_id: "current-req".into(),
+            token: "c".repeat(64),
+        };
+        new_session.save_file(&path).unwrap();
+        assert_eq!(
+            Session::inspect_file(&path, current, &legacy).unwrap(),
+            StoredSession::Current(new_session)
+        );
     }
 }

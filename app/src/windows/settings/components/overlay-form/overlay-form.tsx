@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Collapsible } from "@/components/motion/collapsible";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import type { Settings } from "@/shared/types";
+import { ScreenTestButton, useScreenTestToggle } from "./components/screen-test-button";
 import { FullscreenCompatibilityNotice } from "./fullscreen-compatibility-notice";
 import { AppearanceSection } from "./sections/appearance-section";
 import { FormActions } from "./sections/form-actions";
@@ -18,6 +19,7 @@ import { StickyPreview } from "./sections/sticky-preview";
 import { TimingSoundSection } from "./sections/timing-sound-section";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
 import { useOverlayForm } from "./use-overlay-form";
+import { usePreviewHero } from "./use-preview-hero";
 
 export interface OverlayFormProps {
 	initialData: Settings;
@@ -32,13 +34,17 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 	const { form, acceptSurprise, declineSurprise, isPending, saveAndApplyValues } =
 		useOverlayForm(initialData);
 	const formId = useId();
+	const { grid, hero, toggle } = usePreviewHero();
+	const desktopEnabled = desktopPlaybackEnabled(initialData);
+	const test = useScreenTestToggle(desktopEnabled);
 
 	return (
 		<div className="memo-page memo-display">
 			<div className="mx-auto max-w-6xl">
 				<form.AppForm>
-					<OverlayToolbar desktopEnabled={desktopPlaybackEnabled(initialData)}>
+					<OverlayToolbar desktopEnabled={desktopEnabled}>
 						<ProfilesSection onApplyProfile={saveAndApplyValues} />
+						<ScreenTestButton test={test} />
 						<FormActions isPending={isPending} formId={formId} />
 					</OverlayToolbar>
 					{initialData.offerSurpriseOverlay && (
@@ -70,9 +76,9 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 						</form.Subscribe>
 					)}
 					<FullscreenCompatibilityNotice />
-					<div className="memo-display-grid">
+					<div className="memo-display-grid" ref={grid} data-hero={hero || undefined}>
 						<aside className="memo-preview-column">
-							<StickyPreview />
+							<StickyPreview hero={hero} onToggleHero={toggle} test={test} />
 						</aside>
 						<div className="memo-display-fields min-w-0 space-y-2">
 							<form

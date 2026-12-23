@@ -88,9 +88,33 @@ MemeOver est une application autonome qui fonctionne sans streamer.
 4. Envoyez un média, un message ou une réaction dans un salon surveillé.
 5. Le contenu apparaît sur les overlays connectés.
 
-Dans **Overlay → Tester sur mon écran**, choisissez **Memo fantôme** ou **Memo au casque** pour
-voir une image de démonstration sur votre bureau avec vos réglages enregistrés. L’essai fonctionne
-sans bot et reste hors de l’historique.
+Dans l’onglet **Overlay**, cliquez sur **Tester sur mon écran** pour garder un exemple affiché sur
+votre bureau. Il suit vos réglages en direct, même avant la sauvegarde. Si l’overlay est fermé, le
+bouton l’ouvre. Pour voir une lecture complète avec vos réglages enregistrés, cliquez sur l’état de
+l’overlay, puis sur **Memo fantôme** ou **Memo au casque**. Les essais fonctionnent sans bot et
+restent hors de l’historique.
+
+En haut de l’onglet **Overlay**, l’aperçu occupe toute la largeur si la fenêtre fait au moins
+768 × 640 pixels. Un geste de
+défilement vers le bas le range d’un coup à côté des réglages. Tout en haut, défilez encore vers le
+haut pour l’agrandir. Le bouton dans son titre fait la même chose.
+
+Pour régler l’overlay à la souris, cliquez sur **Modifier** dans l’aperçu. Faites glisser le
+média, l’avatar, le pseudo ou le texte. Tirez sur le coin jaune pour changer la taille de
+l’élément sélectionné. Les flèches du clavier permettent d’affiner sa position. Vous pouvez
+verrouiller un élément ou déplacer les autres ensemble.
+
+**Tester sur mon écran** est aussi dans l’éditeur. Un test lancé depuis l’onglet continue quand
+vous ouvrez ou fermez l’éditeur. Choisissez une image fixe ou lancez le défilement pour essayer
+plusieurs formats. Les messages reçus restent prioritaires. Quitter l’onglet Overlay arrête le test.
+La source navigateur OBS ne reçoit pas les exemples. Une capture de l’écran entier peut les montrer.
+
+**Sauvegarder** enregistre vos modifications sans fermer l’éditeur. Le raccourci Ctrl+S (⌘S sur
+Mac) fait la même chose dans l’éditeur et dans l’onglet. Le pseudo et le texte de test restent dans
+l’éditeur.
+
+Les déplacements s’appliquent autour d’un média. Un message sans média garde votre style, avec le
+texte juste sous le pseudo.
 
 Après **Continuer avec Discord**, autorisez l’accès dans votre navigateur puis cliquez sur **Connecter**
 à côté d’un serveur déjà configuré. Une fois connecté, le tableau de bord résume la connexion sur une ligne ; **Changer** la rouvre. Actualisez la liste après la configuration d’un serveur. Reconnectez-vous à Discord pour
@@ -340,9 +364,19 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 4. Send media, text or reactions in a watched Discord channel.
 5. The content appears as an overlay on connected screens.
 
-Under **Overlay → Test on my screen**, choose **Ghost Memo** or **Memo with headphones** to see a
-demo image on your desktop with your saved settings. The test works without a bot and stays out
-of your history.
+In the **Overlay** tab, click **Test on my screen** to keep a sample on your desktop. It follows
+your settings live, even before you save. If the overlay is closed, the button opens it. To see one
+full playback with your saved settings, click the overlay status, then **Ghost Memo** or **Memo with
+headphones**. Tests work without a bot and stay out of your history.
+
+At the top of the **Overlay** tab, the preview spans the page when the window is at least 768 × 640
+pixels. Scroll down to move it beside the settings, and scroll up again at the top to enlarge it. The
+button in its heading does the same.
+
+To adjust the overlay with your mouse, click **Edit** in the preview. Drag the media, avatar, name or
+caption to move it, and drag the yellow corner to resize it. Arrow keys fine-tune its position. You
+can lock an element or move the others together. **Test on my screen** and **Save** (Ctrl+S, or ⌘S on
+Mac) are also in the editor, and saving keeps it open. Leaving the Overlay tab ends the test.
 
 After **Continue with Discord**, approve access in your browser and click **Connect** next to a
 configured server. Once connected, the dashboard sums up the connection on one line; **Change** reopens it. Refresh

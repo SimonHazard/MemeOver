@@ -1,3 +1,4 @@
+import { defaultOverlayLayout } from "./overlay-layout";
 import { normalizeSettings } from "./settings-normalization";
 import {
 	CURRENT_SCHEMA_VERSION,
@@ -40,8 +41,8 @@ export function pickOverlayProfileSettings(settings: unknown): OverlayProfileSet
 }
 
 /**
- * Validates only the fields a saved or imported profile actually defines. A profile
- * written before a field existed must not reset that field to its default on apply.
+ * Validates only the fields a saved or imported profile actually defines. The resolver
+ * chooses a fallback for fields added in later versions.
  */
 export function pickStoredProfileSettings(settings: unknown): Partial<OverlayProfileSettings> {
 	if (!isRecord(settings)) return {};
@@ -59,8 +60,13 @@ export function resolveOverlayProfileSettings(
 	stored: Partial<OverlayProfileSettings>,
 	current: OverlayProfileSettings,
 ): OverlayProfileSettings {
-	// Profiles saved or exported before the Surprise style existed look classic.
-	return pickOverlayProfileSettings({ ...current, surpriseOverlay: false, ...stored });
+	// Older profiles used classic styling and had no per-element offsets or hidden parts.
+	return pickOverlayProfileSettings({
+		...current,
+		surpriseOverlay: false,
+		overlayLayout: defaultOverlayLayout,
+		...stored,
+	});
 }
 
 export function normalizeProfile(raw: unknown): OverlayProfile | null {

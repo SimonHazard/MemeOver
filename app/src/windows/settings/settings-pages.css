@@ -239,15 +239,55 @@
 }
 
 .memo-preview-author {
-	overflow: hidden;
-	padding: 0.3em 0.85em;
+	position: relative;
+	z-index: 10;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45em;
+	padding: 0.25em 0.85em 0.25em 0.25em;
 	border-radius: 999px;
 	background: rgb(0 0 0 / 65%);
 	color: #fff;
 	font-weight: 600;
-	line-height: 1.5;
+	line-height: 1;
+}
+
+.memo-preview-author[data-parts="avatar"] {
+	padding: 0.25em;
+}
+
+.memo-preview-author[data-parts="name"] {
+	padding: 0.25em 0.85em;
+}
+
+.memo-preview-author[data-detached="true"] {
+	background: transparent;
+}
+
+.memo-preview-avatar {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 1.6em;
+	height: 1.6em;
+	border-radius: 999px;
+	color: #fff;
+}
+
+.memo-preview-name {
+	min-width: 0;
+	overflow: hidden;
+	line-height: 1.25;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.memo-preview-author[data-detached="true"] .memo-preview-name {
+	margin: -0.175em -0.75em;
+	padding: 0.175em 0.75em;
+	border-radius: 999px;
+	background: rgb(0 0 0 / 65%);
 }
 
 .memo-preview-content {
@@ -262,7 +302,7 @@
 	position: relative;
 }
 
-.memo-preview-media img {
+.memo-preview-media :is(img, video) {
 	/* Out of flow: its natural size would otherwise stretch the previewed ratio. */
 	position: absolute;
 	inset: 0;
@@ -273,6 +313,8 @@
 }
 
 .memo-preview-caption {
+	position: relative;
+	z-index: 10;
 	overflow: hidden;
 	line-height: 1.375;
 	text-align: center;
@@ -319,6 +361,7 @@
 }
 
 .memo-preview-grip,
+.memo-preview-resize,
 .memo-preview-corners {
 	display: none;
 }
@@ -337,6 +380,60 @@
 
 	.memo-overlay-bar {
 		position: sticky;
+	}
+}
+
+/* use-preview-hero.ts switches between the preview across the page and beside the form. */
+@media (min-width: 48rem) and (min-height: 40rem) {
+	.memo-display-grid[data-hero] {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.memo-preview-dock {
+		position: relative;
+		z-index: 5;
+	}
+
+	.memo-preview-body {
+		overflow-x: clip;
+	}
+
+	.memo-preview-frame {
+		margin-inline: auto;
+	}
+
+	/* Keeps the whole screen and its controls above the playback dock. */
+	.memo-display-grid[data-hero] .memo-preview-frame {
+		width: min(
+			100%,
+			(100dvh - var(--memo-preview-taken, 20rem) - var(--memo-dock-height, 3.75rem) - 1.5rem) *
+			16 / 9
+		);
+	}
+
+	/* On a short window the screen is narrower than the card: a dark surround fills the row and
+	   reaches the heading through the body's padding. */
+	.memo-preview-frame > div > .memo-preview-stage {
+		box-shadow: 0 0 0 100vmax #3b2648;
+		clip-path: inset(-0.55rem -100vmax 0);
+	}
+
+	.memo-preview-resize {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		margin-inline-start: auto;
+		border-start-end-radius: inherit;
+		cursor: pointer;
+	}
+
+	.memo-preview-resize:hover {
+		background: rgb(255 255 255 / 12%);
+	}
+
+	.memo-preview-resize:focus-visible {
+		outline: 2px solid #ffd860;
+		outline-offset: -3px;
 	}
 }
 

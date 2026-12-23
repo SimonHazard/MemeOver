@@ -363,8 +363,8 @@
 	font-family: "Poppins", sans-serif;
 	font-weight: 900;
 	paint-order: stroke fill;
-	-webkit-text-stroke: 0.15em #000;
-	text-shadow: 0 0.045em 0.05em #000;
+	-webkit-text-stroke: 0.15em var(--outline-color, #000);
+	text-shadow: 0 0.045em 0.05em var(--outline-color, #000);
 	position: absolute;
 	z-index: 1;
 }
@@ -388,8 +388,8 @@
 .surprise-author .surprise-avatar {
 	width: 1.95em;
 	height: 1.95em;
-	border: 0.14em solid #91ff27;
-	box-shadow: 0 0 0.45em #91ff27;
+	border: 0.14em solid var(--ring-color, #91ff27);
+	box-shadow: 0 0 0.45em var(--ring-color, #91ff27);
 	-webkit-text-stroke: 0;
 }
 
@@ -404,16 +404,17 @@
 }
 @media (prefers-reduced-motion: no-preference) {
 	.surprise-media[data-enter] {
-		animation: surprise-zoom 160ms ease-in-out backwards;
+		animation: surprise-zoom var(--zoom-duration, 160ms) ease-in-out var(--zoom-delay, 0ms)
+			backwards;
 	}
 	.surprise-name > span {
 		display: inline-block;
-		animation: surprise-wave 320ms ease-in-out backwards;
+		animation: surprise-wave var(--wave-duration, 320ms) ease-in-out backwards;
 	}
 }
 @keyframes surprise-zoom {
 	from {
-		transform: scale(0.02);
+		transform: scale(var(--zoom-from, 0.02));
 	}
 	to {
 		transform: scale(1);
@@ -422,13 +423,13 @@
 @keyframes surprise-wave {
 	from {
 		opacity: 0;
-		transform: translateY(0.32em);
+		transform: translateY(calc(2 * var(--wave-rise, 0.16em)));
 	}
 	35% {
 		opacity: 1;
 	}
 	50% {
-		transform: translateY(-0.16em);
+		transform: translateY(calc(-1 * var(--wave-rise, 0.16em)));
 	}
 	to {
 		opacity: 1;
@@ -467,13 +468,23 @@
 }
 .surprise-caption[data-caption="overlay-middle"] {
 	top: 50%;
-	transform: translateY(-50%);
+	translate: -50% -50%;
+}
+.surprise-caption[data-caption="overlay-middle"]:is([data-edge="left"], [data-edge="right"]) {
+	translate: 0 -50%;
 }
 .surprise-caption[data-caption="below"] {
 	top: 100%;
 }
 
-.surprise-media > :is(img, video),
-.surprise-media .memo-preview-media img {
+.surprise-media > :is(img, video) {
 	border-radius: min(3vmin, 8%);
+}
+.surprise-media .memo-preview-media :is(img, video) {
+	border-radius: min(3cqh, 8%);
+}
+
+[data-overlay-part][style*="--part-radius"]
+	:is(img, video, [data-slot="avatar"], [data-slot="avatar-fallback"], [data-audio-panel]) {
+	border-radius: var(--part-radius);
 }

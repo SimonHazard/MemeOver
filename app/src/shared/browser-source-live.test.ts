@@ -6,17 +6,35 @@ import {
 	sourceHeartbeatQuery,
 } from "./browser-source";
 
+import {
+	createDefaultOverlayLayout,
+	defaultOverlayLayout,
+	defaultPartStyle,
+} from "./overlay-layout";
 import { DEFAULT_SETTINGS } from "./types";
 
 const author = (id: string) => ({ id, username: "Name", avatarUrl: "url", mutedAt: 1 });
 
 describe("browser source live controls", () => {
 	test("survive the header round trip, with ids only and header-safe characters", () => {
+		const overlayLayout = {
+			...createDefaultOverlayLayout(),
+			media: {
+				...defaultPartStyle,
+				radius: 0,
+				enterMs: 0,
+				delayMs: 35,
+				amplitude: 70,
+				exitMs: 300,
+			},
+			name: { ...defaultPartStyle, x: -5, y: 10, font: "Arial" as const, color: "#ff00ff" },
+		};
 		const value = encodeSourceControls({
 			profile: {
 				...DEFAULT_SETTINGS,
 				token: "private-value",
 				textSize: 40,
+				overlayLayout,
 			} as typeof DEFAULT_SETTINGS,
 			skip: 3,
 			clear: 1,
@@ -25,12 +43,25 @@ describe("browser source live controls", () => {
 			hideAnonymous: true,
 		});
 		expect(value).toMatch(/^[A-Za-z0-9_-]+$/);
+		// Must stay well within the native browser source's 8 KB HEAD response cap.
+		expect(value.length).toBeLessThan(2048);
 		expect(Buffer.from(value, "base64url").toString()).not.toContain("Name");
 		expect(Buffer.from(value, "base64url").toString()).not.toContain("private-value");
 		const decoded = decodeSourceControls(value);
 		expect(decoded?.profile?.textSize).toBe(40);
+		expect(decoded?.profile?.overlayLayout).toEqual(overlayLayout);
 		expect(decoded).toMatchObject({ skip: 3, clear: 1, commandLog: "sscs", hideAnonymous: true });
 		expect(decoded?.mutedAuthors.map((muted) => muted.id).sort()).toEqual(["111", "222"]);
+
+		// Resetting back to default overlayLayout still carries the key so live pages clear overrides.
+		const resetHeader = encodeSourceControls({
+			profile: { ...DEFAULT_SETTINGS, overlayLayout: defaultOverlayLayout },
+			skip: 0,
+			clear: 0,
+			mutedAuthors: [],
+			hideAnonymous: false,
+		});
+		expect(decodeSourceControls(resetHeader)?.profile?.overlayLayout).toEqual(defaultOverlayLayout);
 	});
 
 	test("a missing or unreadable value is ignored", () => {

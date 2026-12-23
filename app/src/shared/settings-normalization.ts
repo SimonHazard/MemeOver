@@ -1,6 +1,7 @@
 import { normalizeOfficialBotWsUrl } from "@memeover/shared";
 import { DEFAULT_BROWSER_SOURCE_PORT, isValidBrowserSourcePort } from "./browser-source-port";
 import { normalizeMutedAuthors } from "./muted-authors";
+import { normalizeOverlayLayout } from "./overlay-layout";
 import { normalizeTwitchOptions } from "./twitch/options";
 import {
 	CONNECTION_NOTIFICATION_POSITIONS,
@@ -255,6 +256,8 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	out.twitch = normalizeTwitchOptions(out.twitch);
 	// v18 → v19: opt-in machine-local global shortcuts.
 	out.shortcuts = normalizeOverlayShortcuts(out.shortcuts);
+	// v20 → v21: portable per-part layout and styling overrides.
+	out.overlayLayout = normalizeOverlayLayout(out.overlayLayout);
 	out.schemaVersion = CURRENT_SCHEMA_VERSION;
 
 	return out as Partial<Settings>;

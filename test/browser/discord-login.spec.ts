@@ -688,3 +688,148 @@ test("leaving the dashboard while a server answer is in flight preserves the sav
 	expect(await savedConnection(page)).toEqual(original);
 	expect(await local(page, "test-overlay-reloads")).toBeNull();
 });
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+	test(`the connection method pill follows clicks, keyboard activation and resize (${reducedMotion})`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion });
+		await offerDiscord(page, { lang: "fr" });
+		await page.goto("/test/browser/settings.html");
+		await openEditor(page);
+
+		const tablist = page.getByRole("tablist", { name: "Méthode de connexion" });
+		const discordTab = tablist.getByRole("tab", { name: "Avec Discord", exact: true });
+		const codeTab = tablist.getByRole("tab", { name: "Code de configuration", exact: true });
+		const pill = tablist.locator(".memo-connection-method-pill");
+
+		const expectPillAligned = () =>
+			expect
+				.poll(() =>
+					tablist.evaluate((element) => {
+						const active = element.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+						const pills = element.querySelectorAll(".memo-connection-method-pill");
+						if (!active || pills.length !== 1) return false;
+						const rect = pills[0].getBoundingClientRect();
+						return (
+							Math.abs(active.x - rect.x) < 1 &&
+							Math.abs(active.y - rect.y) < 1 &&
+							Math.abs(active.width - rect.width) < 1 &&
+							Math.abs(active.height - rect.height) < 1
+						);
+					}),
+				)
+				.toBe(true);
+
+		await expect(codeTab).toHaveAttribute("aria-selected", "true");
+		await expect(pill).toHaveCount(1);
+		await expect(pill).toHaveAttribute("aria-hidden", "true");
+		if (reducedMotion === "reduce") {
+			await expect(codeTab).toHaveCSS("transition-duration", "0s");
+		}
+		await expectPillAligned();
+
+		// Manual activation: arrow keys move focus without moving the selected tab until Enter.
+		await codeTab.focus();
+		await page.keyboard.press("ArrowLeft");
+		await expect(discordTab).toBeFocused();
+		await expect(codeTab).toHaveAttribute("aria-selected", "true");
+		await page.keyboard.press("Enter");
+		await expect(discordTab).toHaveAttribute("aria-selected", "true");
+		await expectPillAligned();
+
+		// Rapid switches stay aligned without leaving the pill stranded.
+		await codeTab.click();
+		await discordTab.click();
+		await codeTab.click();
+		await expect(codeTab).toHaveAttribute("aria-selected", "true");
+		await expectPillAligned();
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		await expectPillAligned();
+		await discordTab.click();
+		await expect(discordTab).toHaveAttribute("aria-selected", "true");
+		await expectPillAligned();
+	});
+}
+
+for (const locale of [
+	{
+		lang: "fr",
+		notice:
+			"L’adresse du bot officiel a changé. Reconnectez-vous à Discord pour retrouver la liste de vos serveurs.",
+		discordTab: "Avec Discord",
+		continueButton: "Continuer avec Discord",
+		unlinkButton: "Dissocier Discord",
+	},
+	{
+		lang: "en",
+		notice:
+			"The official bot’s address changed. Your previous Discord session is no longer used. Sign in with Discord again.",
+		discordTab: "With Discord",
+		continueButton: "Continue with Discord",
+		unlinkButton: "Unlink Discord",
+	},
+] as const) {
+	test(`shows a targeted ${locale.lang.toUpperCase()} notice only for a legacy official Discord session`, async ({
+		page,
+	}) => {
+		await offerDiscord(page, {
+			lang: locale.lang,
+			"connection-method": "discord",
+			"test-discord-status": "legacy_session",
+		});
+		await page.goto("/test/browser/settings.html");
+		await openEditor(page);
+		await expect(page.getByRole("tab", { name: locale.discordTab })).toHaveAttribute(
+			"aria-selected",
+			"true",
+		);
+		const notice = page.getByRole("status").filter({ hasText: locale.notice });
+		await expect(notice).toBeVisible();
+		// Never calls the guild endpoint with an unvalidated/legacy session.
+		expect(await local(page, "test-discord-guilds-calls")).toBeNull();
+
+		const requestId = await loginRequest(page, locale.continueButton);
+		await nativeProgress(page, { requestId, stage: "browser_opened" });
+		await expect(notice).toBeHidden();
+		await nativeProgress(page, { requestId, stage: "returned" });
+		await expect(page.getByText("Example User", { exact: true })).toBeVisible();
+		await expect(notice).toBeHidden();
+
+		// Once replaced by a fresh session, unlinking and reloading does not show the legacy notice again.
+		await page.getByRole("button", { name: locale.unlinkButton, exact: true }).click();
+		await expect(
+			page.getByRole("button", { name: locale.continueButton, exact: true }),
+		).toBeVisible();
+		await expect(notice).toBeHidden();
+		await page.reload();
+		await openEditor(page);
+		await page.getByRole("tab", { name: locale.discordTab }).click();
+		await expect(notice).toBeHidden();
+	});
+}
+
+test("does not attribute ordinary signed-out or expired Discord sessions to the official domain change", async ({
+	page,
+}) => {
+	await offerDiscord(page, {
+		"connection-method": "discord",
+		"test-discord-status": "available",
+	});
+	await page.goto("/test/browser/settings.html");
+	await openEditor(page);
+	await expect(
+		page.getByRole("button", { name: "Continue with Discord", exact: true }),
+	).toBeVisible();
+	await expect(page.getByText(/official bot’s address changed/i)).toBeHidden();
+
+	await page.evaluate(() => {
+		localStorage.setItem("test-discord-signed-in", "1");
+		localStorage.setItem("test-discord-guilds-error", "session_expired");
+	});
+	await page.reload();
+	await openEditor(page);
+	await expect(page.getByRole("alert").filter({ hasText: "session has expired" })).toBeVisible();
+	await expect(page.getByText(/official bot’s address changed/i)).toBeHidden();
+});

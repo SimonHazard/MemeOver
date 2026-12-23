@@ -61,9 +61,8 @@ const INLINE_EMOJI_RE = /<(a?):(\w+):(\d+)>/g;
 
 /** Build a Discord CDN URL for a custom emoji. No expiry — emoji assets are permanent. */
 export function emojiUrl(id: string, animated: boolean): string {
-	return animated
-		? `https://cdn.discordapp.com/emojis/${id}.gif`
-		: `https://cdn.discordapp.com/emojis/${id}.webp`;
+	if (!/^\d+$/.test(id)) return "";
+	return `https://cdn.discordapp.com/emojis/${encodeURIComponent(id)}.${animated ? "gif" : "webp"}`;
 }
 
 export function parseInlineEmojis(text: string): TextSegment[] {

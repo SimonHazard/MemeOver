@@ -1,17 +1,20 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { emit } from "@tauri-apps/api/event";
-import { MonitorPlay, Play } from "lucide-react";
-import { useState } from "react";
+import { Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { OVERLAY_SAMPLES, PLAY_OVERLAY_SAMPLE } from "@/shared/overlay-samples";
-import { showOverlay } from "@/shared/overlay-window";
 import { MAX_QUEUE_SIZE, useAppStore } from "@/shared/store";
-import { OverlayDialog } from "../components/overlay-dialog";
 
-export function OverlaySamples({ desktopEnabled }: { desktopEnabled: boolean }) {
+/** Plays a sample once through the real queue, with the saved duration, entrance and exit. */
+export function OverlaySamples({
+	desktopEnabled,
+	onPlayed,
+}: {
+	desktopEnabled: boolean;
+	onPlayed: () => void;
+}) {
 	const { t } = useTranslation();
-	const [open, setOpen] = useState(false);
 	const overlayAlive = useAppStore((s) => s.overlayHealth === "alive");
 	const queueFull = useAppStore((s) => s.queueSize >= MAX_QUEUE_SIZE);
 
@@ -19,7 +22,7 @@ export function OverlaySamples({ desktopEnabled }: { desktopEnabled: boolean }) 
 		const { isDisplaying, queueSize } = useAppStore.getState();
 		try {
 			await emit(PLAY_OVERLAY_SAMPLE, id);
-			setOpen(false);
+			onPlayed();
 			if (isDisplaying || queueSize > 0) toast.info(t("overlaySample.queued"));
 		} catch {
 			toast.error(t("overlaySample.playError"));
@@ -27,55 +30,34 @@ export function OverlaySamples({ desktopEnabled }: { desktopEnabled: boolean }) 
 	}
 
 	return (
-		<OverlayDialog
-			title={t("overlaySample.title")}
-			description={
-				!desktopEnabled
+		<section className="space-y-2" aria-labelledby="overlay-samples-title">
+			<h3 id="overlay-samples-title" className="font-display text-sm tracking-wide">
+				{t("overlaySample.fullTitle")}
+			</h3>
+			<p className="text-sm text-muted-foreground">
+				{!desktopEnabled
 					? t("overlaySample.streamOnly")
 					: !overlayAlive
 						? t("overlaySample.closed")
 						: queueFull
 							? t("overlaySample.queueFull")
-							: t("overlaySample.description")
-			}
-			trigger={<NbButton type="button" size="sm" variant="outline" />}
-			triggerContent={
-				<>
-					<MonitorPlay aria-hidden="true" />
-					{t("overlaySample.title")}
-				</>
-			}
-			open={open}
-			onOpenChange={setOpen}
-		>
+							: t("overlaySample.description")}
+			</p>
 			<div className="flex flex-wrap gap-2">
-				{desktopEnabled && !overlayAlive ? (
+				{OVERLAY_SAMPLES.map(({ id }) => (
 					<NbButton
+						key={id}
 						type="button"
 						size="sm"
 						variant="outline"
-						onClick={() =>
-							void showOverlay().catch(() => toast.error(t("overlaySample.openError")))
-						}
+						disabled={!desktopEnabled || !overlayAlive || queueFull}
+						onClick={() => void playSample(id)}
 					>
-						{t("overlay.show")}
+						<Play aria-hidden="true" />
+						{t(`overlaySample.${id}`)}
 					</NbButton>
-				) : (
-					OVERLAY_SAMPLES.map(({ id }) => (
-						<NbButton
-							key={id}
-							type="button"
-							size="sm"
-							variant="outline"
-							disabled={!desktopEnabled || queueFull}
-							onClick={() => void playSample(id)}
-						>
-							<Play aria-hidden="true" />
-							{t(`overlaySample.${id}`)}
-						</NbButton>
-					))
-				)}
+				))}
 			</div>
-		</OverlayDialog>
+		</section>
 	);
 }
