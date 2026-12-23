@@ -1758,7 +1758,7 @@ test("undoing a profile keeps the Classic backup, and the offer to undo leaves w
 	await overlay(page);
 	const profiles = page.getByRole("button", { name: "Overlay profiles", exact: true });
 	const apply = (name: string) => page.getByRole("button", { name: `Apply profile ${name}` });
-	// A dismissed toast stays in the page while it fades.
+	// A dismissed toast takes a few frames to leave, so wait for a single one before using it.
 	const undo = page
 		.locator('[data-sonner-toast][data-removed="false"]')
 		.getByRole("button", { name: "Undo", exact: true });
@@ -1784,6 +1784,7 @@ test("undoing a profile keeps the Classic backup, and the offer to undo leaves w
 	await expect.poll(async () => (await settings(page)).authorStyle).toBe("lettering");
 
 	// Undoing puts back what the profile replaced, backup included.
+	await expect(undo).toHaveCount(1);
 	await undo.click();
 	await expect.poll(async () => (await settings(page)).authorStyle).toBe("badge");
 	await expect.poll(backup).toEqual([]);
@@ -1793,13 +1794,14 @@ test("undoing a profile keeps the Classic backup, and the offer to undo leaves w
 	await apply("Surprise effect").click();
 	await expect.poll(backup).toEqual([10]);
 	// The offer comes once the profile is saved. Edits made before that belong to the old display.
-	await expect(undo).toBeVisible();
+	await expect(undo).toHaveCount(1);
 	await size.press("End");
 	await save.click();
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(90);
 	await profiles.click();
 	await apply("MemeOver Classic").click();
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
+	await expect(undo).toHaveCount(1);
 	await undo.click();
 	await expect
 		.poll(() => settings(page))
@@ -1808,7 +1810,7 @@ test("undoing a profile keeps the Classic backup, and the offer to undo leaves w
 
 	await profiles.click();
 	await apply("MemeOver Classic").click();
-	await expect(undo).toBeVisible();
+	await expect(undo).toHaveCount(1);
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await expect(undo).toHaveCount(0);
 });
