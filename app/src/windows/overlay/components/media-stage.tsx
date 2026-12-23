@@ -24,8 +24,6 @@ const LETTERING_SIZE = 4.4;
 const LETTERING_OUTSIDE = 0.7;
 // In rem, like the screen margin: the browser source scales the root font size.
 const STACK_GAP_REM = 0.5;
-// Below this, the author and captions stop being readable in the small settings preview.
-const PREVIEW_MIN_TEXT = "7px";
 
 type StageItem = AuthorItem & Pick<MediaQueueItem, "anonymous" | "text">;
 export type StageSettings = OverlayStyle &
@@ -68,11 +66,11 @@ export function stageLayout(
 	const authorSize = badge
 		? // Legible from 1080p to 4K.
 			preview
-			? `max(${PREVIEW_MIN_TEXT}, 1.5cqh)`
+			? "1.5cqh"
 			: "clamp(12px, 1.5vmin, 22px)"
 		: `${Math.min(LETTERING_SIZE, box / 7)}${unit}`;
 	const authorRoom = hasAuthor(settings, item) ? authorHeight(settings) : 0;
-	const captionSize = preview ? `max(${PREVIEW_MIN_TEXT}, ${px(textSize)})` : px(textSize);
+	const captionSize = px(textSize);
 	const stacked = textPosition === "above" || textPosition === "below";
 	const captioned = !!item.text && settings.captionVisible;
 	const frame = bgEnabled ? 2 * (bgPadding + bgBorderWidth) : 0;

@@ -114,7 +114,7 @@ for (const classic of [false, true]) {
 			"Georgia",
 		);
 		expect(
-			Number(await reopened.getByRole("slider", { name: "Size", exact: true }).inputValue()),
+			Number(await reopened.getByRole("slider", { name: "Scale", exact: true }).inputValue()),
 		).toBeGreaterThan(100);
 		expect(
 			Number(await reopened.getByRole("slider", { name: "Horizontal offset" }).inputValue()),
@@ -194,6 +194,35 @@ test("resetting an element back to its saved look leaves nothing to save", async
 	await editor.getByRole("button", { name: "Close", exact: true }).click();
 	await expect(editor).toBeHidden();
 	await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+});
+
+test("resetting an element also resets its form settings and keeps the chosen entrance", async ({
+	page,
+}) => {
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	for (const section of ["Name and avatar", "Animations"]) {
+		const toggle = page.getByRole("button", { name: section, exact: true });
+		if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+	}
+	const size = page.getByRole("slider", { name: "Name size" });
+	const duration = page.getByRole("slider", { name: "Entrance duration" });
+	await size.press("End");
+	await page.getByRole("button", { name: "Bounce", exact: true }).click();
+	await expect(duration).toHaveValue("280");
+	await duration.press("End");
+
+	await page.getByRole("button", { name: "Edit", exact: true }).click();
+	const editor = page.getByRole("dialog", { name: "Overlay editor" });
+	for (const part of ["Name", "Media"]) {
+		await editor.getByRole("button", { name: part, exact: true }).click();
+		await editor.getByRole("button", { name: "Reset this element" }).click();
+	}
+	await editor.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+	await editor.getByRole("button", { name: "Close", exact: true }).click();
+	await expect(size).toHaveValue("100");
+	await expect(duration).toHaveValue("280");
 });
 
 test("one test follows the page and the editor drafts on the desktop until it is stopped", async ({
@@ -295,7 +324,7 @@ test("the sample cycles, stays fixed on demand and keeps per-element edits", asy
 		);
 	expect(radius).toBeCloseTo(60, 0);
 	await editor.getByRole("button", { name: "Avatar", exact: true }).click();
-	await editor.getByRole("slider", { name: "Size", exact: true }).press("End");
+	await editor.getByRole("slider", { name: "Scale", exact: true }).press("End");
 	await expect(editor.locator('[data-overlay-part="avatar"]')).toHaveCSS("scale", "4");
 	await editor.getByRole("button", { name: "Reset this element" }).click();
 	await expect(editor.locator('[data-overlay-part="avatar"]')).toHaveCSS("scale", "none");

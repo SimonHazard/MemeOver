@@ -11,7 +11,7 @@ import {
 	PART_WEIGHTS,
 	type PartStyle,
 } from "@/shared/overlay-layout";
-import { STYLE_RANGES, type StyleRange } from "@/shared/overlay-style";
+import { ENTRANCE_TIMING, STYLE_RANGES, type StyleRange } from "@/shared/overlay-style";
 import type { OverlaySettingsValues } from "../schema";
 import { parts } from "./geometry";
 
@@ -162,6 +162,8 @@ export function Properties({
 	function reset() {
 		change({
 			...Object.fromEntries(PART_FIELDS[selected].map((name) => [name, look[name]])),
+			// The entrance is chosen in the form, so its timing returns to what suits it.
+			...(selected === "media" && ENTRANCE_TIMING[values.entrance]),
 			overlayLayout: { ...values.overlayLayout, [selected]: { ...defaultPartStyle } },
 		});
 	}

@@ -84,12 +84,14 @@ const FORMER_FIELDS = {
 	outlineColor: "captionOutlineColor",
 } as const satisfies Record<string, keyof OverlayStyle>;
 
-/** Settings the editor changes with each part, besides `overlayLayout`. */
+/** Settings of each part, besides `overlayLayout`. Resetting a part in the editor resets them. */
 export const PART_FIELDS = {
 	media: ["mediaRadius", "entranceMs", "entranceScale", "exitMs"],
-	avatar: ["avatarVisible", "ringWidth", "ringColor", "haloSize", "haloColor"],
+	avatar: ["avatarVisible", "avatarSize", "ringWidth", "ringColor", "haloSize", "haloColor"],
 	name: [
 		"nameVisible",
+		"nameSize",
+		"nameUppercase",
 		"nameColor",
 		"nameOutline",
 		"nameOutlineColor",
@@ -97,7 +99,14 @@ export const PART_FIELDS = {
 		"waveHeight",
 		"waveDelay",
 	],
-	caption: ["captionVisible", "textColor", "captionOutline", "captionOutlineColor"],
+	caption: [
+		"captionVisible",
+		"textSize",
+		"captionUppercase",
+		"textColor",
+		"captionOutline",
+		"captionOutlineColor",
+	],
 } as const satisfies Record<OverlayPart, readonly (keyof typeof SURPRISE_LOOK)[]>;
 
 type Raw = Record<string, unknown>;

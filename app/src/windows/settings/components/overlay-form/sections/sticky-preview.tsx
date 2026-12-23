@@ -37,6 +37,24 @@ const ANIMATED = [
 	"waveHeight",
 	"waveDelay",
 ] as const satisfies readonly (keyof OverlaySettingsValues)[];
+/** What the preview has to hold until it replays: changing it would start the entrance at once. */
+const entering = ({
+	entrance,
+	entranceMs,
+	entranceScale,
+	nameWave,
+	waveMs,
+	waveHeight,
+	waveDelay,
+}: OverlaySettingsValues) => ({
+	entrance,
+	entranceMs,
+	entranceScale,
+	nameWave,
+	waveMs,
+	waveHeight,
+	waveDelay,
+});
 // Lets a slider settle instead of restarting the animation at every step.
 const REPLAY_DELAY_MS = 300;
 
@@ -95,6 +113,7 @@ export function StickyPreview({
 	const { t, i18n } = useTranslation();
 	const [replay, setReplay] = useState(0);
 	const [leaving, setLeaving] = useState(false);
+	const [entrance, setEntrance] = useState(() => entering(form.state.values));
 	const play = useCallback(() => setLeaving(true), []);
 	const [open, setOpen] = useState(false);
 	const dirty = useRef(false);
@@ -130,11 +149,12 @@ export function StickyPreview({
 						/>
 						<div className="memo-preview-frame relative" ref={preview}>
 							<PositionPreview
-								settings={values}
+								settings={{ ...values, ...entrance }}
 								replay={replay}
 								leaving={leaving}
 								onLeft={() => {
 									setLeaving(false);
+									setEntrance(entering(values));
 									setReplay((n) => n + 1);
 								}}
 								monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MediaDisplay } from "@/windows/overlay/components/media-display";
 import { TextDisplay } from "@/windows/overlay/components/text-bubble";
 import { PositionPreview } from "@/windows/settings/components/position-preview";
-import { CLASSIC_LOOK, SURPRISE_LOOK } from "./built-in-profiles";
+import { CLASSIC_LOOK, PART_FIELDS, SURPRISE_LOOK } from "./built-in-profiles";
 import {
 	buildBoxPartStyle,
 	buildPartTranslate,
@@ -235,6 +235,16 @@ describe("overlayLayout style builders", () => {
 			"--part-shadow": "0 3px 15px #334455",
 		});
 	});
+});
+
+test("every look setting is reset with its element, unless it is listed here", () => {
+	const notReset = [
+		// Chosen in the form for the whole overlay.
+		...["authorStyle", "badgeColor", "badgeOpacity", "bgEnabled", "entrance", "nameWave"],
+		...["overlayLayout", "textPosition"],
+	];
+	const reset: string[] = Object.values(PART_FIELDS).flat();
+	expect([...reset, ...notReset].sort()).toEqual(Object.keys(SURPRISE_LOOK).sort());
 });
 
 describe("overlay renderers", () => {

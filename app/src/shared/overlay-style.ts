@@ -8,12 +8,12 @@ export type Entrance = (typeof ENTRANCES)[number];
 /** Minimum, maximum, slider step and displayed unit. Outlines, ring and halo are % of the font. */
 export const STYLE_RANGES = {
 	nameSize: [50, 300, 5, "%"],
-	nameOutline: [0, 40, 1, "%"],
+	nameOutline: [0, 30, 1, "%"],
 	badgeOpacity: [0, 100, 1, "%"],
 	avatarSize: [50, 300, 5, "%"],
 	ringWidth: [0, 25, 1, "%"],
 	haloSize: [0, 150, 5, "%"],
-	captionOutline: [0, 40, 1, "%"],
+	captionOutline: [0, 30, 1, "%"],
 	mediaRadius: [0, 60, 1, "px"],
 	entranceMs: [50, 1500, 10, "ms"],
 	entranceScale: [1, 100, 1, "%"],
