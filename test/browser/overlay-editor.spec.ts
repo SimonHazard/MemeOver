@@ -186,6 +186,34 @@ test("a clicked element answers to the arrow keys and a held key or drag is one 
 	await expect(undo).toBeDisabled();
 });
 
+test("undoing a drag held by the center guides keeps the change made before it", async ({
+	page,
+}) => {
+	const editor = await open(page);
+	const undo = editor.getByRole("button", { name: "Undo" });
+	const media = await editor.locator('[data-overlay-part="media"]').boundingBox();
+	if (!media) throw Error("Missing media");
+	const [x, y] = [media.x + media.width / 2, media.y + media.height / 2];
+	await page.mouse.click(x, y);
+	const opacity = editor.getByRole("slider", { name: "Opacity", exact: true });
+	await opacity.press("ArrowLeft");
+	await expect(opacity).toHaveValue("99");
+
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 3, y);
+	await page.mouse.move(x + 60, y, { steps: 6 });
+	await page.mouse.up();
+	const offset = editor.getByRole("slider", { name: "Horizontal offset" });
+	await expect(offset).not.toHaveValue("0");
+	await undo.click();
+	await expect(offset).toHaveValue("0");
+	await expect(opacity).toHaveValue("99");
+	await undo.click();
+	await expect(opacity).toHaveValue("100");
+	await expect(undo).toBeDisabled();
+});
+
 test("resetting an element back to its saved look leaves nothing to save", async ({ page }) => {
 	const editor = await open(page);
 	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
