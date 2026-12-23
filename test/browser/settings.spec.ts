@@ -1655,13 +1655,14 @@ test("the usual settings drive the surprise profile, and classic comes back as i
 	await expect(page.locator(".overlay-author-badge")).toBeVisible();
 	await setSize("Home");
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
-	const classicWidth = await mediaWidth();
+	// 10% of the screen height. The preview plays the entrance of each new look first.
+	const tenPercent = (0.1 * 9) / 16;
+	await expect.poll(mediaWidth).toBeCloseTo(tenPercent, 2);
 
 	await profiles.click();
 	await apply("Surprise effect").click();
 	await expect(page.locator(".overlay-caption")).toBeVisible();
-	// The preview plays the entrance of the new look first.
-	await expect.poll(mediaWidth).toBeCloseTo(classicWidth, 2);
+	await expect.poll(mediaWidth).toBeCloseTo(tenPercent, 2);
 	await expect
 		.poll(() => settings(page))
 		.toMatchObject({ authorStyle: "lettering", mediaSize: 10, textSize: 40 });

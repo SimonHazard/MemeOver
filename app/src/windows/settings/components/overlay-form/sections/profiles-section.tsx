@@ -364,10 +364,12 @@ export function ProfilesSection({ onApplyProfile }: ProfilesSectionProps) {
 				{(values) => (
 					<ProfilesList
 						currentSettings={values}
-						onApplyProfile={onApplyProfile}
-						onApplied={(id) => {
+						onApplyProfile={(settings) => {
 							// Only the last profile can be undone.
 							dismissUndo();
+							return onApplyProfile(settings);
+						}}
+						onApplied={(id) => {
 							undoToast.current = id;
 							setOpen(false);
 						}}
