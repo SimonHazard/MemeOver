@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { resolveBrowserSourceProfile } from "./browser-source";
 import {
+	BEFORE_SURPRISE_PROFILE_ID,
 	CLASSIC_LOOK,
-	CLASSIC_PROFILE_ID,
 	isProfileInUse,
 	SURPRISE_LOOK,
 	withBuiltInProfiles,
@@ -141,10 +141,10 @@ test("the MemeOver profiles change the look and keep size, position and opacity"
 	expect(isProfileInUse(surprise, { ...applied, haloColor: "#FF0000" })).toBe(false);
 	expect(isProfileInUse(classic, applied)).toBe(false);
 
-	// The saved classic display takes the place of the stock one, unless Surprise overwrote it.
-	const backup = { ...profile, id: CLASSIC_PROFILE_ID, settings: mine };
-	expect(withBuiltInProfiles([profile, backup])).toEqual([surprise, backup, profile]);
-	expect(withBuiltInProfiles([{ ...backup, settings: applied }])).toEqual([surprise, classic]);
+	// Classic never changes. The display it held until 1.23 is one of the user's own profiles.
+	const former = { ...profile, id: BEFORE_SURPRISE_PROFILE_ID, settings: mine };
+	expect(withBuiltInProfiles([profile, former])).toEqual([surprise, classic, profile, former]);
+	expect(withBuiltInProfiles([{ ...former, settings: applied }])).toEqual([surprise, classic]);
 });
 
 test("keyboard shortcuts stay machine-local across profile export and import", () => {
@@ -193,7 +193,7 @@ test("overlayLayout survives profile export/import and older profiles restore a 
 	).toEqual(createDefaultOverlayLayout());
 	const backup = {
 		...profile,
-		id: CLASSIC_PROFILE_ID,
+		id: BEFORE_SURPRISE_PROFILE_ID,
 		settings: { ...legacy, surpriseOverlay: false },
 	};
 	const current = { ...DEFAULT_SETTINGS, overlayLayout: customLayout };

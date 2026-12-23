@@ -39,10 +39,9 @@ import {
 	resolveBrowserSourceProfile,
 	type SourceConnection,
 } from "@/shared/browser-source";
-import { SURPRISE_PROFILE_ID, withBuiltInProfiles } from "@/shared/built-in-profiles";
-import { loadOverlayProfiles } from "@/shared/profiles";
 import { overlayReferenceSize } from "@/shared/stream-controls";
 import type { Settings } from "@/shared/types";
+import { useOverlayProfiles } from "@/windows/settings/hooks/useOverlayProfiles";
 import { useBrowserSourceControls } from "./use-browser-source-controls";
 import { useSourceConnection } from "./use-source-connection";
 
@@ -103,11 +102,8 @@ function BrowserSourceLink({ settings, runningPort }: { settings: Settings; runn
 	const reduced = useReducedMotion() === true;
 	const [revealed, setRevealed] = useState(false);
 	const [choice, setChoice] = useState<BrowserSourceProfileChoice>("current");
-	const { data: savedProfiles = [] } = useQuery({
-		queryKey: ["overlayProfiles"],
-		queryFn: loadOverlayProfiles,
-	});
-	const profiles = withBuiltInProfiles(savedProfiles);
+	const { surprise, classic, own } = useOverlayProfiles();
+	const profiles = [surprise, classic, ...own];
 	const { data: referenceSize = null } = useQuery({
 		queryKey: ["overlayReferenceSize", settings.overlayMonitor],
 		queryFn: () => overlayReferenceSize(settings.overlayMonitor),
@@ -132,10 +128,7 @@ function BrowserSourceLink({ settings, runningPort }: { settings: Settings; runn
 	});
 	const profileItems = [
 		{ value: "current", label: t("stream.browserSource.profileCurrent") },
-		...profiles.map(({ id, name }) => ({
-			value: id,
-			label: id === SURPRISE_PROFILE_ID ? t("display.surprise") : name,
-		})),
+		...profiles.map(({ id, name }) => ({ value: id, label: name })),
 		{ value: "defaults", label: t("stream.browserSource.profileDefaults") },
 	];
 

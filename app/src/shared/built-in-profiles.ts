@@ -3,8 +3,9 @@ import { ENTRANCE_TIMING, type OverlayStyle } from "./overlay-style";
 import type { OverlayProfile, OverlayProfileSettings } from "./types";
 
 export const SURPRISE_PROFILE_ID = "memeover-surprise";
-/** Kept from 1.18, where it named the backup made before the first switch to Surprise. */
-export const CLASSIC_PROFILE_ID = "memeover-before-surprise";
+export const CLASSIC_PROFILE_ID = "memeover-classic";
+/** The display used before Surprise. Until 1.23 it took the place of the Classic profile. */
+export const BEFORE_SURPRISE_PROFILE_ID = "memeover-before-surprise";
 
 const shared = {
 	textColor: "#FFFFFF",
@@ -219,14 +220,9 @@ export function isProfileInUse(
 	);
 }
 
-/** The two MemeOver profiles, then the user's own. Classic is the user's last classic display. */
+/** The two MemeOver profiles, always the same, then the user's own. */
 export function withBuiltInProfiles(saved: readonly OverlayProfile[]): OverlayProfile[] {
 	const builtIn = { createdAt: 0, updatedAt: 0 };
-	const classic = saved.find(
-		(profile) =>
-			profile.id === CLASSIC_PROFILE_ID &&
-			profile.settings.authorStyle !== SURPRISE_LOOK.authorStyle,
-	);
 	return [
 		{
 			...builtIn,
@@ -234,12 +230,18 @@ export function withBuiltInProfiles(saved: readonly OverlayProfile[]): OverlayPr
 			name: "Surprise effect",
 			settings: SURPRISE_LOOK,
 		},
-		classic ?? {
+		{
 			...builtIn,
 			id: CLASSIC_PROFILE_ID,
 			name: "MemeOver Classic",
 			settings: CLASSIC_LOOK,
 		},
-		...saved.filter(({ id }) => id !== SURPRISE_PROFILE_ID && id !== CLASSIC_PROFILE_ID),
+		...saved.filter(
+			({ id, settings }) =>
+				id !== SURPRISE_PROFILE_ID &&
+				id !== CLASSIC_PROFILE_ID &&
+				// Surprise itself could end up saved there.
+				(id !== BEFORE_SURPRISE_PROFILE_ID || settings.authorStyle !== SURPRISE_LOOK.authorStyle),
+		),
 	];
 }

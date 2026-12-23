@@ -71,7 +71,7 @@ MemeOver est une application autonome qui fonctionne sans streamer.
 - Prend en charge images, GIFs, vidéos, audio, stickers, textes et réactions.
 - Permet de choisir position, taille, opacité, durée, son et écran cible.
 - Permet de régler le pseudo, l'avatar et son halo, la légende, leurs couleurs et leurs contours, et la durée de chaque animation.
-- Sauvegarde plusieurs profils d'affichage sans inclure les identifiants Discord. Deux profils sont fournis : **Effet surprise** et **MemeOver Classic**. Ce sont des points de départ : chaque réglage reste modifiable ensuite.
+- Sauvegarde plusieurs profils d'affichage sans inclure les identifiants Discord. Deux profils sont fournis : **Effet surprise** et **MemeOver Classic**. Ce sont des points de départ : chaque réglage reste modifiable ensuite. Les trois derniers affichages remplacés par un profil sont gardés automatiquement.
 - Conserve un historique local pour rejouer les derniers médias reçus.
 - Fournit un code `memeover://setup` pour connecter l'app en un copier-coller.
 - Se met à jour automatiquement via les releases GitHub.
@@ -346,7 +346,7 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 - Images, GIFs, videos, audio, stickers, text and reactions.
 - Custom placement, size, opacity, duration, sound and target screen.
 - Settings for the name, the avatar and its glow, the caption, their colors and outlines, and the duration of each animation.
-- Reusable overlay profiles that do not include Discord credentials. Two are built in: **Surprise effect** and **MemeOver Classic**. They are starting points: every setting can still be changed.
+- Reusable overlay profiles that do not include Discord credentials. Two are built in: **Surprise effect** and **MemeOver Classic**. They are starting points: every setting can still be changed. The last three displays replaced by a profile are kept automatically.
 - Local history and replay for recently displayed media.
 - One-paste `memeover://setup` connection code from Discord.
 - Automatic app updates through GitHub releases.

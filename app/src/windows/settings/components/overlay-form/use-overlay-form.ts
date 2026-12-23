@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { SURPRISE_LOOK } from "@/shared/built-in-profiles";
 import { resolveOverlayProfileSettings } from "@/shared/profile-settings";
-import { backupClassicOverlay } from "@/shared/profiles";
+import { backupDisplay } from "@/shared/profiles";
 import { patchSettings } from "@/shared/settings";
 import { OVERLAY_PROFILE_FIELDS, type OverlayProfileSettings, type Settings } from "@/shared/types";
 import { useAppForm } from "./form-hook";
@@ -46,11 +46,8 @@ export function useOverlayForm(initialData: Settings) {
 
 	const { mutateAsync: apply, isPending: isApplyPending } = useMutation({
 		mutationFn: async (values: OverlaySettingsValues) => {
-			const previous = form.state.values;
-			// The Classic profile always restores the display used before Surprise.
-			const leavesClassic = isSurprise(values) && !isSurprise(previous);
-			const undoBackup = leavesClassic ? await backupClassicOverlay(previous, true) : undefined;
-			if (leavesClassic) void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
+			const undoBackup = await backupDisplay(form.state.values, values);
+			void queryClient.invalidateQueries({ queryKey: ["displayBackups"] });
 			await persistOverlayValues(values);
 			return undoBackup;
 		},
@@ -62,7 +59,7 @@ export function useOverlayForm(initialData: Settings) {
 		},
 	});
 
-	// Not `apply`: going back to Surprise would replace the Classic backup with the undone profile.
+	// Not `apply`: it would keep the undone profile as a backup.
 	const { mutateAsync: undoApply, isPending: isUndoPending } = useMutation({
 		mutationFn: async ({
 			saved,
@@ -76,7 +73,7 @@ export function useOverlayForm(initialData: Settings) {
 		},
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: ["settings"] });
-			void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
+			void queryClient.invalidateQueries({ queryKey: ["displayBackups"] });
 		},
 		onError: () => {
 			toast.error(t("toast.settingsError"));
