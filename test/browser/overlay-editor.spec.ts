@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { CLASSIC_LOOK } from "../../app/src/shared/built-in-profiles";
 import { DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
 
@@ -54,11 +55,11 @@ for (const classic of [false, true]) {
 		if (classic) {
 			await open(page);
 			await page.keyboard.press("Escape");
-			await page.evaluate(() => {
+			await page.evaluate((look) => {
 				const store = JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}");
-				store.settings.surpriseOverlay = false;
+				Object.assign(store.settings, look);
 				localStorage.setItem("test-store:settings.json", JSON.stringify(store));
-			});
+			}, CLASSIC_LOOK);
 		}
 		const editor = await open(page);
 		const element = (key: string) => editor.locator(`[data-overlay-part="${key}"]`);
@@ -284,10 +285,15 @@ test("the sample cycles, stays fixed on demand and keeps per-element edits", asy
 	await editor.getByRole("button", { name: "Stop cycling" }).click();
 	await editor.getByRole("button", { name: "Media", exact: true }).click();
 	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
-	await expect(editor.locator(".memo-preview-media img")).toHaveCSS(
-		"border-top-left-radius",
-		"50%",
-	);
+	// 60 px on a 1080-line screen, at the scale of the preview.
+	const radius = await editor
+		.locator(".memo-preview-media")
+		.evaluate(
+			(el) =>
+				Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) /
+				((el.closest(".memo-preview-stage")?.clientHeight ?? 0) / 1080),
+		);
+	expect(radius).toBeCloseTo(60, 0);
 	await editor.getByRole("button", { name: "Avatar", exact: true }).click();
 	await editor.getByRole("slider", { name: "Size", exact: true }).press("End");
 	await expect(editor.locator('[data-overlay-part="avatar"]')).toHaveCSS("scale", "4");
@@ -301,16 +307,15 @@ test("the sample cycles, stays fixed on demand and keeps per-element edits", asy
 test("the keyboard shortcut saves the page, and only the editor while it is open", async ({
 	page,
 }) => {
-	const layout = () =>
+	const radius = () =>
 		page.evaluate(
 			() =>
-				JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings.overlayLayout
-					?.media.radius,
+				JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings.mediaRadius,
 		);
 	const editor = await open(page);
 	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
 	await page.keyboard.press("ControlOrMeta+s");
-	await expect.poll(layout).toBe(50);
+	await expect.poll(radius).toBe(60);
 	await expect(editor).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(editor).toBeHidden();
@@ -341,7 +346,7 @@ test("a failed save keeps the draft and can be retried from the editor", async (
 		.toBe(true);
 	await expect(editor.getByText("Unsaved changes")).toBeVisible();
 	await expect(save).toBeEnabled();
-	await expect(editor.getByRole("slider", { name: "Corner radius" })).toHaveValue("50");
+	await expect(editor.getByRole("slider", { name: "Corner radius" })).toHaveValue("60");
 	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
 	await save.click();
 	await expect(save).toBeDisabled();

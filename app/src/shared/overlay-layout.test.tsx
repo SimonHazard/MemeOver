@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AuthorBadge, isAuthorDetached } from "@/windows/overlay/components/author-badge";
 import { MediaDisplay } from "@/windows/overlay/components/media-display";
-import { SurpriseMedia, surpriseLayout } from "@/windows/overlay/components/surprise-media";
 import { TextDisplay } from "@/windows/overlay/components/text-bubble";
 import { PositionPreview } from "@/windows/settings/components/position-preview";
+import { CLASSIC_LOOK, SURPRISE_LOOK } from "./built-in-profiles";
 import {
 	buildBoxPartStyle,
 	buildPartTranslate,
 	buildTextPartStyle,
+	buildTextPartWidth,
 	createDefaultOverlayLayout,
 	defaultOverlayLayout,
 	defaultPartStyle,
@@ -27,7 +27,12 @@ import {
 	previewLayoutUnits,
 	scaleOverlayLayoutPixels,
 } from "./overlay-layout";
-import { DEFAULT_SETTINGS, type MediaQueueItem, type Settings } from "./types";
+import {
+	DEFAULT_SETTINGS,
+	type DisplayQueueItem,
+	type MediaQueueItem,
+	type Settings,
+} from "./types";
 
 describe("overlayLayout schema and normalization", () => {
 	test("exports all four parts and neutral defaults", () => {
@@ -45,7 +50,6 @@ describe("overlayLayout schema and normalization", () => {
 			width: 100,
 			font: "inherit",
 			weight: 0,
-			color: "",
 			outlineColor: "",
 			shadowColor: "",
 			outline: 0,
@@ -79,7 +83,6 @@ describe("overlayLayout schema and normalization", () => {
 			weight: 500,
 			font: "Comic Sans",
 			align: "justify",
-			color: "red",
 			outlineColor: "#fff",
 			shadowColor: "#12345678",
 			hidden: "yes",
@@ -95,7 +98,6 @@ describe("overlayLayout schema and normalization", () => {
 			width: 10,
 			font: "inherit",
 			weight: 0,
-			color: "",
 			outlineColor: "",
 			shadowColor: "",
 			outline: 10,
@@ -125,7 +127,6 @@ describe("overlayLayout schema and normalization", () => {
 			width: 150,
 			font: "Impact",
 			weight: 900,
-			color: "#aB12Ef",
 			outlineColor: "#000000",
 			shadowColor: "#112233",
 			outline: 3.5,
@@ -141,7 +142,7 @@ describe("overlayLayout schema and normalization", () => {
 		const normalized = normalizeOverlayLayout({
 			media: { x: 10, hidden: true },
 			avatar: "corrupt",
-			caption: { font: "Georgia", weight: 700, color: "#ffaa00" },
+			caption: { font: "Georgia", weight: 700 },
 		});
 		expect(normalized.media).toEqual({ ...defaultPartStyle, x: 10, hidden: true });
 		expect(normalized.avatar).toEqual(defaultPartStyle);
@@ -150,7 +151,6 @@ describe("overlayLayout schema and normalization", () => {
 			...defaultPartStyle,
 			font: "Georgia",
 			weight: 700,
-			color: "#ffaa00",
 		});
 
 		for (const bad of [null, undefined, 42, "invalid", []]) {
@@ -179,15 +179,10 @@ describe("overlayLayout schema and normalization", () => {
 });
 
 describe("overlayLayout style builders", () => {
-	test("default part style produces empty style objects (initial rendering unchanged)", () => {
+	test("a neutral part adds no style, so the default rendering stays untouched", () => {
 		expect(buildBoxPartStyle(defaultPartStyle, OVERLAY_LIVE_UNITS)).toEqual({});
-		expect(
-			buildTextPartStyle(defaultPartStyle, OVERLAY_LIVE_UNITS, {
-				defaultTextShadow: "-1px -1px 0 #000",
-				surpriseOutline: true,
-				surpriseTextShadow: true,
-			}),
-		).toEqual({});
+		expect(buildTextPartStyle(defaultPartStyle, OVERLAY_LIVE_UNITS)).toEqual({});
+		expect(buildTextPartWidth(defaultPartStyle, "60vmin")).toEqual({});
 		expect(buildPartTranslate(0, 0, OVERLAY_LIVE_UNITS, { x: "-50%", y: "-50%" })).toBeUndefined();
 	});
 
@@ -196,13 +191,6 @@ describe("overlayLayout style builders", () => {
 			"calc(-50% + 10vw) calc(-50% - 5vh)",
 		);
 		expect(buildPartTranslate(0, 8, previewLayoutUnits(1080), { x: "-50%" })).toBe("-50% 8cqh");
-		expect(
-			buildPartTranslate(0, 0, previewLayoutUnits(1080), {
-				x: "-50%",
-				y: "-50%",
-				force: true,
-			}),
-		).toBe("-50% -50%");
 	});
 
 	test("guards invalid monitor heights in previewLayoutUnits", () => {
@@ -211,72 +199,45 @@ describe("overlayLayout style builders", () => {
 	});
 
 	test("builds box and text styles in both live and preview units", () => {
-		const boxStyle = buildBoxPartStyle(
-			{
-				...defaultPartStyle,
-				x: 12,
-				y: -8,
-				scale: 150,
-				opacity: 60,
-				hidden: true,
-				outline: 4,
-				outlineColor: "#ff00aa",
-				shadow: 10,
-				shadowColor: "#112233",
-			},
-			previewLayoutUnits(1080),
-			{ outlineRadius: "1cqh", hideWithVisibility: true },
-		);
-		expect(boxStyle).toEqual({
+		const box: PartStyle = {
+			...defaultPartStyle,
+			x: 12,
+			y: -8,
+			scale: 150,
+			opacity: 60,
+			outline: 4,
+			outlineColor: "#ff00aa",
+			shadow: 10,
+			shadowColor: "#112233",
+		};
+		expect(buildBoxPartStyle(box, previewLayoutUnits(1080), "1cqh")).toEqual({
 			translate: "12cqw -8cqh",
 			scale: "1.5",
 			opacity: 0.6,
-			visibility: "hidden",
 			outline: "calc(4 * 100cqh / 1080) solid #ff00aa",
 			borderRadius: "1cqh",
 			filter: "drop-shadow(0 calc(2 * 100cqh / 1080) calc(10 * 100cqh / 1080) #112233)",
 		});
-
-		const textStyle = buildTextPartStyle(
-			{
-				...defaultPartStyle,
-				font: "Impact",
-				weight: 900,
-				color: "#ffee00",
-				outline: 3,
-				outlineColor: "#001122",
-				shadow: 15,
-				shadowColor: "#334455",
-				align: "left",
-				lineHeight: 1.25,
-			},
-			OVERLAY_LIVE_UNITS,
-			{ defaultTextShadow: "-1px -1px 0 #000" },
-		);
-		expect(textStyle).toEqual({
+		const text: PartStyle = {
+			...defaultPartStyle,
+			font: "Impact",
+			weight: 900,
+			shadow: 15,
+			shadowColor: "#334455",
+			align: "left",
+			lineHeight: 1.25,
+		};
+		expect(buildTextPartStyle(text, OVERLAY_LIVE_UNITS) as Record<string, unknown>).toEqual({
 			fontFamily: 'Impact, "Arial Black", Haettenschweiler, sans-serif',
 			fontWeight: 900,
-			color: "#ffee00",
 			textAlign: "left",
 			lineHeight: 1.25,
-			paintOrder: "stroke fill",
-			WebkitTextStroke: "3px #001122",
-			textShadow: "0 3px 15px #334455",
+			"--part-shadow": "0 3px 15px #334455",
 		});
-	});
-
-	test("recolors inherited Surprise outline and shadow without needing non-zero px", () => {
-		const style = buildTextPartStyle(
-			{ ...defaultPartStyle, outlineColor: "#00ff88", shadowColor: "#440088" },
-			OVERLAY_LIVE_UNITS,
-			{ surpriseOutline: true, surpriseTextShadow: true },
-		) as Record<string, unknown>;
-		expect(style["--outline-color"]).toBe("#00ff88");
-		expect(style.textShadow).toBe("0 0.045em 0.05em #440088");
 	});
 });
 
-describe("overlay renderers expose data-overlay-part and preserve #178 + mounting/animations", () => {
+describe("overlay renderers", () => {
 	const sampleItem: MediaQueueItem = {
 		queueId: "q1",
 		type: "MEDIA",
@@ -291,47 +252,95 @@ describe("overlay renderers expose data-overlay-part and preserve #178 + mountin
 		text: "Hello world",
 		timestamp: 1,
 	};
-
+	const { media_url: _url, media_type: _type, ...author } = sampleItem;
+	const message: DisplayQueueItem = { ...author, type: "TEXT", text: "Only words" };
+	const LOOKS = [
+		["Classic", CLASSIC_LOOK],
+		["Surprise", SURPRISE_LOOK],
+	] as const;
 	const noop = () => {};
 
 	function extractParts(html: string): OverlayPart[] {
 		return [...html.matchAll(/data-overlay-part="([^"]+)"/g)].map((m) => m[1] as OverlayPart);
 	}
-
-	test("Classic MediaDisplay exposes all four targets and animation classes", () => {
-		const settings: Settings = { ...DEFAULT_SETTINGS, surpriseOverlay: false };
-		const html = renderToStaticMarkup(
+	function layoutWith(part: OverlayPart, style: Partial<PartStyle>): OverlayLayout {
+		return { ...createDefaultOverlayLayout(), [part]: { ...defaultPartStyle, ...style } };
+	}
+	function live(settings: Partial<Settings>, item: DisplayQueueItem = sampleItem) {
+		return renderToStaticMarkup(
 			<MediaDisplay
-				item={sampleItem}
-				settings={settings}
+				item={item}
+				// The wave asks the browser for the reduced-motion preference.
+				settings={{ ...DEFAULT_SETTINGS, nameWave: false, ...settings }}
 				onVideoEnd={noop}
 				startTimer={noop}
 				onMediaError={noop}
 				muted={false}
 			/>,
 		);
-		expect(extractParts(html).sort()).toEqual([...OVERLAY_PARTS].sort());
-		expect(html).toContain("overlay-author-badge");
-		expect(html).toContain("overlay-avatar");
-		expect(html).not.toContain("data-detached=");
-		expect(html).not.toContain("translate:");
-	});
+	}
+	function preview(
+		settings: Partial<Settings>,
+		props: Partial<Parameters<typeof PositionPreview>[0]> = {},
+	) {
+		return renderToStaticMarkup(
+			<PositionPreview
+				settings={{ ...DEFAULT_SETTINGS, ...settings }}
+				monitorHeight={1080}
+				author="Camille"
+				caption="Example caption"
+				previewAspect="16:9"
+				replay={0}
+				{...props}
+			/>,
+		);
+	}
+
+	for (const [name, look] of LOOKS) {
+		test(`${name}: the preview exposes the four parts the editor selects`, () => {
+			const html = preview(look);
+			expect(extractParts(html).sort()).toEqual([...OVERLAY_PARTS].sort());
+			expect(html).not.toContain("translate:");
+		});
+
+		test(`${name}: a hidden media stays mounted so the player keeps running`, () => {
+			const html = live({
+				...look,
+				nameWave: false,
+				overlayLayout: layoutWith("media", { hidden: true }),
+			});
+			expect(html).toContain("<img");
+			expect(html).toMatch(/data-overlay-part="media"[^>]*visibility:hidden/);
+		});
+
+		test(`${name}: hiding the name and the avatar removes the author`, () => {
+			const html = preview({ ...look, nameVisible: false, avatarVisible: false });
+			expect(extractParts(html).sort()).toEqual(["caption", "media"]);
+		});
+
+		test(`${name}: an anonymous sample has no author`, () => {
+			const avatarUrl = "https://cdn.discordapp.com/avatars/1/abc.png";
+			expect(preview(look, { avatarUrl })).toContain(avatarUrl);
+			const html = preview(look, { avatarUrl, anonymous: true });
+			expect(extractParts(html).sort()).toEqual(["caption", "media"]);
+		});
+
+		test(`${name}: an image and a video sample share the same geometry`, () => {
+			const box = (html: string) => html.match(/class="memo-preview-media" style="([^"]+)"/)?.[1];
+			const image = preview(look, { sampleSrc: "https://example.com/custom.png" });
+			const video = preview(look, { sampleSrc: "https://example.com/loop.mp4", video: true });
+			expect(image).toContain('<img src="https://example.com/custom.png"');
+			expect(video).toContain('<video src="https://example.com/loop.mp4"');
+			for (const attribute of [/\bautoPlay\b/i, /\bloop\b/i, /\bmuted\b/i, /\bplaysInline\b/i]) {
+				expect(video).toMatch(attribute);
+			}
+			expect(box(image)).toBeTruthy();
+			expect(box(video)).toBe(box(image));
+		});
+	}
 
 	test("hiding the caption keeps text-only messages readable", () => {
-		const overlayLayout = createDefaultOverlayLayout();
-		overlayLayout.caption.hidden = true;
-		const { media_url: _url, media_type: _type, ...author } = sampleItem;
-		const html = renderToStaticMarkup(
-			<MediaDisplay
-				item={{ ...author, type: "TEXT", text: "Only words" }}
-				settings={{ ...DEFAULT_SETTINGS, overlayLayout }}
-				onVideoEnd={noop}
-				startTimer={noop}
-				onMediaError={noop}
-				muted={false}
-			/>,
-		);
-		expect(html).toContain("Only words");
+		expect(live({ captionVisible: false }, message)).toContain("Only words");
 	});
 
 	test("text-only messages keep the lettering but ignore offsets set around a media", () => {
@@ -341,291 +350,38 @@ describe("overlay renderers expose data-overlay-part and preserve #178 + mountin
 			overlayLayout[part].y = 30;
 		}
 		overlayLayout.caption.font = "Georgia";
-		const { media_url: _url, media_type: _type, ...author } = sampleItem;
-		const render = (item: Parameters<typeof MediaDisplay>[0]["item"]) =>
-			renderToStaticMarkup(
-				<MediaDisplay
-					item={item}
-					settings={{ ...DEFAULT_SETTINGS, overlayLayout }}
-					onVideoEnd={noop}
-					startTimer={noop}
-					onMediaError={noop}
-					muted={false}
-				/>,
-			);
-		const text = render({ ...author, type: "TEXT", text: "Only words" });
+		const text = live({ overlayLayout }, message);
 		expect(text).toContain("Georgia");
 		expect(text).not.toContain("translate:");
-		expect(render(sampleItem)).toContain("translate:");
+		expect(live({ overlayLayout })).toContain("translate:");
 	});
 
-	test("SurpriseMedia exposes all four targets and preserves #178 stage/opacity/zoom/wave", () => {
-		const settings: Settings = {
-			...DEFAULT_SETTINGS,
-			surpriseOverlay: true,
-			mediaOpacity: 75,
-			textColor: "#ffee00",
-		};
-		const html = renderToStaticMarkup(
-			<SurpriseMedia item={sampleItem} settings={settings} sized={true} ready={true} enabled={true}>
-				<img src={sampleItem.media_url} alt="" />
-			</SurpriseMedia>,
-		);
-		expect(extractParts(html).sort()).toEqual([...OVERLAY_PARTS].sort());
-		expect(html).toContain("surprise-stage");
-		expect(html).toContain("opacity:0.75");
-		expect(html).toContain("color:#ffee00");
-		expect(html).toContain("surprise-media");
-		expect(html).toContain("surprise-author");
-		expect(html).toContain("surprise-name");
-		expect(html).toContain("surprise-caption");
-	});
-
-	test("PositionPreview exposes all four targets in both Classic and Surprise modes", () => {
-		for (const surpriseOverlay of [false, true]) {
-			const html = renderToStaticMarkup(
-				<PositionPreview
-					settings={{ ...DEFAULT_SETTINGS, surpriseOverlay }}
-					monitorHeight={1080}
-					author="Camille"
-					caption="Example caption"
-					previewAspect="16:9"
-					replay={0}
-				/>,
+	test("moving, scaling or fading one author part gives the badge pill to the name", () => {
+		expect(preview(CLASSIC_LOOK)).not.toContain("data-split");
+		const edits = [
+			["name", { x: 12, y: 18 }],
+			["avatar", { opacity: 50 }],
+			["name", { scale: 150 }],
+		] as const;
+		for (const [part, style] of edits) {
+			const html = preview({ ...CLASSIC_LOOK, overlayLayout: layoutWith(part, style) });
+			expect(html).toContain('data-split="true"');
+			expect(html.match(/<div class="overlay-author[^>]*>/)?.[0]).not.toContain("background-color");
+			expect(html.match(/<span class="overlay-author-name[^>]*>/)?.[0]).toContain(
+				"background-color:rgba(0, 0, 0, 0.65)",
 			);
-			expect(extractParts(html).sort()).toEqual([...OVERLAY_PARTS].sort());
-			if (!surpriseOverlay) {
-				expect(html).toContain("memo-preview-author");
-			}
 		}
+		const lettering = { ...SURPRISE_LOOK, overlayLayout: layoutWith("name", { x: 12 }) };
+		expect(preview(lettering)).not.toContain("data-split");
 	});
 
-	test("Classic author pill detaches without leaving an orphan dark backdrop when moved/faded/scaled", () => {
-		const movedName: PartStyle = { ...defaultPartStyle, x: 12, y: 18 };
-		expect(isAuthorDetached(defaultPartStyle, defaultPartStyle, true, true)).toBe(false);
-		expect(isAuthorDetached(defaultPartStyle, movedName, true, true)).toBe(true);
-		expect(
-			isAuthorDetached({ ...defaultPartStyle, opacity: 50 }, defaultPartStyle, true, true),
-		).toBe(true);
-
-		const badgeHtml = renderToStaticMarkup(
-			<AuthorBadge
-				authorId="1"
-				username="Camille"
-				avatarUrl=""
-				maxWidth="60vmin"
-				avatarPart={defaultPartStyle}
-				namePart={movedName}
-			/>,
-		);
-		expect(badgeHtml).toContain('data-detached="true"');
-		expect(badgeHtml).toMatch(/overlay-author-badge[^>]*bg-transparent/);
-		expect(badgeHtml).toMatch(/data-overlay-part="name"[^>]*bg-black\/65/);
-
-		const previewHtml = renderToStaticMarkup(
-			<PositionPreview
-				settings={{
-					...DEFAULT_SETTINGS,
-					surpriseOverlay: false,
-					overlayLayout: { ...createDefaultOverlayLayout(), name: movedName },
-				}}
-				monitorHeight={1080}
-				author="Camille"
-				caption="Caption"
-				previewAspect="16:9"
-				replay={0}
-			/>,
-		);
-		expect(previewHtml).toContain('class="memo-preview-author" data-detached="true"');
-	});
-
-	test("hiding media keeps the media element mounted with visibility:hidden", () => {
-		const layout: OverlayLayout = {
-			...createDefaultOverlayLayout(),
-			media: { ...defaultPartStyle, hidden: true },
-		};
-		for (const surpriseOverlay of [false, true]) {
-			const settings: Settings = { ...DEFAULT_SETTINGS, surpriseOverlay, overlayLayout: layout };
-			const html = renderToStaticMarkup(
-				<SurpriseMedia item={sampleItem} settings={settings} ready={true} enabled={surpriseOverlay}>
-					<video src="https://example.com/clip.mp4">
-						<track kind="captions" />
-					</video>
-				</SurpriseMedia>,
-			);
-			expect(html).toContain("<video");
-			expect(html).toContain("visibility:hidden");
-		}
-	});
-
-	test("hiding both avatar and name removes the author badge in Classic and Surprise", () => {
-		const hidden = { ...defaultPartStyle, hidden: true };
-		const classicHtml = renderToStaticMarkup(
-			<AuthorBadge
-				authorId="1"
-				username="Camille"
-				avatarUrl=""
-				maxWidth="60vmin"
-				avatarPart={hidden}
-				namePart={hidden}
-			/>,
-		);
-		expect(classicHtml).toBe("");
-
-		const hiddenLayout: OverlayLayout = {
-			...createDefaultOverlayLayout(),
-			avatar: hidden,
-			name: hidden,
-		};
-		const surpriseSettings: Settings = {
-			...DEFAULT_SETTINGS,
-			surpriseOverlay: true,
-			overlayLayout: hiddenLayout,
-		};
-		expect(surpriseLayout(surpriseSettings, sampleItem).top).toBe("0px");
-		const surpriseHtml = renderToStaticMarkup(
-			<SurpriseMedia item={sampleItem} settings={surpriseSettings} ready={true} enabled={true}>
-				<img src={sampleItem.media_url} alt="" />
-			</SurpriseMedia>,
-		);
-		expect(surpriseHtml).not.toContain("surprise-author");
-		expect(extractParts(surpriseHtml).sort()).toEqual(["caption", "media"]);
-	});
-
-	test("TextDisplay exposes caption part without clipping wrapper overflow", () => {
+	test("a moved text message is not clipped by its own box", () => {
+		const overlayLayout = layoutWith("caption", { x: 5, shadow: 12 });
 		const html = renderToStaticMarkup(
-			<TextDisplay
-				text="Hello"
-				width="60vmin"
-				textSize={28}
-				textColor="#ffffff"
-				partStyle={{ ...defaultPartStyle, x: 5, shadow: 12 }}
-			/>,
+			<TextDisplay text="Hello" width="60vmin" settings={{ ...DEFAULT_SETTINGS, overlayLayout }} />,
 		);
 		expect(html).toContain('data-overlay-part="caption"');
 		expect(html).toContain("translate:5vw 0vh");
 		expect(html).not.toMatch(/data-overlay-part="caption"[^>]*overflow-hidden/);
-	});
-
-	test("media width scales both dimensions proportionally in MediaDisplay and PositionPreview", () => {
-		const wideLayout: OverlayLayout = {
-			...createDefaultOverlayLayout(),
-			media: { ...defaultPartStyle, width: 150 },
-		};
-		for (const surpriseOverlay of [false, true]) {
-			const settings: Settings = {
-				...DEFAULT_SETTINGS,
-				surpriseOverlay,
-				overlayLayout: wideLayout,
-			};
-			const liveHtml = renderToStaticMarkup(
-				<MediaDisplay
-					item={sampleItem}
-					settings={settings}
-					onVideoEnd={noop}
-					startTimer={noop}
-					onMediaError={noop}
-					muted={false}
-				/>,
-			);
-			expect(liveHtml).toContain("max-width:calc(calc(60vmin * 1.5)");
-			expect(liveHtml).toContain("* 1.5)");
-
-			const previewHtml = renderToStaticMarkup(
-				<PositionPreview
-					settings={settings}
-					monitorHeight={1080}
-					author="Camille"
-					caption="Caption"
-					previewAspect="1:1"
-					replay={0}
-				/>,
-			);
-			expect(previewHtml).toContain("* 1.5)");
-		}
-	});
-});
-
-describe("PositionPreview editor props", () => {
-	test("supports custom sampleSrc and muted looping video with identical geometry", () => {
-		for (const surpriseOverlay of [false, true]) {
-			const settings: Settings = { ...DEFAULT_SETTINGS, surpriseOverlay };
-			const imgHtml = renderToStaticMarkup(
-				<PositionPreview
-					settings={settings}
-					monitorHeight={1080}
-					author="Camille"
-					caption="Caption"
-					previewAspect="16:9"
-					replay={0}
-					sampleSrc="https://example.com/custom.png"
-				/>,
-			);
-			expect(imgHtml).toContain('<img src="https://example.com/custom.png"');
-			expect(imgHtml).not.toContain("<video");
-
-			const videoHtml = renderToStaticMarkup(
-				<PositionPreview
-					settings={settings}
-					monitorHeight={1080}
-					author="Camille"
-					caption="Caption"
-					previewAspect="16:9"
-					replay={0}
-					sampleSrc="https://example.com/loop.mp4"
-					video={true}
-				/>,
-			);
-			expect(videoHtml).toContain('<video src="https://example.com/loop.mp4"');
-			expect(videoHtml).toMatch(/\bautoPlay\b/i);
-			expect(videoHtml).toMatch(/\bloop\b/i);
-			expect(videoHtml).toMatch(/\bmuted\b/i);
-			expect(videoHtml).toMatch(/\bplaysInline\b/i);
-			// Identical media container geometry (width + aspect-ratio) for img and video.
-			const imgMediaStyle = imgHtml.match(/class="memo-preview-media" style="([^"]+)"/)?.[1];
-			const videoMediaStyle = videoHtml.match(/class="memo-preview-media" style="([^"]+)"/)?.[1];
-			expect(imgMediaStyle).toBeTruthy();
-			expect(videoMediaStyle).toBe(imgMediaStyle);
-		}
-	});
-
-	test("supports avatarUrl and anonymous in both Classic and Surprise modes", () => {
-		const avatarUrl = "https://cdn.discordapp.com/avatars/1/abc.png";
-		for (const surpriseOverlay of [false, true]) {
-			const settings: Settings = { ...DEFAULT_SETTINGS, surpriseOverlay };
-			const withAvatar = renderToStaticMarkup(
-				<PositionPreview
-					settings={settings}
-					monitorHeight={1080}
-					author="Camille"
-					caption="Caption"
-					previewAspect="9:16"
-					replay={0}
-					avatarUrl={avatarUrl}
-				/>,
-			);
-			expect(withAvatar).toContain(avatarUrl);
-			expect(withAvatar).toContain('data-overlay-part="avatar"');
-			expect(withAvatar).toContain('data-overlay-part="name"');
-
-			const anon = renderToStaticMarkup(
-				<PositionPreview
-					settings={settings}
-					monitorHeight={1080}
-					author="Camille"
-					caption="Caption"
-					previewAspect="9:16"
-					replay={0}
-					avatarUrl={avatarUrl}
-					anonymous={true}
-				/>,
-			);
-			expect(anon).not.toContain('data-overlay-part="avatar"');
-			expect(anon).not.toContain('data-overlay-part="name"');
-			expect(anon).not.toContain("memo-preview-author");
-			expect(anon).not.toContain("surprise-author");
-			expect(anon).toContain('data-overlay-part="media"');
-			expect(anon).toContain('data-overlay-part="caption"');
-		}
 	});
 });

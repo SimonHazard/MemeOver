@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { SURPRISE_LOOK } from "../../app/src/shared/built-in-profiles";
 import { CURRENT_SCHEMA_VERSION } from "../../app/src/shared/types";
 import { installDesktopStub } from "./desktop-stub";
 
@@ -42,7 +43,7 @@ const media = { ...author, type: "MEDIA", media_url: imageUrl, media_type: "imag
 const cases = [
 	{
 		name: "the surprise overlay",
-		profile: { duration: 30, surpriseOverlay: true },
+		profile: { duration: 30, ...SURPRISE_LOOK },
 		message: { ...media, text: "Example caption" },
 	},
 	{ name: "default settings", profile: { duration: 30 }, message: media },
@@ -59,6 +60,29 @@ const cases = [
 	{
 		name: "a media with a caption over it",
 		profile: { ...styled, textPosition: "overlay-bottom" },
+		message: { ...media, text: "Example caption" },
+	},
+	{
+		name: "every author, caption and animation setting changed",
+		profile: {
+			...styled,
+			authorStyle: "badge",
+			nameSize: 160,
+			nameColor: "#f5e642",
+			nameOutline: 20,
+			nameWave: false,
+			badgeColor: "#3b82f6",
+			avatarSize: 180,
+			haloSize: 90,
+			haloColor: "#ff00aa",
+			ringWidth: 10,
+			captionOutline: 30,
+			captionOutlineColor: "#5533ff",
+			mediaRadius: 48,
+			entrance: "fade",
+			entranceMs: 700,
+			textPosition: "above",
+		},
 		message: { ...media, text: "Example caption" },
 	},
 	{

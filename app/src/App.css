@@ -116,43 +116,6 @@
 	mix-blend-mode: normal;
 }
 
-/* Keep attribution visible even when an entrance animation is cancelled or disabled.
-   Motion still owns the popup spring and avatar; this simple fade needs no WAAPI handoff. */
-.overlay-author-badge {
-	opacity: 1;
-	animation: overlay-author-enter 0.22s var(--ease-out);
-	animation-delay: var(--badge-enter-delay);
-	animation-fill-mode: backwards;
-}
-
-@keyframes overlay-author-enter {
-	from {
-		opacity: 0;
-		transform: translateY(6px);
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-
-@keyframes overlay-author-fade {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.overlay-author-badge {
-		animation-name: overlay-author-fade;
-		animation-duration: var(--badge-reduced-duration);
-		animation-delay: 0s;
-	}
-}
-
 /* Connection notifications remain passive on the click-through overlay. */
 .overlay-connection-toaster,
 .overlay-connection-toaster [data-sonner-toast] {
@@ -181,20 +144,175 @@
 	height: 24px;
 }
 
+/* ─── Overlay item: author, background, media and caption ─────────────────── */
+.overlay-stack,
+.overlay-background {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+.overlay-stage {
+	position: relative;
+	width: fit-content;
+}
+
+/* Widths come from the settings, in % of the font. */
+.overlay-outline {
+	--edge: calc(var(--outline) * 0.5);
+	--corner: calc(var(--outline) * 0.35);
+	text-shadow:
+		var(--edge) 0 var(--outline-color),
+		calc(var(--edge) * -1) 0 var(--outline-color),
+		0 var(--edge) var(--outline-color),
+		0 calc(var(--edge) * -1) var(--outline-color),
+		var(--corner) var(--corner) var(--outline-color),
+		calc(var(--corner) * -1) var(--corner) var(--outline-color),
+		var(--corner) calc(var(--corner) * -1) var(--outline-color),
+		calc(var(--corner) * -1) calc(var(--corner) * -1) var(--outline-color),
+		var(--part-shadow, 0 0 transparent);
+}
+/* A stroke is smoother, but only keeps the letters whole where `paint-order` applies to HTML text.
+   That came in Chromium 123, along with light-dark(). OBS 30 and earlier embed an older one. */
+@supports (color: light-dark(#000, #fff)) {
+	.overlay-outline {
+		paint-order: stroke fill;
+		-webkit-text-stroke: var(--outline) var(--outline-color);
+		text-shadow:
+			0 calc(var(--outline) * 0.3) calc(var(--outline) * 0.33) var(--outline-color),
+			var(--part-shadow, 0 0 transparent);
+	}
+}
+
+.overlay-author {
+	display: flex;
+	align-items: center;
+	width: max-content;
+	font-family: "Poppins", sans-serif;
+}
+.overlay-author .overlay-avatar {
+	flex-shrink: 0;
+}
+.overlay-author .overlay-avatar > * {
+	border-radius: inherit;
+}
+
+.overlay-author-name {
+	min-width: 0;
+	line-height: 1.3;
+	white-space: pre;
+	text-overflow: ellipsis;
+	overflow: hidden;
+}
+/* Lets a high wave rise out of the line. */
+@supports (overflow: clip) {
+	.overlay-author-name {
+		overflow: clip visible;
+	}
+}
+
+.overlay-author-lettering {
+	gap: 0.18em;
+	font-weight: 700;
+}
+/* Attached to the media: 30% of the lettering covers its top edge. */
+.overlay-author-lettering[data-edge] {
+	position: absolute;
+	z-index: 1;
+	bottom: 100%;
+	left: 0;
+	translate: 0 30%;
+}
+.overlay-author-lettering[data-edge="right"] {
+	left: auto;
+	right: 0;
+	min-width: 100%;
+}
+.overlay-author-lettering .overlay-author-name {
+	padding: 0.12em;
+	letter-spacing: 0.035em;
+}
+
+.overlay-author-badge {
+	gap: 0.45em;
+	padding: 0.25em;
+	border-radius: 999px;
+	font-weight: 600;
+}
+.overlay-author-badge .overlay-author-name {
+	padding-inline: 0.2em;
+}
+.overlay-author-badge .overlay-author-name:last-child {
+	margin-right: 0.4em;
+}
+.overlay-author-badge .overlay-author-name:first-child {
+	margin-left: 0.4em;
+}
+.overlay-author-badge[data-split] .overlay-author-name {
+	margin-inline: 0;
+	padding: 0.1em 0.7em;
+	border-radius: 999px;
+}
+
+.overlay-caption {
+	width: max-content;
+	font-family: "Poppins", sans-serif;
+	font-weight: 700;
+	text-align: center;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+	/* Fits the descenders and outline of line two, and keeps line three out of the bottom padding. */
+	line-height: 1.3;
+	padding: 0.12em 0.12em 0.05em;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+.overlay-caption[data-caption^="overlay-"] {
+	position: absolute;
+	z-index: 1;
+	left: 50%;
+	translate: -50% 0;
+}
+.overlay-caption[data-caption^="overlay-"][data-edge="left"] {
+	left: 0;
+	translate: 0;
+}
+.overlay-caption[data-caption^="overlay-"][data-edge="right"] {
+	left: auto;
+	right: 0;
+	translate: 0;
+}
+.overlay-caption[data-caption="overlay-top"] {
+	top: 0.45em;
+}
+.overlay-caption[data-caption="overlay-middle"] {
+	top: 50%;
+	translate: -50% -50%;
+}
+.overlay-caption[data-caption="overlay-middle"]:is([data-edge="left"], [data-edge="right"]) {
+	translate: 0 -50%;
+}
+.overlay-caption[data-caption="overlay-bottom"] {
+	bottom: 0.35em;
+}
+.overlay-caption[data-caption="overlay-edge"] {
+	top: calc(100% - 1.2em);
+}
+
+/* ─── Overlay animations ──────────────────────────────────────────────────── */
 /* Closest curves to the two springs below for Chromium before 113 and Safari before 17.2, which
    lack linear(). In a declaration using var(), it would drop the whole animation there. */
-.overlay-pop {
-	--pop-ease: cubic-bezier(0.44, 1.18, 0.15, 0.99);
-	animation: overlay-pop var(--pop-duration) var(--pop-ease);
-}
-.overlay-avatar {
+.overlay-stack {
+	--spring: cubic-bezier(0.44, 1.18, 0.15, 0.99);
 	--avatar-ease: cubic-bezier(0.43, 1.35, 0.09, 0.99);
 }
 /* Sampled from Motion 14.14 spring({ duration: 280, bounce: 0.2 }) every 5ms.
    Apply the curve to the whole transform so the compositor can run it. */
 @supports (animation-timing-function: linear(0, 1)) {
-	.overlay-pop {
-		--pop-ease: linear(
+	.overlay-stack {
+		--spring: linear(
 			0,
 			0.01184,
 			0.04342,
@@ -253,8 +371,6 @@
 			1.00047,
 			1
 		);
-	}
-	.overlay-avatar {
 		--avatar-ease: linear(
 			0,
 			0.03458,
@@ -295,24 +411,71 @@
 		);
 	}
 }
+[data-enter="surge"] {
+	animation: overlay-surge var(--enter-duration) ease-in-out backwards;
+}
+[data-enter="bounce"] {
+	animation: overlay-bounce var(--enter-duration) var(--spring) backwards;
+}
+[data-enter="fade"] {
+	animation: overlay-fade var(--enter-duration) ease-out backwards;
+}
+/* Lands just after the media has started: the media reads first, then who sent it. */
+.overlay-author-badge[data-enter] {
+	animation: overlay-author-enter 0.22s var(--ease-out) 0.09s backwards;
+}
+.overlay-author-badge[data-enter] .overlay-avatar {
+	animation: overlay-avatar 0.35s var(--avatar-ease) 0.09s backwards;
+}
+.overlay-author-name > span {
+	display: inline-block;
+	animation: overlay-wave var(--wave-duration) ease-in-out backwards;
+}
 .overlay-exit {
 	animation: overlay-exit var(--exit-duration) var(--popup-ease) forwards;
 }
-/* An entrance still running continues under the exit, which then starts from its current scale.
-   A finished one does not replay. */
-.overlay-pop.overlay-exit {
-	animation:
-		overlay-pop var(--pop-duration) var(--pop-ease),
-		overlay-exit var(--exit-duration) var(--popup-ease) forwards;
-}
-@keyframes overlay-pop {
+
+@keyframes overlay-surge {
 	from {
-		transform: scale(0.3);
+		transform: scale(var(--enter-scale));
+	}
+}
+@keyframes overlay-bounce {
+	from {
+		transform: scale(var(--enter-scale));
 		opacity: 0;
 	}
-	to {
-		transform: scale(1);
+}
+@keyframes overlay-fade {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes overlay-author-enter {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+@keyframes overlay-avatar {
+	from {
+		transform: scale(0.85);
+	}
+}
+@keyframes overlay-wave {
+	from {
+		opacity: 0;
+		transform: translateY(calc(var(--wave-height) * 2));
+	}
+	35% {
 		opacity: 1;
+	}
+	50% {
+		transform: translateY(calc(var(--wave-height) * -1));
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
 	}
 }
 @keyframes overlay-exit {
@@ -326,165 +489,19 @@
 		opacity: 0;
 	}
 }
-@keyframes overlay-avatar {
-	from {
-		transform: scale(0.85);
-	}
-	to {
-		transform: scale(1);
-	}
-}
-@media (prefers-reduced-motion: no-preference) {
-	.overlay-avatar {
-		animation: overlay-avatar 0.35s var(--avatar-ease) var(--badge-enter-delay) backwards;
-	}
-}
+
 @media (prefers-reduced-motion: reduce) {
-	.overlay-pop {
-		animation: overlay-author-fade var(--reduced-duration) var(--popup-ease);
+	[data-enter="surge"],
+	[data-enter="bounce"],
+	[data-enter="fade"],
+	.overlay-author-badge[data-enter] {
+		animation: overlay-fade var(--reduced-duration, 0.12s) ease-out backwards;
+	}
+	.overlay-author-badge[data-enter] .overlay-avatar,
+	.overlay-author-name > span {
+		animation: none;
 	}
 	.overlay-exit {
-		animation: overlay-exit-fade var(--reduced-duration) var(--popup-ease) forwards;
+		animation: overlay-exit-fade var(--reduced-duration, 0.12s) var(--popup-ease) forwards;
 	}
-	.overlay-pop.overlay-exit {
-		animation:
-			overlay-author-fade var(--reduced-duration) var(--popup-ease),
-			overlay-exit-fade var(--reduced-duration) var(--popup-ease) forwards;
-	}
-}
-
-.surprise-stage {
-	position: relative;
-	width: fit-content;
-}
-
-.surprise-author,
-.surprise-caption {
-	font-family: "Poppins", sans-serif;
-	font-weight: 900;
-	paint-order: stroke fill;
-	-webkit-text-stroke: 0.15em var(--outline-color, #000);
-	text-shadow: 0 0.045em 0.05em var(--outline-color, #000);
-	position: absolute;
-	z-index: 1;
-}
-
-.surprise-author {
-	display: flex;
-	align-items: center;
-	bottom: 100%;
-	left: 0;
-	translate: 0 30%;
-	width: max-content;
-	gap: 0.18em;
-}
-
-.surprise-author[data-edge="right"] {
-	left: auto;
-	right: 0;
-	min-width: 100%;
-}
-
-.surprise-author .surprise-avatar {
-	width: 1.95em;
-	height: 1.95em;
-	border: 0.14em solid var(--ring-color, #91ff27);
-	box-shadow: 0 0 0.45em var(--ring-color, #91ff27);
-	-webkit-text-stroke: 0;
-}
-
-.surprise-name {
-	overflow: hidden;
-	white-space: pre;
-	letter-spacing: 0.035em;
-	text-overflow: ellipsis;
-	text-transform: uppercase;
-	padding: 0.12em;
-	line-height: 1.3;
-}
-@media (prefers-reduced-motion: no-preference) {
-	.surprise-media[data-enter] {
-		animation: surprise-zoom var(--zoom-duration, 160ms) ease-in-out var(--zoom-delay, 0ms)
-			backwards;
-	}
-	.surprise-name > span {
-		display: inline-block;
-		animation: surprise-wave var(--wave-duration, 320ms) ease-in-out backwards;
-	}
-}
-@keyframes surprise-zoom {
-	from {
-		transform: scale(var(--zoom-from, 0.02));
-	}
-	to {
-		transform: scale(1);
-	}
-}
-@keyframes surprise-wave {
-	from {
-		opacity: 0;
-		transform: translateY(calc(2 * var(--wave-rise, 0.16em)));
-	}
-	35% {
-		opacity: 1;
-	}
-	50% {
-		transform: translateY(calc(-1 * var(--wave-rise, 0.16em)));
-	}
-	to {
-		opacity: 1;
-		transform: translateY(0);
-	}
-}
-.surprise-caption {
-	width: max-content;
-	text-align: center;
-	text-wrap: balance;
-	overflow-wrap: anywhere;
-	/* Fits the descenders and outline of line two, and keeps line three out of the bottom padding. */
-	line-height: 1.3;
-	padding: 0.12em 0.12em 0.05em;
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
-	overflow: hidden;
-	left: 50%;
-	translate: -50% 0;
-}
-.surprise-caption[data-edge="left"] {
-	left: 0;
-	translate: 0;
-}
-.surprise-caption[data-edge="right"] {
-	left: auto;
-	right: 0;
-	translate: 0;
-}
-.surprise-caption[data-caption="overlay-bottom"] {
-	top: calc(100% - 1.2em);
-}
-.surprise-caption[data-caption="overlay-top"] {
-	top: 0.45em;
-}
-.surprise-caption[data-caption="overlay-middle"] {
-	top: 50%;
-	translate: -50% -50%;
-}
-.surprise-caption[data-caption="overlay-middle"]:is([data-edge="left"], [data-edge="right"]) {
-	translate: 0 -50%;
-}
-.surprise-caption[data-caption="below"] {
-	top: 100%;
-}
-
-.surprise-media > :is(img, video) {
-	border-radius: min(3vmin, 8%);
-}
-.surprise-media .memo-preview-media :is(img, video) {
-	border-radius: min(3cqh, 8%);
-}
-
-[data-overlay-part][style*="--part-radius"]
-	:is(img, video, [data-slot="avatar"], [data-slot="avatar-fallback"], [data-audio-panel]) {
-	border-radius: var(--part-radius);
 }

@@ -1,7 +1,15 @@
 import { create } from "zustand";
 
 export type SectionName =
-	"appearance" | "notifications" | "placement" | "reactions" | "timing" | "types";
+	| "animation"
+	| "appearance"
+	| "author"
+	| "notifications"
+	| "placement"
+	| "reactions"
+	| "text"
+	| "timing"
+	| "types";
 
 // Position and size share the first screen with the preview.
 const INITIALLY_OPEN: ReadonlySet<SectionName> = new Set(["placement"]);

@@ -228,78 +228,14 @@
 .memo-preview-sample {
 	position: absolute;
 	inset: 0 auto auto 0;
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.7cqh;
 	width: max-content;
 	max-width: 100%;
-	font-family: var(--font-text);
 	pointer-events: none;
-}
-
-.memo-preview-author {
-	position: relative;
-	z-index: 10;
-	display: inline-flex;
-	align-items: center;
-	gap: 0.45em;
-	padding: 0.25em 0.85em 0.25em 0.25em;
-	border-radius: 999px;
-	background: rgb(0 0 0 / 65%);
-	color: #fff;
-	font-weight: 600;
-	line-height: 1;
-}
-
-.memo-preview-author[data-parts="avatar"] {
-	padding: 0.25em;
-}
-
-.memo-preview-author[data-parts="name"] {
-	padding: 0.25em 0.85em;
-}
-
-.memo-preview-author[data-detached="true"] {
-	background: transparent;
-}
-
-.memo-preview-avatar {
-	display: inline-flex;
-	flex-shrink: 0;
-	align-items: center;
-	justify-content: center;
-	width: 1.6em;
-	height: 1.6em;
-	border-radius: 999px;
-	color: #fff;
-}
-
-.memo-preview-name {
-	min-width: 0;
-	overflow: hidden;
-	line-height: 1.25;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.memo-preview-author[data-detached="true"] .memo-preview-name {
-	margin: -0.175em -0.75em;
-	padding: 0.175em 0.75em;
-	border-radius: 999px;
-	background: rgb(0 0 0 / 65%);
-}
-
-.memo-preview-content {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 0.7cqh;
-	max-width: 100%;
 }
 
 .memo-preview-media {
 	position: relative;
+	overflow: hidden;
 }
 
 .memo-preview-media :is(img, video) {
@@ -308,40 +244,7 @@
 	inset: 0;
 	width: 100%;
 	height: 100%;
-	border-radius: 1cqh;
 	object-fit: cover;
-}
-
-.memo-preview-caption {
-	position: relative;
-	z-index: 10;
-	overflow: hidden;
-	line-height: 1.375;
-	text-align: center;
-	text-shadow:
-		-1px -1px 0 #000,
-		1px -1px 0 #000,
-		-1px 1px 0 #000,
-		1px 1px 0 #000;
-}
-
-.memo-preview-caption[data-caption^="overlay-"] {
-	position: absolute;
-	inset-inline: 4%;
-	line-height: 1.25;
-}
-
-.memo-preview-caption[data-caption="overlay-top"] {
-	top: 3%;
-}
-
-.memo-preview-caption[data-caption="overlay-middle"] {
-	top: 50%;
-	translate: 0 -50%;
-}
-
-.memo-preview-caption[data-caption="overlay-bottom"] {
-	bottom: 3%;
 }
 
 .memo-preview-foot {

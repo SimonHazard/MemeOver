@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { AUTHOR_BADGE_HEIGHT } from "./author-badge";
-import { isVideoBackedGif, mediaMaxHeight } from "./media-display";
+import { CLASSIC_LOOK, SURPRISE_LOOK } from "@/shared/built-in-profiles";
+import { DEFAULT_SETTINGS } from "@/shared/types";
+import { isVideoBackedGif } from "./media-display";
+import { stageLayout } from "./media-stage";
 
 describe("video-backed GIF detection", () => {
 	test("recognizes Discord gifv transports", () => {
@@ -15,31 +17,46 @@ describe("video-backed GIF detection", () => {
 });
 
 describe("media height fits the screen", () => {
-	const layout = {
-		boxSize: "90vmin",
-		hasBadge: true,
-		bgEnabled: false,
-		bgPadding: 16,
-		bgBorderWidth: 2,
-		inlineCaptionSize: null,
-	};
+	const badge = { ...DEFAULT_SETTINGS, ...CLASSIC_LOOK, mediaSize: 90 };
+	const badgeSize = "clamp(12px, 1.5vmin, 22px)";
+	const height = (settings: typeof DEFAULT_SETTINGS, item = {}) =>
+		stageLayout(settings, item).maxHeight;
 
 	test("reserves room for the author badge above the media", () => {
-		expect(mediaMaxHeight(layout)).toBe(
-			`min(90vmin, calc(100vh - 4rem - ${AUTHOR_BADGE_HEIGHT} - 8px))`,
+		expect(height(badge)).toBe(
+			`min(90vmin, (100vh - 4rem) - 0px - 1 * 0.5rem - 2.1 * ${badgeSize} - 0px)`,
 		);
 	});
 
-	test("anonymous media only keeps the screen margin", () => {
-		expect(mediaMaxHeight({ ...layout, hasBadge: false })).toBe(
-			"min(90vmin, calc(100vh - 4rem - 0px))",
-		);
+	test("a hidden or anonymous author only leaves the screen margin", () => {
+		const alone =
+			"min(90vmin, (100vh - 4rem) - 0px - 0 * 0.5rem - 0 * clamp(12px, 1.5vmin, 22px) - 0px)";
+		expect(height(badge, { anonymous: true })).toBe(alone);
+		expect(height({ ...badge, nameVisible: false, avatarVisible: false })).toBe(alone);
 	});
 
-	test("counts the background padding, border and a two-line inline caption", () => {
-		// 2 × (16 + 2) background + ceil(24 × 1.375 × 2) + 8 caption + 8 badge gap
-		expect(mediaMaxHeight({ ...layout, bgEnabled: true, inlineCaptionSize: 24 })).toBe(
-			`min(90vmin, calc(100vh - 4rem - ${AUTHOR_BADGE_HEIGHT} - 118px))`,
+	test("counts the background padding, border and a two-line caption outside the media", () => {
+		const framed = {
+			...badge,
+			bgEnabled: true,
+			bgPadding: 16,
+			bgBorderWidth: 2,
+			textPosition: "below" as const,
+			textSize: 24,
+		};
+		// 2 × (16 + 2) background, then one gap under the badge and one over the caption
+		expect(height(framed, { text: "Hello" })).toBe(
+			`min(90vmin, (100vh - 4rem) - 36px - 2 * 0.5rem - 2.1 * ${badgeSize} - 2.8 * 24px)`,
 		);
+		expect(height({ ...framed, captionVisible: false }, { text: "Hello" })).toContain("- 0px)");
+	});
+
+	test("a larger name or avatar takes more room in both author styles", () => {
+		for (const look of [SURPRISE_LOOK, CLASSIC_LOOK]) {
+			const settings = { ...DEFAULT_SETTINGS, ...look };
+			for (const change of [{ nameSize: 300 }, { avatarSize: 200 }]) {
+				expect(height({ ...settings, ...change })).not.toBe(height(settings));
+			}
+		}
 	});
 });

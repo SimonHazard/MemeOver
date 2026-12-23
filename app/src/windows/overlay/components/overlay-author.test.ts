@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { fallbackAvatarColor } from "./author-badge";
+import { fallbackAvatarColor } from "./overlay-author";
 
 describe("fallbackAvatarColor", () => {
 	test("is stable for the same author", () => {

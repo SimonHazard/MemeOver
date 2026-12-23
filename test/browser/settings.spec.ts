@@ -4,8 +4,8 @@ async function overlay(page: Page) {
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	const closedSections = page.locator('[data-overlay-section][aria-expanded="false"]');
-	await expect(closedSections).toHaveCount(5);
-	for (let index = 0; index < 5; index++) await closedSections.first().click();
+	await expect(closedSections).toHaveCount(8);
+	for (let index = 0; index < 8; index++) await closedSections.first().click();
 	await expect(page.locator('[data-slot="slider"]').first()).toBeVisible();
 }
 async function settings(page: Page) {
@@ -33,7 +33,7 @@ test("all settings sliders support pointer, keyboard, bounds and persistence", a
 	for (const trigger of await page.locator('[data-slot="accordion-trigger"]').all())
 		await trigger.click();
 	const sliders = page.locator('[data-slot="slider"]');
-	await expect(sliders).toHaveCount(17);
+	await expect(sliders).toHaveCount(30);
 	for (const slider of await sliders.all()) {
 		const input = slider.locator('input[type="range"]');
 		await slider.scrollIntoViewIfNeeded();
@@ -90,7 +90,7 @@ test("switches, select, text inputs, toggles, color controls and save", async ({
 	await page.keyboard.press("ArrowDown");
 	await page.keyboard.press("End");
 	await page.keyboard.press("Enter");
-	for (const name of ["Bottom right", "Overlay middle", "Square (1:1)"]) {
+	for (const name of ["Bottom right", "On the media, middle", "Square (1:1)"]) {
 		const item = page.getByRole("button", { name, exact: true }).first();
 		await item.click();
 		await expect(item).toHaveAttribute("aria-pressed", "true");
@@ -101,7 +101,9 @@ test("switches, select, text inputs, toggles, color controls and save", async ({
 	const textSize = page.getByRole("spinbutton", { name: "Text size", exact: true });
 	await textSize.fill("32");
 	await textSize.blur();
-	const red = page.getByRole("button", { name: "Red", exact: true }).last();
+	const red = page
+		.getByRole("group", { name: "Text color", exact: true })
+		.getByRole("button", { name: "Red", exact: true });
 	await red.click();
 	await expect(red).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: "Save", exact: true }).first().click();
@@ -1500,18 +1502,18 @@ test("multiple-choice toggle groups keep the toolbar tab stop", async ({ page })
 
 test("toggle groups wrapped in tooltips keep the same keyboard model", async ({ page }) => {
 	await overlay(page);
-	const bottom = page.getByRole("button", { name: "Overlay bottom", exact: true });
-	const middle = page.getByRole("button", { name: "Overlay middle", exact: true });
-	await expect(bottom).toHaveAttribute("aria-pressed", "true");
+	const current = page.getByRole("button", { name: "Across the bottom edge", exact: true });
+	const previous = page.getByRole("button", { name: "On the media, bottom", exact: true });
+	await expect(current).toHaveAttribute("aria-pressed", "true");
 	// Enter the text position group from the element before it.
 	await page.getByRole("button", { name: "Above", exact: true }).focus();
 	await page.keyboard.press("Shift+Tab");
 	await page.keyboard.press("Tab");
-	await expect(bottom).toBeFocused();
+	await expect(current).toBeFocused();
 	await page.keyboard.press("ArrowUp");
-	await expect(middle).toBeFocused();
+	await expect(previous).toBeFocused();
 	await page.keyboard.press("ArrowDown");
-	await expect(bottom).toBeFocused();
+	await expect(current).toBeFocused();
 });
 
 test("Enter on a slider does not submit the overlay form", async ({ page }) => {
@@ -1534,17 +1536,21 @@ for (const accept of [true, false]) {
 	}) => {
 		await page.goto("/test/browser/settings.html");
 		await page.getByRole("button", { name: "Overlay", exact: true }).click();
-		await expect(page.locator(".surprise-caption")).toBeVisible();
+		await expect(page.locator(".overlay-caption")).toBeVisible();
 		await page.evaluate(() => {
 			const key = "test-store:settings.json";
 			const store = JSON.parse(localStorage.getItem(key) ?? "{}");
-			delete store.settings.surpriseOverlay;
-			Object.assign(store.settings, {
+			// Saved by a version older than the look settings.
+			store.settings = {
+				guildId: store.settings.guildId,
+				token: store.settings.token,
+				wsUrl: store.settings.wsUrl,
+				clientId: store.settings.clientId,
 				schemaVersion: 16,
 				mediaSize: 52,
 				volume: 42,
 				bgEnabled: true,
-			});
+			};
 			localStorage.setItem(key, JSON.stringify(store));
 		});
 		await page.reload();
@@ -1566,7 +1572,7 @@ for (const accept of [true, false]) {
 		await expect(page.locator(".memo-preview-stage")).toBeVisible();
 		await expect(offer).toHaveCount(0);
 		expect(await settings(page)).toMatchObject({
-			surpriseOverlay: accept,
+			authorStyle: accept ? "lettering" : "badge",
 			mediaSize: 53,
 			volume: 42,
 			bgEnabled: !accept,
@@ -1578,7 +1584,7 @@ for (const accept of [true, false]) {
 			expect.objectContaining({
 				name: "MemeOver Classic",
 				settings: expect.objectContaining({
-					surpriseOverlay: false,
+					authorStyle: "badge",
 					mediaSize: accept ? 53 : 52,
 					bgEnabled: true,
 				}),
@@ -1589,8 +1595,8 @@ for (const accept of [true, false]) {
 			await page.getByRole("button", { name: "Apply profile MemeOver Classic" }).click();
 			await expect
 				.poll(() => settings(page))
-				.toMatchObject({ surpriseOverlay: false, offerSurpriseOverlay: false, bgEnabled: true });
-			await expect(page.locator(".memo-preview-author")).toBeVisible();
+				.toMatchObject({ authorStyle: "badge", offerSurpriseOverlay: false, bgEnabled: true });
+			await expect(page.locator(".overlay-author-badge")).toBeVisible();
 		}
 	});
 }
@@ -1598,11 +1604,11 @@ for (const accept of [true, false]) {
 test("the surprise offer leaves once the effect is on", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
-	await expect(page.locator(".surprise-caption")).toBeVisible();
+	await expect(page.locator(".overlay-caption")).toBeVisible();
 	await page.evaluate(() => {
 		const key = "test-store:settings.json";
 		const store = JSON.parse(localStorage.getItem(key) ?? "{}");
-		Object.assign(store.settings, { offerSurpriseOverlay: true, surpriseOverlay: false });
+		Object.assign(store.settings, { offerSurpriseOverlay: true, authorStyle: "badge" });
 		localStorage.setItem(key, JSON.stringify(store));
 	});
 	await overlay(page);
@@ -1610,10 +1616,10 @@ test("the surprise offer leaves once the effect is on", async ({ page }) => {
 	await expect(offer).toBeVisible();
 	await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
 	await page.getByRole("button", { name: "Apply profile Surprise effect" }).click();
-	await expect.poll(async () => (await settings(page)).surpriseOverlay).toBe(true);
+	await expect.poll(async () => (await settings(page)).authorStyle).toBe("lettering");
 	await page.reload();
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
-	await expect(page.locator(".surprise-caption")).toBeVisible();
+	await expect(page.locator(".overlay-caption")).toBeVisible();
 	await expect(offer).toHaveCount(0);
 	expect((await settings(page)).offerSurpriseOverlay).toBe(false);
 });
@@ -1641,22 +1647,23 @@ test("the usual settings drive the surprise profile, and classic comes back as i
 	await profiles.click();
 	await expect(apply("Surprise effect")).toHaveCount(0);
 	await apply("MemeOver Classic").click();
-	await expect(page.locator(".memo-preview-author")).toBeVisible();
+	await expect(page.locator(".overlay-author-badge")).toBeVisible();
 	await setSize("Home");
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
 	const classicWidth = await mediaWidth();
 
 	await profiles.click();
 	await apply("Surprise effect").click();
-	await expect(page.locator(".surprise-caption")).toBeVisible();
-	expect(await mediaWidth()).toBeCloseTo(classicWidth, 2);
+	await expect(page.locator(".overlay-caption")).toBeVisible();
+	// The preview plays the entrance of the new look first.
+	await expect.poll(mediaWidth).toBeCloseTo(classicWidth, 0);
 	await expect
 		.poll(() => settings(page))
-		.toMatchObject({ surpriseOverlay: true, mediaSize: 10, textSize: 40 });
+		.toMatchObject({ authorStyle: "lettering", mediaSize: 10, textSize: 40 });
 
 	await setSize("End");
 	await page.getByRole("slider", { name: "Media opacity" }).press("Home");
-	await expect(page.locator(".surprise-stage")).toHaveCSS("opacity", "0");
+	await expect(page.locator(".overlay-stage")).toHaveCSS("opacity", "0");
 	await expect(page.getByRole("switch", { name: "Surprise effect" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Save", exact: true }).click();
 	await expect.poll(async () => (await settings(page)).mediaOpacity).toBe(0);
@@ -1665,7 +1672,73 @@ test("the usual settings drive the surprise profile, and classic comes back as i
 	await apply("MemeOver Classic").click();
 	await expect
 		.poll(() => settings(page))
-		.toMatchObject({ surpriseOverlay: false, mediaSize: 10, mediaOpacity: 100, textSize: 20 });
+		.toMatchObject({ authorStyle: "badge", mediaSize: 10, mediaOpacity: 100, textSize: 20 });
+});
+
+test("every part of the look has its own setting, shown in the preview, and a profile can be undone", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await overlay(page);
+	const slider = (name: string) => page.getByRole("slider", { name, exact: true });
+	const colors = (name: string) => page.getByRole("group", { name, exact: true });
+	const name = page.locator(".overlay-author-name");
+	const avatar = page.locator(".overlay-avatar");
+	const fontSize = () =>
+		name.evaluate((node) => Number.parseFloat(getComputedStyle(node).fontSize));
+
+	const before = await fontSize();
+	await slider("Name size").press("End");
+	expect(await fontSize()).toBeCloseTo(before * 3, 0);
+	await colors("Name color").getByRole("button", { name: "Yellow" }).click();
+	await expect(name).toHaveCSS("color", "rgb(245, 230, 66)");
+	await colors("Glow color").getByRole("button", { name: "Purple" }).click();
+	await expect(avatar).toHaveCSS("box-shadow", /rgb\(168, 85, 247\)/);
+	// The ring keeps its own color.
+	await expect(avatar).toHaveCSS("border-top-color", "rgb(145, 255, 39)");
+	// A color that shows nothing yet names the setting to change.
+	await slider("Glow size").press("Home");
+	await expect(page.getByText("Increase “Glow size” to see this color.")).toBeVisible();
+	await slider("Glow size").press("End");
+
+	// The badge is one choice among the others: it keeps all of them.
+	await page.getByRole("button", { name: "Badge", exact: true }).click();
+	await expect(page.locator(".overlay-author-badge")).toBeVisible();
+	await expect(name).toHaveCSS("color", "rgb(245, 230, 66)");
+
+	// Animation settings replay by themselves.
+	const media = page.locator(".overlay-media");
+	await slider("Entrance duration").press("End");
+	await expect(media).toHaveCSS("animation-name", "overlay-surge");
+	await expect(media).toHaveCSS("animation-duration", "1.5s");
+	await page.getByRole("button", { name: "Bounce", exact: true }).click();
+	const stack = page.locator(".overlay-stack");
+	await expect(stack).toHaveCSS("animation-name", "overlay-bounce");
+	// The duration set by hand stays. The untouched starting size follows the new entrance.
+	await expect(slider("Entrance duration")).toHaveValue("1500");
+	await expect(slider("Starting size")).toHaveValue("30");
+
+	await page.getByRole("button", { name: "Save", exact: true }).click();
+	const custom = {
+		authorStyle: "badge",
+		nameSize: 300,
+		nameColor: "#F5E642",
+		haloColor: "#a855f7",
+		haloSize: 150,
+		entrance: "bounce",
+		entranceMs: 1500,
+	};
+	await expect.poll(() => settings(page)).toMatchObject(custom);
+
+	await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
+	await expect(page.getByText("Current style", { exact: true })).toHaveCount(0);
+	await page.getByRole("button", { name: "Apply profile Surprise effect" }).click();
+	await expect
+		.poll(() => settings(page))
+		.toMatchObject({ authorStyle: "lettering", nameSize: 100, entrance: "surge" });
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
+	await expect.poll(() => settings(page)).toMatchObject(custom);
+	await expect(page.locator(".overlay-author-badge")).toBeVisible();
 });
 
 for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {

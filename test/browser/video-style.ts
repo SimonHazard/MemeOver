@@ -1,10 +1,13 @@
 import { expect, type Page } from "@playwright/test";
+import { CLASSIC_LOOK, SURPRISE_LOOK } from "../../app/src/shared/built-in-profiles";
+
+export const lookOf = (surprise: boolean) => (surprise ? SURPRISE_LOOK : CLASSIC_LOOK);
 
 export const timedVideo = {
 	duration: 30,
 	volume: 80,
 	syncMediaDuration: false,
-	surpriseOverlay: false,
+	...CLASSIC_LOOK,
 };
 
 export async function checkVideoStyleChange(
@@ -21,13 +24,15 @@ export async function checkVideoStyleChange(
 	});
 	await page.clock.fastForward(18_000);
 	await change(true);
-	await expect(page.locator(".surprise-media video")).toHaveAttribute("data-original", "yes");
+	const lettering = page.locator(".overlay-author-lettering");
+	await expect(lettering).toBeVisible();
+	await expect(page.locator(".overlay-media video")).toHaveAttribute("data-original", "yes");
 	await expect(video).toBeVisible();
 	// Linux WebKit returns the media volume rounded to single precision.
 	const volume = () => video.evaluate((player: HTMLVideoElement) => player.volume);
 	await expect.poll(volume).toBeCloseTo(0.2, 6);
 	await change(false);
-	await expect(page.locator(".surprise-media")).toHaveCount(0);
+	await expect(lettering).toHaveCount(0);
 	await expect(video).toHaveAttribute("data-original", "yes");
 	await expect.poll(volume).toBeCloseTo(0.8, 6);
 	// The original 30s deadline must survive both updates.

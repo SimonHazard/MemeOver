@@ -70,7 +70,8 @@ MemeOver est une application autonome qui fonctionne sans streamer.
 - Affiche les médias envoyés depuis Discord directement en overlay.
 - Prend en charge images, GIFs, vidéos, audio, stickers, textes et réactions.
 - Permet de choisir position, taille, opacité, durée, son et écran cible.
-- Sauvegarde plusieurs profils d'affichage sans inclure les identifiants Discord. Deux profils sont fournis : **Effet surprise** et **MemeOver Classic**. Les réglages habituels s'appliquent aux deux.
+- Permet de régler le pseudo, l'avatar et son halo, la légende, leurs couleurs et leurs contours, et la durée de chaque animation.
+- Sauvegarde plusieurs profils d'affichage sans inclure les identifiants Discord. Deux profils sont fournis : **Effet surprise** et **MemeOver Classic**. Ce sont des points de départ : chaque réglage reste modifiable ensuite.
 - Conserve un historique local pour rejouer les derniers médias reçus.
 - Fournit un code `memeover://setup` pour connecter l'app en un copier-coller.
 - Se met à jour automatiquement via les releases GitHub.
@@ -191,8 +192,6 @@ le mixeur.
   déplacez l'overlay sur un écran d'une autre taille.
 - La page demande un moteur de navigateur récent (Chromium 111, Safari 16.4 ou équivalent) : si
   l'affichage est incomplet ou vide, mettez à jour votre logiciel de stream.
-  L'**Effet surprise** demande Chromium 123, sinon le contour couvre le texte (OBS 31 et les
-  versions suivantes conviennent).
 
 ## Commandes Discord
 
@@ -346,7 +345,8 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 - Live Discord-to-screen overlay for connected friends.
 - Images, GIFs, videos, audio, stickers, text and reactions.
 - Custom placement, size, opacity, duration, sound and target screen.
-- Reusable overlay profiles that do not include Discord credentials. Two are built in: **Surprise effect** and **MemeOver Classic**. The usual settings adjust both.
+- Settings for the name, the avatar and its glow, the caption, their colors and outlines, and the duration of each animation.
+- Reusable overlay profiles that do not include Discord credentials. Two are built in: **Surprise effect** and **MemeOver Classic**. They are starting points: every setting can still be changed.
 - Local history and replay for recently displayed media.
 - One-paste `memeover://setup` connection code from Discord.
 - Automatic app updates through GitHub releases.
@@ -449,8 +449,7 @@ sound can have its own mixer entry.
   they have on screen, whatever the source's resolution. Copy it again if you move the overlay
   to a screen of another size.
 - The page needs a recent browser engine (Chromium 111, Safari 16.4 or equivalent): if it renders
-  incompletely or stays empty, update your streaming software. The **Surprise effect** needs
-  Chromium 123, otherwise the outline covers the text (OBS 31 and later are fine).
+  incompletely or stays empty, update your streaming software.
 
 ## Discord Commands
 

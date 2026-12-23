@@ -1,12 +1,11 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { DialogDescription, DialogTitle } from "@memeover/ui/components/ui/dialog";
-import { DURATION, EASE_OUT, SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
 import { Redo2, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SettingsToaster } from "@/components/settings-toaster";
 import { editorItem, editorSamples } from "@/shared/editor-samples";
-import { defaultPartStyle, type OverlayLayout, type OverlayPart } from "@/shared/overlay-layout";
+import type { OverlayPart } from "@/shared/overlay-layout";
 import { useAppStore } from "@/shared/store";
 import { settingsCloseRequests, usePageWork } from "../../../settings-close";
 import { PositionPreview, type PreviewAspect } from "../../position-preview";
@@ -37,30 +36,31 @@ export default function Editor({
 	dirty: { current: boolean };
 	test: ScreenTestToggle;
 	/** Hands the draft over to the form when the settings window closes. */
-	apply: (value: OverlayLayout) => void;
+	apply: (draft: OverlaySettingsValues) => void;
 	/** Persists the draft with the rest of the form and keeps the editor open. */
-	save: (value: OverlayLayout) => void;
+	save: (draft: OverlaySettingsValues) => void;
 	close: () => void;
 }) {
 	const { t } = useTranslation();
 	const form = useOverlayFormContext();
 	const settings = useAppStore((s) => s.settings);
 	const [selected, select] = useState(initialPart);
-	const [history, setHistory] = useState({ steps: [values.overlayLayout], at: 0 });
-	const layout = history.steps[history.at];
-	const modified = JSON.stringify(layout) !== JSON.stringify(values.overlayLayout);
+	const [history, setHistory] = useState({ steps: [values], at: 0 });
+	const edited = history.steps[history.at];
+	const layout = edited.overlayLayout;
+	const modified = JSON.stringify(edited) !== JSON.stringify(values);
 	usePageWork(modified);
 	useLayoutEffect(() => {
 		dirty.current = modified;
 		function transfer() {
-			if (modified) apply(layout);
+			if (modified) apply(edited);
 		}
 		settingsCloseRequests.addEventListener("before-close", transfer);
 		return () => {
 			dirty.current = false;
 			settingsCloseRequests.removeEventListener("before-close", transfer);
 		};
-	}, [apply, dirty, modified, layout]);
+	}, [apply, dirty, modified, edited]);
 	const [guides, setGuides] = useState(true);
 	const [group, setGroup] = useState(false);
 	const [index, setIndex] = useState(() =>
@@ -74,41 +74,20 @@ export default function Editor({
 	const [caption, setCaption] = useState(t("display.preview_caption"));
 	const [anonymous, setAnonymous] = useState(false);
 	const [replay, setReplay] = useState(0);
-	const stage = useRef<HTMLDivElement>(null);
 	const sample = editorSamples[index];
 	const [playing, setPlaying] = useState(false);
+	const [leaving, setLeaving] = useState(false);
 	useEffect(() => {
 		if (!playing) return;
-		const target = stage.current?.querySelector<HTMLElement>(".memo-preview-content");
-		if (!target) return;
-		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		target.style.setProperty("--pop-duration", `${SPRING_MEDIA_POP.duration}s`);
-		target.style.setProperty("--exit-duration", `${layout.media.exitMs ?? DURATION.exit * 1000}ms`);
-		target.style.setProperty("--reduced-duration", `${DURATION.reduced}s`);
-		target.style.setProperty("--popup-ease", `cubic-bezier(${EASE_OUT.join(",")})`);
-		if (!values.surpriseOverlay) target.classList.add("overlay-pop");
-		const delay = values.duration * 1000;
-		const exit = setTimeout(() => target.classList.add("overlay-exit"), delay);
-		const done = setTimeout(
-			() => setPlaying(false),
-			delay +
-				(reduced ? DURATION.reduced * 1000 : (layout.media.exitMs ?? DURATION.exit * 1000)) +
-				90,
-		);
-		return () => {
-			clearTimeout(exit);
-			clearTimeout(done);
-			target.classList.remove("overlay-exit", "overlay-pop");
-		};
-	}, [playing, layout.media.exitMs, values.duration, values.surpriseOverlay]);
+		setLeaving(false);
+		const timer = setTimeout(() => setLeaving(true), values.duration * 1000);
+		return () => clearTimeout(timer);
+	}, [playing, values.duration]);
 	const item = useMemo(
 		() => editorItem(index, author, caption, anonymous),
 		[index, author, caption, anonymous],
 	);
-	const draft = useMemo(
-		() => ({ ...settings, ...values, overlayLayout: layout }),
-		[layout, settings, values],
-	);
+	const draft = useMemo(() => ({ ...settings, ...edited }), [settings, edited]);
 	useScreenTest(draft, item, test.active, replay);
 	useEffect(() => {
 		if (!cycle) return;
@@ -118,10 +97,11 @@ export default function Editor({
 		);
 		return () => clearInterval(timer);
 	}, [cycle, values.duration]);
-	function change(next: OverlayLayout, merge = false) {
+	function change(patch: Partial<OverlaySettingsValues>, merge = false) {
 		setPlaying(false);
 		setHistory((current) => {
 			const { steps, at } = current;
+			const next = { ...steps[at], ...patch };
 			if (JSON.stringify(next) === JSON.stringify(steps[at])) return current;
 			const result = steps.slice(0, merge && at > 0 ? at : at + 1);
 			if (result.length >= 80) result.splice(1, 1);
@@ -174,14 +154,14 @@ export default function Editor({
 				</NbButton>
 			</header>
 			<div className="editor-body">
-				<div className="min-w-0 space-y-3" ref={stage} data-playing={playing || undefined}>
+				<div className="min-w-0 space-y-3" data-playing={playing || undefined}>
 					<DialogDescription>{t("editor.hint")}</DialogDescription>
 					<Canvas
 						key={replay}
 						selected={selected}
 						select={select}
 						layout={layout}
-						change={change}
+						change={(overlayLayout, merge) => change({ overlayLayout }, merge)}
 						group={group}
 						guides={guides}
 					>
@@ -197,6 +177,8 @@ export default function Editor({
 							sampleWidth={sample.width}
 							video={sample.kind === "video"}
 							replay={playing ? replay : 0}
+							leaving={playing && leaving}
+							onLeft={() => setPlaying(false)}
 						/>
 					</Canvas>
 					<div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -283,17 +265,7 @@ export default function Editor({
 						</div>
 					</details>
 				</div>
-				<Properties
-					selected={selected}
-					select={select}
-					style={layout[selected]}
-					surprise={draft.surpriseOverlay}
-					baseColor={selected === "name" && !draft.surpriseOverlay ? "#ffffff" : draft.textColor}
-					update={(patch, merge) =>
-						change({ ...layout, [selected]: { ...layout[selected], ...patch } }, merge)
-					}
-					reset={() => change({ ...layout, [selected]: { ...defaultPartStyle } })}
-				/>
+				<Properties selected={selected} select={select} values={edited} change={change} />
 			</div>
 			<footer className="flex flex-wrap items-center gap-2 border-t pt-3">
 				<NbButton type="button" size="sm" variant="ghost" onClick={close}>
@@ -310,7 +282,7 @@ export default function Editor({
 					)}
 				</p>
 				<ScreenTestButton test={test} />
-				<FormActions modified={modified} onSave={() => save(layout)} />
+				<FormActions modified={modified} onSave={() => save(edited)} />
 			</footer>
 			{/* The page toaster stays behind this modal. At the top, messages leave Save reachable. */}
 			<SettingsToaster position="top-center" />

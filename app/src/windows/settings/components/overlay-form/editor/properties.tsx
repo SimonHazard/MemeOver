@@ -1,77 +1,84 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { Slider } from "@memeover/ui/components/ui/slider";
-import { DURATION } from "@memeover/ui/lib/motion";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { CLASSIC_LOOK, PART_FIELDS, SURPRISE_LOOK } from "@/shared/built-in-profiles";
 import {
+	defaultPartStyle,
 	type OverlayPart,
 	PART_ALIGNS,
 	PART_FONTS,
 	PART_WEIGHTS,
 	type PartStyle,
 } from "@/shared/overlay-layout";
+import { STYLE_RANGES, type StyleRange } from "@/shared/overlay-style";
+import type { OverlaySettingsValues } from "../schema";
 import { parts } from "./geometry";
 
+const VISIBILITY = {
+	avatar: "avatarVisible",
+	name: "nameVisible",
+	caption: "captionVisible",
+} as const;
+
+type ColorField = Extract<(typeof PART_FIELDS)[OverlayPart][number], `${string}olor`>;
+
+/**
+ * Properties of the selected part. Colors, outlines, visibility and animations are the settings of
+ * the form; place and lettering are stored in `overlayLayout`.
+ */
 export function Properties({
 	selected,
 	select,
-	style,
-	update,
-	reset,
-	baseColor,
-	surprise,
+	values,
+	change,
 }: {
 	selected: OverlayPart;
 	select: (part: OverlayPart) => void;
-	style: PartStyle;
-	update: (patch: Partial<PartStyle>, merge?: boolean) => void;
-	reset: () => void;
-	baseColor: string;
-	surprise: boolean;
+	values: OverlaySettingsValues;
+	change: (patch: Partial<OverlaySettingsValues>, merge?: boolean) => void;
 }) {
 	const { t } = useTranslation();
 	const picking = useRef(false);
 	const adjusting = useRef(false);
-	function range(
-		key:
-			| "x"
-			| "y"
-			| "scale"
-			| "opacity"
-			| "width"
-			| "outline"
-			| "shadow"
-			| "radius"
-			| "enterMs"
-			| "delayMs"
-			| "amplitude"
-			| "exitMs",
-		min: number,
-		max: number,
-		unit = "%",
-		fallback = 0,
+	const style = values.overlayLayout[selected];
+	const look = values.authorStyle === "lettering" ? SURPRISE_LOOK : CLASSIC_LOOK;
+	const shown = selected === "media" ? !style.hidden : values[VISIBILITY[selected]];
+
+	function update(patch: Partial<PartStyle>, merge?: boolean) {
+		change(
+			{ overlayLayout: { ...values.overlayLayout, [selected]: { ...style, ...patch } } },
+			merge,
+		);
+	}
+	function slider(
+		label: string,
+		value: number,
+		[min, max, step, unit]: readonly [number, number, number, string],
+		onChange: (value: number, merge: boolean) => void,
 	) {
 		return (
 			<div className="grid gap-2">
 				<span className="flex justify-between">
-					{t(`editor.${key}`)}
+					{label}
 					<b className="tabular-nums">
-						{style[key] ?? fallback}
-						{unit}
+						{value}
+						{unit === "%" ? unit : ` ${unit}`}
 					</b>
 				</span>
 				<Slider
 					min={min}
 					max={max}
+					step={step}
 					disabled={style.locked}
-					aria-label={t(`editor.${key}`)}
-					value={style[key] ?? fallback}
+					aria-label={label}
+					value={value}
 					// A canceled drag never commits, so each press starts a new undo step too.
 					onPointerDownCapture={() => {
 						adjusting.current = false;
 					}}
-					onValueChange={(value) => {
-						update({ [key]: value }, adjusting.current);
+					onValueChange={(next) => {
+						onChange(next, adjusting.current);
 						adjusting.current = true;
 					}}
 					onValueCommit={() => {
@@ -81,14 +88,36 @@ export function Properties({
 			</div>
 		);
 	}
-	function color(key: "color" | "outlineColor" | "shadowColor", fallback: string) {
+	function range(
+		key: "x" | "y" | "scale" | "opacity" | "width" | "outline" | "shadow" | "radius",
+		min: number,
+		max: number,
+		unit = "%",
+		fallback = 0,
+	) {
+		return slider(t(`editor.${key}`), style[key] ?? fallback, [min, max, 1, unit], (value, merge) =>
+			update({ [key]: value }, merge),
+		);
+	}
+	function setting(name: StyleRange, label: string) {
+		return slider(label, values[name], STYLE_RANGES[name], (value, merge) =>
+			change({ [name]: value }, merge),
+		);
+	}
+	function picker(
+		label: string,
+		value: string,
+		unchanged: boolean,
+		onChange: (color: string, merge?: boolean) => void,
+		reset: () => void,
+	) {
 		return (
 			<div className="flex items-center gap-2">
 				<label className="flex flex-1 items-center justify-between">
-					{t(`editor.${key}`)}
+					{label}
 					<input
 						type="color"
-						value={style[key] || fallback}
+						value={value}
 						onClick={() => {
 							picking.current = false;
 						}}
@@ -96,7 +125,7 @@ export function Properties({
 							picking.current = false;
 						}}
 						onChange={(e) => {
-							update({ [key]: e.target.value }, picking.current);
+							onChange(e.target.value, picking.current);
 							picking.current = true;
 						}}
 					/>
@@ -104,14 +133,39 @@ export function Properties({
 				<button
 					type="button"
 					className="text-xs underline disabled:opacity-40"
-					disabled={!style[key]}
-					onClick={() => update({ [key]: "" })}
+					disabled={unchanged}
+					onClick={reset}
 				>
 					{t("editor.inherit")}
 				</button>
 			</div>
 		);
 	}
+	function partColor(key: "outlineColor" | "shadowColor") {
+		return picker(
+			t(`editor.${key}`),
+			style[key] || "#000000",
+			!style[key],
+			(color, merge) => update({ [key]: color }, merge),
+			() => update({ [key]: "" }),
+		);
+	}
+	function settingColor(name: ColorField, label: string) {
+		return picker(
+			label,
+			values[name],
+			values[name].toLowerCase() === look[name].toLowerCase(),
+			(color, merge) => change({ [name]: color }, merge),
+			() => change({ [name]: look[name] }),
+		);
+	}
+	function reset() {
+		change({
+			...Object.fromEntries(PART_FIELDS[selected].map((name) => [name, look[name]])),
+			overlayLayout: { ...values.overlayLayout, [selected]: { ...defaultPartStyle } },
+		});
+	}
+
 	return (
 		<div className="editor-properties space-y-3">
 			<div className="grid grid-cols-2 gap-2">
@@ -132,9 +186,13 @@ export function Properties({
 				<label>
 					<input
 						type="checkbox"
-						checked={!style.hidden}
+						checked={shown}
 						disabled={style.locked}
-						onChange={() => update({ hidden: !style.hidden })}
+						onChange={() =>
+							selected === "media"
+								? update({ hidden: shown })
+								: change({ [VISIBILITY[selected]]: !shown })
+						}
 					/>{" "}
 					{t("editor.visible")}
 				</label>
@@ -154,7 +212,7 @@ export function Properties({
 				{range("opacity", 0, 100)}
 				{(selected === "name" || selected === "caption") && (
 					<>
-						{color("color", baseColor)}
+						{settingColor(selected === "name" ? "nameColor" : "textColor", t("editor.color"))}
 						<label>
 							{t("editor.font")}
 							<select
@@ -215,25 +273,49 @@ export function Properties({
 								))}
 							</select>
 						</label>
+						{setting(selected === "name" ? "nameOutline" : "captionOutline", t("editor.outline"))}
+						{settingColor(
+							selected === "name" ? "nameOutlineColor" : "captionOutlineColor",
+							t("editor.outlineColor"),
+						)}
 					</>
 				)}
-				{(selected === "avatar" || selected === "media") &&
-					range("radius", 0, 50, "%", selected === "avatar" ? 50 : 3)}
-				{range("outline", 0, 10, " px")}
-				{color("outlineColor", "#000000")}
-				{range("shadow", 0, 30, " px")}
-				{color("shadowColor", "#000000")}
-				{((surprise && selected === "name") || selected === "media") && (
+				{selected === "media" && (
+					<>
+						{setting("mediaRadius", t("editor.radius"))}
+						{range("outline", 0, 10, "px")}
+						{partColor("outlineColor")}
+					</>
+				)}
+				{selected === "avatar" && (
+					<>
+						{range("radius", 0, 50, "%", 50)}
+						{setting("ringWidth", t("display.ring_width"))}
+						{settingColor("ringColor", t("display.ring_color"))}
+						{setting("haloSize", t("display.halo_size"))}
+						{settingColor("haloColor", t("display.halo_color"))}
+					</>
+				)}
+				{range("shadow", 0, 30, "px")}
+				{partColor("shadowColor")}
+				{(selected === "media" || (selected === "name" && values.nameWave)) && (
 					<details className="space-y-2">
 						<summary className="cursor-pointer font-semibold">{t("editor.motion")}</summary>
-						{surprise && (
+						{selected === "name" ? (
 							<>
-								{range("enterMs", 0, 800, " ms", selected === "name" ? 320 : 160)}
-								{range("delayMs", 0, 300, " ms")}
-								{range("amplitude", 0, 100, "%", selected === "name" ? 16 : 98)}
+								{setting("waveMs", t("display.wave_duration"))}
+								{setting("waveHeight", t("display.wave_height"))}
+								{setting("waveDelay", t("display.wave_delay"))}
+							</>
+						) : (
+							<>
+								{values.entrance !== "none" &&
+									setting("entranceMs", t("display.entrance_duration"))}
+								{(values.entrance === "surge" || values.entrance === "bounce") &&
+									setting("entranceScale", t("display.entrance_scale"))}
+								{setting("exitMs", t("display.exit_duration"))}
 							</>
 						)}
-						{selected === "media" && range("exitMs", 0, 800, " ms", DURATION.exit * 1000)}
 					</details>
 				)}
 				<NbButton

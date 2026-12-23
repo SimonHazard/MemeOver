@@ -124,7 +124,7 @@ test.describe("local development overlay", () => {
 		await page.waitForTimeout(2200);
 		await expect(image).toBeVisible();
 		await page.getByRole("button", { name: "Apply display settings" }).click();
-		await expect(page.locator(".surprise-stage").last()).toHaveCSS("opacity", "0.35");
+		await expect(page.locator(".overlay-stage").last()).toHaveCSS("opacity", "0.35");
 		expect((await image.boundingBox())?.width).toBeGreaterThan(before?.width ?? 0);
 		await page.getByRole("button", { name: "Fixed text", exact: true }).click();
 		await expect(page.locator('[data-dev-overlay-sample="text"]')).toContainText(

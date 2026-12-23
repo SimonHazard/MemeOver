@@ -38,25 +38,27 @@ const weightSchema = z
 
 const optionalHexColorSchema = z.string().regex(HEX_OR_EMPTY_REGEX).catch("");
 
+/**
+ * Place and lettering of one part. Colors, text outlines, visibility and animations live in
+ * `OverlayStyle`, so the editor and the form change the same settings.
+ */
 export const partStyleSchema = z.object({
-	radius: bounded(0, 50, 0).optional(),
-	enterMs: bounded(0, 800, 160).optional(),
-	delayMs: bounded(0, 300, 0).optional(),
-	amplitude: bounded(0, 100, 0).optional(),
-	exitMs: bounded(0, 800, 130).optional(),
+	/** Avatar only, in % of its size. Round when absent. */
+	radius: bounded(0, 50, 50).optional(),
 	x: bounded(-100, 100, 0),
 	y: bounded(-100, 100, 0),
 	scale: bounded(10, 400, 100),
 	opacity: bounded(0, 100, 100),
+	/** Media only. The other parts have their own visibility setting. */
 	hidden: z.boolean().catch(false),
 	locked: z.boolean().catch(false),
 	width: bounded(10, 200, 100),
 	font: z.enum(PART_FONTS).catch("inherit"),
 	weight: weightSchema,
-	color: optionalHexColorSchema,
+	/** Media only, in px. */
+	outline: bounded(0, 10, 0),
 	outlineColor: optionalHexColorSchema,
 	shadowColor: optionalHexColorSchema,
-	outline: bounded(0, 10, 0),
 	shadow: bounded(0, 30, 0),
 	align: z.enum(PART_ALIGNS).catch("inherit"),
 	lineHeight: lineHeightSchema,
@@ -96,28 +98,8 @@ export function normalizeOverlayLayout(value: unknown): OverlayLayout {
 }
 
 export function isDefaultPartStyle(part: PartStyle): boolean {
-	return (
-		part.radius === undefined &&
-		part.enterMs === undefined &&
-		part.delayMs === undefined &&
-		part.amplitude === undefined &&
-		part.exitMs === undefined &&
-		part.x === defaultPartStyle.x &&
-		part.y === defaultPartStyle.y &&
-		part.scale === defaultPartStyle.scale &&
-		part.opacity === defaultPartStyle.opacity &&
-		part.hidden === defaultPartStyle.hidden &&
-		part.locked === defaultPartStyle.locked &&
-		part.width === defaultPartStyle.width &&
-		part.font === defaultPartStyle.font &&
-		part.weight === defaultPartStyle.weight &&
-		part.color === defaultPartStyle.color &&
-		part.outlineColor === defaultPartStyle.outlineColor &&
-		part.shadowColor === defaultPartStyle.shadowColor &&
-		part.outline === defaultPartStyle.outline &&
-		part.shadow === defaultPartStyle.shadow &&
-		part.align === defaultPartStyle.align &&
-		part.lineHeight === defaultPartStyle.lineHeight
+	return (Object.keys(part) as (keyof PartStyle)[]).every(
+		(key) => part[key] === defaultPartStyle[key],
 	);
 }
 
@@ -134,27 +116,16 @@ export function withoutOffsets(layout: OverlayLayout): OverlayLayout {
 /** Scales pixel-based layout properties (outline, shadow) for a browser source at another resolution. */
 export function scaleOverlayLayoutPixels(layout: OverlayLayout, scale: number): OverlayLayout {
 	if (scale === 1) return layout;
+	const scaled = (part: PartStyle): PartStyle => ({
+		...part,
+		outline: part.outline * scale,
+		shadow: part.shadow * scale,
+	});
 	return {
-		media: {
-			...layout.media,
-			outline: layout.media.outline * scale,
-			shadow: layout.media.shadow * scale,
-		},
-		avatar: {
-			...layout.avatar,
-			outline: layout.avatar.outline * scale,
-			shadow: layout.avatar.shadow * scale,
-		},
-		name: {
-			...layout.name,
-			outline: layout.name.outline * scale,
-			shadow: layout.name.shadow * scale,
-		},
-		caption: {
-			...layout.caption,
-			outline: layout.caption.outline * scale,
-			shadow: layout.caption.shadow * scale,
-		},
+		media: scaled(layout.media),
+		avatar: scaled(layout.avatar),
+		name: scaled(layout.name),
+		caption: scaled(layout.caption),
 	};
 }
 
@@ -202,11 +173,10 @@ function combineOffset(base: string | undefined, offset: number, unit: string): 
 		: `calc(${base} - ${Math.abs(offset)}${unit})`;
 }
 
+/** Translate already applied by the stylesheet, which an inline one replaces. */
 export interface BaseTranslate {
 	x?: string;
 	y?: string;
-	/** Emit translate even when x and y are 0 (used when a dynamic base override replaces CSS positioning). */
-	force?: boolean;
 }
 
 export function buildPartTranslate(
@@ -215,139 +185,65 @@ export function buildPartTranslate(
 	units: OverlayLayoutUnits,
 	base?: BaseTranslate,
 ): string | undefined {
-	if (x === 0 && y === 0 && !base?.force) return undefined;
+	if (x === 0 && y === 0) return undefined;
 	return `${combineOffset(base?.x, x, units.vw)} ${combineOffset(base?.y, y, units.vh)}`;
 }
 
-function buildDropShadowArgs(
-	shadow: number,
-	shadowColor: string,
-	units: OverlayLayoutUnits,
-): string {
-	const color = shadowColor || DEFAULT_SHADOW_COLOR;
-	const yOffset = roundPx(shadow * 0.2);
-	return `0 ${units.px(yOffset)} ${units.px(shadow)} ${color}`;
+function dropShadow({ shadow, shadowColor }: PartStyle, units: OverlayLayoutUnits): string {
+	return `0 ${units.px(roundPx(shadow * 0.2))} ${units.px(shadow)} ${shadowColor || DEFAULT_SHADOW_COLOR}`;
 }
 
-export interface BoxPartStyleOptions {
-	baseTranslate?: BaseTranslate;
-	/** Applied only when outline > 0 so the outline follows rounded media or avatars. */
-	outlineRadius?: string;
-	/** CSS custom property to recolor when outlineColor is set (e.g. "--ring-color"). */
-	ringColorVar?: string;
-	/** Keeps media players mounted so load, timer and audio playback keep working while visually hidden. */
-	hideWithVisibility?: boolean;
+function buildPlacement(
+	part: PartStyle,
+	units: OverlayLayoutUnits,
+	base?: BaseTranslate,
+): CSSProperties {
+	const style: CSSProperties = {};
+	const translate = buildPartTranslate(part.x, part.y, units, base);
+	if (translate !== undefined) style.translate = translate;
+	if (part.scale !== 100) style.scale = String(part.scale / 100);
+	if (part.opacity !== 100) style.opacity = part.opacity / 100;
+	return style;
 }
 
 /**
- * Style overrides for box parts (media, avatar). Returns an empty object when the part is
- * neutral so default rendering and existing transform animations stay untouched.
+ * Style overrides for the media and the avatar. Empty when the part is neutral, so the default
+ * rendering and the entrance animations stay untouched.
  */
 export function buildBoxPartStyle(
 	part: PartStyle,
 	units: OverlayLayoutUnits,
-	options?: BoxPartStyleOptions,
+	/** Corners of the content, so the outline follows them. */
+	outlineRadius?: string,
 ): CSSProperties {
-	const style: CSSProperties & Record<string, string | number | undefined> = {};
-	const translate = buildPartTranslate(part.x, part.y, units, options?.baseTranslate);
-	if (translate !== undefined) style.translate = translate;
-	if (part.scale !== 100) style.scale = String(part.scale / 100);
-	if (part.opacity !== 100) style.opacity = part.opacity / 100;
-	if (part.hidden && options?.hideWithVisibility) style.visibility = "hidden";
+	const style = buildPlacement(part, units);
 	if (part.outline > 0) {
 		style.outline = `${units.px(part.outline)} solid ${part.outlineColor || "#000000"}`;
-		if (options?.outlineRadius) style.borderRadius = options.outlineRadius;
+		if (outlineRadius) style.borderRadius = outlineRadius;
 	}
-	if (part.outlineColor && options?.ringColorVar) {
-		style[options.ringColorVar] = part.outlineColor;
-	}
-	if (part.shadow > 0) {
-		style.filter = `drop-shadow(${buildDropShadowArgs(part.shadow, part.shadowColor, units)})`;
-	}
-	if (part.radius !== undefined) {
-		style.borderRadius = `${part.radius}%`;
-		style["--part-radius"] = style.borderRadius;
-	}
-	if (part.enterMs !== undefined) style["--zoom-duration"] = `${part.enterMs}ms`;
-	if (part.delayMs !== undefined) style["--zoom-delay"] = `${part.delayMs}ms`;
-	if (part.amplitude !== undefined) style["--zoom-from"] = String(1 - part.amplitude / 100);
+	if (part.shadow > 0) style.filter = `drop-shadow(${dropShadow(part, units)})`;
 	return style;
 }
 
-export interface TextPartStyleOptions {
-	baseTranslate?: BaseTranslate;
-	/** Inherited CSS text-shadow in Classic mode (e.g. 4-directional black caption outline). */
-	defaultTextShadow?: string;
-	/** Default stroke color when outline > 0 and outlineColor is empty. */
-	defaultOutlineColor?: string;
-	/** When true, outlineColor alone recolors Surprise's inherited --outline-color variable. */
-	surpriseOutline?: boolean;
-	/** When true, shadowColor alone recolors Surprise's inherited 0.045em drop shadow. */
-	surpriseTextShadow?: boolean;
-}
-
-/**
- * Style overrides for text parts (name, caption). Returns an empty object when the part is
- * neutral so default rendering and existing animations stay untouched.
- */
+/** Style overrides for the name and the caption. Empty when the part is neutral. */
 export function buildTextPartStyle(
 	part: PartStyle,
 	units: OverlayLayoutUnits,
-	options?: TextPartStyleOptions,
+	base?: BaseTranslate,
 ): CSSProperties {
-	const style: CSSProperties & Record<string, string | number | undefined> = {};
-	const translate = buildPartTranslate(part.x, part.y, units, options?.baseTranslate);
-	if (translate !== undefined) style.translate = translate;
-	if (part.scale !== 100) style.scale = String(part.scale / 100);
-	if (part.opacity !== 100) style.opacity = part.opacity / 100;
+	const style: CSSProperties & { "--part-shadow"?: string } = buildPlacement(part, units, base);
 	if (part.font !== "inherit") style.fontFamily = PART_FONT_STACK[part.font];
 	if (part.weight !== 0) style.fontWeight = part.weight;
-	if (part.color) style.color = part.color;
 	if (part.align !== "inherit") style.textAlign = part.align;
 	if (part.lineHeight !== 0) style.lineHeight = part.lineHeight;
-
-	if (part.outline > 0) {
-		const outlineColor = part.outlineColor || options?.defaultOutlineColor || "#000000";
-		style.paintOrder = "stroke fill";
-		style.WebkitTextStroke = `${units.px(part.outline)} ${outlineColor}`;
-		if (options?.surpriseOutline) style["--outline-color"] = outlineColor;
-		if (part.shadow > 0) {
-			style.textShadow = buildDropShadowArgs(part.shadow, part.shadowColor, units);
-		} else if (part.shadowColor && options?.surpriseTextShadow) {
-			style.textShadow = `0 0.045em 0.05em ${part.shadowColor}`;
-		} else if (options?.defaultTextShadow) {
-			style.textShadow = "none";
-		}
-	} else {
-		if (part.outlineColor && options?.surpriseOutline) {
-			style["--outline-color"] = part.outlineColor;
-		}
-		if (options?.surpriseTextShadow) {
-			if (part.shadow > 0) {
-				style.textShadow = buildDropShadowArgs(part.shadow, part.shadowColor, units);
-			} else if (part.shadowColor) {
-				style.textShadow = `0 0.045em 0.05em ${part.shadowColor}`;
-			}
-		} else {
-			let baseShadow = options?.defaultTextShadow;
-			if (baseShadow) {
-				if (part.outlineColor) {
-					baseShadow = baseShadow.replace(/#000/g, part.outlineColor);
-				}
-				if (part.shadowColor && part.shadow === 0) {
-					baseShadow = baseShadow.replace(/rgba\(0,0,0,0\.9\)/g, part.shadowColor);
-				}
-			}
-			if (part.shadow > 0) {
-				const drop = buildDropShadowArgs(part.shadow, part.shadowColor, units);
-				style.textShadow = baseShadow ? `${baseShadow}, ${drop}` : drop;
-			} else if (baseShadow && (part.outlineColor || part.shadowColor)) {
-				style.textShadow = baseShadow;
-			}
-		}
-	}
-
-	if (part.enterMs !== undefined) style["--wave-duration"] = `${part.enterMs}ms`;
-	if (part.amplitude !== undefined) style["--wave-rise"] = `${part.amplitude / 100}em`;
+	// Added to the outline by `.overlay-outline`, which would otherwise lose its own shadows.
+	if (part.shadow > 0) style["--part-shadow"] = dropShadow(part, units);
 	return style;
+}
+
+/** A width or an alignment needs a fixed box: the text otherwise hugs its content. */
+export function buildTextPartWidth(part: PartStyle, width: string): CSSProperties {
+	if (part.width === 100 && part.align === "inherit") return {};
+	const fixed = `calc((${width}) * ${part.width / 100})`;
+	return { width: fixed, maxWidth: fixed };
 }

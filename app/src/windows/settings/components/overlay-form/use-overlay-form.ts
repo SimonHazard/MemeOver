@@ -10,6 +10,9 @@ import { OVERLAY_PROFILE_FIELDS, type OverlayProfileSettings, type Settings } fr
 import { useAppForm } from "./form-hook";
 import { extractDefaults, type OverlaySettingsValues } from "./schema";
 
+const isSurprise = ({ authorStyle }: Pick<Settings, "authorStyle">) =>
+	authorStyle === SURPRISE_LOOK.authorStyle;
+
 export function useOverlayForm(initialData: Settings) {
 	const queryClient = useQueryClient();
 	const { t } = useTranslation();
@@ -24,7 +27,7 @@ export function useOverlayForm(initialData: Settings) {
 			...s,
 			...values,
 			// Applying the look answers the offer, from the banner or from the profiles.
-			offerSurpriseOverlay: s.offerSurpriseOverlay && !values.surpriseOverlay,
+			offerSurpriseOverlay: s.offerSurpriseOverlay && !isSurprise(values),
 		}));
 	}
 
@@ -45,7 +48,7 @@ export function useOverlayForm(initialData: Settings) {
 		mutationFn: async (values: OverlaySettingsValues) => {
 			const previous = form.state.values;
 			// The Classic profile always restores the display used before Surprise.
-			if (values.surpriseOverlay && !previous.surpriseOverlay) {
+			if (isSurprise(values) && !isSurprise(previous)) {
 				await backupClassicOverlay(previous, true);
 				void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
 			}

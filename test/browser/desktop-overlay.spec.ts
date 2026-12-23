@@ -2,9 +2,10 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
+import { SURPRISE_LOOK } from "../../app/src/shared/built-in-profiles";
 import { CURRENT_SCHEMA_VERSION, DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
-import { checkVideoStyleChange, timedVideo } from "./video-style";
+import { checkVideoStyleChange, lookOf, timedVideo } from "./video-style";
 
 // The desktop side of the browser source feature, on the real overlay.html: what the stream's
 // sound controls and failure notice do on the streamer's own screen.
@@ -135,7 +136,7 @@ test("the settings play both Memo samples on the desktop without storing history
 		}
 		await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(640);
 		displayed.add(await image.getAttribute("src"));
-		await expect(overlay.locator(".surprise-stage")).toHaveCSS("opacity", "0.64");
+		await expect(overlay.locator(".overlay-stage")).toHaveCSS("opacity", "0.64");
 		const bounds = await image.boundingBox();
 		expect(bounds).not.toBeNull();
 		// 35 % of the 800px side, on the media's largest dimension. The entrance scales the bounds.
@@ -529,15 +530,15 @@ test("the overlay restores tray and source controls without a settings window", 
 test("desktop keeps the playing video and timer on style changes", async ({ page }) => {
 	await page.clock.install();
 	await openOverlay(page, timedVideo, { ...media, text: "Caption" });
-	await checkVideoStyleChange(page, async (surpriseOverlay) => {
+	await checkVideoStyleChange(page, async (surprise) => {
 		await emit(
 			page,
 			"settings-changed",
 			savedSettings({
 				...timedVideo,
-				volume: surpriseOverlay ? 20 : 80,
-				surpriseOverlay,
-				bgEnabled: surpriseOverlay,
+				...lookOf(surprise),
+				volume: surprise ? 20 : 80,
+				bgEnabled: surprise,
 				textPosition: "overlay-top",
 			}),
 		);
@@ -557,16 +558,17 @@ test("surprise shows a slow image, its author and its caption before it finishes
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 	const { port } = server.address() as AddressInfo;
-	await openOverlay(
-		page,
-		{ surpriseOverlay: true },
-		{ ...media, media_url: `http://127.0.0.1:${port}/`, media_type: "image", text: "Caption" },
-	);
-	await expect(page.locator(".surprise-name")).toBeVisible();
+	await openOverlay(page, SURPRISE_LOOK, {
+		...media,
+		media_url: `http://127.0.0.1:${port}/`,
+		media_type: "image",
+		text: "Caption",
+	});
+	await expect(page.locator(".overlay-author-name")).toBeVisible();
 	await expect(page.getByText("Caption", { exact: true })).toBeVisible();
-	const image = page.locator(".surprise-media img");
+	const image = page.locator(".overlay-media img");
 	await expect(image).toBeVisible();
-	const frame = page.locator(".surprise-media");
+	const frame = page.locator(".overlay-media");
 	await expect(frame).not.toHaveAttribute("data-enter");
 	finish();
 	await expect(frame).toHaveAttribute("data-enter");
@@ -574,9 +576,9 @@ test("surprise shows a slow image, its author and its caption before it finishes
 });
 
 test("surprise shows the author and caption of a video without a picture", async ({ page }) => {
-	await openOverlay(page, { surpriseOverlay: true }, { ...media, text: "Caption" });
+	await openOverlay(page, SURPRISE_LOOK, { ...media, text: "Caption" });
 	await page.locator("video").dispatchEvent("loadeddata");
-	await expect(page.locator(".surprise-name")).toBeVisible();
+	await expect(page.locator(".overlay-author-name")).toBeVisible();
 	await expect(page.getByText("Caption", { exact: true })).toBeVisible();
 });
 
@@ -596,10 +598,10 @@ test("the media keeps the same size in the classic and surprise looks", async ({
 		[160, 90, 60, [160, 90]],
 	] as const) {
 		const media_url = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'></svg>`;
-		for (const surpriseOverlay of [false, true]) {
+		for (const surprise of [false, true]) {
 			await openOverlay(
 				page,
-				{ surpriseOverlay, mediaSize, mediaOpacity: 40 },
+				{ ...lookOf(surprise), mediaSize, mediaOpacity: 40 },
 				{ ...picture, media_url, text: "A long caption that wraps. ".repeat(4) },
 			);
 			const image = page.locator('img[draggable="false"]');
@@ -608,24 +610,19 @@ test("the media keeps the same size in the classic and surprise looks", async ({
 			const size = await image.evaluate((el: HTMLElement) => [el.offsetWidth, el.offsetHeight]);
 			expect(Math.abs(size[0] - expected[0])).toBeLessThanOrEqual(1);
 			expect(Math.abs(size[1] - expected[1])).toBeLessThanOrEqual(1);
-			if (!surpriseOverlay) continue;
 			// The author and the caption fade with the media and the caption stays within the size.
-			await expect(page.locator(".surprise-stage")).toHaveCSS("opacity", "0.4");
+			await expect(page.locator(".overlay-stage")).toHaveCSS("opacity", "0.4");
 			await expect(image).toHaveCSS("opacity", "1");
-			const caption = await page.locator(".surprise-caption").boundingBox();
+			const caption = await page.locator(".overlay-caption").boundingBox();
 			expect(caption?.width).toBeLessThanOrEqual((mediaSize / 100) * 720 + 1);
 		}
 	}
 });
 
 test("surprise keeps right-to-left names in one piece", async ({ page }) => {
-	await openOverlay(
-		page,
-		{ surpriseOverlay: true },
-		{ ...picture, author_display_name: "محمد عبد الله" },
-	);
-	await expect(page.locator(".surprise-name")).toHaveText("محمد عبد الله");
-	await expect(page.locator(".surprise-name > span")).toHaveCount(0);
+	await openOverlay(page, SURPRISE_LOOK, { ...picture, author_display_name: "محمد عبد الله" });
+	await expect(page.locator(".overlay-author-name")).toHaveText("محمد عبد الله");
+	await expect(page.locator(".overlay-author-name > span")).toHaveCount(0);
 });
 
 for (const [position, positionOffsetX] of [
@@ -636,10 +633,10 @@ for (const [position, positionOffsetX] of [
 	test(`surprise keeps a long caption on screen with an offset (${position})`, async ({ page }) => {
 		await openOverlay(
 			page,
-			{ surpriseOverlay: true, position, positionOffsetX },
+			{ ...SURPRISE_LOOK, position, positionOffsetX },
 			{ ...picture, text: "A long caption that fills the whole width. ".repeat(4) },
 		);
-		const caption = page.locator(".surprise-caption");
+		const caption = page.locator(".overlay-caption");
 		await expect(caption).toBeVisible();
 		await expect(caption).toBeInViewport({ ratio: 1 });
 	});
@@ -658,12 +655,12 @@ for (const [position, positionOffsetX] of [
 		for (const name of ["Streamer", "Jean-Christophe Magnifique"]) {
 			await openOverlay(
 				page,
-				{ surpriseOverlay: true, position, positionOffsetX },
+				{ ...SURPRISE_LOOK, position, positionOffsetX },
 				{ ...picture, author_display_name: name },
 			);
-			const label = page.locator(".surprise-name");
+			const label = page.locator(".overlay-author-name");
 			await expect(label).toBeVisible();
-			await expect(page.locator(".surprise-author")).toBeInViewport({ ratio: 1 });
+			await expect(page.locator(".overlay-author")).toBeInViewport({ ratio: 1 });
 			expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 		}
 	});

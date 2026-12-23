@@ -21,13 +21,11 @@ describe("browser source live controls", () => {
 			...createDefaultOverlayLayout(),
 			media: {
 				...defaultPartStyle,
-				radius: 0,
-				enterMs: 0,
-				delayMs: 35,
-				amplitude: 70,
-				exitMs: 300,
+				outline: 4,
+				hidden: true,
 			},
-			name: { ...defaultPartStyle, x: -5, y: 10, font: "Arial" as const, color: "#ff00ff" },
+			name: { ...defaultPartStyle, x: -5, y: 10, font: "Arial" as const },
+			avatar: { ...defaultPartStyle, radius: 0 },
 		};
 		const value = encodeSourceControls({
 			profile: {

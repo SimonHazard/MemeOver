@@ -51,7 +51,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 		await page.goto(fixture);
 		await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
 		const triggers = page.locator("[data-overlay-section]");
-		await expect(triggers).toHaveCount(6);
+		await expect(triggers).toHaveCount(9);
 		await page.evaluate(() => document.fonts.ready);
 		const offsets = await triggers.evaluateAll((buttons) =>
 			buttons.map((button) => {
@@ -67,7 +67,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 		const firstCard = page.locator(".memo-display-fields > [data-slot='card']").first();
 		const placement = page.getByRole("button", { name: fr.display.group_placement, exact: true });
 		const nextCard = page.locator("[data-slot='card']").filter({
-			has: page.getByRole("button", { name: fr.display.group_types, exact: true }),
+			has: page.getByRole("button", { name: fr.display.group_author, exact: true }),
 		});
 		for (const { trigger, card, direction } of [
 			{ trigger: dismiss, card: firstCard, direction: -1 },
@@ -285,12 +285,12 @@ test("overlay sections remember their state for the window session and navigatio
 	const types = page.getByRole("button", { name: en.display.group_types, exact: true });
 	const timing = page.getByRole("button", { name: en.display.group_timing, exact: true });
 	await expect(placement).toHaveAttribute("aria-expanded", "true");
-	await expect(closed).toHaveCount(5);
+	await expect(closed).toHaveCount(8);
 	await placement.press("Enter");
 	await expect(placement).toHaveAttribute("aria-expanded", "false");
 	await types.click();
 	await timing.click();
-	await expect(closed).toHaveCount(4);
+	await expect(closed).toHaveCount(7);
 	// The page grows while the sections open.
 	await expect
 		.poll(() =>
@@ -308,7 +308,7 @@ test("overlay sections remember their state for the window session and navigatio
 	await page.reload();
 	await overlay.click();
 	await expect(placement).toHaveAttribute("aria-expanded", "true");
-	await expect(closed).toHaveCount(5);
+	await expect(closed).toHaveCount(8);
 });
 
 test("wide French layouts align the Stream and server cards and balance the Overlay columns", async ({
@@ -605,14 +605,15 @@ test("the preview sample follows the draft before it is saved", async ({ page })
 	// At 60%, the media box still fits: only the author and caption around it are cut.
 	await slider(en.display.size).press("Home");
 	for (let step = 0; step < 50; step++) await slider(en.display.size).press("ArrowRight");
-	await button(en.display.group_appearance).click();
+	await button(en.display.group_text).click();
 	await button(en.display.textPos_below).click();
 	await slider(en.display.offsetY).press("End");
 	await expect(offscreen).toBeVisible();
 	await button(en.display.reset_offset).click();
 
-	// The opacity fades the whole Surprise group, lettering included.
-	const group = stage.locator(".surprise-stage");
+	// The opacity fades the whole group, lettering included.
+	await button(en.display.group_appearance).click();
+	const group = stage.locator(".overlay-stage");
 	await expect(group).toHaveCSS("opacity", "1");
 	await slider(en.display.opacity).press("Home");
 	await expect(group).toHaveCSS("opacity", "0");

@@ -1,16 +1,8 @@
-import { type CSSProperties, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { emojiUrl, parseInlineEmojis } from "@/shared/helpers";
-import {
-	buildPartTranslate,
-	buildTextPartStyle,
-	defaultPartStyle,
-	OVERLAY_LIVE_UNITS,
-	type PartStyle,
-} from "@/shared/overlay-layout";
-
-// Shadow values: 4 directional black outlines + a soft drop shadow for depth
-const TEXT_SHADOW =
-	"-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 8px rgba(0,0,0,0.9)";
+import { buildTextPartStyle, OVERLAY_LIVE_UNITS } from "@/shared/overlay-layout";
+import type { Settings } from "@/shared/types";
+import { outlineStyle } from "./overlay-author";
 
 const MIN_FONT_PX = 12;
 
@@ -52,36 +44,21 @@ export function InlineText({
 interface TextDisplayProps {
 	text: string;
 	width: string;
-	/** Desired font size in pixels. May be auto-reduced if the text doesn't fit. */
-	textSize: number;
-	textColor: string;
-	partStyle?: PartStyle;
+	/** `textSize` may be auto-reduced if the text doesn't fit. */
+	settings: Pick<
+		Settings,
+		"textSize" | "textColor" | "captionOutline" | "captionOutlineColor" | "overlayLayout"
+	>;
 }
 
-export function TextDisplay({
-	text,
-	width,
-	textSize,
-	textColor,
-	partStyle = defaultPartStyle,
-}: TextDisplayProps) {
+export function TextDisplay({ text, width, settings }: TextDisplayProps) {
+	const { textSize, textColor, captionOutline, captionOutlineColor, overlayLayout } = settings;
+	const part = overlayLayout.caption;
+	// The box carries the place and the paragraph the lettering, so measuring ignores the scale.
+	const { translate, scale, opacity, ...lettering } = buildTextPartStyle(part, OVERLAY_LIVE_UNITS);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const measureRef = useRef<HTMLSpanElement>(null);
 	const [fontSize, setFontSize] = useState<number>(textSize);
-	const effectiveWidth =
-		partStyle.width === 100 ? width : `calc(${width} * ${partStyle.width / 100})`;
-	const translate = buildPartTranslate(partStyle.x, partStyle.y, OVERLAY_LIVE_UNITS);
-	const containerStyle: CSSProperties = {
-		width: effectiveWidth,
-		...(translate !== undefined ? { translate } : {}),
-		...(partStyle.scale !== 100 ? { scale: String(partStyle.scale / 100) } : {}),
-		...(partStyle.opacity !== 100 ? { opacity: partStyle.opacity / 100 } : {}),
-	};
-	const textOverrides = buildTextPartStyle(
-		{ ...partStyle, x: 0, y: 0, scale: 100, opacity: 100 },
-		OVERLAY_LIVE_UNITS,
-		{ defaultTextShadow: TEXT_SHADOW },
-	);
 
 	useLayoutEffect(() => {
 		const container = containerRef.current;
@@ -108,7 +85,7 @@ export function TextDisplay({
 
 		recalculate();
 
-		// Recalculate when the container or measured text changes size (e.g. mediaSize, font or weight changes)
+		// The box follows the media size, and the measured text its font and weight.
 		const observer = new ResizeObserver(recalculate);
 		observer.observe(container);
 		observer.observe(measure);
@@ -116,7 +93,17 @@ export function TextDisplay({
 	}, [textSize]);
 
 	return (
-		<div ref={containerRef} data-overlay-part="caption" style={containerStyle} className="relative">
+		<div
+			ref={containerRef}
+			data-overlay-part="caption"
+			style={{
+				width: part.width === 100 ? width : `calc(${width} * ${part.width / 100})`,
+				translate,
+				scale,
+				opacity,
+			}}
+			className="relative"
+		>
 			{/* Hidden single-line span used to measure the text's natural width at base size */}
 			<div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none">
 				<span
@@ -124,16 +111,21 @@ export function TextDisplay({
 					className="absolute invisible whitespace-nowrap font-bold"
 					style={{
 						fontSize: textSize,
-						...(textOverrides.fontFamily ? { fontFamily: textOverrides.fontFamily } : {}),
-						...(textOverrides.fontWeight ? { fontWeight: textOverrides.fontWeight } : {}),
+						fontFamily: lettering.fontFamily,
+						fontWeight: lettering.fontWeight,
 					}}
 				>
 					<InlineText text={text} emojiHeight={`${textSize * 1.2}px`} />
 				</span>
 			</div>
 			<p
-				style={{ textShadow: TEXT_SHADOW, fontSize, color: textColor, ...textOverrides }}
-				className="font-bold text-center leading-snug px-4 line-clamp-4 overflow-hidden"
+				style={{
+					fontSize,
+					color: textColor,
+					...outlineStyle(captionOutline, captionOutlineColor),
+					...lettering,
+				}}
+				className="overlay-outline font-bold text-center leading-snug px-4 line-clamp-4 overflow-hidden"
 			>
 				<InlineText text={text} emojiHeight={`${fontSize * 1.2}px`} />
 			</p>

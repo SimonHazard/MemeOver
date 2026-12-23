@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ConfirmActionButton } from "@/components/confirm-action-button";
 import { AnimatedList } from "@/components/motion/animated-list";
-import { withBuiltInProfiles } from "@/shared/built-in-profiles";
+import { isProfileInUse, withBuiltInProfiles } from "@/shared/built-in-profiles";
 import {
 	pickOverlayProfileSettings,
 	resolveOverlayProfileSettings,
@@ -113,12 +113,20 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 
 	const applyMutation = useMutation({
 		mutationFn: async (profile: OverlayProfile) => {
-			await onApplyProfile(resolveOverlayProfileSettings(profile.settings, currentSettings));
-			return profile;
+			const before = currentSettings;
+			await onApplyProfile(resolveOverlayProfileSettings(profile.settings, before));
+			return { profile, before };
 		},
-		onSuccess: (profile) => {
+		onSuccess: ({ profile, before }) => {
 			onApplied();
-			toast.success(t("toast.profileApplied", { name: profile.name }));
+			toast.success(t("toast.profileApplied", { name: profile.name }), {
+				duration: 10_000,
+				action: {
+					label: t("toast.profileUndo"),
+					// The mutation behind it already reports a failure.
+					onClick: () => void onApplyProfile(before).catch(() => {}),
+				},
+			});
 		},
 		onError: () => toast.error(t("toast.profileApplyError")),
 	});
@@ -128,12 +136,10 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 		{
 			profile: { ...surprise, name: t("display.surprise") },
 			hint: t("display.surprise_profile_hint"),
-			used: currentSettings.surpriseOverlay,
 		},
 		{
 			profile: classic,
 			hint: t(classic.updatedAt ? "display.classic_saved_hint" : "display.classic_hint"),
-			used: !currentSettings.surpriseOverlay,
 		},
 	];
 	const trimmedName = profileName.trim();
@@ -171,36 +177,40 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 				<h3 id="built-in-profiles" className="font-display text-xs tracking-wide">
 					{t("display.profile_built_in")}
 				</h3>
-				{builtIn.map(({ profile, hint, used }) => (
-					<div
-						key={profile.id}
-						className="flex flex-wrap items-center gap-3 rounded-md border bg-background/60 p-3"
-					>
-						<div className="min-w-48 flex-1">
-							<p className="flex flex-wrap items-center gap-2 font-medium">
-								{profile.name}
-								{used && (
-									<span className="rounded-full border border-foreground px-2 text-xs">
-										{t("display.profile_current_style")}
-									</span>
-								)}
-							</p>
-							<p className="text-xs text-muted-foreground">{hint}</p>
+				<p className="text-xs text-muted-foreground">{t("display.profile_built_in_hint")}</p>
+				{builtIn.map(({ profile, hint }) => {
+					const used = isProfileInUse(profile, currentSettings);
+					return (
+						<div
+							key={profile.id}
+							className="flex flex-wrap items-center gap-3 rounded-md border bg-background/60 p-3"
+						>
+							<div className="min-w-48 flex-1">
+								<p className="flex flex-wrap items-center gap-2 font-medium">
+									{profile.name}
+									{used && (
+										<span className="rounded-full border border-foreground px-2 text-xs">
+											{t("display.profile_current_style")}
+										</span>
+									)}
+								</p>
+								<p className="text-xs text-muted-foreground">{hint}</p>
+							</div>
+							{!used && (
+								<NbButton
+									type="button"
+									size="sm"
+									disabled={isBusy || profilesQuery.isPending}
+									aria-label={t("display.profile_apply_named", { name: profile.name })}
+									onClick={() => applyMutation.mutate(profile)}
+								>
+									<Check data-icon="inline-start" aria-hidden="true" />
+									{t("display.profile_apply")}
+								</NbButton>
+							)}
 						</div>
-						{!used && (
-							<NbButton
-								type="button"
-								size="sm"
-								disabled={isBusy || profilesQuery.isPending}
-								aria-label={t("display.profile_apply_named", { name: profile.name })}
-								onClick={() => applyMutation.mutate(profile)}
-							>
-								<Check data-icon="inline-start" aria-hidden="true" />
-								{t("display.profile_apply")}
-							</NbButton>
-						)}
-					</div>
-				))}
+					);
+				})}
 			</section>
 
 			<Separator />

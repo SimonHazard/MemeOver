@@ -15,12 +15,15 @@ import {
 	AlignStartHorizontal,
 	PanelBottom,
 	PanelTop,
+	SquareSplitVertical,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
+import { STYLE_RANGES } from "@/shared/overlay-style";
 import type { TextPosition } from "@/shared/types";
 import { DEFAULT_SETTINGS } from "@/shared/types";
-import { ColorPicker } from "../../color-picker";
+import { ColorField, FieldGroup, SliderField, SwitchField } from "../components/fields";
+import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
 const TEXT_SIZE_MIN = 12;
@@ -40,23 +43,19 @@ const TEXT_POSITIONS: ReadonlyArray<{
 		labelKey: "display.textPos_overlay_middle",
 	},
 	{ value: "overlay-bottom", icon: PanelBottom, labelKey: "display.textPos_overlay_bottom" },
+	{ value: "overlay-edge", icon: SquareSplitVertical, labelKey: "display.textPos_overlay_edge" },
 ];
 
 function clampTextSize(n: number): number {
 	return Math.max(TEXT_SIZE_MIN, Math.min(TEXT_SIZE_MAX, Math.round(n)));
 }
 
-/** Caption and message text, grouped with the media appearance. */
-export function TextFields() {
+export function TextSection() {
 	const form = useOverlayFormContext();
 	const { t } = useTranslation();
 
 	return (
-		<div className="space-y-5 border-y border-border py-4">
-			<div className="space-y-1">
-				<h3 className="font-display text-sm tracking-wide">{t("display.group_text")}</h3>
-				<p className="text-xs text-muted-foreground">{t("display.group_text_hint")}</p>
-			</div>
+		<OverlaySection name="text">
 			{/* Text size — slider + numeric input */}
 			<form.Field name="textSize">
 				{(field) => (
@@ -100,72 +99,71 @@ export function TextFields() {
 				)}
 			</form.Field>
 
-			{/* Text position relative to media */}
-			<form.Field name="textPosition">
-				{(field) => (
-					<div className="space-y-3">
-						<Label className="font-display tracking-wide text-xs">
-							{t("display.textPosition")}
-						</Label>
-						<TooltipProvider delay={150}>
-							<ToggleGroup
-								value={[field.state.value]}
-								onValueChange={([next]) => {
-									if (next) field.handleChange(next);
-								}}
-								spacing={1.5}
-								className="justify-start"
-							>
-								{TEXT_POSITIONS.map(({ value, icon: Icon, labelKey }) => {
-									const label = t(labelKey);
-									return (
-										<Tooltip key={value}>
-											<TooltipTrigger
-												render={
-													<ToggleGroupItem
-														value={value}
-														size="sm"
-														className={NB_TOGGLE_ITEM}
-														aria-label={label}
-													/>
-												}
-											>
-												<Icon className="h-4 w-4" />
-											</TooltipTrigger>
-											<TooltipContent side="bottom">{label}</TooltipContent>
-										</Tooltip>
-									);
-								})}
-							</ToggleGroup>
-						</TooltipProvider>
-					</div>
-				)}
-			</form.Field>
+			<ColorField name="textColor" label={t("display.textColor")} />
+			<SliderField
+				name="captionOutline"
+				label={t("display.text_outline")}
+				range={STYLE_RANGES.captionOutline}
+			/>
+			<ColorField
+				name="captionOutlineColor"
+				label={t("display.text_outline_color")}
+				needs={{ name: "captionOutline", label: t("display.text_outline") }}
+			/>
 
-			{/* Text color */}
-			<form.Field name="textColor">
-				{(field) => (
-					<div className="space-y-2">
-						<Label className="font-display tracking-wide text-xs">{t("display.textColor")}</Label>
-						<form.Subscribe selector={(s) => s.values.overlayLayout.caption.color}>
-							{(override) => {
-								function choose(color: string) {
-									// A caption color chosen in the editor would otherwise mask changes here.
-									if (override) form.setFieldValue("overlayLayout.caption.color", "");
-									field.handleChange(color);
-								}
-								return (
-									<ColorPicker
-										value={override || field.state.value}
-										onChange={choose}
-										onReset={() => choose(DEFAULT_SETTINGS.textColor)}
-									/>
-								);
-							}}
-						</form.Subscribe>
-					</div>
-				)}
-			</form.Field>
-		</div>
+			<FieldGroup title={t("display.caption_group")}>
+				<SwitchField name="captionVisible" label={t("display.caption_visible")} />
+				<form.Subscribe selector={(s) => s.values.captionVisible}>
+					{(visible) =>
+						visible && (
+							<>
+								<form.Field name="textPosition">
+									{(field) => (
+										<div className="space-y-3">
+											<Label className="font-display tracking-wide text-xs">
+												{t("display.textPosition")}
+											</Label>
+											<TooltipProvider delay={150}>
+												<ToggleGroup
+													aria-label={t("display.textPosition")}
+													value={[field.state.value]}
+													onValueChange={([next]) => {
+														if (next) field.handleChange(next);
+													}}
+													spacing={1.5}
+													className="justify-start"
+												>
+													{TEXT_POSITIONS.map(({ value, icon: Icon, labelKey }) => {
+														const label = t(labelKey);
+														return (
+															<Tooltip key={value}>
+																<TooltipTrigger
+																	render={
+																		<ToggleGroupItem
+																			value={value}
+																			size="sm"
+																			className={NB_TOGGLE_ITEM}
+																			aria-label={label}
+																		/>
+																	}
+																>
+																	<Icon className="h-4 w-4" />
+																</TooltipTrigger>
+																<TooltipContent side="bottom">{label}</TooltipContent>
+															</Tooltip>
+														);
+													})}
+												</ToggleGroup>
+											</TooltipProvider>
+										</div>
+									)}
+								</form.Field>
+								<SwitchField name="captionUppercase" label={t("display.caption_uppercase")} />
+							</>
+						)
+					}
+				</form.Subscribe>
+			</FieldGroup>
+		</OverlaySection>
 	);
 }
