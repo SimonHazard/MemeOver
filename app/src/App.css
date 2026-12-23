@@ -284,6 +284,11 @@
 	right: 0;
 	translate: 0;
 }
+.overlay-caption[data-inside] {
+	line-height: 1.25;
+	letter-spacing: 0.025em;
+	-webkit-line-clamp: 3;
+}
 .overlay-caption[data-caption="overlay-top"] {
 	top: 0.45em;
 }

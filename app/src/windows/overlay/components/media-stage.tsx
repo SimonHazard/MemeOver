@@ -102,6 +102,9 @@ export function stageLayout(
 	};
 }
 
+/** Large lettering hangs from the side of the media, which has to stay on the edge of the screen. */
+const ALIGN = { left: "flex-start", center: "center", right: "flex-end" } as const;
+
 function backgroundStyle(
 	settings: StageSettings,
 	{ px, gap }: ReturnType<typeof stageLayout>,
@@ -177,23 +180,29 @@ export function MediaStage({
 	);
 	const captioned = !plain && settings.captionVisible && !!item.text;
 	const overlaid = textPosition.startsWith("overlay-");
-	const captionWidth = `min(${layout.captionBox}, ${layout.availableWidth} - ${shift})`;
+	// Under a badge, captions laid over a media stay within it, whatever side of the screen it is on.
+	const inside = overlaid && textPosition !== "overlay-edge" && !attached;
+	const captionWidth = inside
+		? "92%"
+		: `min(${layout.captionBox}, ${layout.availableWidth} - ${shift})`;
 	const caption = captioned && (
 		<p
 			key="caption"
 			data-overlay-part="caption"
 			className="overlay-caption overlay-outline"
 			data-caption={textPosition}
-			data-edge={edge}
+			data-edge={inside ? "center" : edge}
+			data-inside={inside || undefined}
 			style={{
 				fontSize: layout.captionSize,
 				color: settings.textColor,
 				textTransform: settings.captionUppercase ? "uppercase" : undefined,
 				maxWidth: captionWidth,
+				width: inside ? captionWidth : undefined,
 				...outlineStyle(settings.captionOutline, settings.captionOutlineColor),
 				...buildTextPartWidth(overlayLayout.caption, captionWidth),
 				...buildTextPartStyle(overlayLayout.caption, units, {
-					x: overlaid && edge === "center" ? "-50%" : undefined,
+					x: overlaid && (inside || edge === "center") ? "-50%" : undefined,
 					y: textPosition === "overlay-middle" ? "-50%" : undefined,
 				}),
 				// The stage already fades the captions laid over the media.
@@ -221,7 +230,10 @@ export function MediaStage({
 			{!attached && author}
 			<div
 				className="overlay-background"
-				style={backgroundStyle(settings, layout, !!previewHeight)}
+				style={{
+					...backgroundStyle(settings, layout, !!previewHeight),
+					alignItems: attached ? ALIGN[edge] : undefined,
+				}}
 			>
 				{textPosition === "above" && caption}
 				{/* On the whole group: the lettering must not stay opaque over a faded media. */}

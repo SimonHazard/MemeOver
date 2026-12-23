@@ -60,7 +60,7 @@ export const CLASSIC_LOOK = {
 	textPosition: "overlay-bottom",
 	captionOutline: 20,
 	captionUppercase: true,
-	mediaRadius: 12,
+	mediaRadius: 20,
 } as const satisfies OverlayStyle & Partial<OverlayProfileSettings>;
 
 /** Fields of the former `surpriseStyle` object (1.18 to 1.20) that kept their meaning. */

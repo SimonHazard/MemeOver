@@ -480,7 +480,7 @@ test("v20 → v21 spells out the look each user had, then leaves every setting f
 		authorStyle: "badge",
 		nameColor: "#FFFFFF",
 		haloSize: 0,
-		mediaRadius: 12,
+		mediaRadius: 20,
 		textPosition: "below",
 		textSize: 24,
 		textColor: "#ff0000",

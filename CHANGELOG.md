@@ -41,7 +41,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
-- App/site (1.22.0): the media now bursts out in every style, including existing classic displays; choose Bounce to get the former entrance back. The Surprise effect and MemeOver Classic only fill in the settings, and applying a profile can be undone. Displays, profiles, exports and source links keep their look, and the Surprise details customized in 1.18 to 1.20 come back when updating straight from those versions. Opacity now also applies to the author badge and caption of classic displays.
+- App/site (1.23.0): the media now bursts out in every style, including existing classic displays; choose Bounce to get the former entrance back. The Surprise effect and MemeOver Classic only fill in the settings, and applying a profile can be undone. Displays, profiles, exports and source links keep their look, and the Surprise details customized in 1.18 to 1.20 come back when updating straight from those versions. Opacity now also applies to the author badge and caption of classic displays.
 
 - App/site (1.21.0): the Surprise effect is now a built-in overlay profile, listed with MemeOver Classic in Overlay profiles and in the browser source's profile menu. The usual size, position, text, background and opacity settings adjust it. Its switch and separate customization panel are gone: existing custom ring, glow, timing and hidden name, avatar or caption choices are dropped, and the caption size is converted to the regular text size. Switching to Surprise saves the current classic display, which MemeOver Classic restores in full.
 
@@ -82,7 +82,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
-- App/site (1.22.0): text outlines no longer cover the letters in OBS 30 and earlier.
+- App/site (1.23.0): text outlines no longer cover the letters in OBS 30 and earlier.
 
 - App/site (1.21.0): Media size now limits the width as well as the height with the Surprise effect, so a media keeps the same size in both styles and small GIFs are no longer enlarged. Opacity also applies to the name, avatar and caption.
 

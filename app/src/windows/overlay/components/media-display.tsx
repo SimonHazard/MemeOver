@@ -137,7 +137,6 @@ export function MediaDisplay({
 							style={{
 								color: settings.textColor,
 								fontSize: settings.textSize,
-								textTransform: settings.captionUppercase ? "uppercase" : undefined,
 								...outlineStyle(settings.captionOutline, settings.captionOutlineColor),
 								width: `${settings.overlayLayout.caption.width}%`,
 								...buildTextPartStyle(settings.overlayLayout.caption, OVERLAY_LIVE_UNITS),

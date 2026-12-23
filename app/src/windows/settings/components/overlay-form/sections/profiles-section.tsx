@@ -29,7 +29,7 @@ import { useOverlayFormContext } from "../form-hook";
 const PROFILE_NAME_MAX = 48;
 
 interface ProfilesSectionProps {
-	onApplyProfile: (settings: OverlayProfileSettings) => Promise<void>;
+	onApplyProfile: (settings: OverlayProfileSettings) => Promise<() => Promise<void>>;
 }
 
 function downloadProfile(profile: OverlayProfile) {
@@ -57,7 +57,8 @@ function formatProfileDate(locale: string, value: number) {
 
 interface ProfilesListProps {
 	currentSettings: OverlayProfileSettings;
-	onApplyProfile: (settings: OverlayProfileSettings) => Promise<void>;
+	/** Resolves with a function that undoes it. */
+	onApplyProfile: (settings: OverlayProfileSettings) => Promise<() => Promise<void>>;
 	onApplied: () => void;
 }
 
@@ -113,18 +114,19 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 
 	const applyMutation = useMutation({
 		mutationFn: async (profile: OverlayProfile) => {
-			const before = currentSettings;
-			await onApplyProfile(resolveOverlayProfileSettings(profile.settings, before));
-			return { profile, before };
+			const undo = await onApplyProfile(
+				resolveOverlayProfileSettings(profile.settings, currentSettings),
+			);
+			return { profile, undo };
 		},
-		onSuccess: ({ profile, before }) => {
+		onSuccess: ({ profile, undo }) => {
 			onApplied();
 			toast.success(t("toast.profileApplied", { name: profile.name }), {
 				duration: 10_000,
 				action: {
 					label: t("toast.profileUndo"),
 					// The mutation behind it already reports a failure.
-					onClick: () => void onApplyProfile(before).catch(() => {}),
+					onClick: () => void undo().catch(() => {}),
 				},
 			});
 		},

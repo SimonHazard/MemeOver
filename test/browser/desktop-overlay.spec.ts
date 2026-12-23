@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
-import { SURPRISE_LOOK } from "../../app/src/shared/built-in-profiles";
+import { CLASSIC_LOOK, SURPRISE_LOOK } from "../../app/src/shared/built-in-profiles";
 import { CURRENT_SCHEMA_VERSION, DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
 import { checkVideoStyleChange, lookOf, timedVideo } from "./video-style";
@@ -615,6 +615,45 @@ test("the media keeps the same size in the classic and surprise looks", async ({
 			await expect(image).toHaveCSS("opacity", "1");
 			const caption = await page.locator(".overlay-caption").boundingBox();
 			expect(caption?.width).toBeLessThanOrEqual((mediaSize / 100) * 720 + 1);
+		}
+	}
+});
+
+test("a classic caption stays centred within its media on any side of the screen", async ({
+	page,
+}) => {
+	const text = "A long caption that wraps. ".repeat(12);
+	for (const position of ["top-left", "center", "right"] as const) {
+		await openOverlay(page, { ...CLASSIC_LOOK, position }, { ...picture, text });
+		const caption = page.locator(".overlay-caption");
+		await expect(caption).toBeVisible();
+		await expect(caption).toHaveCSS("-webkit-line-clamp", "3");
+		const [box, media] = await Promise.all([
+			caption.boundingBox(),
+			page.locator(".overlay-stage").boundingBox(),
+		]);
+		if (!box || !media) throw Error("Missing media");
+		expect(box.x + box.width / 2).toBeCloseTo(media.x + media.width / 2, 0);
+		expect(box.width).toBeCloseTo(media.width * 0.92, 0);
+	}
+});
+
+test("surprise keeps the media on the edge of the screen under a wider caption", async ({
+	page,
+}) => {
+	const text = "A long caption wider than the portrait. ".repeat(3);
+	for (const position of ["left", "right"] as const) {
+		for (const textPosition of ["above", "below"] as const) {
+			const look = { ...SURPRISE_LOOK, position, textPosition };
+			await openOverlay(page, look, { ...picture, text });
+			const media = page.locator(".overlay-stage");
+			await expect(media).toBeVisible();
+			const box = await media.boundingBox();
+			const caption = await page.locator(".overlay-caption").boundingBox();
+			const width = page.viewportSize()?.width ?? 0;
+			if (!box || !caption) throw Error("Missing media");
+			expect(caption.width).toBeGreaterThan(box.width);
+			expect(position === "left" ? box.x : width - box.x - box.width).toBeCloseTo(32, 0);
 		}
 	}
 });

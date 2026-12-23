@@ -70,11 +70,15 @@ export function useOverlayForm(initialData: Settings) {
 			setBaseValues(value);
 			form.reset(value);
 			// Preserve edits made while persistence was in flight.
-			for (const key of OVERLAY_PROFILE_FIELDS) {
-				if (!Object.is(draft[key], value[key])) form.setFieldValue(key, draft[key]);
-			}
+			restoreDraft(draft, value);
 		},
 	});
+
+	function restoreDraft(draft: OverlaySettingsValues, saved: OverlaySettingsValues) {
+		for (const key of OVERLAY_PROFILE_FIELDS) {
+			if (!Object.is(draft[key], saved[key])) form.setFieldValue(key, draft[key]);
+		}
+	}
 
 	const { mutate: declineSurprise, isPending: isDeclining } = useMutation({
 		mutationFn: () => patchSettings((s) => ({ ...s, offerSurpriseOverlay: false })),
@@ -84,9 +88,18 @@ export function useOverlayForm(initialData: Settings) {
 
 	async function saveAndApplyValues(values: OverlayProfileSettings) {
 		const next = values as OverlaySettingsValues;
+		const saved = baseValues;
+		const draft = form.state.values;
 		await apply(next);
 		setBaseValues(next);
 		form.reset(next);
+		/** Brings back what was saved, and what was not as unsaved changes. */
+		return async function undo() {
+			await apply(saved);
+			setBaseValues(saved);
+			form.reset(saved);
+			restoreDraft(draft, saved);
+		};
 	}
 
 	function acceptSurprise() {

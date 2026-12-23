@@ -1656,7 +1656,7 @@ test("the usual settings drive the surprise profile, and classic comes back as i
 	await apply("Surprise effect").click();
 	await expect(page.locator(".overlay-caption")).toBeVisible();
 	// The preview plays the entrance of the new look first.
-	await expect.poll(mediaWidth).toBeCloseTo(classicWidth, 0);
+	await expect.poll(mediaWidth).toBeCloseTo(classicWidth, 2);
 	await expect
 		.poll(() => settings(page))
 		.toMatchObject({ authorStyle: "lettering", mediaSize: 10, textSize: 40 });
@@ -1730,6 +1730,8 @@ test("every part of the look has its own setting, shown in the preview, and a pr
 	};
 	await expect.poll(() => settings(page)).toMatchObject(custom);
 
+	// Not saved: undoing the profile brings it back as such.
+	await slider("Name size").press("Home");
 	await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
 	await expect(page.getByText("Current style", { exact: true })).toHaveCount(0);
 	await page.getByRole("button", { name: "Apply profile Surprise effect" }).click();
@@ -1739,6 +1741,9 @@ test("every part of the look has its own setting, shown in the preview, and a pr
 	await page.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect.poll(() => settings(page)).toMatchObject(custom);
 	await expect(page.locator(".overlay-author-badge")).toBeVisible();
+	await expect(slider("Name size")).toHaveValue("50");
+	await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+	expect(await settings(page)).toMatchObject(custom);
 });
 
 for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {
