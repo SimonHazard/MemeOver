@@ -336,7 +336,7 @@
 		"reactions_size": "Taille des emojis",
 		"customize_background": "Personnaliser l'arrière-plan",
 		"customize_border": "Personnaliser la bordure",
-		"preview_summary": "{{size}}% · {{position}} · {{duration}}s · opacité {{opacity}}%",
+		"preview_edit_hint": "Cliquez sur l’aperçu pour modifier facilement votre overlay.",
 		"monitor": "Écran de l'overlay",
 		"monitor_primary": "Principal",
 		"monitor_disconnected": "L'écran sélectionné n'est plus connecté — l'overlay a été déplacé sur le principal.",

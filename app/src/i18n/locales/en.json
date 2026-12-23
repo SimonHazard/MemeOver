@@ -336,7 +336,7 @@
 		"reactions_size": "Emoji size",
 		"customize_background": "Customize background",
 		"customize_border": "Customize border",
-		"preview_summary": "{{size}}% · {{position}} · {{duration}}s · opacity {{opacity}}%",
+		"preview_edit_hint": "Click the preview to easily edit your overlay.",
 		"monitor": "Overlay screen",
 		"monitor_primary": "Primary",
 		"monitor_disconnected": "Previously selected screen is no longer connected — overlay moved to primary.",

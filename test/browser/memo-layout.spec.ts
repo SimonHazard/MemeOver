@@ -190,7 +190,8 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	const dock = page.locator(".memo-preview-dock");
 	const grip = dock.getByRole("button", { name: en.display.preview, exact: true });
 	const size = page.getByRole("slider", { name: en.display.size, exact: true });
-	const overlayPosition = await dock.locator(".memo-preview-summary").textContent();
+	const sample = dock.locator(".memo-preview-sample");
+	const overlayPosition = (await sample.getAttribute("style")) ?? "";
 	await expect(dock).toHaveAttribute("data-corner", "bottom-right");
 	await grip.press("ArrowUp");
 	await expect(dock).toHaveAttribute("data-corner", "top-right");
@@ -199,7 +200,7 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	await dock.getByRole("button", { name: en.display.position_bottom_left, exact: true }).click();
 	await expect(grip).toBeFocused();
 	await expect(dock).toHaveAttribute("data-corner", "bottom-left");
-	await expect(dock.locator(".memo-preview-summary")).toHaveText(overlayPosition ?? "");
+	await expect(sample).toHaveAttribute("style", overlayPosition);
 
 	await size.press("End");
 	await expect(size).toHaveValue("90");
@@ -212,12 +213,18 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	await expect(dock).toHaveAttribute("data-corner", "top-right");
 	await expect(size).toBeFocused();
 	await expect(size).toHaveValue("90");
-	await expect(dock.locator(".memo-preview-summary")).toContainText("90%");
+	await expect(dock.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
+		"style",
+		/height: 90%/,
+	);
 
 	await page.setViewportSize({ width: 960, height: 700 });
 	await expect(grip).toBeHidden();
 	await expect(dock).toBeVisible();
-	await expect(dock.locator(".memo-preview-summary")).toContainText("90%");
+	await expect(dock.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
+		"style",
+		/height: 90%/,
+	);
 	await page.setViewportSize({ width: 640, height: 844 });
 	const notice = page.locator(".memo-display [data-slot='alert']").first();
 	await expect
@@ -790,7 +797,10 @@ test("the compact toolbar keeps profile drafts, live commands and save within re
 	await page.getByRole("button", { name: en.display.profile_apply, exact: true }).click();
 	await expect(evening).toBeHidden();
 	await expect(profiles).toBeFocused();
-	await expect(page.locator(".memo-preview-summary")).toContainText("90%");
+	await expect(page.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
+		"style",
+		/height: 90%/,
+	);
 	await expect(size).toHaveValue("90");
 	await expect(save).toBeDisabled();
 

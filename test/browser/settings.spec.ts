@@ -957,7 +957,10 @@ test("profiles create, replace, apply, export, import and confirmed delete", asy
 	await page.keyboard.press("End");
 	await openProfiles.click();
 	await page.getByRole("button", { name: "Apply", exact: true }).click();
-	await expect(page.locator(".memo-preview-summary")).toContainText("10%");
+	await expect(page.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
+		"style",
+		/height: 10%/,
+	);
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
 	// Applying closes the dialog to reveal the preview.
 	await expect(page.getByRole("button", { name: "Export", exact: true })).toBeHidden();

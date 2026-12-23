@@ -256,11 +256,20 @@
 	margin-top: 0.5rem;
 }
 
-.memo-preview-summary {
-	flex: 1 1 8rem;
+.memo-preview-hint {
+	display: flex;
+	flex: 1 1 100%;
+	gap: 0.4rem;
 	color: var(--muted-foreground);
-	font: 0.72rem / 1.4 var(--font-mono);
-	overflow-wrap: anywhere;
+	font-size: 0.75rem;
+	line-height: 1.4;
+}
+
+.memo-preview-hint svg {
+	flex: none;
+	width: 0.875rem;
+	height: 0.875rem;
+	margin-top: 0.1rem;
 }
 
 .memo-preview-grip,
@@ -312,6 +321,10 @@
 			(100dvh - var(--memo-preview-taken, 20rem) - var(--memo-dock-height, 3.75rem) - 1.5rem) *
 			16 / 9
 		);
+	}
+
+	.memo-display-grid[data-hero] .memo-preview-hint {
+		flex-basis: 12rem;
 	}
 
 	/* On a short window the screen is narrower than the card: a dark surround fills the row and
@@ -451,8 +464,9 @@
 		color: var(--memo-pill-text);
 	}
 
-	.memo-preview-summary {
-		font-size: 0.65rem;
+	/* No room for it in the floating preview, which keeps its Edit label. */
+	.memo-preview-hint {
+		display: none;
 	}
 }
 

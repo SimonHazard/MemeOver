@@ -7,7 +7,7 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@memeover/ui/components/ui/dialog";
-import { RotateCcw } from "lucide-react";
+import { Info, RotateCcw } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { editorItem, editorSamples } from "@/shared/editor-samples";
@@ -15,7 +15,6 @@ import type { OverlayPart } from "@/shared/overlay-layout";
 import { useAppStore } from "@/shared/store";
 import { useMonitor } from "@/windows/settings/hooks/useMonitor";
 import { AspectToggle } from "../../aspect-toggle";
-import { POSITION_LABEL_KEYS } from "../../position-grid";
 import type { PreviewAspect } from "../../position-preview";
 import { PositionPreview } from "../../position-preview";
 import type { ScreenTestToggle } from "../components/screen-test-button";
@@ -110,7 +109,7 @@ export function StickyPreview({
 	test: ScreenTestToggle;
 }) {
 	const form = useOverlayFormContext();
-	const { t, i18n } = useTranslation();
+	const { t } = useTranslation();
 	const [replay, setReplay] = useState(0);
 	const [leaving, setLeaving] = useState(false);
 	const [entrance, setEntrance] = useState(() => entering(form.state.values));
@@ -232,15 +231,9 @@ export function StickyPreview({
 							</Dialog>
 						</div>
 						<div className="memo-preview-foot">
-							<p className="memo-preview-summary">
-								{t("display.preview_summary", {
-									size: values.mediaSize,
-									position: t(POSITION_LABEL_KEYS[values.position]).toLocaleLowerCase(
-										i18n.language,
-									),
-									duration: values.duration,
-									opacity: values.mediaOpacity,
-								})}
+							<p className="memo-preview-hint">
+								<Info aria-hidden="true" />
+								{t("display.preview_edit_hint")}
 							</p>
 							<AspectToggle value={previewAspect} onChange={setPreviewAspect} />
 							<NbButton
