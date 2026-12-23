@@ -1,19 +1,22 @@
 import { Store } from "@tauri-apps/plugin-store";
-import { CLASSIC_PROFILE_ID } from "./built-in-profiles";
+import { BEFORE_SURPRISE_PROFILE_ID, withBuiltInProfiles } from "./built-in-profiles";
 import {
 	normalizeProfile,
 	parseOverlayProfileImport,
 	pickOverlayProfileSettings,
+	resolveOverlayProfileSettings,
 	sanitizeProfileName,
 } from "./profile-settings";
-import type { OverlayProfile, OverlayProfileSettings } from "./types";
+import { DEFAULT_SETTINGS, type OverlayProfile, type OverlayProfileSettings } from "./types";
 
 const PROFILE_STORE = "overlay-profiles.json";
 const PROFILE_KEY = "profiles";
+const BACKUP_KEY = "backups";
+export const MAX_DISPLAY_BACKUPS = 3;
 
-export async function loadOverlayProfiles(): Promise<OverlayProfile[]> {
+async function loadProfiles(key: string): Promise<OverlayProfile[]> {
 	const store = await Store.load(PROFILE_STORE);
-	const saved = await store.get<unknown>(PROFILE_KEY);
+	const saved = await store.get<unknown>(key);
 	if (!Array.isArray(saved)) return [];
 	return saved
 		.map(normalizeProfile)
@@ -21,36 +24,84 @@ export async function loadOverlayProfiles(): Promise<OverlayProfile[]> {
 		.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-export async function saveOverlayProfiles(profiles: OverlayProfile[]): Promise<void> {
+async function saveProfiles(key: string, profiles: OverlayProfile[]): Promise<void> {
 	const store = await Store.load(PROFILE_STORE);
-	await store.set(PROFILE_KEY, profiles);
+	await store.set(key, profiles);
 	await store.save();
 }
 
-/**
- * Both desktop windows can run the same migration on startup. Leaving a classic look replaces it.
- * Resolves with a function that brings back the previous backup.
- */
-export async function backupClassicOverlay(settings: OverlayProfileSettings, replace = false) {
-	const id = CLASSIC_PROFILE_ID;
+export function loadOverlayProfiles(): Promise<OverlayProfile[]> {
+	return loadProfiles(PROFILE_KEY);
+}
+
+export function saveOverlayProfiles(profiles: OverlayProfile[]): Promise<void> {
+	return saveProfiles(PROFILE_KEY, profiles);
+}
+
+/** Both desktop windows can run the same migration on startup. */
+export async function saveDisplayBeforeSurprise(settings: OverlayProfileSettings): Promise<void> {
+	const id = BEFORE_SURPRISE_PROFILE_ID;
 	const profiles = await loadOverlayProfiles();
-	const before = profiles.filter((profile) => profile.id === id);
-	if (!replace && before.length > 0) return;
+	if (profiles.some((profile) => profile.id === id)) return;
 	const now = Date.now();
 	await saveOverlayProfiles([
 		{
 			id,
-			name: "MemeOver Classic",
+			name: "Before Surprise",
 			settings: pickOverlayProfileSettings(settings),
 			createdAt: now,
 			updatedAt: now,
 		},
-		...profiles.filter((profile) => profile.id !== id),
+		...profiles,
 	]);
-	return async () => {
-		const current = await loadOverlayProfiles();
-		await saveOverlayProfiles([...before, ...current.filter((profile) => profile.id !== id)]);
-	};
+}
+
+/** The displays replaced by a profile, last one first. */
+export function loadDisplayBackups(): Promise<OverlayProfile[]> {
+	return loadProfiles(BACKUP_KEY);
+}
+
+const sameDisplay = (a: OverlayProfileSettings, b: OverlayProfileSettings) =>
+	JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Keeps the display a profile is about to replace, unless a listed profile already holds all of it.
+ * Resolves with a function that undoes it.
+ */
+export async function backupDisplay(
+	previous: OverlayProfileSettings,
+	next: OverlayProfileSettings,
+) {
+	const replaced = pickOverlayProfileSettings(previous);
+	const factory = pickOverlayProfileSettings(DEFAULT_SETTINGS);
+	const profiles = withBuiltInProfiles(await loadOverlayProfiles());
+	if (
+		sameDisplay(replaced, pickOverlayProfileSettings(next)) ||
+		// A built-in profile leaves out the size and position, which the user can change after applying
+		// the next one. It only holds a display that kept the factory ones.
+		profiles.some(({ settings }) =>
+			sameDisplay(resolveOverlayProfileSettings(settings, factory), replaced),
+		)
+	)
+		return;
+	const backups = await loadDisplayBackups();
+	const now = Date.now();
+	await saveProfiles(
+		BACKUP_KEY,
+		[
+			{
+				id: crypto.randomUUID(),
+				name: "Backup",
+				settings: replaced,
+				createdAt: now,
+				updatedAt: now,
+			},
+			...backups.filter(
+				({ settings }) => !sameDisplay(pickOverlayProfileSettings(settings), replaced),
+			),
+		].slice(0, MAX_DISPLAY_BACKUPS),
+	);
+	return () => saveProfiles(BACKUP_KEY, backups);
 }
 
 export async function createOverlayProfile(

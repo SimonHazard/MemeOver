@@ -1,5 +1,6 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 import { createEventModule, createMemoryStoreModule } from "../test-utils/tauri-mocks";
+import { CLASSIC_LOOK, SURPRISE_LOOK } from "./built-in-profiles";
 import { DEFAULT_SETTINGS } from "./types";
 
 const memory = createMemoryStoreModule();
@@ -37,6 +38,9 @@ mock.module("@tauri-apps/api/event", () => ({
 	},
 }));
 const { loadSettings, patchSettings } = await import("./settings");
+const { backupDisplay, createOverlayProfile, loadDisplayBackups, loadOverlayProfiles } =
+	await import("./profiles");
+const { resolveOverlayProfileSettings } = await import("./profile-settings");
 
 beforeEach(() => {
 	failure = null;
@@ -135,9 +139,55 @@ test("upgrading backs up the old display once without connection details", async
 	const profiles = memory.stores.get("overlay-profiles.json")?.get("profiles");
 	expect(profiles).toEqual([
 		expect.objectContaining({
-			name: "MemeOver Classic",
+			name: "Before Surprise",
 			settings: expect.objectContaining({ mediaSize: 49, authorStyle: "badge" }),
 		}),
 	]);
 	expect(JSON.stringify(profiles)).not.toContain("private");
+});
+
+const surprise = { ...DEFAULT_SETTINGS, ...SURPRISE_LOOK };
+const classic = { ...DEFAULT_SETTINGS, ...CLASSIC_LOOK };
+const sizes = async () => (await loadDisplayBackups()).map(({ settings }) => settings.mediaSize);
+
+test("the last three displays replaced by a profile are kept apart from the profiles", async () => {
+	for (const mediaSize of [10, 20, 30, 40]) {
+		await backupDisplay({ ...classic, mediaSize, nameColor: "#123456" }, surprise);
+		// The date orders them.
+		await Bun.sleep(2);
+	}
+	expect(await sizes()).toEqual([40, 30, 20]);
+	// Replacing the same display again only moves it first.
+	await backupDisplay({ ...classic, mediaSize: 20, nameColor: "#123456" }, surprise);
+	expect(await sizes()).toEqual([20, 40, 30]);
+	expect(await loadOverlayProfiles()).toEqual([]);
+	const [{ settings }] = await loadDisplayBackups();
+	expect(resolveOverlayProfileSettings(settings, surprise)).toMatchObject({
+		authorStyle: "badge",
+		mediaSize: 20,
+		nameColor: "#123456",
+	});
+});
+
+test("a display that a profile already holds needs no backup", async () => {
+	// MemeOver Classic restores it.
+	expect(await backupDisplay(classic, surprise)).toBeUndefined();
+	// Nothing would change.
+	const mine = { ...classic, nameColor: "#123456" };
+	expect(await backupDisplay(mine, mine)).toBeUndefined();
+	await createOverlayProfile("Mine", mine);
+	expect(await backupDisplay(mine, surprise)).toBeUndefined();
+	expect(await loadDisplayBackups()).toEqual([]);
+
+	// Surprise keeps this size, but nothing would bring it back once changed there.
+	await backupDisplay({ ...classic, mediaSize: 20 }, { ...surprise, mediaSize: 20 });
+	expect(await sizes()).toEqual([20]);
+});
+
+test("undoing a profile puts the former backups back", async () => {
+	await backupDisplay({ ...classic, mediaSize: 20 }, surprise);
+	const undo = await backupDisplay({ ...classic, mediaSize: 30 }, surprise);
+	expect(await sizes()).toHaveLength(2);
+	await undo?.();
+	expect(await sizes()).toEqual([20]);
 });

@@ -8,6 +8,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- App/site (1.24.0): applying an overlay profile keeps the display it replaces under Automatic backups, in Overlay profiles. The last three stay there and can be restored in one click. No backup is made when a profile already holds that display.
+
 - App/site (1.23.0): customize every part of the overlay from the Overlay tab: large name or badge; size, color, outline and capitals of the name; size of the avatar, its ring and its glow, each with its own color; caption visibility, outline and capitals; media corner radius; entrance type, duration and starting size, exit duration and name wave. The settings also apply to text messages, sounds, stickers and the browser source. The preview uses the overlay's own component and replays the animation when one of its settings changes.
 
 - App/site (1.22.0): move and resize overlay elements directly in the preview, fine-tune lettering and try local samples on your screen before saving. One click starts the screen test from the page or the editor, and it follows unsaved settings. Save, or Ctrl+S / ⌘S, works from the editor without closing it. Messages without media keep their lettering but ignore the offsets set around a media. The preview spans the page at the top of the Overlay tab, then snaps beside the settings when you scroll. A button in its heading does the same. The connection tabs now slide between methods and explain when a previous Discord session belongs to the old official bot address.
@@ -40,6 +42,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 - App/site (1.9.0): add a beta Stream tab to the settings that lists the known picture and sound problems when streaming MemeOver, with a few ideas that name no third-party product. The tab may change or disappear at any time. The overlay window now uses its own Windows class (`MemeOverOverlay`) and keeps its title "MemeOver Overlay". An existing OBS source that matches the overlay by type must reselect the window; matching by title or executable is unaffected. Tighten the settings tabs so the sixth one fits at the 800 px minimum width in French.
 
 ### Changed
+
+- App/site (1.24.0): MemeOver Classic is now a fixed profile, like the Surprise effect. The former display it could hold moves to your own profiles, as Before the Surprise effect, where you can apply, export or delete it.
 
 - App/site (1.23.0): the media now bursts out in every style, including existing classic displays; choose Bounce to get the former entrance back. The Surprise effect and MemeOver Classic only fill in the settings, and applying a profile can be undone. Displays, profiles, exports and source links keep their look, and the Surprise details customized in 1.18 to 1.20 come back when updating straight from those versions. Opacity now also applies to the author badge and caption of classic displays.
 

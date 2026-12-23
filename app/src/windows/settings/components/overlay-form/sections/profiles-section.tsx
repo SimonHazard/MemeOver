@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ConfirmActionButton } from "@/components/confirm-action-button";
 import { AnimatedList } from "@/components/motion/animated-list";
-import { isProfileInUse, withBuiltInProfiles } from "@/shared/built-in-profiles";
+import { isProfileInUse } from "@/shared/built-in-profiles";
 import {
 	pickOverlayProfileSettings,
 	resolveOverlayProfileSettings,
@@ -19,10 +19,12 @@ import {
 	createOverlayProfile,
 	deleteOverlayProfile,
 	importOverlayProfile,
-	loadOverlayProfiles,
+	loadDisplayBackups,
+	MAX_DISPLAY_BACKUPS,
 	updateOverlayProfile,
 } from "@/shared/profiles";
 import type { OverlayProfile, OverlayProfileSettings } from "@/shared/types";
+import { useOverlayProfiles } from "@/windows/settings/hooks/useOverlayProfiles";
 import { OverlayDialog } from "../components/overlay-dialog";
 import { useOverlayFormContext } from "../form-hook";
 
@@ -55,6 +57,54 @@ function formatProfileDate(locale: string, value: number) {
 	}).format(new Date(value));
 }
 
+/** A profile that can only be applied. */
+function FixedProfile({
+	name,
+	hint,
+	used,
+	disabled,
+	label,
+	ariaLabel,
+	onApply,
+}: {
+	name: string;
+	hint?: string;
+	used: boolean;
+	disabled: boolean;
+	label: string;
+	ariaLabel: string;
+	onApply: () => void;
+}) {
+	const { t } = useTranslation();
+	return (
+		<div className="flex flex-wrap items-center gap-3 rounded-md border bg-background/60 p-3">
+			<div className="min-w-48 flex-1">
+				<p className="flex flex-wrap items-center gap-2 font-medium">
+					{name}
+					{used && (
+						<span className="rounded-full border border-foreground px-2 text-xs">
+							{t("display.profile_current_style")}
+						</span>
+					)}
+				</p>
+				{hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+			</div>
+			{!used && (
+				<NbButton
+					type="button"
+					size="sm"
+					disabled={disabled}
+					aria-label={ariaLabel}
+					onClick={onApply}
+				>
+					<Check data-icon="inline-start" aria-hidden="true" />
+					{label}
+				</NbButton>
+			)}
+		</div>
+	);
+}
+
 interface ProfilesListProps {
 	currentSettings: OverlayProfileSettings;
 	/** Resolves with a function that undoes it. */
@@ -69,9 +119,10 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 	const [profileName, setProfileName] = useState("");
 	const importInputRef = useRef<HTMLInputElement>(null);
 
-	const profilesQuery = useQuery({
-		queryKey: ["overlayProfiles"],
-		queryFn: loadOverlayProfiles,
+	const { surprise, classic, own, isLoading } = useOverlayProfiles();
+	const { data: backups = [] } = useQuery({
+		queryKey: ["displayBackups"],
+		queryFn: loadDisplayBackups,
 	});
 
 	const createMutation = useMutation({
@@ -135,17 +186,6 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 		onError: () => toast.error(t("toast.profileApplyError")),
 	});
 
-	const [surprise, classic, ...profiles] = withBuiltInProfiles(profilesQuery.data ?? []);
-	const builtIn = [
-		{
-			profile: { ...surprise, name: t("display.surprise") },
-			hint: t("display.surprise_profile_hint"),
-		},
-		{
-			profile: classic,
-			hint: t(classic.updatedAt ? "display.classic_saved_hint" : "display.classic_hint"),
-		},
-	];
 	const trimmedName = profileName.trim();
 	const canCreate = trimmedName.length > 0 && !createMutation.isPending;
 	const isBusy =
@@ -182,40 +222,49 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 					{t("display.profile_built_in")}
 				</h3>
 				<p className="text-xs text-muted-foreground">{t("display.profile_built_in_hint")}</p>
-				{builtIn.map(({ profile, hint }) => {
-					const used = isProfileInUse(profile, currentSettings);
-					return (
-						<div
-							key={profile.id}
-							className="flex flex-wrap items-center gap-3 rounded-md border bg-background/60 p-3"
-						>
-							<div className="min-w-48 flex-1">
-								<p className="flex flex-wrap items-center gap-2 font-medium">
-									{profile.name}
-									{used && (
-										<span className="rounded-full border border-foreground px-2 text-xs">
-											{t("display.profile_current_style")}
-										</span>
-									)}
-								</p>
-								<p className="text-xs text-muted-foreground">{hint}</p>
-							</div>
-							{!used && (
-								<NbButton
-									type="button"
-									size="sm"
-									disabled={isBusy || profilesQuery.isPending}
-									aria-label={t("display.profile_apply_named", { name: profile.name })}
-									onClick={() => applyMutation.mutate(profile)}
-								>
-									<Check data-icon="inline-start" aria-hidden="true" />
-									{t("display.profile_apply")}
-								</NbButton>
-							)}
-						</div>
-					);
-				})}
+				{[
+					{ profile: surprise, hint: t("display.surprise_profile_hint") },
+					{ profile: classic, hint: t("display.classic_hint") },
+				].map(({ profile, hint }) => (
+					<FixedProfile
+						key={profile.id}
+						name={profile.name}
+						hint={hint}
+						used={isProfileInUse(profile, currentSettings)}
+						disabled={isBusy || isLoading}
+						label={t("display.profile_apply")}
+						ariaLabel={t("display.profile_apply_named", { name: profile.name })}
+						onApply={() => applyMutation.mutate(profile)}
+					/>
+				))}
 			</section>
+
+			{backups.length > 0 && (
+				<section className="flex flex-col gap-3" aria-labelledby="display-backups">
+					<h3 id="display-backups" className="font-display text-xs tracking-wide">
+						{t("display.backups")}
+					</h3>
+					<p className="text-xs text-muted-foreground">
+						{t("display.backups_hint", { max: MAX_DISPLAY_BACKUPS })}
+					</p>
+					{backups.map((backup) => {
+						const name = t("display.backup_name", {
+							date: formatProfileDate(i18n.language, backup.createdAt),
+						});
+						return (
+							<FixedProfile
+								key={backup.id}
+								name={name}
+								used={isProfileInUse(backup, currentSettings)}
+								disabled={isBusy}
+								label={t("display.backup_restore")}
+								ariaLabel={t("display.backup_restore_named", { name })}
+								onApply={() => applyMutation.mutate({ ...backup, name })}
+							/>
+						);
+					})}
+				</section>
+			)}
 
 			<Separator />
 
@@ -268,9 +317,9 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 			</form>
 
 			<AnimatedList
-				items={profiles}
+				items={own}
 				itemKey={(profile) => profile.id}
-				loading={profilesQuery.isLoading}
+				loading={isLoading}
 				skeleton={
 					<div className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
 						{t("display.profile_loading")}

@@ -1582,25 +1582,28 @@ for (const accept of [true, false]) {
 			volume: 42,
 			bgEnabled: !accept,
 		});
-		const profiles = await page.evaluate(
-			() => JSON.parse(localStorage.getItem("test-store:overlay-profiles.json") ?? "{}").profiles,
+		const { profiles, backups } = await page.evaluate(() =>
+			JSON.parse(localStorage.getItem("test-store:overlay-profiles.json") ?? "{}"),
 		);
-		expect(profiles).toEqual([
+		const saved = (mediaSize: number) =>
 			expect.objectContaining({
-				name: "MemeOver Classic",
-				settings: expect.objectContaining({
-					authorStyle: "badge",
-					mediaSize: accept ? 53 : 52,
-					bgEnabled: true,
-				}),
-			}),
-		]);
+				settings: expect.objectContaining({ authorStyle: "badge", mediaSize, bgEnabled: true }),
+			});
+		// The display of the update, then the one edited since, which Surprise replaced.
+		expect(profiles).toEqual([saved(52)]);
+		expect(backups).toEqual(accept ? [saved(53)] : undefined);
 		if (accept) {
 			await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
-			await page.getByRole("button", { name: "Apply profile MemeOver Classic" }).click();
+			await expect(page.getByText("Before the Surprise effect", { exact: true })).toBeVisible();
+			await page.getByRole("button", { name: /^Restore: Display from / }).click();
 			await expect
 				.poll(() => settings(page))
-				.toMatchObject({ authorStyle: "badge", offerSurpriseOverlay: false, bgEnabled: true });
+				.toMatchObject({
+					authorStyle: "badge",
+					mediaSize: 53,
+					offerSurpriseOverlay: false,
+					bgEnabled: true,
+				});
 			await expect(page.locator(".overlay-author-badge")).toBeVisible();
 		}
 	});
@@ -1629,7 +1632,7 @@ test("the surprise offer leaves once the effect is on", async ({ page }) => {
 	expect((await settings(page)).offerSurpriseOverlay).toBe(false);
 });
 
-test("the usual settings drive the surprise profile, and classic comes back as it was", async ({
+test("the usual settings drive the surprise profile, and the replaced display comes back as it was", async ({
 	page,
 }) => {
 	await overlay(page);
@@ -1675,7 +1678,8 @@ test("the usual settings drive the surprise profile, and classic comes back as i
 	await expect.poll(async () => (await settings(page)).mediaOpacity).toBe(0);
 
 	await profiles.click();
-	await apply("MemeOver Classic").click();
+	// MemeOver Classic only knows its own look. The replaced display also had a size and an opacity.
+	await page.getByRole("button", { name: /^Restore: Display from / }).click();
 	await expect
 		.poll(() => settings(page))
 		.toMatchObject({ authorStyle: "badge", mediaSize: 10, mediaOpacity: 100, textSize: 20 });
@@ -1752,67 +1756,106 @@ test("every part of the look has its own setting, shown in the preview, and a pr
 	expect(await settings(page)).toMatchObject(custom);
 });
 
-test("undoing a profile keeps the Classic backup, and the offer to undo leaves with the tab", async ({
+test("replaced displays are backed up, undoing removes the backup, and the offer to undo leaves with the tab", async ({
 	page,
 }) => {
 	await overlay(page);
 	const profiles = page.getByRole("button", { name: "Overlay profiles", exact: true });
 	const apply = (name: string) => page.getByRole("button", { name: `Apply profile ${name}` });
+	const restore = page.getByRole("button", { name: /^Restore: Display from / });
 	// A dismissed toast takes a few frames to leave, so wait for a single one before using it.
 	const undo = page
 		.locator('[data-sonner-toast][data-removed="false"]')
 		.getByRole("button", { name: "Undo", exact: true });
-	const backup = () =>
+	const backups = () =>
 		page.evaluate(() =>
 			(
-				JSON.parse(localStorage.getItem("test-store:overlay-profiles.json") ?? "{}").profiles ?? []
+				JSON.parse(localStorage.getItem("test-store:overlay-profiles.json") ?? "{}").backups ?? []
 			).map(({ settings }: { settings: { mediaSize: number } }) => settings.mediaSize),
 		);
 	const size = page.getByRole("slider", { name: "Media size", exact: true });
 	const save = page.getByRole("button", { name: "Save", exact: true });
 
-	// Leaving a classic display of size 10 saves it.
+	// The stock looks replace each other without a backup: each one brings the other back.
 	await profiles.click();
 	await apply("MemeOver Classic").click();
-	await expect(page.locator(".overlay-author-badge")).toBeVisible();
+	await expect(undo).toHaveCount(1);
+	await profiles.click();
+	await expect(apply("Surprise effect")).toBeVisible();
+	await expect(page.getByText("Automatic backups", { exact: true })).toHaveCount(0);
+	await page.keyboard.press("Escape");
+
+	// A changed one is kept, until the profile is undone.
+	const nameSize = page.getByRole("slider", { name: "Name size", exact: true });
+	await nameSize.press("End");
 	await size.press("Home");
 	await save.click();
 	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
 	await profiles.click();
 	await apply("Surprise effect").click();
-	await expect.poll(backup).toEqual([10]);
+	await expect.poll(backups).toEqual([10]);
 	await expect.poll(async () => (await settings(page)).authorStyle).toBe("lettering");
-
-	// Undoing puts back what the profile replaced, backup included.
-	await expect(undo).toHaveCount(1);
-	await undo.click();
-	await expect.poll(async () => (await settings(page)).authorStyle).toBe("badge");
-	await expect.poll(backup).toEqual([]);
-
-	// From Surprise, applying then undoing a classic profile leaves the backup alone.
-	await profiles.click();
-	await apply("Surprise effect").click();
-	await expect.poll(backup).toEqual([10]);
-	// The offer comes once the profile is saved. Edits made before that belong to the old display.
-	await expect(undo).toHaveCount(1);
-	await size.press("End");
-	await save.click();
-	await expect.poll(async () => (await settings(page)).mediaSize).toBe(90);
-	await profiles.click();
-	await apply("MemeOver Classic").click();
-	await expect.poll(async () => (await settings(page)).mediaSize).toBe(10);
 	await expect(undo).toHaveCount(1);
 	await undo.click();
 	await expect
 		.poll(() => settings(page))
-		.toMatchObject({ authorStyle: "lettering", mediaSize: 90 });
-	expect(await backup()).toEqual([10]);
+		.toMatchObject({ authorStyle: "badge", nameSize: 300, mediaSize: 10 });
+	await expect.poll(backups).toEqual([]);
 
+	// Several changes later, the first display is still there.
+	await profiles.click();
+	await apply("Surprise effect").click();
+	await expect.poll(backups).toEqual([10]);
+	// The offer comes once the profile is saved. Edits made before that belong to the old display.
+	await expect(undo).toHaveCount(1);
+	await size.press("End");
+	await nameSize.press("Home");
+	await save.click();
+	await expect.poll(async () => (await settings(page)).mediaSize).toBe(90);
 	await profiles.click();
 	await apply("MemeOver Classic").click();
+	await expect.poll(backups).toEqual([90, 10]);
+	await expect.poll(async () => (await settings(page)).nameSize).toBe(100);
+	await profiles.click();
+	await expect(restore).toHaveCount(2);
+	await restore.last().click();
+	await expect
+		.poll(() => settings(page))
+		.toMatchObject({ authorStyle: "badge", nameSize: 300, mediaSize: 10 });
+
 	await expect(undo).toHaveCount(1);
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
 	await expect(undo).toHaveCount(0);
+});
+
+test("the display MemeOver Classic held until 1.23 moves to the user's own profiles", async ({
+	page,
+}) => {
+	await overlay(page);
+	await page.evaluate(() => {
+		const { settings } = JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}");
+		localStorage.setItem(
+			"test-store:overlay-profiles.json",
+			JSON.stringify({
+				profiles: [
+					{
+						id: "memeover-before-surprise",
+						name: "MemeOver Classic",
+						settings: { ...settings, authorStyle: "badge", mediaSize: 33 },
+						createdAt: 1,
+						updatedAt: 1,
+					},
+				],
+			}),
+		);
+	});
+	await page.reload();
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
+	await expect(page.getByText("MemeOver Classic", { exact: true })).toHaveCount(1);
+	await expect(page.getByText("Before the Surprise effect", { exact: true })).toBeVisible();
+	await page.getByRole("button", { name: "Apply", exact: true }).last().click();
+	await expect.poll(() => settings(page)).toMatchObject({ authorStyle: "badge", mediaSize: 33 });
 });
 
 for (const platform of ["MacIntel", "Win32", "Linux x86_64"]) {

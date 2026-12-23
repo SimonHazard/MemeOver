@@ -229,12 +229,11 @@
 		"surprise": "Effet surprise",
 		"surprise_hint": "Le pseudo ondule en grand et le média surgit sous la légende. Couleurs, tailles et animations se règlent ensuite une par une.",
 		"surprise_title": "Du nouveau pour votre overlay",
-		"surprise_backup": "Votre affichage actuel reste disponible dans Profils sous « MemeOver Classic ».",
+		"surprise_backup": "Votre affichage actuel reste disponible dans « Profils d’overlay ».",
 		"surprise_try": "Essayer le nouveau style",
 		"surprise_keep": "Garder mon style",
 		"surprise_profile_hint": "Grand pseudo animé, avatar cerclé et légende à cheval sur le bord. Remplace le style du pseudo, du texte et des animations, ainsi que vos réglages de l’éditeur, et retire le fond.",
 		"classic_hint": "Pseudo dans un badge et petite légende. Remplace le style du pseudo, du texte et des animations, ainsi que vos réglages de l’éditeur, et retire le fond.",
-		"classic_saved_hint": "Rétablit tous vos réglages d’affichage d’avant l’Effet surprise, taille et position comprises. Vos réglages actuels sont remplacés.",
 		"preview_caption": "Encore une dernière partie.",
 		"save": "Sauvegarder",
 		"saving": "Sauvegarde…",
@@ -398,6 +397,12 @@
 		"opacity_hint": "S’applique aussi au pseudo, à l’avatar et à la légende.",
 		"media_radius": "Arrondi du média",
 		"preview_replay": "Rejouer l’animation",
+		"profile_before_surprise": "Avant l’Effet surprise",
+		"backups": "Sauvegardes automatiques",
+		"backups_hint": "Quand un profil remplace votre affichage, MemeOver garde l’ancien ici. Les {{max}} derniers sont conservés.",
+		"backup_name": "Affichage du {{date}}",
+		"backup_restore": "Rétablir",
+		"backup_restore_named": "Rétablir : {{name}}",
 		"profile_built_in_hint": "Des points de départ : appliquez-en un, puis modifiez chaque réglage."
 	},
 	"onboarding": {
@@ -852,6 +857,13 @@
 		"saveError": "Impossible d’enregistrer votre confirmation. Réessayez.",
 		"close": "C’est noté",
 		"releases": {
+			"1_24": {
+				"title": "Vos affichages ne se perdent plus",
+				"items": [
+					"Quand vous appliquez un profil, MemeOver garde l’affichage remplacé dans « Profils d’overlay ». Les trois derniers y restent.",
+					"MemeOver Classic donne maintenant toujours le même style. S’il contenait votre ancien affichage, vous le retrouvez dans vos profils sous « Avant l’Effet surprise »."
+				]
+			},
 			"1_23": {
 				"title": "Votre overlay, réglage par réglage",
 				"items": [

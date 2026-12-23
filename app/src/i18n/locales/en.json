@@ -229,12 +229,11 @@
 		"surprise": "Surprise effect",
 		"surprise_hint": "The large name ripples and the media bursts out under the caption. You can then change each color, size and animation.",
 		"surprise_title": "Your overlay got an update",
-		"surprise_backup": "Your current display stays available as “MemeOver Classic” in Profiles.",
+		"surprise_backup": "Your current display stays available in “Overlay profiles”.",
 		"surprise_try": "Give it a try",
 		"surprise_keep": "Keep my style",
 		"surprise_profile_hint": "Large animated name, ringed avatar and a caption across the edge. Replaces the name, text and animation style along with your editor changes, and removes the background.",
 		"classic_hint": "Name in a badge and a small caption. Replaces the name, text and animation style along with your editor changes, and removes the background.",
-		"classic_saved_hint": "Restores all your display settings from before the Surprise effect, including size and position. Your current settings are replaced.",
 		"preview_caption": "One last round.",
 		"save": "Save",
 		"saving": "Saving…",
@@ -398,6 +397,12 @@
 		"opacity_hint": "Also applies to the name, avatar and caption.",
 		"media_radius": "Media corner radius",
 		"preview_replay": "Replay the animation",
+		"profile_before_surprise": "Before the Surprise effect",
+		"backups": "Automatic backups",
+		"backups_hint": "When a profile replaces your display, MemeOver keeps the old one here. The last {{max}} are kept.",
+		"backup_name": "Display from {{date}}",
+		"backup_restore": "Restore",
+		"backup_restore_named": "Restore: {{name}}",
 		"profile_built_in_hint": "Starting points: apply one, then change any setting."
 	},
 	"onboarding": {
@@ -852,6 +857,13 @@
 		"saveError": "Could not save your acknowledgement. Try again.",
 		"close": "Got it",
 		"releases": {
+			"1_24": {
+				"title": "Your displays are no longer lost",
+				"items": [
+					"When you apply a profile, MemeOver keeps the display it replaces in “Overlay profiles”. The last three stay there.",
+					"MemeOver Classic now always gives the same style. If it held your former display, find it in your profiles as “Before the Surprise effect”."
+				]
+			},
 			"1_23": {
 				"title": "Your overlay, setting by setting",
 				"items": [
