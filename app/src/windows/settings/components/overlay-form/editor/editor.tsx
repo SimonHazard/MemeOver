@@ -1,16 +1,17 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { DialogDescription, DialogTitle } from "@memeover/ui/components/ui/dialog";
 import { DURATION, EASE_OUT, SPRING_MEDIA_POP } from "@memeover/ui/lib/motion";
-import { Monitor, Redo2, Undo2 } from "lucide-react";
+import { Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { editorItem, editorSamples } from "@/shared/editor-samples";
 import { defaultPartStyle, type OverlayLayout, type OverlayPart } from "@/shared/overlay-layout";
 import { useAppStore } from "@/shared/store";
-import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import { settingsCloseRequests, usePageWork } from "../../../settings-close";
 import { PositionPreview, type PreviewAspect } from "../../position-preview";
+import { ScreenTestButton, type ScreenTestToggle } from "../components/screen-test-button";
 import type { OverlaySettingsValues } from "../schema";
+import { FormActions } from "../sections/form-actions";
 import { useScreenTest } from "../use-screen-test";
 import { Canvas } from "./canvas";
 import { Properties } from "./properties";
@@ -21,26 +22,30 @@ export default function Editor({
 	initialPart,
 	aspect,
 	monitorHeight,
+	test,
 	apply,
+	save,
 	dirty,
-	cancel,
+	close,
 }: {
 	values: OverlaySettingsValues;
 	initialPart: OverlayPart;
 	aspect: PreviewAspect;
 	monitorHeight: number;
 	dirty: { current: boolean };
+	test: ScreenTestToggle;
+	/** Hands the draft over to the form when the settings window closes. */
 	apply: (value: OverlayLayout) => void;
-	cancel: () => void;
+	/** Persists the draft with the rest of the form and keeps the editor open. */
+	save: (value: OverlayLayout) => void;
+	close: () => void;
 }) {
 	const { t } = useTranslation();
 	const settings = useAppStore((s) => s.settings);
-	const alive = useAppStore((s) => s.overlayHealth === "alive");
-	const desktop = desktopPlaybackEnabled(settings);
 	const [selected, select] = useState(initialPart);
 	const [history, setHistory] = useState({ steps: [values.overlayLayout], at: 0 });
 	const layout = history.steps[history.at];
-	const modified = JSON.stringify(layout) !== JSON.stringify(history.steps[0]);
+	const modified = JSON.stringify(layout) !== JSON.stringify(values.overlayLayout);
 	usePageWork(modified);
 	useLayoutEffect(() => {
 		dirty.current = modified;
@@ -65,7 +70,6 @@ export default function Editor({
 	const [author, setAuthor] = useState("Camille");
 	const [caption, setCaption] = useState(t("display.preview_caption"));
 	const [anonymous, setAnonymous] = useState(false);
-	const [screen, setScreen] = useState(false);
 	const [replay, setReplay] = useState(0);
 	const stage = useRef<HTMLDivElement>(null);
 	const sample = editorSamples[index];
@@ -102,10 +106,7 @@ export default function Editor({
 		() => ({ ...settings, ...values, overlayLayout: layout }),
 		[layout, settings, values],
 	);
-	useScreenTest(draft, item, screen && desktop && alive, replay);
-	useEffect(() => {
-		if (!alive || !desktop) setScreen(false);
-	}, [alive, desktop]);
+	useScreenTest(draft, item, test.active, replay);
 	useEffect(() => {
 		if (!cycle) return;
 		const timer = setInterval(
@@ -292,33 +293,14 @@ export default function Editor({
 				/>
 			</div>
 			<footer className="flex flex-wrap items-center gap-2 border-t pt-3">
-				<NbButton
-					type="button"
-					size="sm"
-					data-screen-test-toggle=""
-					disabled={!alive || !desktop}
-					variant={screen ? "default" : "outline"}
-					aria-pressed={screen}
-					onClick={() => setScreen(!screen)}
-				>
-					<Monitor />
-					{screen ? t("editor.stop") : t("editor.screen")}
+				<NbButton type="button" size="sm" variant="ghost" onClick={close}>
+					{t("editor.close")}
 				</NbButton>
-				<p className="mr-auto min-w-0 flex-1 text-xs text-muted-foreground">
-					{!desktop
-						? t("overlaySample.streamOnly")
-						: !alive
-							? t("overlaySample.closed")
-							: screen
-								? t("editor.local")
-								: t("editor.saveHint")}
+				<p className="min-w-0 flex-1 text-end text-xs text-muted-foreground">
+					{test.active ? t("editor.local") : modified && t("editor.unsaved")}
 				</p>
-				<NbButton type="button" size="sm" variant="ghost" onClick={cancel}>
-					{t("editor.cancel")}
-				</NbButton>
-				<NbButton type="button" size="sm" onClick={() => apply(layout)}>
-					{t("editor.apply")}
-				</NbButton>
+				<ScreenTestButton test={test} />
+				<FormActions modified={modified} onSave={() => save(layout)} />
 			</footer>
 		</>
 	);

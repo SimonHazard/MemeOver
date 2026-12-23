@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Collapsible } from "@/components/motion/collapsible";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import type { Settings } from "@/shared/types";
+import { ScreenTestButton, useScreenTestToggle } from "./components/screen-test-button";
 import { FullscreenCompatibilityNotice } from "./fullscreen-compatibility-notice";
 import { AppearanceSection } from "./sections/appearance-section";
 import { FormActions } from "./sections/form-actions";
@@ -34,13 +35,16 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 		useOverlayForm(initialData);
 	const formId = useId();
 	const { grid, hero, toggle } = usePreviewHero();
+	const desktopEnabled = desktopPlaybackEnabled(initialData);
+	const test = useScreenTestToggle(desktopEnabled);
 
 	return (
 		<div className="memo-page memo-display">
 			<div className="mx-auto max-w-6xl">
 				<form.AppForm>
-					<OverlayToolbar desktopEnabled={desktopPlaybackEnabled(initialData)}>
+					<OverlayToolbar desktopEnabled={desktopEnabled}>
 						<ProfilesSection onApplyProfile={saveAndApplyValues} />
+						<ScreenTestButton test={test} />
 						<FormActions isPending={isPending} formId={formId} />
 					</OverlayToolbar>
 					{initialData.offerSurpriseOverlay && (
@@ -74,7 +78,7 @@ export function OverlayForm({ initialData }: OverlayFormProps) {
 					<FullscreenCompatibilityNotice />
 					<div className="memo-display-grid" ref={grid} data-hero={hero || undefined}>
 						<aside className="memo-preview-column">
-							<StickyPreview hero={hero} onToggleHero={toggle} />
+							<StickyPreview hero={hero} onToggleHero={toggle} test={test} />
 						</aside>
 						<div className="memo-display-fields min-w-0 space-y-2">
 							<form

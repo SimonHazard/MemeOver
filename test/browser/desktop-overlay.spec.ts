@@ -89,8 +89,8 @@ test("the settings play both Memo samples on the desktop without storing history
 	await page.setViewportSize({ width: 390, height: 700 });
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
-	const trigger = page.getByRole("button", { name: "Tester sur mon écran" });
-	const samples = page.getByRole("dialog", { name: "Tester sur mon écran" });
+	const trigger = page.getByRole("button", { name: /^Overlay : / });
+	const samples = page.getByRole("dialog", { name: "Contrôles de l'overlay" });
 	await expect(trigger).toBeVisible();
 	const picked: string[] = [];
 	await page.exposeFunction("playDesktopSample", async (sample: string) => {

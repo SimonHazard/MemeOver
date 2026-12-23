@@ -96,11 +96,17 @@ for (const classic of [false, true]) {
 			.toBeGreaterThan(before.width + 5);
 		expect((await element("media").boundingBox())?.width).toBeCloseTo(media.width, 0);
 		await editor.getByRole("combobox", { name: "Font", exact: true }).selectOption("Georgia");
-		await editor.getByRole("button", { name: "Apply", exact: true }).click();
-		const save = page.getByRole("button", { name: "Save", exact: true });
-		await expect(save).toBeEnabled();
+		const save = editor.getByRole("button", { name: "Save", exact: true });
 		await save.click();
 		await expect(save).toBeDisabled();
+		// Saving keeps the editor open, and an undo after it is a new change to save.
+		await editor.getByRole("button", { name: "Undo" }).click();
+		await expect(save).toBeEnabled();
+		await editor.getByRole("button", { name: "Redo" }).click();
+		await expect(save).toBeDisabled();
+		await editor.getByRole("button", { name: "Close", exact: true }).click();
+		await expect(editor).toBeHidden();
+		await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 		const reopened = await open(page);
 		await reopened.getByRole("button", { name: "Caption", exact: true }).click();
 		await expect(reopened.getByRole("combobox", { name: "Font", exact: true })).toHaveValue(
@@ -137,7 +143,7 @@ test("keyboard edits, lock, local examples and cancellation stay temporary", asy
 	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: "Keep editing" }).click();
 	await expect(offset).toHaveValue("-1");
-	await button("Cancel").click();
+	await button("Close").click();
 	await page.getByRole("button", { name: "Discard", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 	await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
@@ -183,12 +189,13 @@ test("resetting an element back to its saved look leaves nothing to save", async
 	const editor = await open(page);
 	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
 	await editor.getByRole("button", { name: "Reset this element" }).click();
-	await editor.getByRole("button", { name: "Apply", exact: true }).click();
+	await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+	await editor.getByRole("button", { name: "Close", exact: true }).click();
 	await expect(editor).toBeHidden();
 	await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 });
 
-test("the desktop receives live draft changes and clears the sample on close", async ({
+test("one test follows the page and the editor drafts on the desktop until it is stopped", async ({
 	page,
 	context,
 }) => {
@@ -205,7 +212,8 @@ test("the desktop receives live draft changes and clears the sample on close", a
 			),
 		)
 		.toBe(true);
-	const editor = await open(page);
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	await page.exposeFunction("sendTest", async (event: string, payload: unknown) => {
 		await overlay.evaluate(
 			({ event, payload }) => (window as unknown as DesktopStubWindow).desktopEmit(event, payload),
@@ -229,9 +237,25 @@ test("the desktop receives live draft changes and clears the sample on close", a
 			return invoke(command, args, options);
 		};
 	});
-	await editor.getByRole("button", { name: "Show on my screen" }).click();
 	const sample = overlay.locator('[data-screen-test="active"]');
+	// One click from the page, with settings that are not saved yet.
+	await page.getByRole("button", { name: "Test on my screen" }).click();
+	await expect(sample.locator('[data-overlay-part="media"]')).toBeVisible();
+	const mediaWidth = async () =>
+		(await sample.locator('[data-overlay-part="media"]').boundingBox())?.width ?? 0;
+	const saved = await mediaWidth();
+	const size = page.getByRole("slider", { name: "Media size", exact: true });
+	const savedSize = await size.inputValue();
+	await size.press("Home");
+	await expect.poll(mediaWidth).toBeLessThan(saved / 2);
+	await expect(page.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+	await size.fill(savedSize);
+	await expect.poll(mediaWidth).toBeCloseTo(saved, 0);
 
+	// The same test goes on in the editor.
+	await page.getByRole("button", { name: "Edit", exact: true }).click();
+	const editor = page.getByRole("dialog", { name: "Overlay editor" });
+	await expect(editor.getByRole("button", { name: "Stop test" })).toBeVisible();
 	const caption = sample.locator('[data-overlay-part="caption"]');
 	await expect(caption).toBeVisible();
 	const original = await caption.boundingBox();
@@ -241,8 +265,12 @@ test("the desktop receives live draft changes and clears the sample on close", a
 		.getByRole("button", { name: "Move with arrow keys · Caption" })
 		.press("Shift+ArrowLeft");
 	await expect.poll(async () => (await caption.boundingBox())?.x).toBeCloseTo(original.x - 9.6, 0);
-	await editor.getByRole("button", { name: "Cancel", exact: true }).click();
-	await page.getByRole("button", { name: "Discard", exact: true }).click();
+	await page.keyboard.press("ControlOrMeta+s");
+	await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+	await editor.getByRole("button", { name: "Close", exact: true }).click();
+	await expect(editor).toBeHidden();
+	await expect.poll(async () => (await caption.boundingBox())?.x).toBeCloseTo(original.x - 9.6, 0);
+	await page.getByRole("button", { name: "Stop test" }).click();
 	await expect(sample).toHaveCount(0);
 });
 
@@ -268,4 +296,83 @@ test("the sample cycles, stays fixed on demand and keeps per-element edits", asy
 	await editor.getByRole("button", { name: /^Play for/ }).click();
 	await editor.getByRole("button", { name: "Return to still preview" }).click();
 	await expect(editor.getByRole("button", { name: /^Play for/ })).toBeVisible();
+});
+
+test("the keyboard shortcut saves the page, and only the editor while it is open", async ({
+	page,
+}) => {
+	const layout = () =>
+		page.evaluate(
+			() =>
+				JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings.overlayLayout
+					?.media.radius,
+		);
+	const editor = await open(page);
+	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
+	await page.keyboard.press("ControlOrMeta+s");
+	await expect.poll(layout).toBe(50);
+	await expect(editor).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(editor).toBeHidden();
+
+	const save = page.getByRole("button", { name: "Save", exact: true });
+	await page.getByRole("slider", { name: "Media size", exact: true }).press("Home");
+	await expect(save).toBeEnabled();
+	await page.keyboard.press("ControlOrMeta+s");
+	await expect(save).toBeDisabled();
+});
+
+test("a failed save keeps the draft and can be retried from the editor", async ({ page }) => {
+	const editor = await open(page);
+	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
+	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
+	const save = editor.getByRole("button", { name: "Save", exact: true });
+	await save.click();
+	await expect(page.locator("[data-sonner-toast][data-type=error]")).toBeVisible();
+	await expect(save).toBeEnabled();
+	await expect(editor.getByRole("slider", { name: "Corner radius" })).toHaveValue("50");
+	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
+	await save.click();
+	await expect(save).toBeDisabled();
+});
+
+test("testing opens a closed overlay, and closing the overlay ends the test", async ({ page }) => {
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	const health = (value: string) =>
+		page.evaluate(
+			(value) =>
+				(window as unknown as { testEmit: (name: string, value: string) => void }).testEmit(
+					"overlay-health-changed",
+					value,
+				),
+			value,
+		);
+	await health("closed");
+	await page.evaluate(() => {
+		const calls: string[] = [];
+		const target = window as unknown as {
+			calls: string[];
+			__TAURI_INTERNALS__: { invoke: (command: string, ...rest: unknown[]) => unknown };
+		};
+		target.calls = calls;
+		const invoke = target.__TAURI_INTERNALS__.invoke;
+		target.__TAURI_INTERNALS__.invoke = (command, ...rest) => {
+			calls.push(command);
+			return invoke(command, ...rest);
+		};
+	});
+	const start = page.getByRole("button", { name: "Test on my screen" });
+	const stop = page.getByRole("button", { name: "Stop test" });
+	await start.click();
+	await expect
+		.poll(() => page.evaluate(() => (window as unknown as { calls: string[] }).calls))
+		.toContain("ensure_overlay_visible");
+	await health("alive");
+	await expect(stop).toBeVisible();
+	await health("closed");
+	await expect(start).toBeVisible();
+	await health("alive");
+	await expect(start).toBeVisible();
+	await expect(stop).toHaveCount(0);
 });

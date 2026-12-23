@@ -5,6 +5,7 @@ import {
 	defaultOverlayLayout,
 	OVERLAY_LIVE_UNITS,
 	type PartStyle,
+	withoutOffsets,
 } from "@/shared/overlay-layout";
 import type { DisplayQueueItem, Settings, TextPosition } from "@/shared/types";
 import { isVideoBackedGif } from "../media/media-kind";
@@ -268,7 +269,9 @@ export function MediaDisplay({
 		bgPadding,
 	]);
 
-	const layout = settings.overlayLayout ?? defaultOverlayLayout;
+	const savedLayout = settings.overlayLayout ?? defaultOverlayLayout;
+	// Offsets place each part around a media. Without one they would only pull the message apart.
+	const layout = item.type === "TEXT" ? withoutOffsets(savedLayout) : savedLayout;
 	// The author has its own readable pill; the configurable background belongs
 	// only to the content, avoiding two stacked backgrounds around the badge.
 	const hasBadge =

@@ -334,6 +334,31 @@ describe("overlay renderers expose data-overlay-part and preserve #178 + mountin
 		expect(html).toContain("Only words");
 	});
 
+	test("text-only messages keep the lettering but ignore offsets set around a media", () => {
+		const overlayLayout = createDefaultOverlayLayout();
+		for (const part of OVERLAY_PARTS) {
+			overlayLayout[part].x = 12;
+			overlayLayout[part].y = 30;
+		}
+		overlayLayout.caption.font = "Georgia";
+		const { media_url: _url, media_type: _type, ...author } = sampleItem;
+		const render = (item: Parameters<typeof MediaDisplay>[0]["item"]) =>
+			renderToStaticMarkup(
+				<MediaDisplay
+					item={item}
+					settings={{ ...DEFAULT_SETTINGS, overlayLayout }}
+					onVideoEnd={noop}
+					startTimer={noop}
+					onMediaError={noop}
+					muted={false}
+				/>,
+			);
+		const text = render({ ...author, type: "TEXT", text: "Only words" });
+		expect(text).toContain("Georgia");
+		expect(text).not.toContain("translate:");
+		expect(render(sampleItem)).toContain("translate:");
+	});
+
 	test("SurpriseMedia exposes all four targets and preserves #178 stage/opacity/zoom/wave", () => {
 		const settings: Settings = {
 			...DEFAULT_SETTINGS,

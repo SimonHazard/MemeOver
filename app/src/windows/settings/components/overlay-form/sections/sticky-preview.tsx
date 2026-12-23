@@ -7,22 +7,63 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@memeover/ui/components/ui/dialog";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { editorItem, editorSamples } from "@/shared/editor-samples";
 import type { OverlayPart } from "@/shared/overlay-layout";
+import { useAppStore } from "@/shared/store";
 import { useMonitor } from "@/windows/settings/hooks/useMonitor";
 import { AspectToggle } from "../../aspect-toggle";
 import { POSITION_LABEL_KEYS } from "../../position-grid";
 import type { PreviewAspect } from "../../position-preview";
 import { PositionPreview } from "../../position-preview";
+import type { ScreenTestToggle } from "../components/screen-test-button";
 import { hitPart } from "../editor/geometry";
 import { useOverlayFormContext } from "../form-hook";
+import type { OverlaySettingsValues } from "../schema";
+import { useScreenTest } from "../use-screen-test";
 import { PreviewDock } from "./preview-dock";
 
 const Editor = lazy(() => import("../editor/editor"));
 const FALLBACK_MONITOR_HEIGHT = 1080;
 
-export function StickyPreview({ hero, onToggleHero }: { hero: boolean; onToggleHero: () => void }) {
+/** Mirrors the page preview on the real screen, unsaved settings included. */
+function PreviewOnScreen({
+	values,
+	aspect,
+	replay,
+}: {
+	values: OverlaySettingsValues;
+	aspect: PreviewAspect;
+	replay: number;
+}) {
+	const { t } = useTranslation();
+	const settings = useAppStore((s) => s.settings);
+	const caption = t("display.preview_caption");
+	const draft = useMemo(() => ({ ...settings, ...values }), [settings, values]);
+	const item = useMemo(
+		() =>
+			editorItem(
+				editorSamples.findIndex((sample) => sample.aspect === aspect),
+				"Camille",
+				caption,
+				false,
+			),
+		[aspect, caption],
+	);
+	useScreenTest(draft, item, true, replay);
+	return null;
+}
+
+export function StickyPreview({
+	hero,
+	onToggleHero,
+	test,
+}: {
+	hero: boolean;
+	onToggleHero: () => void;
+	test: ScreenTestToggle;
+}) {
 	const form = useOverlayFormContext();
 	const { t, i18n } = useTranslation();
 	const [replay, setReplay] = useState(0);
@@ -43,6 +84,10 @@ export function StickyPreview({ hero, onToggleHero }: { hero: boolean; onToggleH
 			<form.Subscribe selector={(s) => s.values}>
 				{(values) => (
 					<>
+						{/* The open editor sends its own draft and sample. */}
+						{test.active && !open && (
+							<PreviewOnScreen values={values} aspect={previewAspect} replay={replay} />
+						)}
 						<div className="memo-preview-frame relative" ref={preview}>
 							<PositionPreview
 								settings={values}
@@ -84,11 +129,17 @@ export function StickyPreview({ hero, onToggleHero }: { hero: boolean; onToggleH
 														aspect={previewAspect}
 														monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
 														dirty={dirty}
-														cancel={() => changeOpen(false)}
+														test={test}
+														close={() => changeOpen(false)}
 														apply={(layout) => {
 															field.handleChange(layout);
 															setConfirm(false);
 															setOpen(false);
+														}}
+														save={(layout) => {
+															field.handleChange(layout);
+															// Persistence failures are reported by the mutation toast.
+															void form.handleSubmit().catch(() => {});
 														}}
 													/>
 												</Suspense>

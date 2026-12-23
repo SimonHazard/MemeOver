@@ -1,11 +1,10 @@
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { PauseIndicator } from "@/windows/overlay/components/pause-indicator";
 import { OverlayControls } from "./overlay-controls";
-import { OverlaySamples } from "./overlay-samples";
 
 const HEIGHT_VAR = "--memo-overlay-bar-height";
 
-/** Live overlay status and commands on one side, profiles and save on the other. */
+/** Live overlay status on one side. Profiles, test and save on the other. */
 export function OverlayToolbar({
 	children,
 	desktopEnabled,
@@ -41,8 +40,7 @@ export function OverlayToolbar({
 	return (
 		<div ref={bar} className="memo-overlay-bar">
 			<div className="memo-overlay-bar-group">
-				<OverlayControls />
-				<OverlaySamples desktopEnabled={desktopEnabled} />
+				<OverlayControls desktopEnabled={desktopEnabled} />
 			</div>
 			<div ref={actions} className="memo-overlay-bar-group memo-overlay-bar-actions">
 				{children}

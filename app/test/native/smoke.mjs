@@ -44,14 +44,14 @@ try {
 	}
 	await activate('button[data-route="/overlay"]');
 	await activate("[data-edit-overlay]");
-	await activate("[data-screen-test-toggle]");
+	await activate(".overlay-editor [data-screen-test-toggle]");
 	await browser.switchToWindow("overlay");
 	await browser.waitUntil(() => browser.execute(() => {
 		const image = document.querySelector('[data-screen-test="active"] img[draggable="false"]');
 		return image?.naturalWidth > 0 && image.getBoundingClientRect().width > 0;
 	}));
 	await browser.switchToWindow("settings");
-	await activate("[data-screen-test-toggle]");
+	await activate(".overlay-editor [data-screen-test-toggle]");
 	await browser.switchToWindow("overlay");
 	await browser.$('[data-screen-test="active"]').waitForExist({ reverse: true });
 	await browser.switchToWindow("settings");

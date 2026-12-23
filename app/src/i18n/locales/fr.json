@@ -1,7 +1,7 @@
 {
 	"editor": {
 		"discardTitle": "Abandonner les modifications de l’éditeur ?",
-		"discardDescription": "Les réglages effectués depuis l’ouverture de l’éditeur seront perdus.",
+		"discardDescription": "Les réglages non sauvegardés de l’éditeur seront perdus.",
 		"radius": "Arrondi",
 		"motion": "Animation",
 		"enterMs": "Durée de l’entrée",
@@ -54,12 +54,10 @@
 		"freezeFrame": "Revenir à l’image fixe",
 		"example": "Modifier le pseudo et le texte de test",
 		"anonymous": "Anonyme",
-		"screen": "Afficher sur mon écran",
 		"stop": "Arrêter le test",
 		"local": "Test local uniquement. Les vrais messages restent prioritaires.",
-		"saveHint": "Après avoir appliqué les modifications, sauvegardez-les dans l’onglet Overlay.",
-		"cancel": "Annuler",
-		"apply": "Appliquer"
+		"unsaved": "Modifications non sauvegardées",
+		"close": "Fermer"
 	},
 	"app": {
 		"title": "MemeOver",
@@ -809,7 +807,7 @@
 				"title": "Réglez votre overlay à la souris",
 				"items": [
 					"Dans l’onglet Overlay, cliquez sur l’aperçu pour déplacer ou redimensionner le média, l’avatar, le pseudo et le texte.",
-					"Essayez plusieurs formats sur votre écran avant d’enregistrer. Les exemples restent hors de l’historique et de la source navigateur OBS."
+					"Testez en un clic sur votre écran avant de sauvegarder. Les exemples restent hors de l’historique et de la source navigateur OBS."
 				]
 			},
 			"1_21": {
@@ -894,6 +892,7 @@
 	},
 	"overlaySample": {
 		"title": "Tester sur mon écran",
+		"fullTitle": "Lire un exemple complet",
 		"description": "Affichez une image de Memo sur l’overlay du bureau avec vos réglages enregistrés.",
 		"ghost": "Memo fantôme",
 		"headphones": "Memo au casque",

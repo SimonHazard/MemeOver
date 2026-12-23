@@ -12,15 +12,17 @@ import { StatusLabel } from "@/components/motion/status-label";
 import { quitOverlay, reloadOverlay, showOverlay } from "@/shared/overlay-window";
 import { useAppStore } from "@/shared/store";
 import { OverlayDialog } from "../components/overlay-dialog";
+import { OverlaySamples } from "./overlay-samples";
 
 /** Overlay status, opening the window lifecycle commands that do not need to stay on screen. */
-export function OverlayControls() {
+export function OverlayControls({ desktopEnabled }: { desktopEnabled: boolean }) {
 	const { t } = useTranslation();
 	const reduced = useReducedMotion();
 	const overlayHealth = useAppStore((s) => s.overlayHealth);
 	const overlayAlive = overlayHealth === "alive";
 	const statusLabel = t(`health.${overlayHealth}`);
 
+	const [open, setOpen] = useState(false);
 	const [devPreviewActive, setDevPreviewActive] = useState(false);
 
 	async function handleToggleDevPreview() {
@@ -32,6 +34,8 @@ export function OverlayControls() {
 	return (
 		<OverlayDialog
 			title={t("overlay.controls")}
+			open={open}
+			onOpenChange={setOpen}
 			trigger={
 				<NbButton
 					type="button"
@@ -88,6 +92,9 @@ export function OverlayControls() {
 					{t("overlay.close")}
 				</NbButton>
 			</div>
+
+			<Separator />
+			<OverlaySamples desktopEnabled={desktopEnabled} onPlayed={() => setOpen(false)} />
 
 			{import.meta.env.DEV && (
 				<>

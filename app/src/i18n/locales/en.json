@@ -1,7 +1,7 @@
 {
 	"editor": {
 		"discardTitle": "Discard editor changes?",
-		"discardDescription": "Changes made since you opened the editor will be lost.",
+		"discardDescription": "Unsaved editor settings will be lost.",
 		"radius": "Corner radius",
 		"motion": "Animation",
 		"enterMs": "Entrance duration",
@@ -54,12 +54,10 @@
 		"freezeFrame": "Return to still preview",
 		"example": "Edit the sample name and caption",
 		"anonymous": "Anonymous",
-		"screen": "Show on my screen",
 		"stop": "Stop test",
 		"local": "Local test only. Incoming messages take priority.",
-		"saveHint": "After applying your changes, save them in the Overlay tab.",
-		"cancel": "Cancel",
-		"apply": "Apply"
+		"unsaved": "Unsaved changes",
+		"close": "Close"
 	},
 	"app": {
 		"title": "MemeOver",
@@ -809,7 +807,7 @@
 				"title": "Edit your overlay with the mouse",
 				"items": [
 					"In the Overlay tab, click the preview to move or resize the media, avatar, name and caption.",
-					"Try different formats on your screen before saving. Samples stay out of your history and the OBS browser source."
+					"Test on your screen in one click before saving. Samples stay out of your history and the OBS browser source."
 				]
 			},
 			"1_21": {
@@ -894,6 +892,7 @@
 	},
 	"overlaySample": {
 		"title": "Test on my screen",
+		"fullTitle": "Play a full sample",
 		"description": "Show a Memo image on the desktop overlay with your saved settings.",
 		"ghost": "Ghost Memo",
 		"headphones": "Memo with headphones",

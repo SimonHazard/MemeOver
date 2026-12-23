@@ -121,6 +121,16 @@ export function isDefaultPartStyle(part: PartStyle): boolean {
 	);
 }
 
+/** Keeps the look of each part but leaves it at its natural place. */
+export function withoutOffsets(layout: OverlayLayout): OverlayLayout {
+	return {
+		media: { ...layout.media, x: 0, y: 0 },
+		avatar: { ...layout.avatar, x: 0, y: 0 },
+		name: { ...layout.name, x: 0, y: 0 },
+		caption: { ...layout.caption, x: 0, y: 0 },
+	};
+}
+
 /** Scales pixel-based layout properties (outline, shadow) for a browser source at another resolution. */
 export function scaleOverlayLayoutPixels(layout: OverlayLayout, scale: number): OverlayLayout {
 	if (scale === 1) return layout;
