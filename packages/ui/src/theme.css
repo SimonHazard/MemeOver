@@ -72,6 +72,7 @@
 	--color-accent-foreground: var(--accent-foreground);
 	--color-destructive: var(--destructive);
 	--color-success: var(--success);
+	--color-info: var(--info);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
@@ -153,6 +154,8 @@
 	--destructive: oklch(0.577 0.245 27.325);
 	/* Confirmation text and icons: a recognised code, an installed update. */
 	--success: oklch(0.56 0.15 152);
+	/* Tips on how to use a screen. */
+	--info: oklch(0.48 0.17 256);
 	--border: var(--base-200);
 	--input: var(--base-300);
 	--ring: var(--primary-400);
@@ -175,6 +178,7 @@
 .dark {
 	--nb-shadow: rgb(255, 255, 255);
 	--success: oklch(0.8 0.17 155);
+	--info: oklch(0.83 0.1 235);
 	--background: var(--base-950);
 	--foreground: var(--base-200);
 	--card: var(--base-900);

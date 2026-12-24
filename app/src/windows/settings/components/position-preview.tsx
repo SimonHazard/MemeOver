@@ -193,14 +193,6 @@ export function PositionPreview({
 							transition: glide,
 						}}
 					>
-						<div
-							aria-hidden="true"
-							className={cn(
-								"absolute top-0 left-0 border border-dashed rounded transition-colors",
-								offscreen ? "border-destructive" : "border-white/35",
-							)}
-							style={{ height: `${mediaSize}%`, aspectRatio: "1 / 1", ...ownAnchor }}
-						/>
 						<div ref={sample} className="memo-preview-sample" style={ownAnchor}>
 							<div
 								className={leaving ? "overlay-exit" : undefined}

@@ -9,6 +9,7 @@ import type { OverlayPart } from "@/shared/overlay-layout";
 import { useAppStore } from "@/shared/store";
 import { settingsCloseRequests, usePageWork } from "../../../settings-close";
 import { PositionPreview, type PreviewAspect } from "../../position-preview";
+import { Hint, HintLabel, SwitchRow } from "../components/hint";
 import { ScreenTestButton, type ScreenTestToggle } from "../components/screen-test-button";
 import { useOverlayFormContext } from "../form-hook";
 import type { OverlaySettingsValues } from "../schema";
@@ -17,6 +18,12 @@ import { useScreenTest } from "../use-screen-test";
 import { Canvas } from "./canvas";
 import { Properties } from "./properties";
 import "./editor.css";
+
+const FORMAT_LABELS = {
+	"16:9": "editor.landscape",
+	"9:16": "editor.portrait",
+	"1:1": "editor.square",
+} as const;
 
 export default function Editor({
 	values,
@@ -132,30 +139,40 @@ export default function Editor({
 		<>
 			<header className="flex flex-wrap items-center gap-2">
 				<DialogTitle className="mr-auto">{t("editor.title")}</DialogTitle>
-				<NbButton
-					size="icon-sm"
-					type="button"
-					variant="outline"
-					disabled={!history.at}
-					onClick={() => step(-1)}
-					aria-label={t("editor.undo")}
-				>
-					<Undo2 />
-				</NbButton>
-				<NbButton
-					size="icon-sm"
-					type="button"
-					variant="outline"
-					disabled={history.at === history.steps.length - 1}
-					onClick={() => step(1)}
-					aria-label={t("editor.redo")}
-				>
-					<Redo2 />
-				</NbButton>
+				<Hint text={t("editor.undoHint")} shortcut="mod+z">
+					{(describedBy) => (
+						<NbButton
+							size="icon-sm"
+							type="button"
+							variant="outline"
+							disabled={!history.at}
+							onClick={() => step(-1)}
+							aria-label={t("editor.undo")}
+							aria-describedby={describedBy}
+						>
+							<Undo2 aria-hidden="true" />
+						</NbButton>
+					)}
+				</Hint>
+				<Hint text={t("editor.redoHint")} shortcut="mod+y">
+					{(describedBy) => (
+						<NbButton
+							size="icon-sm"
+							type="button"
+							variant="outline"
+							disabled={history.at === history.steps.length - 1}
+							onClick={() => step(1)}
+							aria-label={t("editor.redo")}
+							aria-describedby={describedBy}
+						>
+							<Redo2 aria-hidden="true" />
+						</NbButton>
+					)}
+				</Hint>
 			</header>
 			<div className="editor-body">
 				<div className="min-w-0 space-y-3" data-playing={playing || undefined}>
-					<DialogDescription>{t("editor.hint")}</DialogDescription>
+					<DialogDescription className="text-pretty">{t("editor.hint")}</DialogDescription>
 					<Canvas
 						key={replay}
 						selected={selected}
@@ -181,56 +198,78 @@ export default function Editor({
 							onLeft={() => setPlaying(false)}
 						/>
 					</Canvas>
-					<div className="flex flex-wrap gap-x-4 gap-y-1">
-						<label>
-							<input type="checkbox" checked={guides} onChange={() => setGuides(!guides)} />{" "}
-							{t("editor.guides")}
-						</label>
-						<label>
-							<input type="checkbox" checked={group} onChange={() => setGroup(!group)} />{" "}
-							{t("editor.group")}
-						</label>
+					<div className="flex flex-wrap gap-x-5 gap-y-2">
+						<SwitchRow
+							label={t("editor.guides")}
+							hint={t("editor.guidesHint")}
+							checked={guides}
+							onCheckedChange={setGuides}
+						/>
+						<SwitchRow
+							label={t("editor.group")}
+							hint={t("editor.groupHint")}
+							checked={group}
+							onCheckedChange={setGroup}
+						/>
 					</div>
-					<div className="flex flex-wrap items-center gap-2">
-						<select
-							aria-label={t("editor.sample")}
-							value={index}
-							onChange={(e) => {
-								setPlaying(false);
-								setCycle(false);
-								setIndex(Number(e.target.value));
-							}}
-						>
-							{editorSamples.map((s, i) => (
-								<option key={s.id} value={i}>
-									{t(`editor.${s.kind}`)} · {s.aspect}
-								</option>
-							))}
-						</select>
-						<NbButton
-							type="button"
-							size="sm"
-							variant="outline"
-							aria-pressed={cycle}
-							onClick={() => {
-								setPlaying(false);
-								setCycle(!cycle);
-							}}
-						>
-							{cycle ? t("editor.freeze") : t("editor.cycle", { seconds: values.duration })}
-						</NbButton>
-						<NbButton
-							type="button"
-							size="sm"
-							variant="outline"
-							onClick={() => {
-								setCycle(false);
-								if (!playing) setReplay((r) => r + 1);
-								setPlaying(!playing);
-							}}
-						>
-							{playing ? t("editor.freezeFrame") : t("editor.replay", { seconds: values.duration })}
-						</NbButton>
+					<div className="editor-sample">
+						<Hint text={t("editor.sampleHint")}>
+							{(describedBy) => (
+								<label className="flex items-center gap-2">
+									<HintLabel className="shrink-0">{t("editor.sample")}</HintLabel>
+									<select
+										aria-label={t("editor.sample")}
+										aria-describedby={describedBy}
+										value={index}
+										onChange={(e) => {
+											setPlaying(false);
+											setCycle(false);
+											setIndex(Number(e.target.value));
+										}}
+									>
+										{editorSamples.map((s, i) => (
+											<option key={s.id} value={i}>
+												{t(`editor.${s.kind}`)} · {t(FORMAT_LABELS[s.aspect])}
+											</option>
+										))}
+									</select>
+								</label>
+							)}
+						</Hint>
+						<Hint text={t("editor.cycleHint", { seconds: values.duration })}>
+							{(describedBy) => (
+								<NbButton
+									type="button"
+									size="sm"
+									variant="outline"
+									aria-pressed={cycle}
+									aria-describedby={describedBy}
+									onClick={() => {
+										setPlaying(false);
+										setCycle(!cycle);
+									}}
+								>
+									{t(cycle ? "editor.freeze" : "editor.cycle")}
+								</NbButton>
+							)}
+						</Hint>
+						<Hint text={t("editor.replayHint", { seconds: values.duration })}>
+							{(describedBy) => (
+								<NbButton
+									type="button"
+									size="sm"
+									variant="outline"
+									aria-describedby={describedBy}
+									onClick={() => {
+										setCycle(false);
+										if (!playing) setReplay((r) => r + 1);
+										setPlaying(!playing);
+									}}
+								>
+									{t(playing ? "editor.freezeFrame" : "editor.replay")}
+								</NbButton>
+							)}
+						</Hint>
 					</div>
 					<details>
 						<summary className="cursor-pointer font-semibold">{t("editor.example")}</summary>
@@ -245,14 +284,12 @@ export default function Editor({
 									onChange={(e) => setAuthor(e.target.value)}
 								/>
 							</label>
-							<label>
-								<input
-									type="checkbox"
-									checked={anonymous}
-									onChange={() => setAnonymous(!anonymous)}
-								/>{" "}
-								{t("editor.anonymous")}
-							</label>
+							<SwitchRow
+								label={t("editor.anonymous")}
+								hint={t("editor.anonymousHint")}
+								checked={anonymous}
+								onCheckedChange={setAnonymous}
+							/>
 							<label>
 								{t("editor.caption")}
 								<textarea

@@ -12,6 +12,7 @@ import {
 	type PartStyle,
 } from "@/shared/overlay-layout";
 import { ENTRANCE_TIMING, STYLE_RANGES, type StyleRange } from "@/shared/overlay-style";
+import { Hint, HintLabel, SwitchRow } from "../components/hint";
 import type { OverlaySettingsValues } from "../schema";
 import { parts } from "./geometry";
 
@@ -56,11 +57,12 @@ export function Properties({
 		value: number,
 		[min, max, step, unit]: readonly [number, number, number, string],
 		onChange: (value: number, merge: boolean) => void,
+		hint?: string,
 	) {
-		return (
-			<div className="grid gap-2">
+		const field = (describedBy?: string) => (
+			<>
 				<span className="flex justify-between">
-					{label}
+					{hint ? <HintLabel>{label}</HintLabel> : label}
 					<b className="tabular-nums">
 						{value}
 						{unit === "%" ? unit : ` ${unit}`}
@@ -72,6 +74,7 @@ export function Properties({
 					step={step}
 					disabled={style.locked}
 					aria-label={label}
+					aria-describedby={describedBy}
 					value={value}
 					// A canceled drag never commits, so each press starts a new undo step too.
 					onPointerDownCapture={() => {
@@ -85,7 +88,14 @@ export function Properties({
 						adjusting.current = false;
 					}}
 				/>
-			</div>
+			</>
+		);
+		return hint ? (
+			<Hint text={hint} className="grid gap-2">
+				{field}
+			</Hint>
+		) : (
+			<div className="grid gap-2">{field()}</div>
 		);
 	}
 	function range(
@@ -95,8 +105,12 @@ export function Properties({
 		unit = "%",
 		fallback = 0,
 	) {
-		return slider(t(`editor.${key}`), style[key] ?? fallback, [min, max, 1, unit], (value, merge) =>
-			update({ [key]: value }, merge),
+		return slider(
+			t(`editor.${key}`),
+			style[key] ?? fallback,
+			[min, max, 1, unit],
+			(value, merge) => update({ [key]: value }, merge),
+			key === "scale" || key === "width" ? t(`editor.${key}Hint`) : undefined,
 		);
 	}
 	function setting(name: StyleRange, label: string) {
@@ -185,27 +199,22 @@ export function Properties({
 				))}
 			</div>
 			<div className="flex flex-wrap gap-3">
-				<label>
-					<input
-						type="checkbox"
-						checked={shown}
-						disabled={style.locked}
-						onChange={() =>
-							selected === "media"
-								? update({ hidden: shown })
-								: change({ [VISIBILITY[selected]]: !shown })
-						}
-					/>{" "}
-					{t("editor.visible")}
-				</label>
-				<label>
-					<input
-						type="checkbox"
-						checked={style.locked}
-						onChange={() => update({ locked: !style.locked })}
-					/>{" "}
-					{t("editor.locked")}
-				</label>
+				<SwitchRow
+					label={t("editor.visible")}
+					checked={shown}
+					disabled={style.locked}
+					onCheckedChange={(visible) =>
+						selected === "media"
+							? update({ hidden: !visible })
+							: change({ [VISIBILITY[selected]]: visible })
+					}
+				/>
+				<SwitchRow
+					label={t("editor.locked")}
+					hint={t("editor.lockedHint")}
+					checked={style.locked}
+					onCheckedChange={(locked) => update({ locked })}
+				/>
 			</div>
 			<fieldset disabled={style.locked} className="min-w-0 space-y-3 disabled:opacity-50">
 				{range("scale", 10, 400)}
@@ -262,19 +271,25 @@ export function Properties({
 								))}
 							</select>
 						</label>
-						<label>
-							{t("editor.lineHeight")}
-							<select
-								value={style.lineHeight}
-								onChange={(e) => update({ lineHeight: Number(e.target.value) })}
-							>
-								{[0, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2].map((value) => (
-									<option key={value} value={value}>
-										{value || t("editor.inherit")}
-									</option>
-								))}
-							</select>
-						</label>
+						<Hint text={t("editor.lineHeightHint")}>
+							{(describedBy) => (
+								<label>
+									<HintLabel>{t("editor.lineHeight")}</HintLabel>
+									<select
+										aria-label={t("editor.lineHeight")}
+										aria-describedby={describedBy}
+										value={style.lineHeight}
+										onChange={(e) => update({ lineHeight: Number(e.target.value) })}
+									>
+										{[0, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2].map((value) => (
+											<option key={value} value={value}>
+												{value || t("editor.inherit")}
+											</option>
+										))}
+									</select>
+								</label>
+							)}
+						</Hint>
 						{setting(selected === "name" ? "nameOutline" : "captionOutline", t("editor.outline"))}
 						{settingColor(
 							selected === "name" ? "nameOutlineColor" : "captionOutlineColor",

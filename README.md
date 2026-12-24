@@ -100,15 +100,16 @@ En haut de l’onglet **Overlay**, l’aperçu occupe toute la largeur si la fen
 défilement vers le bas le range d’un coup à côté des réglages. Tout en haut, défilez encore vers le
 haut pour l’agrandir. Le bouton dans son titre fait la même chose.
 
-Pour régler l’overlay à la souris, cliquez sur **Modifier** dans l’aperçu. Faites glisser le
-média, l’avatar, le pseudo ou le texte. Tirez sur le coin jaune pour changer la taille de
-l’élément sélectionné. Les flèches du clavier permettent d’affiner sa position. Vous pouvez
-verrouiller un élément ou déplacer les autres ensemble.
+Pour régler l’overlay à la souris, cliquez sur **Modifier** sous l’aperçu, ou directement sur un
+élément de l’aperçu. Faites glisser le média, l’avatar, le pseudo ou le texte. Tirez sur le coin
+jaune pour changer la taille de l’élément sélectionné. Les flèches du clavier permettent d’affiner
+sa position. Vous pouvez verrouiller un élément ou déplacer les autres ensemble.
 
 **Tester sur mon écran** est aussi dans l’éditeur. Un test lancé depuis l’onglet continue quand
-vous ouvrez ou fermez l’éditeur. Choisissez une image fixe ou lancez le défilement pour essayer
-plusieurs formats. Les messages reçus restent prioritaires. Quitter l’onglet Overlay arrête le test.
-La source navigateur OBS ne reçoit pas les exemples. Une capture de l’écran entier peut les montrer.
+vous ouvrez ou fermez l’éditeur. Choisissez un exemple ou cliquez sur **Tester chaque
+format** pour les essayer tous. Les messages reçus restent prioritaires. Quitter l’onglet Overlay
+arrête le test. La source navigateur OBS ne reçoit pas les exemples. Une capture de l’écran entier
+peut les montrer.
 
 **Sauvegarder** enregistre vos modifications sans fermer l’éditeur. Le raccourci Ctrl+S (⌘S sur
 Mac) fait la même chose dans l’éditeur et dans l’onglet. Le pseudo et le texte de test restent dans
