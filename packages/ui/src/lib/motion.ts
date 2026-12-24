@@ -8,6 +8,9 @@ export const DURATION = {
 	popover: 0.18,
 	modal: 0.22,
 	exit: 0.13,
+	/** A preview growing into the dialog that edits it, and back. */
+	morph: 0.28,
+	morphExit: 0.22,
 	reduced: 0.12,
 } as const;
 /** The product's overlay media pop spring. */

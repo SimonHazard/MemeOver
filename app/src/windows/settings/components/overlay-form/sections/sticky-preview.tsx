@@ -5,10 +5,10 @@ import {
 	DialogDescription,
 	DialogFooter,
 	DialogTitle,
-	DialogTrigger,
 } from "@memeover/ui/components/ui/dialog";
-import { Info, RotateCcw } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Info, Pencil, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { editorItem, editorSamples } from "@/shared/editor-samples";
 import type { OverlayPart } from "@/shared/overlay-layout";
@@ -21,10 +21,28 @@ import type { ScreenTestToggle } from "../components/screen-test-button";
 import { hitPart } from "../editor/geometry";
 import { useOverlayFormContext } from "../form-hook";
 import type { OverlaySettingsValues } from "../schema";
+import { useEditorMorph } from "../use-editor-morph";
 import { useScreenTest } from "../use-screen-test";
 import { PreviewDock } from "./preview-dock";
 
-const Editor = lazy(() => import("../editor/editor"));
+type EditorModule = typeof import("../editor/editor");
+let Editor: EditorModule["default"] | undefined;
+let loading: Promise<void> | undefined;
+/** The dialog opens once its content is ready: an empty one would have nothing to grow into. */
+function loadEditor() {
+	loading ??= import("../editor/editor").then(
+		(module) => {
+			Editor = module.default;
+		},
+		(error) => {
+			loading = undefined;
+			throw error;
+		},
+	);
+	return loading;
+}
+const preloadEditor = () => void loadEditor().catch(() => {});
+
 const FALLBACK_MONITOR_HEIGHT = 1080;
 const ANIMATED = [
 	"entrance",
@@ -71,6 +89,12 @@ function ReplayOnChange({ settings, onReplay }: { settings: string; onReplay: ()
 	return null;
 }
 
+const sampleIndex = (aspect: PreviewAspect) =>
+	editorSamples.findIndex((sample) => sample.aspect === aspect);
+/** The page shows the sample the editor opens with, so the same picture grows into it. */
+const pageItem = (aspect: PreviewAspect, caption: string) =>
+	editorItem(sampleIndex(aspect), "Camille", caption, false);
+
 /** Mirrors the page preview on the real screen, unsaved settings included. */
 function PreviewOnScreen({
 	values,
@@ -85,16 +109,7 @@ function PreviewOnScreen({
 	const settings = useAppStore((s) => s.settings);
 	const caption = t("display.preview_caption");
 	const draft = useMemo(() => ({ ...settings, ...values }), [settings, values]);
-	const item = useMemo(
-		() =>
-			editorItem(
-				editorSamples.findIndex((sample) => sample.aspect === aspect),
-				"Camille",
-				caption,
-				false,
-			),
-		[aspect, caption],
-	);
+	const item = useMemo(() => pageItem(aspect, caption), [aspect, caption]);
 	useScreenTest(draft, item, true, replay);
 	return null;
 }
@@ -115,11 +130,49 @@ export function StickyPreview({
 	const [entrance, setEntrance] = useState(() => entering(form.state.values));
 	const play = useCallback(() => setLeaving(true), []);
 	const [open, setOpen] = useState(false);
+	/** Counts the openings, so reopening during the way back starts from the saved settings. */
+	const [session, setSession] = useState(0);
+	/** Stays true until the closed editor is back in its place. */
+	const [present, setPresent] = useState(false);
+	const opener = useRef<HTMLElement>(null);
+	const { preview, dialog, play: morph } = useEditorMorph();
 	const dirty = useRef(false);
 	const [confirm, setConfirm] = useState(false);
-	function changeOpen(next: boolean) {
-		if (!next && dirty.current) setConfirm(true);
-		else setOpen(next);
+	useEffect(() => {
+		// Older WebKit has no idle callback.
+		if (!("requestIdleCallback" in window)) {
+			const timer = setTimeout(preloadEditor, 1000);
+			return () => clearTimeout(timer);
+		}
+		const idle = window.requestIdleCallback(preloadEditor);
+		return () => window.cancelIdleCallback(idle);
+	}, []);
+	// Before the first paint of the dialog, and again when it is reopened on its way back.
+	useLayoutEffect(() => {
+		if (session) morph(true);
+	}, [session, morph]);
+	function openEditor(target: HTMLElement, clicked: OverlayPart) {
+		opener.current = target;
+		function show() {
+			setPart(clicked);
+			setSession((n) => n + 1);
+			setPresent(true);
+			setOpen(true);
+		}
+		if (Editor) show();
+		else void loadEditor().then(show);
+	}
+	function closeEditor() {
+		morph(false);
+		// The dialog waits for the animations that start in the same task as its closing.
+		flushSync(() => {
+			setConfirm(false);
+			setOpen(false);
+		});
+	}
+	function requestClose() {
+		if (dirty.current) setConfirm(true);
+		else closeEditor();
 	}
 	/** The editor changes the same settings as the form, and any of them. */
 	function transfer(draft: OverlaySettingsValues) {
@@ -129,9 +182,10 @@ export function StickyPreview({
 		}
 	}
 	const [part, setPart] = useState<OverlayPart>("media");
-	const preview = useRef<HTMLDivElement>(null);
 	const monitor = useMonitor();
 	const [previewAspect, setPreviewAspect] = useState<PreviewAspect>("9:16");
+	const caption = t("display.preview_caption");
+	const item = pageItem(previewAspect, caption);
 
 	return (
 		<PreviewDock hero={hero} onToggleHero={onToggleHero}>
@@ -139,14 +193,18 @@ export function StickyPreview({
 				{(values) => (
 					<>
 						{/* The open editor sends its own draft and sample. */}
-						{test.active && !open && (
+						{test.active && !present && (
 							<PreviewOnScreen values={values} aspect={previewAspect} replay={replay} />
 						)}
 						<ReplayOnChange
 							settings={JSON.stringify(ANIMATED.map((name) => values[name]))}
 							onReplay={play}
 						/>
-						<div className="memo-preview-frame relative" ref={preview}>
+						<div
+							className="memo-preview-frame relative"
+							ref={preview}
+							onPointerEnter={preloadEditor}
+						>
 							<PositionPreview
 								settings={{ ...values, ...entrance }}
 								replay={replay}
@@ -158,53 +216,67 @@ export function StickyPreview({
 								}}
 								monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
 								previewAspect={previewAspect}
-								author="Camille"
-								caption={t("display.preview_caption")}
+								author={item.author_username}
+								caption={caption}
+								avatarUrl={item.author_avatar_url}
+								sampleSrc={editorSamples[sampleIndex(previewAspect)].src}
 							/>
-							<Dialog closeOnOutsidePress={false} open={open} onOpenChange={changeOpen}>
-								<DialogTrigger
-									render={
-										<button
-											type="button"
-											data-edit-overlay=""
-											className="group absolute top-0 left-0 aspect-video w-full cursor-zoom-in rounded-sm"
-											onPointerDown={(e) =>
-												setPart(
-													preview.current
-														? (hitPart(preview.current, e.clientX, e.clientY) ?? "media")
-														: "media",
-												)
-											}
-										/>
-									}
+							{/* Opens on the clicked element. The button below does the rest from the keyboard. */}
+							<button
+								type="button"
+								tabIndex={-1}
+								className="memo-preview-open"
+								aria-label={t("editor.openAt")}
+								aria-haspopup="dialog"
+								onClick={(event) =>
+									openEditor(
+										event.currentTarget,
+										(event.detail &&
+											preview.current &&
+											hitPart(preview.current, event.clientX, event.clientY)) ||
+											"media",
+									)
+								}
+							>
+								<span className="memo-preview-slot" />
+							</button>
+							<Dialog
+								closeOnOutsidePress={false}
+								open={open}
+								onOpenChange={(next) => {
+									if (!next) requestClose();
+								}}
+								onOpenChangeComplete={setPresent}
+							>
+								<DialogContent
+									ref={dialog}
+									className="overlay-editor"
+									showCloseButton={false}
+									finalFocus={() => opener.current}
 								>
-									<span className="absolute left-1 bottom-1 rounded border border-foreground bg-background px-1.5 py-0.5 text-xs font-semibold shadow-[1px_1px_0_var(--foreground)] group-hover:bg-primary group-hover:text-primary-foreground">
-										{t("editor.open")}
-									</span>
-								</DialogTrigger>
-								<DialogContent className="overlay-editor" showCloseButton={false}>
-									{open && (
-										<Suspense fallback={null}>
-											<Editor
-												values={values}
-												initialPart={part}
-												aspect={previewAspect}
-												monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
-												dirty={dirty}
-												test={test}
-												close={() => changeOpen(false)}
-												apply={(draft) => {
-													transfer(draft);
-													setConfirm(false);
-													setOpen(false);
-												}}
-												save={(draft) => {
-													transfer(draft);
-													// Persistence failures are reported by the mutation toast.
-													void form.handleSubmit().catch(() => {});
-												}}
-											/>
-										</Suspense>
+									{present && Editor && (
+										<Editor
+											key={session}
+											values={values}
+											initialPart={part}
+											aspect={previewAspect}
+											monitorHeight={monitor?.height ?? FALLBACK_MONITOR_HEIGHT}
+											dirty={dirty}
+											test={test}
+											close={requestClose}
+											apply={(draft) => {
+												// A discarded draft stays mounted until the editor is gone.
+												if (!open) return;
+												transfer(draft);
+												closeEditor();
+											}}
+											save={(draft) => {
+												if (!open) return;
+												transfer(draft);
+												// Persistence failures are reported by the mutation toast.
+												void form.handleSubmit().catch(() => {});
+											}}
+										/>
 									)}
 									<Dialog open={confirm} onOpenChange={setConfirm}>
 										<DialogContent showCloseButton={false}>
@@ -214,14 +286,7 @@ export function StickyPreview({
 												<NbButton type="button" onClick={() => setConfirm(false)}>
 													{t("unsavedChanges.stay")}
 												</NbButton>
-												<NbButton
-													type="button"
-													variant="outline"
-													onClick={() => {
-														setConfirm(false);
-														setOpen(false);
-													}}
-												>
+												<NbButton type="button" variant="outline" onClick={closeEditor}>
 													{t("unsavedChanges.discard")}
 												</NbButton>
 											</DialogFooter>
@@ -231,10 +296,24 @@ export function StickyPreview({
 							</Dialog>
 						</div>
 						<div className="memo-preview-foot">
-							<p className="memo-preview-hint">
-								<Info aria-hidden="true" />
-								{t("display.preview_edit_hint")}
-							</p>
+							<div className="memo-preview-edit">
+								<p className="memo-preview-hint">
+									<Info aria-hidden="true" />
+									{t("display.preview_edit_hint")}
+								</p>
+								<NbButton
+									type="button"
+									size="sm"
+									variant="outline"
+									aria-haspopup="dialog"
+									onPointerEnter={preloadEditor}
+									onFocus={preloadEditor}
+									onClick={(event) => openEditor(event.currentTarget, "media")}
+								>
+									<Pencil aria-hidden="true" />
+									{t("editor.open")}
+								</NbButton>
+							</div>
 							<AspectToggle value={previewAspect} onChange={setPreviewAspect} />
 							<NbButton
 								className="h-auto min-h-8 max-w-full whitespace-normal"

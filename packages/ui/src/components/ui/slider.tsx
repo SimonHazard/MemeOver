@@ -14,6 +14,7 @@ function Slider<Value extends number | number[]>({
 	className,
 	"aria-label": ariaLabel,
 	"aria-labelledby": ariaLabelledBy,
+	"aria-describedby": ariaDescribedBy,
 	defaultValue,
 	value,
 	min = 0,
@@ -62,6 +63,8 @@ function Slider<Value extends number | number[]>({
 							index={index}
 							aria-label={ariaLabel}
 							aria-labelledby={ariaLabelledBy}
+							// The focused control reads the hint, not the root around it.
+							aria-describedby={ariaDescribedBy}
 							className="border-primary ring-ring/50 block size-4 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow,scale] duration-150 ease-out hover:scale-110 hover:ring-4 active:scale-105 has-focus-visible:ring-4 has-focus-visible:outline-hidden motion-reduce:transition-[color,box-shadow] motion-reduce:hover:scale-100 motion-reduce:active:scale-100 data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
 						/>
 					))}

@@ -1,6 +1,11 @@
 import { beforeEach, expect, mock, test } from "bun:test";
 import { createEventModule, createMemoryStoreModule } from "../test-utils/tauri-mocks";
-import { CLASSIC_LOOK, SURPRISE_LOOK } from "./built-in-profiles";
+import {
+	BEFORE_SURPRISE_PROFILE_ID,
+	CLASSIC_LOOK,
+	SURPRISE_LOOK,
+	withBuiltInProfiles,
+} from "./built-in-profiles";
 import { DEFAULT_SETTINGS } from "./types";
 
 const memory = createMemoryStoreModule();
@@ -38,8 +43,14 @@ mock.module("@tauri-apps/api/event", () => ({
 	},
 }));
 const { loadSettings, patchSettings } = await import("./settings");
-const { backupDisplay, createOverlayProfile, loadDisplayBackups, loadOverlayProfiles } =
-	await import("./profiles");
+const {
+	backupDisplay,
+	createOverlayProfile,
+	loadDisplayBackups,
+	loadOverlayProfiles,
+	saveOverlayProfiles,
+	updateOverlayProfile,
+} = await import("./profiles");
 const { resolveOverlayProfileSettings } = await import("./profile-settings");
 
 beforeEach(() => {
@@ -190,4 +201,19 @@ test("undoing a profile puts the former backups back", async () => {
 	expect(await sizes()).toHaveLength(2);
 	await undo?.();
 	expect(await sizes()).toEqual([20]);
+});
+
+test("replacing the display kept from before Surprise leaves an ordinary, visible profile", async () => {
+	const classic = { ...DEFAULT_SETTINGS, ...CLASSIC_LOOK };
+	const surprise = { ...DEFAULT_SETTINGS, ...SURPRISE_LOOK };
+	const own = await createOverlayProfile("Mine", classic);
+	const former = { ...own, id: BEFORE_SURPRISE_PROFILE_ID, name: "stored name" };
+	await saveOverlayProfiles([former, own]);
+	await updateOverlayProfile({ id: former.id, name: "Before the Surprise effect" }, surprise);
+	const saved = await loadOverlayProfiles();
+	expect(saved[0].id).not.toBe(BEFORE_SURPRISE_PROFILE_ID);
+	expect(saved[0].name).toBe("Before the Surprise effect");
+	expect(saved[0].settings).toMatchObject(SURPRISE_LOOK);
+	expect(saved[1]).toEqual(own);
+	expect(withBuiltInProfiles(saved).slice(2)).toEqual(saved);
 });

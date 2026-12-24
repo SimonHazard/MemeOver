@@ -118,7 +118,16 @@ export function Canvas({
 			if (!container) return;
 			const origin = container.getBoundingClientRect();
 			const rect = target.getBoundingClientRect();
-			setBox(new DOMRect(rect.left - origin.left, rect.top - origin.top, rect.width, rect.height));
+			// The opening dialog is scaled, but the frame is placed inside it.
+			const scale = origin.width / Number.parseFloat(getComputedStyle(container).width) || 1;
+			setBox(
+				new DOMRect(
+					(rect.left - origin.left) / scale,
+					(rect.top - origin.top) / scale,
+					rect.width / scale,
+					rect.height / scale,
+				),
+			);
 		}
 		const observer = new ResizeObserver(measure);
 		observer.observe(container);

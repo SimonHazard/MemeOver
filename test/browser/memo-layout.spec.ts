@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import en from "../../app/src/i18n/locales/en.json";
 import fr from "../../app/src/i18n/locales/fr.json";
+import { expectSampleHeight, FULL_SAMPLE } from "./preview";
 
 const fixture = "/test/browser/settings.html";
 
@@ -213,18 +214,12 @@ test("the compact preview docks independently of the overlay draft", async ({ pa
 	await expect(dock).toHaveAttribute("data-corner", "top-right");
 	await expect(size).toBeFocused();
 	await expect(size).toHaveValue("90");
-	await expect(dock.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
-		"style",
-		/height: 90%/,
-	);
+	await expectSampleHeight(dock, FULL_SAMPLE);
 
 	await page.setViewportSize({ width: 960, height: 700 });
 	await expect(grip).toBeHidden();
 	await expect(dock).toBeVisible();
-	await expect(dock.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
-		"style",
-		/height: 90%/,
-	);
+	await expectSampleHeight(dock, FULL_SAMPLE);
 	await page.setViewportSize({ width: 640, height: 844 });
 	const notice = page.locator(".memo-display [data-slot='alert']").first();
 	await expect
@@ -821,10 +816,7 @@ test("the compact toolbar keeps profile drafts, live commands and save within re
 	await page.getByRole("button", { name: en.display.profile_apply, exact: true }).click();
 	await expect(evening).toBeHidden();
 	await expect(profiles).toBeFocused();
-	await expect(page.locator(".memo-preview-stage .border-dashed")).toHaveAttribute(
-		"style",
-		/height: 90%/,
-	);
+	await expectSampleHeight(page, FULL_SAMPLE);
 	await expect(size).toHaveValue("90");
 	await expect(save).toBeDisabled();
 

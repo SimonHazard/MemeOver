@@ -16,6 +16,7 @@ import {
 } from "@/shared/overlay-layout";
 import { ENTRANCE_TIMING, STYLE_RANGES, type StyleRange } from "@/shared/overlay-style";
 import type { TextPosition } from "@/shared/types";
+import { Hint, HintLabel, SwitchRow } from "../components/hint";
 import type { OverlaySettingsValues } from "../schema";
 import { movedWith, parts } from "./geometry";
 
@@ -92,45 +93,59 @@ export function Properties({
 		);
 		return (
 			<>
-				<div className="grid grid-cols-2 gap-2">
-					<label>
-						{t("editor.vertical")}
-						<select
-							value={caption ? values.textPosition : style.atY}
-							onChange={({ target: { value } }) =>
-								caption
-									? place({ dy: 0 }, false, value as TextPosition)
-									: place({ atY: value as PartAtY, dy: 0 })
-							}
-						>
-							{places.map(([value, label]) => (
-								<option key={value} value={value}>
-									{t(`editor.${label}`)}
-								</option>
-							))}
-						</select>
-					</label>
-					<label>
-						{t("editor.horizontal")}
-						<select
-							value={style.atX || usual}
-							onChange={({ target }) => {
-								const value = target.value as PartAtX;
-								const atX = value === usual ? "" : value;
-								if (beside === (value === "before" || value === "after")) place({ atX, dx: 0 });
-								// The places above and below the media do not exist beside it.
-								else if (beside) place({ atX, dx: 0, dy: 0 });
-								else if (caption) place({ atX, dx: 0, dy: 0 }, false, "overlay-middle");
-								else place({ atX, atY: "middle", dx: 0, dy: 0 });
-							}}
-						>
-							{PART_AT_X.filter(Boolean).map((value) => (
-								<option key={value} value={value}>
-									{t(`editor.${value === "left" || value === "right" ? `${value}Side` : value}`)}
-								</option>
-							))}
-						</select>
-					</label>
+				<div className="space-y-3">
+					<Hint text={t("editor.placeHint")}>
+						{(describedBy) => (
+							<label>
+								<HintLabel>{t("editor.vertical")}</HintLabel>
+								<select
+									aria-label={t("editor.vertical")}
+									aria-describedby={describedBy}
+									value={caption ? values.textPosition : style.atY}
+									onChange={({ target: { value } }) =>
+										caption
+											? place({ dy: 0 }, false, value as TextPosition)
+											: place({ atY: value as PartAtY, dy: 0 })
+									}
+								>
+									{places.map(([value, label]) => (
+										<option key={value} value={value}>
+											{t(`editor.${label}`)}
+										</option>
+									))}
+								</select>
+							</label>
+						)}
+					</Hint>
+					<Hint text={t("editor.placeHint")}>
+						{(describedBy) => (
+							<label>
+								<HintLabel>{t("editor.horizontal")}</HintLabel>
+								<select
+									aria-label={t("editor.horizontal")}
+									aria-describedby={describedBy}
+									value={style.atX || usual}
+									onChange={({ target }) => {
+										const value = target.value as PartAtX;
+										const atX = value === usual ? "" : value;
+										if (beside === (value === "before" || value === "after")) place({ atX, dx: 0 });
+										// The places above and below the media do not exist beside it.
+										else if (beside) place({ atX, dx: 0, dy: 0 });
+										else if (caption) place({ atX, dx: 0, dy: 0 }, false, "overlay-middle");
+										else place({ atX, atY: "middle", dx: 0, dy: 0 });
+									}}
+								>
+									{PART_AT_X.filter(Boolean).map((value) => (
+										<option key={value} value={value}>
+											{t(
+												`editor.${value === "left" || value === "right" ? `${value}Side` : value}`,
+											)}
+										</option>
+									))}
+								</select>
+							</label>
+						)}
+					</Hint>
 				</div>
 				{(["dx", "dy"] as const).map((key) => (
 					<div key={key}>
@@ -160,11 +175,12 @@ export function Properties({
 		value: number,
 		[min, max, step, unit]: readonly [number, number, number, string],
 		onChange: (value: number, merge: boolean) => void,
+		hint?: string,
 	) {
-		return (
-			<div className="grid gap-2">
+		const field = (describedBy?: string) => (
+			<>
 				<span className="flex justify-between">
-					{label}
+					{hint ? <HintLabel>{label}</HintLabel> : label}
 					<b className="tabular-nums">
 						{value}
 						{unit === "%" ? unit : ` ${unit}`}
@@ -176,6 +192,7 @@ export function Properties({
 					step={step}
 					disabled={style.locked}
 					aria-label={label}
+					aria-describedby={describedBy}
 					value={value}
 					// A canceled drag never commits, so each press starts a new undo step too.
 					onPointerDownCapture={() => {
@@ -189,7 +206,14 @@ export function Properties({
 						adjusting.current = false;
 					}}
 				/>
-			</div>
+			</>
+		);
+		return hint ? (
+			<Hint text={hint} className="grid gap-2">
+				{field}
+			</Hint>
+		) : (
+			<div className="grid gap-2">{field()}</div>
 		);
 	}
 	function range(
@@ -199,8 +223,12 @@ export function Properties({
 		unit = "%",
 		fallback = 0,
 	) {
-		return slider(t(`editor.${key}`), style[key] ?? fallback, [min, max, 1, unit], (value, merge) =>
-			update({ [key]: value }, merge),
+		return slider(
+			t(`editor.${key}`),
+			style[key] ?? fallback,
+			[min, max, 1, unit],
+			(value, merge) => update({ [key]: value }, merge),
+			key === "scale" || key === "width" ? t(`editor.${key}Hint`) : undefined,
 		);
 	}
 	function setting(name: StyleRange, label: string) {
@@ -294,27 +322,22 @@ export function Properties({
 				))}
 			</div>
 			<div className="flex flex-wrap gap-3">
-				<label>
-					<input
-						type="checkbox"
-						checked={shown}
-						disabled={style.locked}
-						onChange={() =>
-							selected === "media"
-								? update({ hidden: shown })
-								: change({ [VISIBILITY[selected]]: !shown })
-						}
-					/>{" "}
-					{t("editor.visible")}
-				</label>
-				<label>
-					<input
-						type="checkbox"
-						checked={style.locked}
-						onChange={() => update({ locked: !style.locked })}
-					/>{" "}
-					{t("editor.locked")}
-				</label>
+				<SwitchRow
+					label={t("editor.visible")}
+					checked={shown}
+					disabled={style.locked}
+					onCheckedChange={(visible) =>
+						selected === "media"
+							? update({ hidden: !visible })
+							: change({ [VISIBILITY[selected]]: visible })
+					}
+				/>
+				<SwitchRow
+					label={t("editor.locked")}
+					hint={t("editor.lockedHint")}
+					checked={style.locked}
+					onCheckedChange={(locked) => update({ locked })}
+				/>
 			</div>
 			<fieldset disabled={style.locked} className="min-w-0 space-y-3 disabled:opacity-50">
 				{range("scale", 10, 400)}
@@ -377,19 +400,25 @@ export function Properties({
 								))}
 							</select>
 						</label>
-						<label>
-							{t("editor.lineHeight")}
-							<select
-								value={style.lineHeight}
-								onChange={(e) => update({ lineHeight: Number(e.target.value) })}
-							>
-								{[0, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2].map((value) => (
-									<option key={value} value={value}>
-										{value || t("editor.inherit")}
-									</option>
-								))}
-							</select>
-						</label>
+						<Hint text={t("editor.lineHeightHint")}>
+							{(describedBy) => (
+								<label>
+									<HintLabel>{t("editor.lineHeight")}</HintLabel>
+									<select
+										aria-label={t("editor.lineHeight")}
+										aria-describedby={describedBy}
+										value={style.lineHeight}
+										onChange={(e) => update({ lineHeight: Number(e.target.value) })}
+									>
+										{[0, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2].map((value) => (
+											<option key={value} value={value}>
+												{value || t("editor.inherit")}
+											</option>
+										))}
+									</select>
+								</label>
+							)}
+						</Hint>
 						{setting(selected === "name" ? "nameOutline" : "captionOutline", t("editor.outline"))}
 						{settingColor(
 							selected === "name" ? "nameOutlineColor" : "captionOutlineColor",
