@@ -47,7 +47,8 @@ export default function Editor({
 	const [selected, select] = useState(initialPart);
 	const [history, setHistory] = useState({ steps: [values], at: 0 });
 	const edited = history.steps[history.at];
-	const layout = edited.overlayLayout;
+	const { overlayLayout, textPosition } = edited;
+	const placement = useMemo(() => ({ overlayLayout, textPosition }), [overlayLayout, textPosition]);
 	const modified = JSON.stringify(edited) !== JSON.stringify(values);
 	usePageWork(modified);
 	useLayoutEffect(() => {
@@ -62,7 +63,10 @@ export default function Editor({
 		};
 	}, [apply, dirty, modified, edited]);
 	const [guides, setGuides] = useState(true);
-	const [group, setGroup] = useState(false);
+	const [linked, setLinked] = useState(() => {
+		const { avatar, name } = values.overlayLayout;
+		return avatar.atX === name.atX && avatar.atY === name.atY;
+	});
 	const [index, setIndex] = useState(() =>
 		Math.max(
 			0,
@@ -160,9 +164,10 @@ export default function Editor({
 						key={replay}
 						selected={selected}
 						select={select}
-						layout={layout}
-						change={(overlayLayout, merge) => change({ overlayLayout }, merge)}
-						group={group}
+						placement={placement}
+						lettering={edited.authorStyle === "lettering"}
+						change={change}
+						linked={linked}
 						guides={guides}
 					>
 						<PositionPreview
@@ -187,7 +192,7 @@ export default function Editor({
 							{t("editor.guides")}
 						</label>
 						<label>
-							<input type="checkbox" checked={group} onChange={() => setGroup(!group)} />{" "}
+							<input type="checkbox" checked={linked} onChange={() => setLinked(!linked)} />{" "}
 							{t("editor.group")}
 						</label>
 					</div>
@@ -265,7 +270,13 @@ export default function Editor({
 						</div>
 					</details>
 				</div>
-				<Properties selected={selected} select={select} values={edited} change={change} />
+				<Properties
+					selected={selected}
+					select={select}
+					values={edited}
+					linked={linked}
+					change={change}
+				/>
 			</div>
 			<footer className="flex flex-wrap items-center gap-2 border-t pt-3">
 				<NbButton type="button" size="sm" variant="ghost" onClick={close}>

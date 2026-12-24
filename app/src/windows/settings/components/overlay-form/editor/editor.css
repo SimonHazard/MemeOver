@@ -107,12 +107,19 @@ body:has(.overlay-editor) .settings-toaster:not(.overlay-editor *) {
 	cursor: nwse-resize;
 	pointer-events: auto;
 }
-.editor-guides {
+.editor-guide {
 	position: absolute;
-	inset: 0;
-	background:
-		linear-gradient(90deg, transparent calc(50% - 0.5px), white 50%, transparent calc(50% + 0.5px)),
-		linear-gradient(transparent calc(50% - 0.5px), white 50%, transparent calc(50% + 0.5px));
+	background: #f5e642;
+	box-shadow: 0 0 0 1px rgb(32 24 44 / 60%);
+	pointer-events: none;
+}
+.editor-guide[data-axis="x"] {
+	inset-block: 0;
+	width: 1px;
+}
+.editor-guide[data-axis="y"] {
+	inset-inline: 0;
+	height: 1px;
 }
 @media (width < 45rem) {
 	.editor-body {

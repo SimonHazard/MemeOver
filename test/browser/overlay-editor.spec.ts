@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { CLASSIC_LOOK } from "../../app/src/shared/built-in-profiles";
 import { DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
@@ -322,12 +322,12 @@ test("one test follows the page and the editor drafts on the desktop until it is
 	await editor
 		.getByRole("button", { name: "Move with arrow keys · Caption" })
 		.press("Shift+ArrowLeft");
-	await expect.poll(async () => (await caption.boundingBox())?.x).toBeCloseTo(original.x - 9.6, 0);
+	await expect.poll(async () => (await caption.boundingBox())?.x).toBeCloseTo(original.x - 8, 0);
 	await page.keyboard.press("ControlOrMeta+s");
 	await expect(editor.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
 	await editor.getByRole("button", { name: "Close", exact: true }).click();
 	await expect(editor).toBeHidden();
-	await expect.poll(async () => (await caption.boundingBox())?.x).toBeCloseTo(original.x - 9.6, 0);
+	await expect.poll(async () => (await caption.boundingBox())?.x).toBeCloseTo(original.x - 8, 0);
 	await page.getByRole("button", { name: "Stop test" }).click();
 	await expect(sample).toHaveCount(0);
 });
@@ -352,10 +352,13 @@ test("the sample cycles, stays fixed on demand and keeps per-element edits", asy
 		);
 	expect(radius).toBeCloseTo(60, 0);
 	await editor.getByRole("button", { name: "Avatar", exact: true }).click();
+	const avatar = editor.locator('[data-overlay-part="avatar"]');
+	const width = () => avatar.evaluate((el) => (el as HTMLElement).offsetWidth);
+	const usual = await width();
 	await editor.getByRole("slider", { name: "Scale", exact: true }).press("End");
-	await expect(editor.locator('[data-overlay-part="avatar"]')).toHaveCSS("scale", "4");
+	await expect.poll(async () => (await width()) / usual).toBeCloseTo(4, 1);
 	await editor.getByRole("button", { name: "Reset this element" }).click();
-	await expect(editor.locator('[data-overlay-part="avatar"]')).toHaveCSS("scale", "none");
+	await expect.poll(width).toBe(usual);
 	await editor.getByRole("button", { name: /^Play for/ }).click();
 	await editor.getByRole("button", { name: "Stop playback" }).click();
 	await expect(editor.getByRole("button", { name: /^Play for/ })).toBeVisible();
@@ -449,3 +452,158 @@ test("testing opens a closed overlay, and closing the overlay ends the test", as
 	await expect(start).toBeVisible();
 	await expect(stop).toHaveCount(0);
 });
+
+const samples = ["0", "1", "2", "3"];
+
+/** Drags a part so its center lands on a point, given in px from the media box. */
+async function dragTo(
+	page: Page,
+	editor: Locator,
+	part: string,
+	to: (media: { width: number; height: number }) => [number, number],
+) {
+	const box = async (name: string) => {
+		const found = await editor.locator(`[data-overlay-part="${name}"]`).boundingBox();
+		if (!found) throw Error(`Missing ${name}`);
+		return found;
+	};
+	const [from, media] = [await box(part), await box("media")];
+	const [x, y] = to(media);
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(media.x + x, media.y + y, { steps: 12 });
+	const held = await box(part);
+	// The part stays under the pointer while it changes sides, give or take the magnet.
+	expect(Math.abs(held.x + held.width / 2 - media.x - x)).toBeLessThan(8);
+	expect(Math.abs(held.y + held.height / 2 - media.y - y)).toBeLessThan(8);
+	await page.mouse.up();
+}
+
+/** Place of a part around each sample media: centers and edges, in px. */
+async function placesOf(editor: Locator, part: string) {
+	const places: { center: number; left: number; right: number; below: number; middle: number }[] =
+		[];
+	for (const sample of samples) {
+		await editor.getByLabel("Test media").selectOption(sample);
+		places.push(
+			await editor.evaluate((root, part) => {
+				const box = (name: string) => {
+					const el = root.querySelector(`[data-overlay-part="${name}"]`);
+					if (!el) throw Error(`Missing ${name}`);
+					return el.getBoundingClientRect();
+				};
+				const [own, media] = [box(part), box("media")];
+				return {
+					center: own.x + own.width / 2 - media.x - media.width / 2,
+					left: own.left - media.left,
+					right: own.left - media.right,
+					below: own.top - media.bottom,
+					middle: own.y + own.height / 2 - media.y - media.height / 2,
+				};
+			}, part),
+		);
+	}
+	return places;
+}
+
+test("a part dropped around a media keeps its place on every format", async ({ page }) => {
+	const editor = await open(page);
+	const sample = editor.getByLabel("Test media");
+
+	await sample.selectOption("0");
+	await dragTo(page, editor, "caption", ({ width, height }) => [width / 2 + 3, height + 30]);
+	for (const place of await placesOf(editor, "caption")) {
+		expect(Math.abs(place.center)).toBeLessThan(1);
+		expect(place.below).toBeGreaterThan(5);
+		expect(place.below).toBeLessThan(30);
+	}
+	await expect(editor.getByLabel("Vertical place")).toHaveValue("below");
+
+	await sample.selectOption("0");
+	await dragTo(page, editor, "name", ({ height }) => [60, height + 62]);
+	for (const part of ["avatar", "name"]) {
+		const places = await placesOf(editor, part);
+		for (const { left, below } of places) {
+			expect(below).toBeGreaterThan(20);
+			expect(below).toBeCloseTo(places[0].below, 0);
+			expect(left).toBeCloseTo(places[0].left, 0);
+		}
+	}
+
+	await sample.selectOption("2");
+	await dragTo(page, editor, "name", ({ width, height }) => [width + 90, height / 2]);
+	const beside = await placesOf(editor, "name");
+	for (const { right, middle } of beside) {
+		expect(right).toBeGreaterThan(0);
+		// The media took back the room of the author, so its middle moved a little under the pointer.
+		expect(Math.abs(middle)).toBeLessThan(20);
+		expect(middle).toBeCloseTo(beside[0].middle, 0);
+	}
+
+	// One undo step per gesture, however many sides it went through.
+	const undo = editor.getByRole("button", { name: "Undo" });
+	for (let step = 0; step < 3; step++) await undo.click();
+	await expect(undo).toBeDisabled();
+});
+
+test("moving or resizing the media carries everything around it", async ({ page }) => {
+	const editor = await open(page);
+	await editor.getByLabel("Test media").selectOption("0");
+	const gaps = () =>
+		editor.evaluate((root) => {
+			const box = (name: string) =>
+				(
+					root.querySelector(`[data-overlay-part="${name}"]`) as HTMLElement
+				).getBoundingClientRect();
+			const [media, avatar, caption] = [box("media"), box("avatar"), box("caption")];
+			return [
+				avatar.left - media.left,
+				avatar.bottom - media.top,
+				caption.x + caption.width / 2 - media.x - media.width / 2,
+				caption.top - media.bottom,
+			].map(Math.round);
+		});
+	const before = await gaps();
+	await dragTo(page, editor, "media", ({ width, height }) => [width / 2 + 80, height / 2 + 40]);
+	expect(await gaps()).toEqual(before);
+	const scale = editor.getByRole("slider", { name: "Scale", exact: true });
+	for (let i = 0; i < 30; i++) await scale.press("ArrowRight");
+	await expect(scale).toHaveValue("130");
+	expect(await gaps()).toEqual(before);
+});
+
+test("an element separated from the other one leaves it in place", async ({ page }) => {
+	const editor = await open(page);
+	await editor.getByLabel("Test media").selectOption("0");
+	await editor.getByLabel("Move together").uncheck();
+	// From the media, which makes room for the name alone.
+	const place = () =>
+		editor.evaluate((root) => {
+			const [name, media] = ["name", "media"].map((part) =>
+				(
+					root.querySelector(`[data-overlay-part="${part}"]`) as HTMLElement
+				).getBoundingClientRect(),
+			);
+			return { x: name.x - media.x, y: name.y - media.y };
+		});
+	const before = await place();
+	await dragTo(page, editor, "avatar", ({ width, height }) => [width - 20, height - 20]);
+	const after = await place();
+	expect(Math.abs(after.x - before.x)).toBeLessThan(1);
+	expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+	await expect(editor.getByLabel("Horizontal place")).toHaveValue("right");
+});
+
+for (const position of ["Top left", "Top right", "Bottom right"]) {
+	test(`the caption is centered on every format (${position})`, async ({ page }) => {
+		await page.goto("/test/browser/settings.html");
+		await page.getByRole("button", { name: "Overlay", exact: true }).click();
+		await page.getByRole("button", { name: position, exact: true }).first().click();
+		await page.getByRole("button", { name: "Edit", exact: true }).click();
+		const editor = page.getByRole("dialog", { name: "Overlay editor" });
+		await expect(editor.locator(".editor-selection")).toBeVisible();
+		for (const { center } of await placesOf(editor, "caption"))
+			expect(Math.abs(center)).toBeLessThan(1);
+		await expect(editor.locator("[data-offscreen]")).toHaveCount(0);
+	});
+}

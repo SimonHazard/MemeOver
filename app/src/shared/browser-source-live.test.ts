@@ -24,7 +24,7 @@ describe("browser source live controls", () => {
 				outline: 4,
 				hidden: true,
 			},
-			name: { ...defaultPartStyle, x: -5, y: 10, font: "Arial" as const },
+			name: { ...defaultPartStyle, dx: -5, dy: 10, font: "Arial" as const },
 			avatar: { ...defaultPartStyle, radius: 0 },
 		};
 		const value = encodeSourceControls({

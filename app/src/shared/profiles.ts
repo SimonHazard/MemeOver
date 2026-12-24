@@ -122,7 +122,7 @@ export async function createOverlayProfile(
 }
 
 export async function updateOverlayProfile(
-	id: string,
+	{ id, name }: Pick<OverlayProfile, "id" | "name">,
 	settings: OverlayProfileSettings,
 ): Promise<OverlayProfile | null> {
 	const profiles = await loadOverlayProfiles();
@@ -131,6 +131,11 @@ export async function updateOverlayProfile(
 		if (profile.id !== id) return profile;
 		updated = {
 			...profile,
+			// It no longer holds what came before Surprise, and that id hides a profile in its style.
+			...(id === BEFORE_SURPRISE_PROFILE_ID && {
+				id: crypto.randomUUID(),
+				name: sanitizeProfileName(name),
+			}),
 			settings: pickOverlayProfileSettings(settings),
 			updatedAt: Date.now(),
 		};

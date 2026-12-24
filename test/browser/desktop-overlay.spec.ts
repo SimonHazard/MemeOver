@@ -638,7 +638,7 @@ test("a classic caption stays centred within its media on any side of the screen
 	}
 });
 
-test("surprise keeps the media on the edge of the screen under a wider caption", async ({
+test("surprise wraps a long caption to the width of a portrait on the edge of the screen", async ({
 	page,
 }) => {
 	const text = "A long caption wider than the portrait. ".repeat(3);
@@ -652,7 +652,8 @@ test("surprise keeps the media on the edge of the screen under a wider caption",
 			const caption = await page.locator(".overlay-caption").boundingBox();
 			const width = page.viewportSize()?.width ?? 0;
 			if (!box || !caption) throw Error("Missing media");
-			expect(caption.width).toBeGreaterThan(box.width);
+			expect(caption.width).toBeLessThanOrEqual(box.width + 0.5);
+			expect(caption.x + caption.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
 			expect(position === "left" ? box.x : width - box.x - box.width).toBeCloseTo(32, 0);
 		}
 	}

@@ -163,9 +163,9 @@ export function PositionPreview({
 		{ previewHeight: monitorHeight },
 	);
 	const mediaStyle: CSSProperties = {
-		width: `min(${sampleWidth ? `${layout.px(sampleWidth)}, ` : ""}${mediaSize}cqh, ${mediaSize * ratio}cqh, (${layout.maxHeight}) * ${ratio})`,
+		width: `min(${sampleWidth ? `${layout.px(sampleWidth * layout.scale)}, ` : ""}${layout.box}, ${layout.box} * ${ratio}, (${layout.maxHeight}) * ${ratio})`,
 		aspectRatio: ratio,
-		borderRadius: layout.px(settings.mediaRadius),
+		borderRadius: layout.px(settings.mediaRadius * layout.scale),
 	};
 
 	return (

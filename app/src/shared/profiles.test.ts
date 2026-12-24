@@ -177,7 +177,13 @@ test("keyboard shortcuts stay machine-local across profile export and import", (
 test("overlayLayout survives profile export/import and older profiles restore a neutral layout", () => {
 	const customLayout = {
 		...createDefaultOverlayLayout(),
-		caption: { ...defaultPartStyle, x: -12, y: 8, font: "Georgia" as const },
+		caption: {
+			...defaultPartStyle,
+			atX: "right" as const,
+			dx: -12,
+			dy: 8,
+			font: "Georgia" as const,
+		},
 	};
 	const custom = { ...profile, settings: { ...settings, overlayLayout: customLayout } };
 	const exported = serializeOverlayProfile(custom);

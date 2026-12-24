@@ -7,19 +7,40 @@ import {
 	defaultPartStyle,
 	type OverlayPart,
 	PART_ALIGNS,
+	PART_AT_X,
 	PART_FONTS,
 	PART_WEIGHTS,
+	type PartAtX,
+	type PartAtY,
 	type PartStyle,
 } from "@/shared/overlay-layout";
 import { ENTRANCE_TIMING, STYLE_RANGES, type StyleRange } from "@/shared/overlay-style";
+import type { TextPosition } from "@/shared/types";
 import type { OverlaySettingsValues } from "../schema";
-import { parts } from "./geometry";
+import { movedWith, parts } from "./geometry";
 
 const VISIBILITY = {
 	avatar: "avatarVisible",
 	name: "nameVisible",
 	caption: "captionVisible",
 } as const;
+
+/** Vertical places. Beside the media, only the three that keep the part along it remain. */
+const AUTHOR_PLACES = [
+	["", "above"],
+	["top", "atTop"],
+	["middle", "atMiddle"],
+	["bottom", "atBottom"],
+	["below", "below"],
+] as const satisfies readonly (readonly [PartAtY, string])[];
+const CAPTION_PLACES = [
+	["above", "above"],
+	["overlay-top", "atTop"],
+	["overlay-middle", "atMiddle"],
+	["overlay-bottom", "atBottom"],
+	["overlay-edge", "onEdge"],
+	["below", "below"],
+] as const satisfies readonly (readonly [TextPosition, string])[];
 
 type ColorField = Extract<(typeof PART_FIELDS)[OverlayPart][number], `${string}olor`>;
 
@@ -31,11 +52,14 @@ export function Properties({
 	selected,
 	select,
 	values,
+	linked,
 	change,
 }: {
 	selected: OverlayPart;
 	select: (part: OverlayPart) => void;
 	values: OverlaySettingsValues;
+	/** Moves the avatar and the name together. */
+	linked: boolean;
 	change: (patch: Partial<OverlaySettingsValues>, merge?: boolean) => void;
 }) {
 	const { t } = useTranslation();
@@ -49,6 +73,86 @@ export function Properties({
 		change(
 			{ overlayLayout: { ...values.overlayLayout, [selected]: { ...style, ...patch } } },
 			merge,
+		);
+	}
+	function place(patch: Partial<PartStyle>, merge?: boolean, textPosition?: TextPosition) {
+		if (selected === "media") return;
+		const overlayLayout = { ...values.overlayLayout };
+		for (const part of movedWith(overlayLayout, selected, linked))
+			overlayLayout[part] = { ...overlayLayout[part], ...patch };
+		change({ overlayLayout, ...(textPosition && { textPosition }) }, merge);
+	}
+	function placement() {
+		if (selected === "media") return null;
+		const usual = selected !== "caption" && values.authorStyle === "lettering" ? "left" : "center";
+		const beside = style.atX === "before" || style.atX === "after";
+		const caption = selected === "caption";
+		const places = (caption ? CAPTION_PLACES : AUTHOR_PLACES).filter(
+			([, label]) => !beside || label.startsWith("at"),
+		);
+		return (
+			<>
+				<div className="grid grid-cols-2 gap-2">
+					<label>
+						{t("editor.vertical")}
+						<select
+							value={caption ? values.textPosition : style.atY}
+							onChange={({ target: { value } }) =>
+								caption
+									? place({ dy: 0 }, false, value as TextPosition)
+									: place({ atY: value as PartAtY, dy: 0 })
+							}
+						>
+							{places.map(([value, label]) => (
+								<option key={value} value={value}>
+									{t(`editor.${label}`)}
+								</option>
+							))}
+						</select>
+					</label>
+					<label>
+						{t("editor.horizontal")}
+						<select
+							value={style.atX || usual}
+							onChange={({ target }) => {
+								const value = target.value as PartAtX;
+								const atX = value === usual ? "" : value;
+								if (beside === (value === "before" || value === "after")) place({ atX, dx: 0 });
+								// The places above and below the media do not exist beside it.
+								else if (beside) place({ atX, dx: 0, dy: 0 });
+								else if (caption) place({ atX, dx: 0, dy: 0 }, false, "overlay-middle");
+								else place({ atX, atY: "middle", dx: 0, dy: 0 });
+							}}
+						>
+							{PART_AT_X.filter(Boolean).map((value) => (
+								<option key={value} value={value}>
+									{t(`editor.${value === "left" || value === "right" ? `${value}Side` : value}`)}
+								</option>
+							))}
+						</select>
+					</label>
+				</div>
+				{(["dx", "dy"] as const).map((key) => (
+					<div key={key}>
+						{slider(
+							t(key === "dx" ? "editor.x" : "editor.y"),
+							style[key],
+							[-100, 100, 1, "%"],
+							(value, merge) => {
+								const delta = value - style[key];
+								if (!linked || caption) return place({ [key]: value }, merge);
+								const overlayLayout = { ...values.overlayLayout };
+								for (const part of movedWith(overlayLayout, selected, linked))
+									overlayLayout[part] = {
+										...overlayLayout[part],
+										[key]: Math.round((overlayLayout[part][key] + delta) * 10) / 10,
+									};
+								change({ overlayLayout }, merge);
+							},
+						)}
+					</div>
+				))}
+			</>
 		);
 	}
 	function slider(
@@ -160,11 +264,16 @@ export function Properties({
 		);
 	}
 	function reset() {
+		const overlayLayout = { ...values.overlayLayout, [selected]: { ...defaultPartStyle } };
+		// The other one would otherwise stay where both were moved.
+		if (selected !== "media")
+			for (const part of movedWith(values.overlayLayout, selected, linked))
+				overlayLayout[part] = { ...overlayLayout[part], atX: "", atY: "", dx: 0, dy: 0 };
 		change({
 			...Object.fromEntries(PART_FIELDS[selected].map((name) => [name, look[name]])),
 			// The entrance is chosen in the form, so its timing returns to what suits it.
 			...(selected === "media" && ENTRANCE_TIMING[values.entrance]),
-			overlayLayout: { ...values.overlayLayout, [selected]: { ...defaultPartStyle } },
+			overlayLayout,
 		});
 	}
 
@@ -209,8 +318,14 @@ export function Properties({
 			</div>
 			<fieldset disabled={style.locked} className="min-w-0 space-y-3 disabled:opacity-50">
 				{range("scale", 10, 400)}
-				{range("x", -100, 100)}
-				{range("y", -100, 100)}
+				{selected === "media" ? (
+					<>
+						{range("x", -100, 100)}
+						{range("y", -100, 100)}
+					</>
+				) : (
+					placement()
+				)}
 				{range("opacity", 0, 100)}
 				{(selected === "name" || selected === "caption") && (
 					<>

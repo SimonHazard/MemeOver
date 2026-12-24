@@ -118,8 +118,15 @@ pub fn discord_login_start(
     let broker = Broker::official()?;
     let cancelled = Arc::new(AtomicBool::new(false));
     let mut attempt = state.lock()?;
-    if Session::load(window.app_handle(), &broker.origin)?.is_some() || attempt.is_some() {
+    if Session::load(window.app_handle(), &broker.origin)?.is_some() {
         return Err(LoginError::InvalidRequest);
+    }
+    // The page that started the previous attempt may have reloaded and can no longer finish it.
+    if let Some(exchange) = attempt.take().and_then(Pending::cancel) {
+        let broker = Broker::official()?;
+        tauri::async_runtime::spawn(async move {
+            let _ = broker.revoke(&exchange.token).await;
+        });
     }
     *attempt = Some(Pending {
         id: request_id.clone(),
