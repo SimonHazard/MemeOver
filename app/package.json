@@ -1,7 +1,7 @@
 {
 	"name": "@memeover/app",
 	"private": true,
-	"version": "1.24.1",
+	"version": "1.24.2",
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
@@ -21,7 +21,7 @@
 		"@tanstack/react-form": "^1.33.6",
 		"@tanstack/react-hotkeys": "^1.1.0",
 		"@tanstack/react-query": "^5.108.9",
-		"@tanstack/react-router": "^1.171.0",
+		"@tanstack/react-router": "^1.172.1",
 		"@tauri-apps/api": "^2.13.0",
 		"@tauri-apps/plugin-autostart": "^2.7.0",
 		"@tauri-apps/plugin-dialog": "^2.9.0",
@@ -34,7 +34,7 @@
 		"@ui-sdk/react": "0.1.0-beta.26",
 		"framer-motion": "^15.0.3",
 		"i18next": "^27.2.16",
-		"lucide-react": "^1.94.0",
+		"lucide-react": "^1.96.0",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"react-i18next": "^18.0.4",
@@ -42,21 +42,21 @@
 		"sonner": "^2.0.8",
 		"ts-pattern": "^5.9.2",
 		"zod": "^4.6.7",
-		"zustand": "^5.1.0"
+		"zustand": "^5.1.1"
 	},
 	"devDependencies": {
 		"@tailwindcss/vite": "^4.3.5",
-		"@tanstack/router-plugin": "^1.170.1",
+		"@tanstack/router-plugin": "^1.170.3",
 		"@tauri-apps/cli": "^2.13.1",
 		"@types/node": "^26.6.12",
 		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
-		"@vitejs/plugin-react": "^6.3.1",
+		"@vitejs/plugin-react": "^6.4.0",
 		"@wdio/tauri-service": "2.0.0",
 		"bun-types": "1.4.5",
 		"tailwindcss": "^4.3.5",
 		"typescript": "~7.1.2",
-		"vite": "^8.4.5",
+		"vite": "^8.4.6",
 		"webdriverio": "^10.2.0"
 	}
 }

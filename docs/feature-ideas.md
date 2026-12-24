@@ -64,3 +64,23 @@ Instagram et la libération des ressources après annulation ou fermeture. Des
 fichiers YouTube vides ont été signalés en auto-hébergement. Vérifier les
 obligations de redistribution de l'API AGPL si elle est fournie par MemeOver.
 [Guide d'installation](https://github.com/imputnet/cobalt/blob/a636575/docs/run-an-instance.md) · [Incident YouTube](https://github.com/imputnet/cobalt/issues/1455) · [Licence de l'API](https://github.com/imputnet/cobalt/blob/main/api/LICENSE)
+
+## Médias relayés par les proxys de Discord
+
+**Besoin possible :** afficher les images et vidéos des aperçus Discord dont le
+site d'origine n'est pas pris en charge, comme X ou Instagram.
+
+**Constat.** Les aperçus X et Instagram observés étaient des miniatures fixes, et
+YouTube fournissait une miniature ou un lecteur intégré.
+
+**Avant toute demande d'implémentation :** recueillir des aperçus anonymisés qui
+contiennent un vrai média, puis vérifier que leurs liens de proxy se lisent hors de
+Discord plus d'une heure après leur capture. N'ajouter que des hôtes exacts et
+vérifiés à la liste du bot et à la CSP de l'app.
+
+## Associer un overlay à un compte Discord
+
+**Besoin possible :** cibler l'overlay d'un membre précis d'un serveur.
+
+**Avant toute demande d'implémentation :** partir d'une fonctionnalité concrète qui
+en a besoin. La connexion Discord existante fournit déjà l'identité du membre.

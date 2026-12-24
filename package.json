@@ -31,7 +31,7 @@
     "typecheck:scripts": "bun run --cwd bot typecheck:scripts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.66.1",
     "@tanstack/intent": "0.5.7"
   },

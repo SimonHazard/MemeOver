@@ -53,6 +53,18 @@ describe("setup code", () => {
 		});
 	});
 
+	test("parses a closing fence preceded by whitespace", () => {
+		expect(parseConnectionCode(`\`\`\`\nguild ${guildId}\ntoken: ${token}  \n\t \`\`\`  `)).toEqual(
+			{ guildId, token },
+		);
+	});
+
+	test("rejects a long run of spaces without backtracking", () => {
+		const startedAt = performance.now();
+		expect(parseConnectionCode(`a${" ".repeat(200_000)}b`)).toBeNull();
+		expect(performance.now() - startedAt).toBeLessThan(1_000);
+	});
+
 	test("parses JSON snake_case and server aliases", () => {
 		expect(
 			parseConnectionCode(
