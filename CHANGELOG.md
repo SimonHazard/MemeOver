@@ -43,6 +43,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.24.2), bot (1.8.2): update JavaScript and Rust dependencies.
+
 - App/site (1.24.1): the overlay editor opens from the Edit button under the preview, or by clicking an element of the preview, which grows into the editor and shrinks back when you close it. Its controls explain themselves on hover and keyboard focus, with plainer names.
 
 - App/site (1.24.0): MemeOver Classic is now a fixed profile, like the Surprise effect. The former display it could hold moves to your own profiles, as Before the Surprise effect, where you can apply, export or delete it.
@@ -150,6 +152,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 - Bot (1.6.3): filter reactions before calling Discord, then recheck the watched channel, pause and bot-source settings after the response. Limit Discord fetches and outgoing reactions independently to 10 per guild per second so delayed responses cannot flood the overlay.
 
 ### Security
+
+- App/site (1.24.2): update `serde_json` to 1.0.157, which fixes three published vulnerabilities in the desktop app.
+- App/site (1.24.2), bot (1.8.2): read pasted setup codes in linear time, so a very long run of spaces can no longer slow the parser down.
 
 - App/site (1.10.10): restrict the overlay to the two app commands it uses; self-hosted bot management, updates and browser source controls are reserved to the settings window.
 

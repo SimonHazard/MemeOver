@@ -17,11 +17,8 @@ const TOKEN_RE = /(?:token|jeton)\s*[:=]\s*([A-Za-z0-9._~-]{16,})/i;
 const TOKEN_FALLBACK_RE = /^[A-Za-z0-9._~-]{16,}$/;
 
 function stripCodeFence(raw: string): string {
-	return raw
-		.trim()
-		.replace(/^```[a-z]*\s*/i, "")
-		.replace(/\s*```$/i, "")
-		.trim();
+	const body = raw.trim().replace(/^```[a-z]*\s*/i, "");
+	return (body.endsWith("```") ? body.slice(0, -3) : body).trim();
 }
 
 function parseSetupUrl(raw: string): ParsedConnectionCode | null {

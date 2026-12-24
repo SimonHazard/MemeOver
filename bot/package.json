@@ -1,6 +1,6 @@
 {
 	"name": "@memeover/bot",
-	"version": "1.8.1",
+	"version": "1.8.2",
 	"engines": {
 		"bun": ">=1.4.5"
 	},
@@ -14,8 +14,8 @@
 	"dependencies": {
 		"@logtail/pino": "^0.6.1",
 		"@memeover/shared": "workspace:*",
-		"discord.js": "^14.28.1",
-		"effect": "4.2.1",
+		"discord.js": "^14.29.0",
+		"effect": "4.2.2",
 		"elysia": "2.0.0-rc.10",
 		"exact-mirror": "^1.2.8",
 		"pino": "^10.4.0"
