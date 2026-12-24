@@ -27,11 +27,12 @@ const NATURAL_SIZE_ZOOM = `var(${NATURAL_SIZE_ZOOM_VAR}, 1)`;
  * Lets a media shrink to fit the limits. One smaller than them keeps its natural size, in pixels,
  * which only `zoom` can scale. `zoom` multiplies the limits as well, hence the division.
  */
-function fitBox(maxWidth: string, maxHeight: string): React.CSSProperties {
+function fitBox(maxWidth: string, maxHeight: string, scale: number): React.CSSProperties {
+	const zoom = scale === 1 ? NATURAL_SIZE_ZOOM : `calc(${NATURAL_SIZE_ZOOM} * ${scale})`;
 	return {
-		zoom: NATURAL_SIZE_ZOOM,
-		maxWidth: `calc(${maxWidth} / ${NATURAL_SIZE_ZOOM})`,
-		maxHeight: `calc(${maxHeight} / ${NATURAL_SIZE_ZOOM})`,
+		zoom,
+		maxWidth: `calc(${maxWidth} / ${zoom})`,
+		maxHeight: `calc(${maxHeight} / ${zoom})`,
 		width: "auto",
 		height: "auto",
 	};
@@ -86,8 +87,15 @@ export function MediaDisplay({
 			...settings,
 			// Intentionally not applied: messages must stay fully readable.
 			mediaOpacity: 100,
-			// Offsets place each part around a media. Without one they would only pull the message apart.
-			overlayLayout: { ...withoutOffsets(settings.overlayLayout), media: defaultPartStyle },
+			// A message has no media to outline or resize, but appears where the group was moved.
+			overlayLayout: {
+				...settings.overlayLayout,
+				media: {
+					...defaultPartStyle,
+					x: settings.overlayLayout.media.x,
+					y: settings.overlayLayout.media.y,
+				},
+			},
 		};
 		return (
 			<MediaStage item={item} settings={message} plain>
@@ -102,7 +110,7 @@ export function MediaDisplay({
 	const maxSize = item.media_type === "sticker" ? STICKER_MAX_VMIN : undefined;
 	const layout = stageLayout(settings, item, { maxSize });
 	const mediaStyle: React.CSSProperties = {
-		...fitBox(layout.box, layout.maxHeight),
+		...fitBox(layout.box, layout.maxHeight, layout.scale),
 		borderRadius:
 			item.media_type === "sticker"
 				? undefined
@@ -110,6 +118,7 @@ export function MediaDisplay({
 	};
 
 	if (item.media_type === "audio") {
+		const caption = withoutOffsets(settings.overlayLayout).caption;
 		return (
 			<MediaStage item={item} settings={settings} plain>
 				<div
@@ -120,7 +129,9 @@ export function MediaDisplay({
 							: "rounded-xl bg-black/70 backdrop-blur-lg p-6 flex flex-col items-center gap-3"
 					}
 				>
-					<AudioEqualizer />
+					<div style={{ zoom: layout.scale }}>
+						<AudioEqualizer />
+					</div>
 					<audio
 						src={item.media_url}
 						autoPlay
@@ -136,10 +147,10 @@ export function MediaDisplay({
 							data-overlay-part="caption"
 							style={{
 								color: settings.textColor,
-								fontSize: settings.textSize,
+								fontSize: layout.captionSize,
 								...outlineStyle(settings.captionOutline, settings.captionOutlineColor),
-								width: `${settings.overlayLayout.caption.width}%`,
-								...buildTextPartStyle(settings.overlayLayout.caption, OVERLAY_LIVE_UNITS),
+								width: `${caption.width}%`,
+								...buildTextPartStyle(caption, OVERLAY_LIVE_UNITS),
 								// Readable even when the player around it is hidden.
 								visibility: settings.overlayLayout.media.hidden ? "visible" : undefined,
 							}}

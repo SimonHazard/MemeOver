@@ -138,7 +138,7 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 
 	const updateMutation = useMutation({
 		mutationFn: async (profile: OverlayProfile) =>
-			updateOverlayProfile(profile.id, pickOverlayProfileSettings(currentSettings)),
+			updateOverlayProfile(profile, pickOverlayProfileSettings(currentSettings)),
 		onSuccess: (profile) => {
 			void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
 			if (profile) toast.success(t("toast.profileUpdated", { name: profile.name }));

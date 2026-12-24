@@ -5,6 +5,7 @@ import {
 	TooltipArrow,
 	TooltipContent as TooltipPrimitiveContent,
 	Tooltip as TooltipRoot,
+	TooltipShortcut,
 	TooltipTrigger,
 } from "@ui-sdk/react/tooltip";
 import { type ComponentProps, createContext, type ReactNode, useContext } from "react";
@@ -50,4 +51,4 @@ function TooltipContent({
 	);
 }
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger };
+export { Tooltip, TooltipContent, TooltipProvider, TooltipShortcut, TooltipTrigger };

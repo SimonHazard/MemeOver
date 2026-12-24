@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { emojiUrl, parseInlineEmojis } from "@/shared/helpers";
-import { buildTextPartStyle, OVERLAY_LIVE_UNITS } from "@/shared/overlay-layout";
+import { buildTextPartStyle, OVERLAY_LIVE_UNITS, withoutOffsets } from "@/shared/overlay-layout";
 import type { Settings } from "@/shared/types";
 import { outlineStyle } from "./overlay-author";
 
@@ -52,10 +52,10 @@ interface TextDisplayProps {
 }
 
 export function TextDisplay({ text, width, settings }: TextDisplayProps) {
-	const { textSize, textColor, captionOutline, captionOutlineColor, overlayLayout } = settings;
-	const part = overlayLayout.caption;
-	// The box carries the place and the paragraph the lettering, so measuring ignores the scale.
-	const { translate, scale, opacity, ...lettering } = buildTextPartStyle(part, OVERLAY_LIVE_UNITS);
+	const { textColor, captionOutline, captionOutlineColor, overlayLayout } = settings;
+	const part = withoutOffsets(overlayLayout).caption;
+	const textSize = (settings.textSize * part.scale) / 100;
+	const lettering = buildTextPartStyle(part, OVERLAY_LIVE_UNITS);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const measureRef = useRef<HTMLSpanElement>(null);
 	const [fontSize, setFontSize] = useState<number>(textSize);
@@ -98,9 +98,6 @@ export function TextDisplay({ text, width, settings }: TextDisplayProps) {
 			data-overlay-part="caption"
 			style={{
 				width: part.width === 100 ? width : `calc(${width} * ${part.width / 100})`,
-				translate,
-				scale,
-				opacity,
 			}}
 			className="relative"
 		>

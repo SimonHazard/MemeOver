@@ -102,6 +102,7 @@ export const PART_FIELDS = {
 	],
 	caption: [
 		"captionVisible",
+		"textPosition",
 		"textSize",
 		"captionUppercase",
 		"textColor",
@@ -182,9 +183,10 @@ export function styleFromFormerLook(saved: Raw): Raw {
 		if (typeof textPosition !== "string") out.textPosition = CLASSIC_LOOK.textPosition;
 		// Captions outside the media were in lower case.
 		if (!onMedia) out.captionUppercase = false;
-		// The outline was 2px on the media and 1px outside it, whatever the text size.
+		// The outline showed 2px on the media and 1px outside it, whatever the text size. Letters now
+		// cover the inner half of theirs.
 		const textSize = typeof saved.textSize === "number" ? saved.textSize : CLASSIC_LOOK.textSize;
-		out.captionOutline = Math.round((onMedia ? 200 : 100) / textSize);
+		out.captionOutline = Math.round((onMedia ? 400 : 200) / textSize);
 	} else {
 		// Names took the text color, and the caption at the bottom sat across the edge.
 		if (typeof saved.textColor === "string") out.nameColor = saved.textColor;

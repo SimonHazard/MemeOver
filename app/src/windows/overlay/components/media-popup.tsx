@@ -3,17 +3,18 @@ import { useState } from "react";
 import type { DisplayQueueItem, OverlayPosition, Settings } from "@/shared/types";
 import { MediaDisplay } from "./media-display";
 
+// `transform`, not the `translate` utilities: OBS 30 embeds a Chromium without that property.
 // ─── Position map (Tailwind) ──────────────────────────────────────────────────
 
 const POSITION_CLASSES: Record<OverlayPosition, string> = {
 	center: "inset-0 m-auto",
 	"top-left": "top-8 left-8",
-	top: "top-8 left-1/2 -translate-x-1/2",
+	top: "top-8 left-1/2 [transform:translateX(-50%)]",
 	"top-right": "top-8 right-8",
-	left: "top-1/2 left-8 -translate-y-1/2",
-	right: "top-1/2 right-8 -translate-y-1/2",
+	left: "top-1/2 left-8 [transform:translateY(-50%)]",
+	right: "top-1/2 right-8 [transform:translateY(-50%)]",
 	"bottom-left": "bottom-8 left-8",
-	bottom: "bottom-8 left-1/2 -translate-x-1/2",
+	bottom: "bottom-8 left-1/2 [transform:translateX(-50%)]",
 	"bottom-right": "bottom-8 right-8",
 };
 

@@ -1,10 +1,15 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
 	buildBoxPartStyle,
+	buildGroupOffset,
 	buildTextPartStyle,
 	buildTextPartWidth,
 	OVERLAY_LIVE_UNITS,
+	type OverlayLayout,
+	type PartAtX,
+	type PartAtY,
 	previewLayoutUnits,
+	withoutOffsets,
 } from "@/shared/overlay-layout";
 import type { OverlayStyle } from "@/shared/overlay-style";
 import type { MediaQueueItem, Settings } from "@/shared/types";
@@ -24,6 +29,11 @@ const LETTERING_SIZE = 4.4;
 const LETTERING_OUTSIDE = 0.7;
 // In rem, like the screen margin: the browser source scales the root font size.
 const STACK_GAP_REM = 0.5;
+// Part of the first caption line that stays over the bottom edge of the media.
+const EDGE_OVERLAP_EM = 1.2;
+// On the side of the screen, a caption wraps to the width of the media, but never below this one.
+const MIN_CAPTION_EM = 9;
+const BESIDE_CAPTION_EM = 12;
 
 type StageItem = AuthorItem & Pick<MediaQueueItem, "anonymous" | "text">;
 export type StageSettings = OverlayStyle &
@@ -47,18 +57,77 @@ export type StageSettings = OverlayStyle &
 		| "bgBorderRadius"
 	>;
 
+type Edge = "left" | "center" | "right";
+const edgeOf = (position: Settings["position"]): Edge =>
+	position.endsWith("left") ? "left" : position.endsWith("right") ? "right" : "center";
+
+const beside = (atX: PartAtX) => atX === "before" || atX === "after";
+
+/**
+ * The scale of a part multiplies its size setting. Resizing it for real, instead of stretching the
+ * result, keeps it attached to the media and lets its text wrap.
+ */
+export function withPartScales<
+	T extends { overlayLayout: OverlayLayout; textSize: number } & Pick<
+		OverlayStyle,
+		"nameSize" | "avatarSize"
+	>,
+>(settings: T): T {
+	const { avatar, name, caption } = settings.overlayLayout;
+	return {
+		...settings,
+		avatarSize: (settings.avatarSize * avatar.scale) / 100,
+		nameSize: (settings.nameSize * name.scale) / 100,
+		textSize: (settings.textSize * caption.scale) / 100,
+	};
+}
+
+export interface AuthorGroup {
+	avatar: boolean;
+	name: boolean;
+	atX: PartAtX;
+	atY: PartAtY;
+}
+
+/** The avatar and the name stay in one row until they are attached to different places. */
+export function authorGroups(settings: StageSettings, item: { anonymous?: boolean }) {
+	if (!hasAuthor(settings, item)) return [];
+	const { avatar, name } = settings.overlayLayout;
+	const { avatarVisible, nameVisible } = settings;
+	const at = ({ atX, atY }: typeof avatar) => ({ atX, atY });
+	const groups: AuthorGroup[] = [];
+	if (avatarVisible && nameVisible && avatar.atX === name.atX && avatar.atY === name.atY)
+		groups.push({ avatar: true, name: true, ...at(avatar) });
+	else {
+		if (avatarVisible) groups.push({ avatar: true, name: false, ...at(avatar) });
+		if (nameVisible) groups.push({ avatar: false, name: true, ...at(name) });
+	}
+	return groups;
+}
+
+const tallest = (settings: OverlayStyle, groups: AuthorGroup[]) =>
+	Math.max(
+		0,
+		...groups.map(({ avatar, name }) =>
+			authorHeight({ ...settings, avatarVisible: avatar, nameVisible: name }),
+		),
+	);
+
 /**
  * CSS lengths of an overlay item. `previewHeight` is the height of the monitor simulated by the
  * settings preview, where viewport units would resolve against the settings window.
  */
 export function stageLayout(
-	settings: StageSettings,
+	unscaled: StageSettings,
 	item: Pick<StageItem, "anonymous" | "text">,
 	{ previewHeight, maxSize = 100 }: { previewHeight?: number; maxSize?: number } = {},
 ) {
-	const { textSize, textPosition, bgEnabled, bgPadding, bgBorderWidth } = settings;
+	const settings = withPartScales(unscaled);
+	const { textSize, textPosition, bgEnabled, bgPadding, bgBorderWidth, overlayLayout } = settings;
 	const preview = !!previewHeight;
-	const box = Math.min(settings.mediaSize, maxSize);
+	const scale = overlayLayout.media.scale / 100;
+	const usualBox = Math.min(settings.mediaSize, maxSize);
+	const box = usualBox * scale;
 	const unit = preview ? "cqh" : "vmin";
 	const px = (value: number) => (preview ? `${(value * 100) / previewHeight}cqh` : `${value}px`);
 	const [width, height] = preview ? ["96cqw", "96cqh"] : ["(100vw - 4rem)", "(100vh - 4rem)"];
@@ -68,51 +137,106 @@ export function stageLayout(
 			preview
 			? "1.5cqh"
 			: "clamp(12px, 1.5vmin, 22px)"
-		: `${Math.min(LETTERING_SIZE, box / 7)}${unit}`;
-	const authorRoom = hasAuthor(settings, item) ? authorHeight(settings) : 0;
+		: `${Math.min(LETTERING_SIZE, usualBox / 7)}${unit}`;
+	const groups = authorGroups(settings, item);
+	const authorRoom = tallest(
+		settings,
+		groups.filter(({ atX, atY }) => !atY && !beside(atX)),
+	);
+	const belowRoom = tallest(
+		settings,
+		groups.filter(({ atX, atY }) => atY === "below" && !beside(atX)),
+	);
 	const captionSize = px(textSize);
-	const stacked = textPosition === "above" || textPosition === "below";
-	const captioned = !!item.text && settings.captionVisible;
+	const captioned =
+		!!item.text && settings.captionVisible && !beside(settings.overlayLayout.caption.atX);
+	const stacked = captioned && (textPosition === "above" || textPosition === "below");
+	// A narrower or larger text needs more lines for the same words.
+	const narrow = edgeOf(settings.position) !== "center" && !bgEnabled;
+	const captionLines = narrow || overlayLayout.caption.scale > 100 ? 3 : 2;
+	const captionRoom = Math.round((1.3 * captionLines + 0.2) * 10) / 10;
+	const hanging = Math.round((captionRoom - EDGE_OVERLAP_EM) * 10) / 10;
 	const frame = bgEnabled ? 2 * (bgPadding + bgBorderWidth) : 0;
 	const gap = preview ? px(STACK_GAP_REM * 16) : `${STACK_GAP_REM}rem`;
-	const gaps = (badge && authorRoom ? 1 : 0) + (captioned && stacked ? 1 : 0);
-	/** Room for the lettering above the media, and for the caption line hanging below it. */
+	const gaps = (badge && authorRoom ? 1 : 0) + (stacked ? 1 : 0) + (belowRoom ? 1 : 0);
+	/** Room for the lettering above the media. */
 	const top = badge ? "0px" : `calc(${LETTERING_OUTSIDE * authorRoom} * ${authorSize})`;
-	const bottom =
-		captioned && textPosition === "overlay-edge" ? `calc(1.6 * ${captionSize})` : "0px";
 	const reserved = [
 		px(frame),
 		`${gaps} * ${gap}`,
 		badge ? `${authorRoom} * ${authorSize}` : top,
-		captioned && stacked ? `2.8 * ${captionSize}` : bottom,
+		stacked
+			? `${captionRoom} * ${captionSize}`
+			: captioned && textPosition === "overlay-edge"
+				? `${hanging} * ${captionSize}`
+				: "0px",
+		...(belowRoom ? [`${belowRoom} * ${authorSize}`] : []),
 	];
 	return {
 		box: `${box}${unit}`,
+		/** Of a media smaller than its box, which keeps its natural size. */
+		scale,
 		/** Captions keep the full width around a small sticker. */
-		captionBox: `${settings.mediaSize}${unit}`,
+		captionBox: `${settings.mediaSize * scale}${unit}`,
+		captionLines,
 		gap,
 		px,
 		authorSize,
+		authorRoom,
 		captionSize,
 		top,
-		bottom,
 		availableWidth: `(${width} - ${px(frame)})`,
 		/** The popup is centred: a taller stack would be cropped at both edges, author first. */
 		maxHeight: `min(${box}${unit}, ${height} - ${reserved.join(" - ")})`,
 	};
 }
 
-/** Large lettering hangs from the side of the media, which has to stay on the edge of the screen. */
-const ALIGN = { left: "flex-start", center: "center", right: "flex-end" } as const;
+/**
+ * What does not fit the width of the media overflows away from the side of the screen: the media
+ * has to stay on it. Otherwise, margins place the part, and vanish when it does not fit.
+ */
+const OVERFLOW = { left: "flex-start", center: "center", right: "flex-end" } as const;
+const VERTICAL = { top: "flex-start", middle: "center", bottom: "flex-end" } as const;
+
+function alongMedia(atX: PartAtX, usual: "left" | "center"): CSSProperties {
+	const place = atX || usual;
+	return {
+		marginLeft: place === "center" || place === "right" ? "auto" : undefined,
+		marginRight: place === "center" || place === "left" ? "auto" : undefined,
+	};
+}
+
+/** Covers the media, or the strip beside it. */
+function onMedia(atX: PartAtX, vertical: keyof typeof VERTICAL, gap: string): CSSProperties {
+	return {
+		position: "absolute",
+		top: 0,
+		bottom: 0,
+		alignItems: VERTICAL[vertical],
+		...(atX === "before"
+			? { right: "100%", width: "max-content", paddingRight: gap }
+			: atX === "after"
+				? { left: "100%", width: "max-content", paddingLeft: gap }
+				: { left: 0, width: "100%" }),
+	};
+}
+
+const CAPTION_VERTICAL = {
+	above: "top",
+	"overlay-top": "top",
+	"overlay-middle": "middle",
+	"overlay-bottom": "bottom",
+	"overlay-edge": "bottom",
+	below: "bottom",
+} as const satisfies Record<Settings["textPosition"], keyof typeof VERTICAL>;
 
 function backgroundStyle(
 	settings: StageSettings,
-	{ px, gap }: ReturnType<typeof stageLayout>,
+	{ px }: ReturnType<typeof stageLayout>,
 	preview: boolean,
 ): CSSProperties {
-	if (!settings.bgEnabled) return { gap };
+	if (!settings.bgEnabled) return {};
 	return {
-		gap,
 		backgroundColor: fadedColor(settings.bgColor, settings.bgOpacity),
 		border: `${px(settings.bgBorderWidth)} solid ${fadedColor(settings.bgBorderColor, settings.bgBorderOpacity)}`,
 		borderRadius: px(settings.bgBorderRadius),
@@ -151,69 +275,122 @@ export function MediaStage({
 	plain?: boolean;
 	children: ReactNode;
 }) {
-	const { textPosition, position, entrance, entranceMs, entranceScale, overlayLayout } = settings;
+	const { textPosition, position, entrance, entranceMs, entranceScale } = settings;
 	const units = previewHeight ? previewLayoutUnits(previewHeight) : OVERLAY_LIVE_UNITS;
+	const overlayLayout = plain ? withoutOffsets(settings.overlayLayout) : settings.overlayLayout;
 	const layout = stageLayout(settings, item, { previewHeight, maxSize });
-	const edge = position.endsWith("left") ? "left" : position.endsWith("right") ? "right" : "center";
-	const attached = !plain && settings.authorStyle === "lettering";
+	const scaled = withPartScales({ ...settings, overlayLayout });
+	const edge = edgeOf(position);
+	const lettering = !plain && settings.authorStyle === "lettering";
 	// The lettering moves with the media. A centred one loses that room on both sides.
 	const shift = `${Math.abs(settings.positionOffsetX) * (edge === "center" ? 2 : 1)}${previewHeight ? "cqw" : "vw"}`;
+	const room = `${layout.availableWidth} - ${shift}`;
 	const opacity = settings.mediaOpacity / 100;
-	const author = sized && hasAuthor(settings, item) && (
+
+	const groups = sized ? authorGroups(scaled, item) : [];
+	const author = (group: AuthorGroup, faded = false) => (
 		<OverlayAuthor
+			key={group.avatar ? "avatar" : "name"}
 			item={item}
-			settings={settings}
+			settings={scaled}
+			group={group}
 			units={units}
 			size={layout.authorSize}
 			animated={animated}
-			edge={attached ? edge : undefined}
-			// Attached to the stage, it already fades with it.
-			opacity={attached ? undefined : opacity}
+			// Inside the stage, it already fades with it.
+			opacity={faded ? opacity : undefined}
 			maxWidth={
-				attached && edge === "center"
-					? `calc(50% + ${layout.availableWidth} / 2 - ${shift} / 2)`
-					: attached
-						? `calc(${layout.availableWidth} - ${shift})`
-						: `min(max(${layout.box}, 10em), ${layout.availableWidth} - ${shift})`
+				lettering || group.atY
+					? `calc(${room})`
+					: `min(max(${layout.box}, ${layout.captionBox}, 10em), ${room})`
 			}
+			style={alongMedia(group.atX, lettering ? "left" : "center")}
 		/>
 	);
+	const usual = groups.filter(({ atX, atY }) => !atY && !beside(atX));
+	const below = groups.filter(({ atX, atY }) => atY === "below" && !beside(atX));
+	const attached = groups.filter((group) => !usual.includes(group) && !below.includes(group));
+
 	const captioned = !plain && settings.captionVisible && !!item.text;
-	const overlaid = textPosition.startsWith("overlay-");
+	const { caption: captionPart } = overlayLayout;
+	const captionBeside = beside(captionPart.atX);
+	const overlaid =
+		!captionBeside && textPosition.startsWith("overlay-") && textPosition !== "overlay-edge";
 	// Under a badge, captions laid over a media stay within it, whatever side of the screen it is on.
-	const inside = overlaid && textPosition !== "overlay-edge" && !attached;
-	const captionWidth = inside
-		? "92%"
-		: `min(${layout.captionBox}, ${layout.availableWidth} - ${shift})`;
+	const inside = overlaid && !lettering;
+	// Around a media on the side of the screen, or in a background, the caption makes the room it
+	// needs. In the middle of the screen it can simply be wider than the media.
+	const grows = !inside && (settings.bgEnabled || edge !== "center");
+	const captionWidth = captionBeside
+		? `min(${layout.captionBox}, ${BESIDE_CAPTION_EM}em)`
+		: inside
+			? "92%"
+			: grows
+				? "100%"
+				: `min(${layout.captionBox}, ${room})`;
+	const captionStyle: CSSProperties = captionBeside
+		? onMedia(captionPart.atX, CAPTION_VERTICAL[textPosition], layout.gap)
+		: {
+				// Percentages do not count when the media sets the width of the stage.
+				width: grows ? "max-content" : 0,
+				minWidth: "100%",
+				maxWidth: !grows
+					? undefined
+					: settings.bgEnabled
+						? `min(${layout.captionBox}, ${room})`
+						: `min(${layout.captionBox}, ${room}, ${MIN_CAPTION_EM}em)`,
+				alignSelf: overlaid ? VERTICAL[CAPTION_VERTICAL[textPosition]] : undefined,
+				marginTop:
+					textPosition === "overlay-edge"
+						? `-${EDGE_OVERLAP_EM}em`
+						: textPosition === "below"
+							? layout.gap
+							: undefined,
+				marginBottom: textPosition === "above" ? layout.gap : undefined,
+			};
+	const textAlign = {
+		before: "right",
+		left: "left",
+		center: "center",
+		right: "right",
+		after: "left",
+	};
 	const caption = captioned && (
-		<p
+		<div
 			key="caption"
-			data-overlay-part="caption"
-			className="overlay-caption overlay-outline"
-			data-caption={textPosition}
-			data-edge={inside ? "center" : edge}
-			data-inside={inside || undefined}
+			className="overlay-slot"
+			data-over-media={overlaid || undefined}
 			style={{
+				justifyContent: OVERFLOW[edge],
 				fontSize: layout.captionSize,
-				color: settings.textColor,
-				textTransform: settings.captionUppercase ? "uppercase" : undefined,
-				maxWidth: captionWidth,
-				width: inside ? captionWidth : undefined,
-				...outlineStyle(settings.captionOutline, settings.captionOutlineColor),
-				...buildTextPartWidth(overlayLayout.caption, captionWidth),
-				...buildTextPartStyle(overlayLayout.caption, units, {
-					x: overlaid && (inside || edge === "center") ? "-50%" : undefined,
-					y: textPosition === "overlay-middle" ? "-50%" : undefined,
-				}),
-				// The stage already fades the captions laid over the media.
-				opacity: ((overlaid ? 1 : opacity) * overlayLayout.caption.opacity) / 100,
+				...captionStyle,
 			}}
 		>
-			<InlineText text={item.text ?? ""} />
-		</p>
+			<p
+				data-overlay-part="caption"
+				className="overlay-caption overlay-outline"
+				data-caption={textPosition}
+				data-inside={inside || undefined}
+				style={{
+					color: settings.textColor,
+					textTransform: settings.captionUppercase ? "uppercase" : undefined,
+					textAlign: textAlign[captionPart.atX || "center"] as CSSProperties["textAlign"],
+					WebkitLineClamp: inside ? undefined : layout.captionLines,
+					maxWidth: captionWidth,
+					...alongMedia(captionPart.atX, "center"),
+					...outlineStyle(settings.captionOutline, settings.captionOutlineColor),
+					...buildTextPartWidth(captionPart, captionWidth),
+					...buildTextPartStyle(captionPart, units),
+				}}
+			>
+				<InlineText text={item.text ?? ""} />
+			</p>
+		</div>
 	);
+	const captionOnMedia = overlaid || captionBeside;
 	// Surge grows the media alone, between an author and a caption already in place.
 	const surges = entrance === "surge" && !plain;
+	const slot = { justifyContent: OVERFLOW[edge], fontSize: layout.authorSize };
 	return (
 		<div
 			className="overlay-stack"
@@ -224,45 +401,104 @@ export function MediaStage({
 					visibility: sized ? "visible" : "hidden",
 					"--enter-duration": `${entranceMs}ms`,
 					"--enter-scale": entranceScale / 100,
+					...buildGroupOffset(overlayLayout.media, units),
 				} as CSSProperties
 			}
 		>
-			{!attached && author}
+			{!lettering && usual.length > 0 && (
+				<div className="overlay-badges">
+					{usual.map((group) => (
+						<div key={group.avatar ? "avatar" : "name"} className="overlay-slot" style={slot}>
+							{author(group, true)}
+						</div>
+					))}
+				</div>
+			)}
 			<div
 				className="overlay-background"
-				style={{
-					...backgroundStyle(settings, layout, !!previewHeight),
-					alignItems: attached ? ALIGN[edge] : undefined,
-				}}
+				style={backgroundStyle(settings, layout, !!previewHeight)}
 			>
-				{textPosition === "above" && caption}
 				{/* On the whole group: the lettering must not stay opaque over a faded media. */}
-				<div
-					key="stage"
-					className="overlay-stage"
-					style={
-						plain ? { opacity } : { opacity, marginTop: layout.top, marginBottom: layout.bottom }
-					}
-				>
-					{attached && author}
-					{/* Keyed: the player stays mounted when the author and caption move around it.
-					    It waits for the first drawable frame so loading never consumes the entrance. */}
+				<div key="stage" className="overlay-stage" style={{ opacity }}>
+					{textPosition === "above" && !captionOnMedia && caption}
 					<div
-						key="media"
-						className="overlay-media"
-						data-overlay-part="media"
-						data-enter={animated && ready && surges ? "surge" : undefined}
-						style={{
-							...buildBoxPartStyle(overlayLayout.media, units, layout.px(settings.mediaRadius)),
-							// Still mounted: loading, the display time and the sound depend on the player.
-							visibility: overlayLayout.media.hidden ? "hidden" : undefined,
-						}}
+						key="frame"
+						className="overlay-frame"
+						style={{ marginTop: lettering ? layout.top : undefined }}
 					>
-						{children}
+						{lettering &&
+							usual.map((group) => (
+								<div
+									key={group.avatar ? "avatar" : "name"}
+									className="overlay-slot"
+									style={{
+										...slot,
+										position: "absolute",
+										left: 0,
+										width: "100%",
+										bottom: "100%",
+										height: `${layout.authorRoom}em`,
+										marginBottom: `${(LETTERING_OUTSIDE - 1) * layout.authorRoom}em`,
+										alignItems: "center",
+									}}
+								>
+									{author(group)}
+								</div>
+							))}
+						{attached.map((group) => (
+							<div
+								key={group.avatar ? "avatar" : "name"}
+								className="overlay-slot"
+								style={{
+									...slot,
+									...onMedia(
+										group.atX,
+										group.atY === "below" ? "bottom" : group.atY || "top",
+										layout.gap,
+									),
+									paddingTop: "0.3em",
+									paddingBottom: "0.3em",
+								}}
+							>
+								{author(group)}
+							</div>
+						))}
+						{/* Keyed: the player stays mounted when the author and caption move around it.
+						    It waits for the first drawable frame so loading never consumes the entrance. */}
+						<div
+							key="media"
+							className="overlay-media"
+							data-overlay-part="media"
+							data-enter={animated && ready && surges ? "surge" : undefined}
+							style={{
+								...buildBoxPartStyle(
+									overlayLayout.media,
+									units,
+									layout.px(settings.mediaRadius * layout.scale),
+								),
+								// Still mounted: loading, the display time and the sound depend on the player.
+								visibility: overlayLayout.media.hidden ? "hidden" : undefined,
+							}}
+						>
+							{children}
+						</div>
+						{captionOnMedia && caption}
 					</div>
-					{overlaid && caption}
+					{!captionOnMedia && textPosition !== "above" && caption}
+					{below.length > 0 && (
+						<div className="overlay-badges" style={{ marginTop: layout.gap, minWidth: "100%" }}>
+							{below.map((group) => (
+								<div
+									key={group.avatar ? "avatar" : "name"}
+									className="overlay-slot"
+									style={{ ...slot, width: settings.bgEnabled ? undefined : 0 }}
+								>
+									{author(group)}
+								</div>
+							))}
+						</div>
+					)}
 				</div>
-				{textPosition === "below" && caption}
 			</div>
 		</div>
 	);

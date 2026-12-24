@@ -43,6 +43,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- App/site (1.24.1): the overlay editor opens from the Edit button under the preview, or by clicking an element of the preview, which grows into the editor and shrinks back when you close it. Its controls explain themselves on hover and keyboard focus, with plainer names.
+
 - App/site (1.24.0): MemeOver Classic is now a fixed profile, like the Surprise effect. The former display it could hold moves to your own profiles, as Before the Surprise effect, where you can apply, export or delete it.
 
 - App/site (1.23.0): the media now bursts out in every style, including existing classic displays; choose Bounce to get the former entrance back. The Surprise effect and MemeOver Classic only fill in the settings, and applying a profile can be undone. Displays, profiles, exports and source links keep their look, and the Surprise details customized in 1.18 to 1.20 come back when updating straight from those versions. Opacity now also applies to the author badge and caption of classic displays.
@@ -85,6 +87,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 - App/site (1.13.3), bot (1.6.31): update dependencies to the latest compatible patch and minor versions (including React 19.3, Vite 8.4, Astro 7.4, Tauri 2.12.7, discord.js 14.28, Biome 2.6 and Effect 4.1.6), with no breaking change for the APIs in use.
 
 ### Fixed
+
+- App/site (1.24.1): elements moved in the overlay editor stay attached to the media, so a caption placed below it stays below an image, a GIF or a video of any shape. Moving or resizing the media carries everything around it. Captions are centered on the media in every corner of the screen. The same placement works in OBS 30. Offsets set with a 1.22 to 1.24.0 draft are converted; check them once.
+- App/site (1.24.1): replacing the content of Before the Surprise effect no longer hides that profile, outlines of converted classic displays keep their thickness, and a Discord sign-in left unfinished can be started again without restarting MemeOver.
 
 - App/site (1.23.0): text outlines no longer cover the letters in OBS 30 and earlier.
 

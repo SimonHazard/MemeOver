@@ -86,6 +86,24 @@ const cases = [
 		message: { ...media, text: "Example caption" },
 	},
 	{
+		name: "parts attached around the media, and a moved group",
+		profile: {
+			...styled,
+			bgEnabled: false,
+			position: "right",
+			authorStyle: "lettering",
+			nameWave: false,
+			textPosition: "below",
+			overlayLayout: {
+				media: { x: -12, y: 6, scale: 120 },
+				avatar: { atX: "right", atY: "bottom", dx: -2 },
+				name: { atX: "center", atY: "below", dy: 1.5, scale: 80 },
+				caption: { atX: "left", scale: 130, dx: 1 },
+			},
+		},
+		message: { ...media, text: "Example caption" },
+	},
+	{
 		name: "a text message",
 		profile: styled,
 		message: { ...author, type: "TEXT", text: "Example message" },

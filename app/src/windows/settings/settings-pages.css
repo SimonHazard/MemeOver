@@ -256,13 +256,58 @@
 	margin-top: 0.5rem;
 }
 
-.memo-preview-hint {
+.memo-preview-edit {
 	display: flex;
 	flex: 1 1 100%;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.memo-preview-hint {
+	display: flex;
+	flex: 1;
 	gap: 0.4rem;
-	color: var(--muted-foreground);
+	padding: 0.35rem 0.6rem;
+	border: 1px solid color-mix(in oklab, var(--info) 45%, transparent);
+	border-radius: 0.5rem;
+	background: color-mix(in oklab, var(--info) 11%, white);
+	color: var(--info);
 	font-size: 0.75rem;
+	font-weight: 500;
 	line-height: 1.4;
+	text-wrap: pretty;
+}
+
+.dark .memo-preview-hint {
+	background: color-mix(in oklab, var(--info) 11%, transparent);
+}
+
+/* Covers the stage exactly, see use-editor-morph.ts. */
+.memo-preview-open {
+	position: absolute;
+	inset: 0 0 auto;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	border-radius: 0.3rem;
+	cursor: zoom-in;
+}
+
+.memo-preview-open:hover {
+	outline: 2px solid #ffd860;
+	outline-offset: -2px;
+}
+
+/* The empty place of the preview while it is the editor. */
+.memo-preview-slot {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: #3b2648;
+	opacity: 0;
+}
+
+.memo-preview-frame[data-lifted] .memo-preview-slot {
+	opacity: 1;
 }
 
 .memo-preview-hint svg {
@@ -323,8 +368,8 @@
 		);
 	}
 
-	.memo-display-grid[data-hero] .memo-preview-hint {
-		flex-basis: 12rem;
+	.memo-display-grid[data-hero] .memo-preview-edit {
+		flex-basis: 20rem;
 	}
 
 	/* On a short window the screen is narrower than the card: a dark surround fills the row and
@@ -362,6 +407,18 @@
 	.memo-overlay-bar-actions {
 		position: sticky;
 		margin-bottom: 0.5rem;
+	}
+}
+
+@media (48rem <= width < 62rem) {
+	/* Keeps the formats and the replay button on one row beside the form. */
+	.memo-preview-foot {
+		column-gap: 0.4rem;
+	}
+
+	.memo-preview-foot > [data-slot="button"],
+	.memo-preview-foot > [data-slot="toggle-group"] > * {
+		padding-inline: 0.5rem;
 	}
 }
 
@@ -464,7 +521,11 @@
 		color: var(--memo-pill-text);
 	}
 
-	/* No room for it in the floating preview, which keeps its Edit label. */
+	.memo-preview-edit > button {
+		flex: 1;
+	}
+
+	/* No room for it in the floating preview, which keeps its Edit button. */
 	.memo-preview-hint {
 		display: none;
 	}

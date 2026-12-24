@@ -14,7 +14,7 @@ for (const text of [false, true]) {
 			await expect.poll(() => badge.evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
 			const geometry = await badge.evaluate((e) => {
 				const rect = e.getBoundingClientRect();
-				const content = e.nextElementSibling;
+				const content = document.querySelector(".overlay-background");
 				if (!content || !e.parentElement) throw new Error("Missing content");
 				const box = content.getBoundingClientRect();
 				return {

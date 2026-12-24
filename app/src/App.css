@@ -145,16 +145,43 @@
 }
 
 /* ─── Overlay item: author, background, media and caption ─────────────────── */
+/* No `translate` or container query to place the parts: OBS 30 embeds Chromium 103. */
 .overlay-stack,
-.overlay-background {
+.overlay-background,
+.overlay-stage {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 }
 
-.overlay-stage {
+/* As large as the media, whatever is attached to it. */
+.overlay-frame {
 	position: relative;
-	width: fit-content;
+	display: grid;
+	justify-items: center;
+}
+.overlay-frame > .overlay-media,
+.overlay-frame > [data-over-media] {
+	grid-area: 1 / 1;
+}
+
+/* A row along the media, to attach the author or the caption to one of its sides or its center. */
+.overlay-slot {
+	position: relative;
+	/* Above the media, in the order of the document. */
+	z-index: 1;
+	display: flex;
+}
+.overlay-slot > * {
+	flex-shrink: 0;
+}
+.overlay-badges {
+	display: grid;
+	min-width: 100%;
+}
+.overlay-badges > .overlay-slot {
+	grid-area: 1 / 1;
+	min-width: 100%;
 }
 
 /* Widths come from the settings, in % of the font. */
@@ -215,19 +242,6 @@
 	gap: 0.18em;
 	font-weight: 700;
 }
-/* Attached to the media: 30% of the lettering covers its top edge. */
-.overlay-author-lettering[data-edge] {
-	position: absolute;
-	z-index: 1;
-	bottom: 100%;
-	left: 0;
-	translate: 0 30%;
-}
-.overlay-author-lettering[data-edge="right"] {
-	left: auto;
-	right: 0;
-	min-width: 100%;
-}
 .overlay-author-lettering .overlay-author-name {
 	padding: 0.12em;
 	letter-spacing: 0.035em;
@@ -269,41 +283,16 @@
 	-webkit-line-clamp: 2;
 	overflow: hidden;
 }
-.overlay-caption[data-caption^="overlay-"] {
-	position: absolute;
-	z-index: 1;
-	left: 50%;
-	translate: -50% 0;
-}
-.overlay-caption[data-caption^="overlay-"][data-edge="left"] {
-	left: 0;
-	translate: 0;
-}
-.overlay-caption[data-caption^="overlay-"][data-edge="right"] {
-	left: auto;
-	right: 0;
-	translate: 0;
-}
 .overlay-caption[data-inside] {
 	line-height: 1.25;
 	letter-spacing: 0.025em;
 	-webkit-line-clamp: 3;
 }
 .overlay-caption[data-caption="overlay-top"] {
-	top: 0.45em;
-}
-.overlay-caption[data-caption="overlay-middle"] {
-	top: 50%;
-	translate: -50% -50%;
-}
-.overlay-caption[data-caption="overlay-middle"]:is([data-edge="left"], [data-edge="right"]) {
-	translate: 0 -50%;
+	margin-top: 0.45em;
 }
 .overlay-caption[data-caption="overlay-bottom"] {
-	bottom: 0.35em;
-}
-.overlay-caption[data-caption="overlay-edge"] {
-	top: calc(100% - 1.2em);
+	margin-bottom: 0.35em;
 }
 
 /* ─── Overlay animations ──────────────────────────────────────────────────── */

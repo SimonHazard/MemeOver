@@ -6,7 +6,7 @@ import { PositionPreview } from "@/windows/settings/components/position-preview"
 import { CLASSIC_LOOK, PART_FIELDS, SURPRISE_LOOK } from "./built-in-profiles";
 import {
 	buildBoxPartStyle,
-	buildPartTranslate,
+	buildGroupOffset,
 	buildTextPartStyle,
 	buildTextPartWidth,
 	createDefaultOverlayLayout,
@@ -43,6 +43,10 @@ describe("overlayLayout schema and normalization", () => {
 		expect(defaultPartStyle).toEqual({
 			x: 0,
 			y: 0,
+			atX: "",
+			atY: "",
+			dx: 0,
+			dy: 0,
 			scale: 100,
 			opacity: 100,
 			hidden: false,
@@ -83,6 +87,10 @@ describe("overlayLayout schema and normalization", () => {
 			weight: 500,
 			font: "Comic Sans",
 			align: "justify",
+			atX: "somewhere",
+			atY: 3,
+			dx: 900,
+			dy: "far",
 			outlineColor: "#fff",
 			shadowColor: "#12345678",
 			hidden: "yes",
@@ -91,6 +99,10 @@ describe("overlayLayout schema and normalization", () => {
 		expect(parsed).toEqual({
 			x: 100,
 			y: -100,
+			atX: "",
+			atY: "",
+			dx: 100,
+			dy: 0,
 			scale: 400,
 			opacity: 0,
 			hidden: false,
@@ -120,6 +132,10 @@ describe("overlayLayout schema and normalization", () => {
 		const custom: PartStyle = {
 			x: -12.5,
 			y: 24.75,
+			atX: "after",
+			atY: "below",
+			dx: 3.5,
+			dy: -2,
 			scale: 135,
 			opacity: 80,
 			hidden: true,
@@ -159,6 +175,21 @@ describe("overlayLayout schema and normalization", () => {
 		expect(overlayLayoutSchema.safeParse(defaultOverlayLayout).success).toBe(true);
 	});
 
+	test("a part moved before 1.24.1 keeps its distance from the media and follows it", () => {
+		const former = {
+			media: { x: 10, y: 5 },
+			name: { x: 28, y: -4, scale: 150 },
+			// Moved along with the media: it was still at its usual place.
+			caption: { x: 10, y: 5 },
+		};
+		const layout = normalizeOverlayLayout(former);
+		expect(layout.media).toMatchObject({ x: 10, y: 5, dx: 0, dy: 0 });
+		expect(layout.name).toMatchObject({ x: 0, y: 0, dx: 32, dy: -9, scale: 150 });
+		expect(layout.caption).toEqual(defaultPartStyle);
+		expect(layout.avatar).toEqual(defaultPartStyle);
+		expect(normalizeOverlayLayout(layout)).toEqual(layout);
+	});
+
 	test("scales only pixel properties for browser source proportions", () => {
 		const layout: OverlayLayout = {
 			...createDefaultOverlayLayout(),
@@ -183,14 +214,17 @@ describe("overlayLayout style builders", () => {
 		expect(buildBoxPartStyle(defaultPartStyle, OVERLAY_LIVE_UNITS)).toEqual({});
 		expect(buildTextPartStyle(defaultPartStyle, OVERLAY_LIVE_UNITS)).toEqual({});
 		expect(buildTextPartWidth(defaultPartStyle, "60vmin")).toEqual({});
-		expect(buildPartTranslate(0, 0, OVERLAY_LIVE_UNITS, { x: "-50%", y: "-50%" })).toBeUndefined();
+		expect(buildGroupOffset(defaultPartStyle, OVERLAY_LIVE_UNITS)).toEqual({});
 	});
 
-	test("composes base translates without dropping centering", () => {
-		expect(buildPartTranslate(10, -5, OVERLAY_LIVE_UNITS, { x: "-50%", y: "-50%" })).toBe(
-			"calc(-50% + 10vw) calc(-50% - 5vh)",
-		);
-		expect(buildPartTranslate(0, 8, previewLayoutUnits(1080), { x: "-50%" })).toBe("-50% 8cqh");
+	test("the media moves the group in % of the screen", () => {
+		const media = { ...defaultPartStyle, x: 10, y: -5 };
+		expect(buildGroupOffset(media, OVERLAY_LIVE_UNITS)).toEqual({
+			position: "relative",
+			left: "10vw",
+			top: "-5vh",
+		});
+		expect(buildGroupOffset(media, previewLayoutUnits(1080))).toMatchObject({ left: "10cqw" });
 	});
 
 	test("guards invalid monitor heights in previewLayoutUnits", () => {
@@ -201,9 +235,8 @@ describe("overlayLayout style builders", () => {
 	test("builds box and text styles in both live and preview units", () => {
 		const box: PartStyle = {
 			...defaultPartStyle,
-			x: 12,
-			y: -8,
-			scale: 150,
+			dx: 12,
+			dy: -8,
 			opacity: 60,
 			outline: 4,
 			outlineColor: "#ff00aa",
@@ -211,8 +244,9 @@ describe("overlayLayout style builders", () => {
 			shadowColor: "#112233",
 		};
 		expect(buildBoxPartStyle(box, previewLayoutUnits(1080), "1cqh")).toEqual({
-			translate: "12cqw -8cqh",
-			scale: "1.5",
+			position: "relative",
+			left: "12cqh",
+			top: "-8cqh",
 			opacity: 0.6,
 			outline: "calc(4 * 100cqh / 1080) solid #ff00aa",
 			borderRadius: "1cqh",
@@ -241,7 +275,7 @@ test("every look setting is reset with its element, unless it is listed here", (
 	const notReset = [
 		// Chosen in the form for the whole overlay.
 		...["authorStyle", "badgeColor", "badgeOpacity", "bgEnabled", "entrance", "nameWave"],
-		...["overlayLayout", "textPosition"],
+		"overlayLayout",
 	];
 	const reset: string[] = Object.values(PART_FIELDS).flat();
 	expect([...reset, ...notReset].sort()).toEqual(Object.keys(SURPRISE_LOOK).sort());
@@ -310,7 +344,7 @@ describe("overlay renderers", () => {
 		test(`${name}: the preview exposes the four parts the editor selects`, () => {
 			const html = preview(look);
 			expect(extractParts(html).sort()).toEqual([...OVERLAY_PARTS].sort());
-			expect(html).not.toContain("translate:");
+			expect(html).not.toMatch(/data-overlay-part[^>]*position:relative/);
 		});
 
 		test(`${name}: a hidden media stays mounted so the player keeps running`, () => {
@@ -353,23 +387,41 @@ describe("overlay renderers", () => {
 		expect(live({ captionVisible: false }, message)).toContain("Only words");
 	});
 
-	test("text-only messages keep the lettering but ignore offsets set around a media", () => {
+	test("text-only messages follow the group but ignore places set around a media", () => {
 		const overlayLayout = createDefaultOverlayLayout();
-		for (const part of OVERLAY_PARTS) {
-			overlayLayout[part].x = 12;
-			overlayLayout[part].y = 30;
-		}
-		overlayLayout.caption.font = "Georgia";
+		overlayLayout.media.x = 12;
+		overlayLayout.name = { ...overlayLayout.name, atX: "after", atY: "below", dx: 7 };
+		overlayLayout.caption = { ...overlayLayout.caption, font: "Georgia", atX: "after", dx: 7 };
 		const text = live({ overlayLayout }, message);
 		expect(text).toContain("Georgia");
-		expect(text).not.toContain("translate:");
-		expect(live({ overlayLayout })).toContain("translate:");
+		expect(text).toContain("left:12vw");
+		expect(text).not.toContain("left:7vmin");
+		expect(text).not.toContain("left:100%");
+		expect(live({ overlayLayout })).toContain("left:7vmin");
+	});
+
+	test("parts attached around the media are outside its box, and the rest over it", () => {
+		const outside = layoutWith("name", { atY: "below" });
+		const [before, after] = preview({ ...SURPRISE_LOOK, overlayLayout: outside }).split(
+			'data-overlay-part="caption"',
+		);
+		expect(before).toContain('data-overlay-part="avatar"');
+		// Below the caption, so neither covers the other whatever the number of lines.
+		expect(after).toContain('data-overlay-part="name"');
+	});
+
+	test("the scale of a part changes its real size", () => {
+		const overlayLayout = layoutWith("caption", { scale: 200 });
+		const html = preview({ ...SURPRISE_LOOK, textSize: 54, overlayLayout });
+		expect(html).toContain("font-size:10cqh");
+		expect(html).not.toContain("scale:2");
 	});
 
 	test("moving, scaling or fading one author part gives the badge pill to the name", () => {
 		expect(preview(CLASSIC_LOOK)).not.toContain("data-split");
 		const edits = [
-			["name", { x: 12, y: 18 }],
+			["name", { dx: 12, dy: 18 }],
+			["name", { atY: "below" }],
 			["avatar", { opacity: 50 }],
 			["name", { scale: 150 }],
 		] as const;
@@ -381,17 +433,19 @@ describe("overlay renderers", () => {
 				"background-color:rgba(0, 0, 0, 0.65)",
 			);
 		}
-		const lettering = { ...SURPRISE_LOOK, overlayLayout: layoutWith("name", { x: 12 }) };
+		const together = layoutWith("name", { atY: "below", dy: 3 });
+		together.avatar = { ...defaultPartStyle, atY: "below", dy: 3 };
+		expect(preview({ ...CLASSIC_LOOK, overlayLayout: together })).not.toContain("data-split");
+		const lettering = { ...SURPRISE_LOOK, overlayLayout: layoutWith("name", { dx: 12 }) };
 		expect(preview(lettering)).not.toContain("data-split");
 	});
 
-	test("a moved text message is not clipped by its own box", () => {
-		const overlayLayout = layoutWith("caption", { x: 5, shadow: 12 });
+	test("a text message is not clipped by its own box", () => {
+		const overlayLayout = layoutWith("caption", { shadow: 12 });
 		const html = renderToStaticMarkup(
 			<TextDisplay text="Hello" width="60vmin" settings={{ ...DEFAULT_SETTINGS, overlayLayout }} />,
 		);
 		expect(html).toContain('data-overlay-part="caption"');
-		expect(html).toContain("translate:5vw 0vh");
 		expect(html).not.toMatch(/data-overlay-part="caption"[^>]*overflow-hidden/);
 	});
 });

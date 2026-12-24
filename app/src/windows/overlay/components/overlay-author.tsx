@@ -6,7 +6,6 @@ import {
 	buildTextPartWidth,
 	type OverlayLayout,
 	type OverlayLayoutUnits,
-	type PartStyle,
 } from "@/shared/overlay-layout";
 import type { OverlayStyle } from "@/shared/overlay-style";
 import type { MediaQueueItem } from "@/shared/types";
@@ -63,15 +62,18 @@ export function outlineStyle(width: number, color: string): CSSProperties {
 	return { "--outline": `${width / 100}em`, "--outline-color": color } as CSSProperties;
 }
 
-const moved = ({ x, y, scale, opacity }: PartStyle) =>
-	x !== 0 || y !== 0 || scale !== 100 || opacity !== 100;
-
 /** One part moved, scaled or faded alone would leave the shared pill behind: the name takes it. */
-function isBadgeSplit(settings: OverlayStyle & { overlayLayout: OverlayLayout }) {
+function isBadgeSplit(
+	settings: OverlayStyle & { overlayLayout: OverlayLayout },
+	group: { avatar: boolean; name: boolean },
+) {
+	const { avatar, name } = settings.overlayLayout;
+	if (settings.authorStyle !== "badge") return false;
+	if (settings.avatarVisible && settings.nameVisible && !(group.avatar && group.name)) return true;
 	return (
-		settings.authorStyle === "badge" &&
-		((settings.avatarVisible && moved(settings.overlayLayout.avatar)) ||
-			(settings.nameVisible && moved(settings.overlayLayout.name)))
+		(group.avatar && group.name && (avatar.dx !== name.dx || avatar.dy !== name.dy)) ||
+		(group.avatar && (avatar.scale !== 100 || avatar.opacity !== 100)) ||
+		(group.name && (name.scale !== 100 || name.opacity !== 100))
 	);
 }
 
@@ -79,25 +81,28 @@ export function OverlayAuthor({
 	item,
 	settings,
 	units,
+	group,
 	size,
 	maxWidth,
-	edge,
 	opacity,
 	animated,
+	style,
 }: {
 	item: AuthorItem;
+	/** Sizes include the scale of each part. */
 	settings: OverlayStyle & { overlayLayout: OverlayLayout };
+	/** Parts shown here. The other one can be attached elsewhere on the media. */
+	group: { avatar: boolean; name: boolean };
 	units: OverlayLayoutUnits;
 	size: string;
 	maxWidth: string;
-	/** Side of the media the lettering is attached to. In flow above the content without it. */
-	edge?: "left" | "center" | "right";
 	opacity?: number;
 	animated: boolean;
+	style?: CSSProperties;
 }) {
 	const name = item.author_display_name ?? item.author_username;
 	const { authorStyle, overlayLayout } = settings;
-	const split = isBadgeSplit(settings);
+	const split = isBadgeSplit(settings, group);
 	const pill =
 		authorStyle === "badge" ? fadedColor(settings.badgeColor, settings.badgeOpacity) : undefined;
 	const avatar = settings.avatarSize / 100;
@@ -110,7 +115,6 @@ export function OverlayAuthor({
 	return (
 		<div
 			className={`overlay-author ${authorStyle === "badge" ? "overlay-author-badge" : "overlay-author-lettering"}`}
-			data-edge={edge}
 			data-split={split || undefined}
 			data-enter={
 				(animated && !wave && (settings.entrance === "surge" || settings.entrance === "bounce")) ||
@@ -124,9 +128,10 @@ export function OverlayAuthor({
 						: maxWidth,
 				opacity,
 				backgroundColor: split ? undefined : pill,
+				...style,
 			}}
 		>
-			{settings.avatarVisible && (
+			{group.avatar && (
 				<Avatar
 					className="overlay-avatar"
 					data-overlay-part="avatar"
@@ -160,7 +165,7 @@ export function OverlayAuthor({
 					</AvatarFallback>
 				</Avatar>
 			)}
-			{settings.nameVisible && (
+			{group.name && (
 				<span
 					className="overlay-author-name overlay-outline"
 					data-overlay-part="name"
