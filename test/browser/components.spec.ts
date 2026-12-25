@@ -187,26 +187,25 @@ for (const { role, triggerName, closeName } of [
 					transition-duration: 3s !important;
 					animation-duration: 3s !important;
 				}
-				.memo-dialog-motion[data-closed] {
-					transition-duration: 800ms !important;
-					animation-duration: 800ms !important;
-				}
 			`,
 		});
 		const trigger = page.getByRole("button", { name: triggerName, exact: true });
 		const dialog = page.getByRole(role);
 		await trigger.click();
 		const frames = await dialog.evaluate(async (panel, closeName) => {
-			const deadline = performance.now() + 2000;
-			let entrance: Animation | undefined;
-			while (!entrance && performance.now() < deadline) {
-				entrance = panel
+			const fade = () =>
+				panel
 					.getAnimations()
 					.find(
 						({ effect }) =>
 							effect instanceof KeyframeEffect &&
 							effect.getKeyframes().some((frame) => "opacity" in frame),
 					);
+			const opacity = () => Number(getComputedStyle(panel).opacity);
+			const deadline = performance.now() + 2000;
+			let entrance: Animation | undefined;
+			while (!entrance && performance.now() < deadline) {
+				entrance = fade();
 				if (!entrance) await new Promise((resolve) => requestAnimationFrame(resolve));
 			}
 			if (!entrance) throw new Error("Missing dialog entrance animation");
@@ -218,25 +217,31 @@ for (const { role, triggerName, closeName } of [
 				(button) => button.textContent?.trim() === closeName,
 			);
 			if (!close) throw new Error("Missing dialog close button");
-			const opacities = [Number(getComputedStyle(panel).opacity)];
-			close.click();
-
-			return new Promise<number[]>((resolve) => {
-				const exitDeadline = performance.now() + 2000;
-				function sample(now: number) {
-					if (!panel.isConnected || now >= exitDeadline) {
-						resolve(opacities);
-						return;
-					}
-					const style = getComputedStyle(panel);
-					if (style.display !== "none") opacities.push(Number(style.opacity));
-					requestAnimationFrame(sample);
-				}
-				requestAnimationFrame(sample);
+			const opacities = [opacity()];
+			// Hold the exit before its first frame: Linux WebKit can freeze for longer than it lasts.
+			const closed = new Promise<void>((resolve) => {
+				new MutationObserver((_, observer) => {
+					observer.disconnect();
+					resolve();
+				}).observe(panel, { attributeFilter: ["data-closed"] });
 			});
+			close.click();
+			await closed;
+			const exit = fade();
+			if (!exit || exit === entrance) throw new Error("Missing dialog exit animation");
+
+			exit.pause();
+			const duration = Number(exit.effect?.getComputedTiming().duration);
+			for (const progress of [0, 0.25, 0.5, 0.75]) {
+				exit.currentTime = duration * progress;
+				opacities.push(opacity());
+			}
+			exit.finish();
+			return opacities;
 		}, closeName);
 		expect(frames[0]).toBeGreaterThan(0.1);
 		expect(frames[0]).toBeLessThan(0.75);
+		expect(frames[1]).toBeCloseTo(frames[0], 2);
 		expect(frames.some((opacity) => opacity < frames[0] - 0.05)).toBe(true);
 		expect(Math.max(...frames)).toBeLessThanOrEqual(frames[0] + 0.05);
 		await expect(dialog).toBeHidden();
