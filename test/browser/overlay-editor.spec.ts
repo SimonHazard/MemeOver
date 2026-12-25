@@ -642,11 +642,16 @@ function stageOffset(page: Page, progress?: number) {
 		const dialog = document.querySelector(".overlay-editor");
 		const [move] = dialog?.getAnimations().filter((a) => !("transitionProperty" in a)) ?? [];
 		if (!dialog || !move) throw Error("The editor is not moving");
-		if (progress !== undefined)
+		if (progress !== undefined) {
+			// While an animation runs, WebKit measures its last drawn frame instead of the seeked one.
+			move.pause();
 			move.currentTime = Number(move.effect?.getTiming().duration) * progress;
+		}
 		const box = (root: string) =>
 			(document.querySelector(`${root} .memo-preview-stage`) as Element).getBoundingClientRect();
 		const [stage, preview] = [box(".overlay-editor"), box(".memo-preview-frame")];
+		if (progress === 1) move.finish();
+		else if (progress !== undefined) move.play();
 		return {
 			x: stage.x - preview.x,
 			y: stage.y - preview.y,
