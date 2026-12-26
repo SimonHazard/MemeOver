@@ -1,7 +1,7 @@
 import type { ReactionEvent } from "@memeover/shared";
 import type { MessageReaction, PartialMessageReaction, PartialUser, User } from "discord.js";
 import { broadcastToGuild } from "../server";
-import { canBroadcastReaction, canFetchReaction } from "../utils/reaction-rate-limit";
+import { canBroadcastReaction } from "../utils/reaction-rate-limit";
 import { guildRegistry } from "../utils/registry";
 import { admitGuildEvent } from "./admission";
 import { classifyReactionSource, sourceField } from "./source";
@@ -26,36 +26,18 @@ export async function dispatchReaction(
 	)
 		return;
 
-	// Partials fire for messages older than the bot's cache. Fetching costs a REST call, so it
-	// only happens once every in-memory gate has passed (most reactions come from unwatched guilds).
-	if (reaction.partial) {
-		if (!canFetchReaction(guildId)) return;
-		try {
-			await reaction.fetch();
-		} catch {
-			return;
-		}
-		// Guild settings may have changed while Discord was responding.
-		if (
-			admitGuildEvent({
-				channelAllowed: guildRegistry.isChannelAllowed(guildId, channelId),
-				config: guildRegistry.getConfig(guildId),
-				source,
-				now: Date.now(),
-				enforceSourcePolicy: true,
-			}) !== "ok"
-		)
-			return;
-	}
-
-	const emojiId = reaction.emoji.id;
-	const emojiName = reaction.emoji.name;
+	// The gateway payload carries the whole emoji, so a partial reaction (message older than the
+	// bot's cache) needs no REST fetch. Read the getter once: for a custom emoji the bot does not
+	// know, discord.js rebuilds a map of every guild's emojis on each access.
+	const { emoji } = reaction;
+	const emojiId = emoji.id;
+	const emojiName = emoji.name;
 	if (!emojiName && !emojiId) return;
 	if (!canBroadcastReaction(guildId)) return;
 
 	const emoji_url =
 		emojiId !== null
-			? `https://cdn.discordapp.com/emojis/${emojiId}.${reaction.emoji.animated ? "gif" : "png"}?size=64&quality=lossless`
+			? `https://cdn.discordapp.com/emojis/${emojiId}.${emoji.animated ? "gif" : "png"}?size=64&quality=lossless`
 			: undefined;
 
 	const event: ReactionEvent = {
