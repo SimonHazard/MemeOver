@@ -74,7 +74,7 @@ test.describe("local development overlay", () => {
 		await expect(page.locator("[data-dev-overlay-sample]")).toHaveCount(0);
 		expect(errors).toEqual([]);
 		// Vite's own HMR socket is the only permitted development connection.
-		expect(sockets.filter((url) => !url.includes("127.0.0.1:1429"))).toEqual([]);
+		expect(sockets.filter((url) => new URL(url).host !== new URL(page.url()).host)).toEqual([]);
 	});
 
 	test("rapid arrivals keep separate readable toasts and stopping clears them all", async ({
