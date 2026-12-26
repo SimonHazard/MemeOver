@@ -12,7 +12,8 @@ test("agent hooks protect paths and preserve unrelated edits", () => {
 		stderr: "pipe",
 	});
 	expect(result.exitCode, result.stderr.toString()).toBe(0);
-}, 20_000);
+	// A hang guard, not a speed budget: this starts many processes and other agents load the machine.
+}, 60_000);
 
 test("agent skill directories stay synchronized with .agents/skills", () => {
 	const sourceSkills = readdirSync(join(root, ".agents", "skills"), { withFileTypes: true })

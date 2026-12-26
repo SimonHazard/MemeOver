@@ -2,6 +2,7 @@
 # Isolated dry runs: command strings go to the guards as JSON and are never evaluated.
 set -eu
 script_dir=$(cd "$(dirname "$0")" && pwd -P)
+source "$script_dir/may-write.sh"
 root=$(cd "$script_dir/../.." && pwd -P)
 project=$root
 count=0
@@ -11,7 +12,37 @@ trap 'rm -rf -- "$fixture"' EXIT
 # Verify .claude/hooks backward-compatibility symlink points to .agents/hooks.
 [ -L "$root/.claude/hooks" ]
 [ "$(cd "$root/.claude/hooks" && pwd -P)" = "$root/.agents/hooks" ]
+# Rule cases run the shipped prefilter here, then one bun process judges them all in
+# run_rule_cases: a wrapper and a bun per case exceeded the test timeout on a loaded machine.
+# assert_wrapper covers the same path through the real hook.
+rule_cases=()
 assert_exit() {
+  rule_cases+=("$1" "$2" "$3" "${4:-$project}" "$project")
+}
+run_rule_cases() {
+  local i expected kind value cwd case_root verdict
+  local verdicts="$fixture/verdicts"
+  for ((i = 0; i < ${#rule_cases[@]}; i += 5)); do
+    printf '%s\0' "${rule_cases[@]:i+1:4}"
+  done | bun "$script_dir/protected-paths.mjs" batch > "$verdicts"
+  i=0
+  while IFS= read -r verdict; do
+    expected=${rule_cases[i]} kind=${rule_cases[i+1]} value=${rule_cases[i+2]}
+    if [ "$kind" = command ] && ! may_write "$value"; then verdict=0; fi
+    if [ "$verdict" != "$expected" ]; then
+      printf 'FAIL: %s expected %s, got %s: %s\n' "$kind" "$expected" "$verdict" "$value" >&2
+      exit 1
+    fi
+    count=$((count + 1))
+    i=$((i + 5))
+  done < "$verdicts"
+  # A crash or a short read must not pass as "nothing to check".
+  if [ "$i" -eq 0 ] || [ "$i" -ne "${#rule_cases[@]}" ]; then
+    printf 'FAIL: %s of %s rule cases judged\n' "$((i / 5))" "$((${#rule_cases[@]} / 5))" >&2
+    exit 1
+  fi
+}
+assert_wrapper() {
   expected=$1
   kind=$2
   value=$3
@@ -198,6 +229,12 @@ expect_closed guard-protected-paths.sh '{"tool_input":{"file_path":"bot/src/serv
 printf '%s' '{"tool_input":{"command":"bun run test 2>&1 | tail -5"}}' |
   PATH="$fixture/no-bun" "$BASH" "$root/.agents/hooks/guard-protected-bash.sh"
 count=$((count + 1))
+# A prefilter that cannot run sed must hand the command to the rules, not allow it.
+mkdir -p "$fixture/broken-sed"
+printf '#!/bin/sh\nexit 1\n' > "$fixture/broken-sed/sed"
+chmod +x "$fixture/broken-sed/sed"
+(PATH="$fixture/broken-sed:$PATH" may_write 'echo x > bot/.env')
+count=$((count + 1))
 
 for file in bot/data bot/data/ bot/data/memeover.db-wal bot/data/guilds.json.bak other/data/custom.json app/src-tauri/target app/src-tauri/target/ app/src-tauri/target/release/foo .env .envrc .environment bot/.env.local .env.example.local .env.example/child .claude/settings.local.json; do
   assert_exit 2 file "$file"
@@ -228,6 +265,22 @@ assert_exit 0 command 'rm -rf target' "$root/app"
 assert_exit 0 command 'rm settings.local.json' "$root/app"
 assert_exit 0 command 'cp .env.example other.txt' "$root/bot"
 assert_exit 0 command '(cd .claude && pwd); rm -rf settings.local.json'
+run_rule_cases
+
+# The real Claude Code wrapper: payload decoding, exit codes, cwd and project root.
+assert_wrapper 0 command 'grep -rn DISCORD_TOKEN bot/src'
+assert_wrapper 0 command 'echo x > app/src/data-reader.ts'
+assert_wrapper 2 command 'rm -rf "bot/data/"'
+assert_wrapper 2 command $'cd bot\ncp x data/y'
+assert_wrapper 2 command 'cp settings.json settings.local.json' "$root/.claude"
+assert_wrapper 0 command 'rm -rf target' "$root/app/src-tauri"
+assert_wrapper 0 file bot/src/server.ts
+assert_wrapper 2 file bot/data/memeover.db
+assert_wrapper 2 file app/src-tauri/target/release/foo
+project=/mnt/data/MemeOver
+assert_wrapper 0 command 'rm -rf src'
+assert_wrapper 2 command 'rm -rf bot/data'
+project=$root
 
 # Antigravity PreToolUse protocol: exit 0 + strict camelCase protojson on stdout.
 assert_agy_pre() {
