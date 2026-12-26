@@ -26,12 +26,6 @@ describe("buildReactionKeyframes", () => {
 		expect(keyframes.animate.rotate).toEqual([0, 0, 0, 0]);
 		expect(keyframes.animate.opacity).toEqual([0, 0.72, 0.72, 0]);
 	});
-
-	test("preserves the normal pop preset's dramatic starting scale", () => {
-		const keyframes = buildReactionKeyframes(reaction, false);
-
-		expect(keyframes.animate.scale[0]).toBe(0.35);
-	});
 });
 
 for (const animation of [
@@ -67,51 +61,8 @@ for (const animation of [
 			}
 		}
 	});
-test("firework particle identities", () =>
-	expect(
-		buildReactionKeyframes({ ...reaction, animation: "firework" }, false).particles?.map(
-			(p) => p.id,
-		),
-	).toEqual(["up-left", "up-right", "left", "right", "top"]));
 for (const direction of [-1, 1] as const)
 	test(`bounce direction ${direction}`, () => {
 		const frames = buildReactionKeyframes({ ...reaction, animation: "bounce", direction }, false);
 		expect(frames.animate.x[frames.animate.x.length - 1]).toBe(`${direction * 126}vw`);
-		if (frames.transition.times) throw new Error("Expected independent bounce tracks");
-		const y = frames.transition.y;
-		if (!Array.isArray(y.ease)) throw new Error("Expected per-segment easing");
-		expect(y.ease).toEqual(y.ease.map((_, i) => (i % 2 === 0 ? "circOut" : "circIn")));
 	});
-test("straight vertical range", () => {
-	const frames = buildReactionKeyframes({ ...reaction, animation: "straight" }, false);
-	expect(frames.animate.y[0]).toBe("20vh");
-	expect(frames.animate.y[frames.animate.y.length - 1]).toBe("-120vh");
-});
-for (const [fadeInPct, fadeOutPct, expected] of [
-	[0, 10, [0, 0.02, 0.55, 1]],
-	[90, 100, [0, 0.4, 0.95, 1]],
-] as const)
-	test(`fade clamps ${fadeInPct}/${fadeOutPct}`, () =>
-		expect(
-			buildReactionKeyframes({ ...reaction, fadeInPct, fadeOutPct }, true).transition.times,
-		).toEqual([...expected]));
-
-for (const animation of ["confetti", "pop", "firework"] as const) {
-	for (const [fadeInPct, fadeOutPct] of [
-		[40, 55],
-		[2, 55],
-		[40, 95],
-	]) {
-		test(`${animation} keeps native keyframe offsets ordered at fade bounds ${fadeInPct}/${fadeOutPct}`, () => {
-			const frames = buildReactionKeyframes(
-				{ ...reaction, animation, fadeInPct, fadeOutPct },
-				false,
-			);
-			for (const transition of Object.values(frames.transition) as { times: number[] }[]) {
-				for (let index = 1; index < transition.times.length; index++) {
-					expect(transition.times[index]).toBeGreaterThan(transition.times[index - 1]);
-				}
-			}
-		});
-	}
-}

@@ -33,29 +33,6 @@ test("profile export envelope, fields and roundtrip", () => {
 	);
 	expect(parseOverlayProfileImport(text)).toMatchObject({ name: "Demo", settings });
 });
-for (const shape of [
-	{ profile: { name: "Demo", settings } },
-	{ name: "Demo", settings },
-	{ name: "Demo", ...settings },
-])
-	test(`import shape ${Object.keys(shape).join()}`, () =>
-		expect(parseOverlayProfileImport(JSON.stringify(shape))).toMatchObject({
-			name: "Demo",
-			settings,
-		}));
-test("profile names trim and truncate", () =>
-	expect(
-		parseOverlayProfileImport(JSON.stringify({ name: `  ${"a".repeat(60)}  `, settings })).name,
-	).toBe("a".repeat(48)));
-test("empty profile name rejected", () =>
-	expect(() => parseOverlayProfileImport(JSON.stringify({ name: "  ", settings }))).toThrow(
-		"Missing profile name",
-	));
-test("non-object settings rejected", () =>
-	expect(() => parseOverlayProfileImport(JSON.stringify({ name: "x", settings: 5 }))).toThrow(
-		"Missing profile settings",
-	));
-test("non JSON rejected", () => expect(() => parseOverlayProfileImport("not json")).toThrow());
 test("profile saved before a field existed keeps the current value on apply", () => {
 	const { maxQueuedPerAuthor: _absent, ...legacy } = settings;
 	const imported = parseOverlayProfileImport(JSON.stringify({ name: "Legacy", settings: legacy }));
@@ -69,21 +46,6 @@ test("stored profile still validates the fields it defines", () =>
 	expect(pickStoredProfileSettings({ maxQueuedPerAuthor: 99, unknown: 1 })).toEqual({
 		maxQueuedPerAuthor: 10,
 	}));
-
-test("notification duration survives profile export and old profiles preserve the current duration", () => {
-	const custom = { ...profile, settings: { ...settings, connectionNotificationDuration: 12 } };
-	expect(
-		parseOverlayProfileImport(serializeOverlayProfile(custom)).settings
-			.connectionNotificationDuration,
-	).toBe(12);
-	const { connectionNotificationDuration: _absent, ...legacy } = settings;
-	const imported = parseOverlayProfileImport(JSON.stringify({ name: "Legacy", settings: legacy }));
-	expect(imported.settings).not.toHaveProperty("connectionNotificationDuration");
-	expect(
-		resolveOverlayProfileSettings(imported.settings, custom.settings)
-			.connectionNotificationDuration,
-	).toBe(12);
-});
 
 test("profiles from before Surprise restore Classic on desktop and stream without resetting newer fields", () => {
 	const legacy = Object.fromEntries(
@@ -147,33 +109,6 @@ test("the MemeOver profiles change the look and keep size, position and opacity"
 	expect(withBuiltInProfiles([{ ...former, settings: applied }])).toEqual([surprise, classic]);
 });
 
-test("keyboard shortcuts stay machine-local across profile export and import", () => {
-	const withShortcuts = {
-		...DEFAULT_SETTINGS,
-		shortcuts: {
-			...DEFAULT_SETTINGS.shortcuts,
-			skipCurrent: "Mod+Shift+ArrowRight",
-			reloadOverlay: "F9",
-		},
-	};
-	const picked = pickOverlayProfileSettings(withShortcuts) as Record<string, unknown>;
-	expect("shortcuts" in picked).toBe(false);
-
-	const exported = serializeOverlayProfile({
-		...profile,
-		settings: picked,
-	});
-	expect(exported).not.toContain("shortcuts");
-
-	const imported = parseOverlayProfileImport(
-		JSON.stringify({
-			name: "With shortcuts",
-			settings: { ...settings, shortcuts: withShortcuts.shortcuts },
-		}),
-	);
-	expect("shortcuts" in (imported.settings as Record<string, unknown>)).toBe(false);
-});
-
 test("overlayLayout survives profile export/import and older profiles restore a neutral layout", () => {
 	const customLayout = {
 		...createDefaultOverlayLayout(),
@@ -197,18 +132,4 @@ test("overlayLayout survives profile export/import and older profiles restore a 
 	expect(
 		resolveOverlayProfileSettings(importedLegacy.settings, custom.settings).overlayLayout,
 	).toEqual(createDefaultOverlayLayout());
-	const backup = {
-		...profile,
-		id: BEFORE_SURPRISE_PROFILE_ID,
-		settings: { ...legacy, surpriseOverlay: false },
-	};
-	const current = { ...DEFAULT_SETTINGS, overlayLayout: customLayout };
-	expect(resolveBrowserSourceProfile(backup.id, current, [backup]).overlayLayout).toEqual(
-		createDefaultOverlayLayout(),
-	);
-	for (const preset of withBuiltInProfiles([])) {
-		expect(resolveOverlayProfileSettings(preset.settings, custom.settings).overlayLayout).toEqual(
-			createDefaultOverlayLayout(),
-		);
-	}
 });

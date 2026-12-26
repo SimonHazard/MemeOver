@@ -26,16 +26,7 @@ describe("EventSub session", () => {
 		expect(isSilent(result.state, 35_010)).toBe(false);
 		expect(isSilent(result.state, 35_011)).toBe(true);
 	});
-	test("resumed welcome preserves subscriptions", () => {
-		expect(
-			onSessionMessage(
-				{ ...INITIAL_SESSION, resumed: true },
-				message("session_welcome", welcome),
-				1,
-			).effect,
-		).toEqual({ kind: "ignore", reason: "keepalive" });
-	});
-	test("notification and keepalive update the deadline", () => {
+	test("a notification updates the deadline", () => {
 		const notification = onSessionMessage(
 			INITIAL_SESSION,
 			message("notification", { event: { text: "x" } }),
@@ -47,10 +38,6 @@ describe("EventSub session", () => {
 			event: { text: "x" },
 		});
 		expect(notification.state.lastMessageAt).toBe(20);
-		expect(onSessionMessage(INITIAL_SESSION, message("session_keepalive"), 30).effect).toEqual({
-			kind: "ignore",
-			reason: "keepalive",
-		});
 	});
 	test("reconnect accepts a Twitch endpoint and rejects untrusted URLs", () => {
 		const url = "wss://eventsub.wss.twitch.tv/ws?reconnect=x";

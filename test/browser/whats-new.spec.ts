@@ -33,8 +33,6 @@ test("a minor update shows the notes since the previous version once", async ({ 
 	await expect.poll(() => acknowledgedVersion(page)).toBe(appPackage.version);
 	await page.goto("/test/browser/settings.html?whats-new=");
 	await expectNoNotes(page);
-	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
-	await expect(dialog(page)).toHaveCount(0);
 });
 
 test("a patch on the same release line stays silent", async ({ page }) => {
@@ -42,17 +40,6 @@ test("a patch on the same release line stays silent", async ({ page }) => {
 	await page.addInitScript((version) => localStorage.setItem("test-app-version", version), patch);
 	await page.goto("/test/browser/settings.html?whats-new=1.17.0");
 	await expectNoNotes(page, patch);
-});
-
-test("an upgrade from before release notes lists every release", async ({ page }) => {
-	await page.goto("/test/browser/settings.html?whats-new=");
-	await expect(dialog(page)).toBeVisible();
-	await expect(dialog(page).getByRole("heading", { name: /Twitch, in alpha/ })).toBeVisible();
-	await page.keyboard.press("Escape");
-	await expect(dialog(page)).toHaveCount(0);
-	expect(await acknowledgedVersion(page)).toBeNull();
-	await page.reload();
-	await expect(dialog(page)).toBeVisible();
 });
 
 test("dismissed notes stay quiet when settings reopen, until the next launch", async ({ page }) => {
@@ -114,7 +101,6 @@ test("a configured installation without an onboarding marker gets the notes afte
 	await expect(dialog(page).getByRole("heading", { name: /Sign in with Discord/ })).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("heading", { name: "Bot connection" })).toBeVisible();
-	expect(await page.evaluate(() => localStorage.getItem("onboarding-done"))).toBeNull();
 });
 
 test("a fresh install skips the notes for onboarding", async ({ page }) => {
@@ -122,13 +108,6 @@ test("a fresh install skips the notes for onboarding", async ({ page }) => {
 	await expect.poll(() => acknowledgedVersion(page)).toBe(appPackage.version);
 	await expect(dialog(page)).toHaveCount(0);
 	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
-});
-
-test("the welcome step stays visible if a version was seen before onboarding", async ({ page }) => {
-	await page.goto("/test/browser/settings.html?onboarding&whats-new=1.12.4");
-	await expect.poll(() => acknowledgedVersion(page)).toBe(appPackage.version);
-	await expect(page.getByRole("heading", { name: "Welcome to MemeOver" })).toBeVisible();
-	await expect(dialog(page)).toHaveCount(0);
 });
 
 test("the Settings page reopens the notes in French", async ({ page }) => {

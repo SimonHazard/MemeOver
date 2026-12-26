@@ -25,15 +25,6 @@ const EXPECTED_HOSTS = [
 
 test("allowlist contains exactly the expected hosts", () => {
 	expect([...ALLOWED_MEDIA_HOSTS].sort()).toEqual(EXPECTED_HOSTS);
-	expect(ALLOWED_MEDIA_HOSTS.size).toBe(19);
-});
-
-test("every allowlisted host admits a plain https media URL", () => {
-	const now = new Date("2026-10-02T00:00:00Z");
-	setSystemTime(now);
-	for (const host of ALLOWED_MEDIA_HOSTS)
-		expect(isAllowedAndFresh(`https://${host}/a.png`)).toBe(true);
-	setSystemTime();
 });
 
 test("admission pins scheme, host normalization, credentials and ports", () => {

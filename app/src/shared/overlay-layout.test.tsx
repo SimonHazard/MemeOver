@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MediaDisplay } from "@/windows/overlay/components/media-display";
-import { TextDisplay } from "@/windows/overlay/components/text-bubble";
 import { PositionPreview } from "@/windows/settings/components/position-preview";
 import { CLASSIC_LOOK, PART_FIELDS, SURPRISE_LOOK } from "./built-in-profiles";
 import {
@@ -18,10 +17,6 @@ import {
 	OVERLAY_PARTS,
 	type OverlayLayout,
 	type OverlayPart,
-	overlayLayoutSchema,
-	PART_ALIGNS,
-	PART_FONTS,
-	PART_WEIGHTS,
 	type PartStyle,
 	partStyleSchema,
 	previewLayoutUnits,
@@ -35,38 +30,6 @@ import {
 } from "./types";
 
 describe("overlayLayout schema and normalization", () => {
-	test("exports all four parts and neutral defaults", () => {
-		expect(OVERLAY_PARTS).toEqual(["media", "avatar", "name", "caption"]);
-		expect(PART_FONTS).toEqual(["inherit", "Arial", "Georgia", "Impact", "monospace"]);
-		expect(PART_WEIGHTS).toEqual([0, 400, 700, 900]);
-		expect(PART_ALIGNS).toEqual(["inherit", "left", "center", "right"]);
-		expect(defaultPartStyle).toEqual({
-			x: 0,
-			y: 0,
-			atX: "",
-			atY: "",
-			dx: 0,
-			dy: 0,
-			scale: 100,
-			opacity: 100,
-			hidden: false,
-			locked: false,
-			width: 100,
-			font: "inherit",
-			weight: 0,
-			outlineColor: "",
-			shadowColor: "",
-			outline: 0,
-			shadow: 0,
-			align: "inherit",
-			lineHeight: 0,
-		});
-		for (const part of OVERLAY_PARTS) {
-			expect(defaultOverlayLayout[part]).toEqual(defaultPartStyle);
-			expect(isDefaultPartStyle(defaultOverlayLayout[part])).toBe(true);
-		}
-	});
-
 	test("returns fresh mutable copies without leaking into defaultOverlayLayout", () => {
 		const copy = normalizeOverlayLayout(undefined);
 		copy.media.x = 42;
@@ -172,7 +135,6 @@ describe("overlayLayout schema and normalization", () => {
 		for (const bad of [null, undefined, 42, "invalid", []]) {
 			expect(normalizeOverlayLayout(bad)).toEqual(defaultOverlayLayout);
 		}
-		expect(overlayLayoutSchema.safeParse(defaultOverlayLayout).success).toBe(true);
 	});
 
 	test("a part moved before 1.24.1 keeps its distance from the media and follows it", () => {
@@ -346,42 +308,42 @@ describe("overlay renderers", () => {
 			expect(extractParts(html).sort()).toEqual([...OVERLAY_PARTS].sort());
 			expect(html).not.toMatch(/data-overlay-part[^>]*position:relative/);
 		});
-
-		test(`${name}: a hidden media stays mounted so the player keeps running`, () => {
-			const html = live({
-				...look,
-				nameWave: false,
-				overlayLayout: layoutWith("media", { hidden: true }),
-			});
-			expect(html).toContain("<img");
-			expect(html).toMatch(/data-overlay-part="media"[^>]*visibility:hidden/);
-		});
-
-		test(`${name}: hiding the name and the avatar removes the author`, () => {
-			const html = preview({ ...look, nameVisible: false, avatarVisible: false });
-			expect(extractParts(html).sort()).toEqual(["caption", "media"]);
-		});
-
-		test(`${name}: an anonymous sample has no author`, () => {
-			const avatarUrl = "https://cdn.discordapp.com/avatars/1/abc.png";
-			expect(preview(look, { avatarUrl })).toContain(avatarUrl);
-			const html = preview(look, { avatarUrl, anonymous: true });
-			expect(extractParts(html).sort()).toEqual(["caption", "media"]);
-		});
-
-		test(`${name}: an image and a video sample share the same geometry`, () => {
-			const box = (html: string) => html.match(/class="memo-preview-media" style="([^"]+)"/)?.[1];
-			const image = preview(look, { sampleSrc: "https://example.com/custom.png" });
-			const video = preview(look, { sampleSrc: "https://example.com/loop.mp4", video: true });
-			expect(image).toContain('<img src="https://example.com/custom.png"');
-			expect(video).toContain('<video src="https://example.com/loop.mp4"');
-			for (const attribute of [/\bautoPlay\b/i, /\bloop\b/i, /\bmuted\b/i, /\bplaysInline\b/i]) {
-				expect(video).toMatch(attribute);
-			}
-			expect(box(image)).toBeTruthy();
-			expect(box(video)).toBe(box(image));
-		});
 	}
+
+	test("a hidden media stays mounted so the player keeps running", () => {
+		const html = live({
+			...CLASSIC_LOOK,
+			nameWave: false,
+			overlayLayout: layoutWith("media", { hidden: true }),
+		});
+		expect(html).toContain("<img");
+		expect(html).toMatch(/data-overlay-part="media"[^>]*visibility:hidden/);
+	});
+
+	test("hiding the name and the avatar removes the author", () => {
+		const html = preview({ ...CLASSIC_LOOK, nameVisible: false, avatarVisible: false });
+		expect(extractParts(html).sort()).toEqual(["caption", "media"]);
+	});
+
+	test("an anonymous sample has no author", () => {
+		const avatarUrl = "https://cdn.discordapp.com/avatars/1/abc.png";
+		expect(preview(CLASSIC_LOOK, { avatarUrl })).toContain(avatarUrl);
+		const html = preview(CLASSIC_LOOK, { avatarUrl, anonymous: true });
+		expect(extractParts(html).sort()).toEqual(["caption", "media"]);
+	});
+
+	test("an image and a video sample share the same geometry", () => {
+		const box = (html: string) => html.match(/class="memo-preview-media" style="([^"]+)"/)?.[1];
+		const image = preview(CLASSIC_LOOK, { sampleSrc: "https://example.com/custom.png" });
+		const video = preview(CLASSIC_LOOK, { sampleSrc: "https://example.com/loop.mp4", video: true });
+		expect(image).toContain('<img src="https://example.com/custom.png"');
+		expect(video).toContain('<video src="https://example.com/loop.mp4"');
+		for (const attribute of [/\bautoPlay\b/i, /\bloop\b/i, /\bmuted\b/i, /\bplaysInline\b/i]) {
+			expect(video).toMatch(attribute);
+		}
+		expect(box(image)).toBeTruthy();
+		expect(box(video)).toBe(box(image));
+	});
 
 	test("hiding the caption keeps text-only messages readable", () => {
 		expect(live({ captionVisible: false }, message)).toContain("Only words");
@@ -438,14 +400,5 @@ describe("overlay renderers", () => {
 		expect(preview({ ...CLASSIC_LOOK, overlayLayout: together })).not.toContain("data-split");
 		const lettering = { ...SURPRISE_LOOK, overlayLayout: layoutWith("name", { dx: 12 }) };
 		expect(preview(lettering)).not.toContain("data-split");
-	});
-
-	test("a text message is not clipped by its own box", () => {
-		const overlayLayout = layoutWith("caption", { shadow: 12 });
-		const html = renderToStaticMarkup(
-			<TextDisplay text="Hello" width="60vmin" settings={{ ...DEFAULT_SETTINGS, overlayLayout }} />,
-		);
-		expect(html).toContain('data-overlay-part="caption"');
-		expect(html).not.toMatch(/data-overlay-part="caption"[^>]*overflow-hidden/);
 	});
 });

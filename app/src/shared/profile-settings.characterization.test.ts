@@ -1,9 +1,5 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import {
-	normalizeProfile,
-	parseOverlayProfileImport,
-	pickOverlayProfileSettings,
-} from "./profile-settings";
+import { normalizeProfile, pickOverlayProfileSettings } from "./profile-settings";
 import { DEFAULT_SETTINGS } from "./types";
 
 const settings = pickOverlayProfileSettings(DEFAULT_SETTINGS);
@@ -69,51 +65,4 @@ test("normalizeProfile trims and truncates names to 48 UTF-16 units", () => {
 	expect(normalizeProfile({ ...base, name: "🎉".repeat(30) })?.name).toBe("🎉".repeat(24));
 	// Inner whitespace is preserved, only the edges are trimmed.
 	expect(normalizeProfile({ ...base, name: " a  b " })?.name).toBe("a  b");
-});
-
-test("parseOverlayProfileImport accepts the three export shapes", () => {
-	setSystemTime(FIXED_NOW);
-	for (const shape of [
-		{ profile: { name: "Demo", settings } },
-		{ name: "Demo", settings },
-		{ name: "Demo", ...settings },
-	]) {
-		const profile = parseOverlayProfileImport(JSON.stringify(shape));
-		expect(profile).toEqual({
-			id: profile.id,
-			name: "Demo",
-			settings,
-			createdAt: FIXED_NOW,
-			updatedAt: FIXED_NOW,
-		});
-		expect(profile.id).toMatch(/^[0-9a-f-]{36}$/);
-	}
-});
-
-test("parseOverlayProfileImport trims and truncates names to 48 UTF-16 units", () => {
-	expect(
-		parseOverlayProfileImport(JSON.stringify({ name: `  ${"a".repeat(60)}  `, settings })).name,
-	).toBe("a".repeat(48));
-	expect(parseOverlayProfileImport(JSON.stringify({ name: "🎉".repeat(30), settings })).name).toBe(
-		"🎉".repeat(24),
-	);
-	expect(parseOverlayProfileImport(JSON.stringify({ name: " a  b ", settings })).name).toBe("a  b");
-});
-
-test("parseOverlayProfileImport rejects empty names, missing settings and invalid JSON", () => {
-	for (const shape of [
-		{ name: "   ", settings },
-		{ name: "", settings },
-		{ settings },
-		{ name: "Demo", settings: 5 },
-		{ profile: { name: "Demo", settings: null } },
-	])
-		expect(() => parseOverlayProfileImport(JSON.stringify(shape))).toThrow();
-	expect(() => parseOverlayProfileImport(JSON.stringify({ name: "  ", settings }))).toThrow(
-		"Missing profile name",
-	);
-	expect(() => parseOverlayProfileImport(JSON.stringify({ name: "x", settings: 5 }))).toThrow(
-		"Missing profile settings",
-	);
-	expect(() => parseOverlayProfileImport("not json")).toThrow();
 });

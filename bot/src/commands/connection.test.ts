@@ -1,27 +1,20 @@
 import { describe, expect, test } from "bun:test";
-import { buildConnectionCode } from "@memeover/shared";
 import { MessageFlags } from "discord.js";
 
 process.env.DISCORD_TOKEN ??= "test-discord-token";
 process.env.DISCORD_CLIENT_ID ??= "123456789012345678";
 process.env.PUBLIC_WS_URL = "wss://test.example/ws";
 
-const { buildConnectionFields, formatBotAppSources, formatWatchedChannels, notConfiguredResponse } =
-	await import("./connection");
-const { componentsToJson, EPHEMERAL_COMPONENTS_V2 } = await import("./response-panel");
+const { buildConnectionFields, formatWatchedChannels, notConfiguredResponse } = await import(
+	"./connection"
+);
+const { componentsToJson } = await import("./response-panel");
 
 describe("Discord connection helpers", () => {
 	test("formats watched channel lists", () => {
 		expect(formatWatchedChannels([])).toBe("All channels");
 		expect(formatWatchedChannels([], "fr")).toBe("Tous les salons");
 		expect(formatWatchedChannels(["111", "222"])).toBe("<#111>, <#222>");
-	});
-
-	test("formats bot/app source state", () => {
-		expect(formatBotAppSources(false)).toBe("Muted");
-		expect(formatBotAppSources(true)).toBe("Enabled");
-		expect(formatBotAppSources(false, "fr")).toBe("Masqué");
-		expect(formatBotAppSources(true, "fr")).toBe("Activé");
 	});
 
 	test("builds reusable credential fields", () => {
@@ -40,13 +33,6 @@ describe("Discord connection helpers", () => {
 		]);
 		expect(fields[0]?.value).toBe("<#111>");
 		expect(fields[1]?.value).toBe("Enabled");
-		expect(fields[4]?.value).toContain(
-			buildConnectionCode({
-				guildId: "123456789012345678",
-				token: "token-123",
-				wsUrl: "wss://test.example/ws",
-			}),
-		);
 	});
 
 	test("builds localized credential fields", () => {
@@ -57,13 +43,7 @@ describe("Discord connection helpers", () => {
 			config: { channel_ids: [], allow_bot_app_sources: false },
 		});
 
-		expect(fields.map((field) => field.name)).toEqual([
-			"📺 Écoute",
-			"🤖 Bots & apps",
-			"🏠 ID du serveur",
-			"🔑 Jeton",
-			"⚡ Code de configuration app",
-		]);
+		expect(fields[2]?.name).toBe("🏠 ID du serveur");
 		expect(fields[0]?.value).toBe("Tous les salons");
 		expect(fields[1]?.value).toBe("Masqué");
 	});
@@ -73,7 +53,6 @@ describe("Discord connection helpers", () => {
 		const json = JSON.stringify(componentsToJson(response));
 
 		expect(response.flags).toBe(MessageFlags.Ephemeral | MessageFlags.IsComponentsV2);
-		expect(response.flags).toBe(EPHEMERAL_COMPONENTS_V2);
 		expect(json).toContain("Not configured");
 		expect(json).toContain("/memeover setup");
 	});

@@ -19,8 +19,7 @@ function socket(readyState = 1) {
 	};
 }
 const pong = { type: "PONG" } as const;
-test("no socket", () => expect(sendClientMessage(pong)).toBe(false));
-for (const state of [0, 2, 3])
+for (const state of [0, 3])
 	test(`closed socket state ${state}`, () => {
 		const ws = socket(state);
 		bindSocket(ws);

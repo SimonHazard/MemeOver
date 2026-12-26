@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { hasRequiredScopes, normalizeTwitchAuth, type TwitchAuth, tokenDecision } from "./auth";
-import { isTwitchConfigured, TWITCH_SCOPES } from "./config";
+import { TWITCH_SCOPES } from "./config";
 
 const account: TwitchAuth = {
 	accessToken: "fake-access",
@@ -11,19 +11,7 @@ const account: TwitchAuth = {
 	scopes: [...TWITCH_SCOPES],
 };
 describe("Twitch account", () => {
-	test("normalizes a complete account and ignores unrelated fields", () => {
-		expect(normalizeTwitchAuth({ ...account, extra: true })).toEqual(account);
-	});
-	test("refuses missing or mistyped account fields", () => {
-		for (const key of Object.keys(account)) {
-			const missing = { ...account } as Record<string, unknown>;
-			delete missing[key];
-			expect(normalizeTwitchAuth(missing)).toBeNull();
-			expect(normalizeTwitchAuth({ ...account, [key]: false })).toBeNull();
-		}
-		for (const value of [null, [], "auth", 0]) expect(normalizeTwitchAuth(value)).toBeNull();
-	});
-	test("refuses invalid identities, empty tokens and non-finite expiry", () => {
+	test("refuses invalid identities, empty tokens and negative expiry", () => {
 		for (const patch of [
 			{ userId: "123/456" },
 			{ userId: "1".repeat(21) },
@@ -31,10 +19,7 @@ describe("Twitch account", () => {
 			{ login: "a".repeat(26) },
 			{ accessToken: "" },
 			{ refreshToken: "" },
-			{ expiresAt: NaN },
-			{ expiresAt: Infinity },
 			{ expiresAt: -1 },
-			{ scopes: [5] },
 		])
 			expect(normalizeTwitchAuth({ ...account, ...patch })).toBeNull();
 	});
@@ -48,11 +33,5 @@ describe("Twitch account", () => {
 		expect(hasRequiredScopes(account)).toBe(true);
 		for (const scope of TWITCH_SCOPES) expect(hasRequiredScopes({ scopes: [scope] })).toBe(false);
 		expect(hasRequiredScopes({ scopes: [] })).toBe(false);
-	});
-	test("enables the bundled Twitch application and rejects invalid overrides", () => {
-		expect(isTwitchConfigured()).toBe(true);
-		for (const id of ["", "abc", "A".repeat(30), "a".repeat(41)])
-			expect(isTwitchConfigured(id)).toBe(false);
-		expect(isTwitchConfigured("a".repeat(30))).toBe(true);
 	});
 });

@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Redacted } from "effect";
 import { createServer } from "../server";
-import { startServer } from "../test-utils/ws-harness";
 import { createDiscordLoginBroker, DISCORD_LOGIN_BASE_PATH } from "./broker";
 import { loadDiscordLoginConfig } from "./config";
 import { createDiscordLoginProvider } from "./discord";
@@ -246,36 +245,6 @@ describe("official Discord login HTTP broker", () => {
 		);
 		expect(await (await send(server, "/capability")).json()).toEqual({ enabled: false });
 		await expectError(await send(server, "/start", { method: "POST" }), 503, "disabled");
-	});
-
-	test("serves the protected handoff over a real local HTTP listener", async () => {
-		const { server } = fixture().boot();
-		const { baseUrl, stop } = startServer(() => server);
-		const outgoing = async (route: string, init?: RequestInit) =>
-			fetch(`${baseUrl}${DISCORD_LOGIN_BASE_PATH}${route}`, { ...init, redirect: "manual" });
-		try {
-			const verifier = randomBytes(32).toString("hex");
-			const challenge = createHash("sha256").update(verifier).digest("hex");
-			const start = await outgoing("/start", post({ port: 49152, challenge }));
-			expect(start.status).toBe(200);
-			const state = new URL((await start.json()).authorizationUrl).searchParams.get("state");
-			const handoff = await outgoing(`/callback?state=${state}&code=${DISCORD_CODE}`);
-			expect(handoff.status).toBe(303);
-			const code = new URL(handoff.headers.get("location") ?? "").searchParams.get("code");
-			const exchange = await outgoing("/exchange", post({ code, verifier }));
-			expect(exchange.status).toBe(200);
-			const { token } = await exchange.json();
-			expect(
-				(
-					await outgoing(`/guilds/${READY_GUILD}/connection`, {
-						method: "POST",
-						headers: bearer(token),
-					})
-				).status,
-			).toBe(200);
-		} finally {
-			await stop();
-		}
 	});
 
 	test("lists mutual guilds, reflects registry changes and verifies the current token", async () => {

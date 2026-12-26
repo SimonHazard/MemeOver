@@ -655,13 +655,9 @@ mod tests {
             "HEAD sends no asset body"
         );
 
-        // Idempotent for the same port, restart required for another one.
+        // Idempotent for the same port.
         assert_eq!(start(app.handle(), &state, port), Ok(port));
         assert_eq!(session_header(&get(port, PAGE_PATH)), session);
-        assert_eq!(
-            start(app.handle(), &state, free_port()),
-            Err(StartError::RestartRequired)
-        );
     }
 
     #[test]

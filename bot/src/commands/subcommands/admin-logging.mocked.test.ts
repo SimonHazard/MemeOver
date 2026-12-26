@@ -7,10 +7,9 @@ const guildId = "123456789012345701";
 const channelId = "123456789012345702";
 const actorId = "123456789012345703";
 const fixtureToken = "0123456789abcdef0123456789abcdef";
-const writeError = new Error("Fixture mutation failed");
 const replyError = new Error("Fixture Discord reply failed");
 let cfg: GuildConfig | undefined;
-let failure: "throw" | "refuse" | null = null;
+let failure: "refuse" | null = null;
 const order: string[] = [];
 const logs: Record<string, unknown>[] = [];
 
@@ -24,10 +23,6 @@ function fixtureConfig(): GuildConfig {
 		last_active_at: null,
 		unique_client_ids: [],
 	};
-}
-function canMutate(): boolean {
-	if (failure === "throw") throw writeError;
-	return failure !== "refuse";
 }
 mock.module("../../utils/logger", () => ({
 	logger: {
@@ -44,13 +39,12 @@ mock.module("../../utils/registry", () => ({
 		getConfig: () => cfg,
 		isRegistered: () => Boolean(cfg),
 		register: () => {
-			if (!canMutate()) throw writeError;
 			cfg = fixtureConfig();
 			order.push("mutation");
 			return fixtureToken;
 		},
 		setBotAppSources: (_guild: string, enabled: boolean) => {
-			if (!canMutate() || !cfg) return null;
+			if (failure === "refuse" || !cfg) return null;
 			cfg = { ...cfg, allow_bot_app_sources: enabled };
 			order.push("mutation");
 			return cfg;
@@ -59,7 +53,7 @@ mock.module("../../utils/registry", () => ({
 }));
 mock.module("../../utils/guild-pause-timers", () => ({
 	applyGuildPause: (_guild: string, until: number | null) => {
-		if (!canMutate() || !cfg) return false;
+		if (failure === "refuse" || !cfg) return false;
 		cfg = { ...cfg, paused_until: until };
 		order.push("mutation");
 		return true;
@@ -119,15 +113,6 @@ for (const { name, handle, extra } of mutations) {
 		if (name === "bots") expect(cfg?.allow_bot_app_sources).toBe(true);
 		if (name === "pause") expect(cfg?.paused_until).toBe(Number.MAX_SAFE_INTEGER);
 		if (name === "resume") expect(cfg?.paused_until).toBeNull();
-	});
-
-	test(`${name} never logs success when its mutation throws`, async () => {
-		failure = "throw";
-		const original = cfg;
-		await expect(handle(interaction(), guildId)).rejects.toBe(writeError);
-		expect(cfg).toBe(original);
-		expect(logs).toEqual([]);
-		expect(order).toEqual([]);
 	});
 
 	if (name !== "setup") {

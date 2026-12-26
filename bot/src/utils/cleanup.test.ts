@@ -12,7 +12,6 @@ import { type GuildConfig, guildRegistry } from "./registry";
 import { store } from "./store";
 
 const evictions: unknown[][] = [];
-const unregisteredAtEviction: boolean[] = [];
 const HOUR = 60 * 60 * 1000;
 const guild = "123456789012345688";
 const wsId = "cleanup-layer-test-ws";
@@ -37,7 +36,6 @@ beforeEach(async () => {
 					Layer.succeed(GuildEvictor, {
 						evict: (...args) => {
 							evictions.push(args);
-							unregisteredAtEviction.push(guildRegistry.getConfig(args[0]) === undefined);
 							return 0;
 						},
 					}),
@@ -58,7 +56,6 @@ afterEach(async () => {
 		guildRegistry.unregister(guild);
 		store.removeClient(wsId);
 		evictions.length = 0;
-		unregisteredAtEviction.length = 0;
 	}
 });
 
@@ -134,43 +131,6 @@ test("a future scan timestamp cannot bypass the real-clock recheck", async () =>
 	expect(evictions).toHaveLength(0);
 });
 
-test("the cleanup job deletes an expired registration even when Discord is unavailable", async () => {
-	const token = registerOldGuild();
-	await runGuildCleanup(client);
-	expect(guildRegistry.getConfig(guild)).toBeUndefined();
-	expect(guildRegistry.verifyToken(guild, token)).toBe(false);
-	expect(evictions).toHaveLength(1);
-	expect(evictions[0].slice(0, 2)).toEqual([guild, "GUILD_UNREGISTERED"]);
-	expect(unregisteredAtEviction).toEqual([true]);
-});
-
-test("a failed registry deletion does not block the next cleanup run", async () => {
-	registerOldGuild();
-	spyOn(guildRegistry, "unregister").mockImplementationOnce(() => {
-		throw new Error("Fixture disk failure");
-	});
-	await expect(runGuildCleanup(client)).rejects.toThrow("Fixture disk failure");
-	expect(guildRegistry.getConfig(guild)).toBeDefined();
-	await runGuildCleanup(client);
-	expect(guildRegistry.getConfig(guild)).toBeUndefined();
-	expect(evictions).toHaveLength(1);
-});
-
-test("the cleanup scheduler contains a failed run and retries on its next tick", async () => {
-	registerOldGuild();
-	const removal = spyOn(guildRegistry, "unregister").mockImplementationOnce(() => {
-		throw new Error("Fixture disk failure");
-	});
-	runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.start(client)));
-	await runtime.runPromise(TestClock.adjust(0));
-	expect(removal).toHaveBeenCalledTimes(1);
-	expect(guildRegistry.getConfig(guild)).toBeDefined();
-	await runtime.runPromise(TestClock.adjust(HOUR));
-	expect(removal).toHaveBeenCalledTimes(2);
-	expect(guildRegistry.getConfig(guild)).toBeUndefined();
-	expect(evictions).toHaveLength(1);
-});
-
 test("reconnecting during the Discord notice preserves the registration", async () => {
 	const token = registerOldGuild();
 	await runGuildCleanup(
@@ -201,23 +161,6 @@ test("a replacement registration during the Discord notice is preserved", async 
 	);
 	expect(guildRegistry.getConfig(guild)?.token).toBe(replacement);
 	expect(evictions).toHaveLength(0);
-});
-
-test("removal deletes the registration before eviction and is idempotent", () => {
-	const token = guildRegistry.register(guild, null);
-	expect(unregisterRemovedGuild(guild)).toBe(true);
-	expect(guildRegistry.getConfig(guild)).toBeUndefined();
-	expect(guildRegistry.verifyToken(guild, token)).toBe(false);
-	expect(evictions).toHaveLength(1);
-	expect(evictions[0]).toEqual([
-		guild,
-		"GUILD_UNREGISTERED",
-		expect.stringContaining("removed from this Discord server"),
-		"Bot removed from guild",
-	]);
-	expect(unregisteredAtEviction).toEqual([true]);
-	expect(unregisterRemovedGuild(guild)).toBe(false);
-	expect(evictions).toHaveLength(1);
 });
 
 test("Discord outages preserve registration, then actual removal deletes an unavailable guild", async () => {

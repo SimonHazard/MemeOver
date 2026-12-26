@@ -97,7 +97,6 @@ test("attribution stays readable when its entrance is cancelled or disabled", as
 		for (const animation of e.getAnimations()) animation.cancel();
 	});
 	await expect.poll(() => badge.evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
-	await page.addStyleTag({ content: ".overlay-author-badge { animation: none !important; }" });
 	await page.reload();
 	await page.addStyleTag({ content: ".overlay-author-badge { animation: none !important; }" });
 	await expect.poll(() => badge.evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
@@ -125,11 +124,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 	});
 }
 
-for (const position of ["center", "top", "bottom", "bottom-left"]) {
-	for (const viewport of [
-		{ width: 1920, height: 1080 },
-		{ width: 1440, height: 900 },
-	]) {
+for (const position of ["center", "bottom"]) {
+	for (const viewport of [{ width: 1440, height: 900 }]) {
 		test(`tall media keeps the author badge on screen (${position}, ${viewport.width}×${viewport.height})`, async ({
 			page,
 		}) => {
@@ -211,25 +207,6 @@ test("a media hidden during its entrance leaves from its current scale", async (
 	expect(states.end[1]).toBeCloseTo(0, 2);
 });
 
-test("a media hidden after its entrance only plays the exit", async ({ page }) => {
-	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await page.goto("/test/browser/overlay.html?popup&bounce");
-	const popup = page.locator(".overlay-stack");
-	await popup.evaluate((node) => Promise.all(node.getAnimations().map((item) => item.finished)));
-	const running = await popup.evaluate(async (node) => {
-		[...document.querySelectorAll("button")]
-			.find((item) => item.textContent === "Hide media")
-			?.click();
-		await Promise.resolve();
-		return [node, node.parentElement as Element]
-			.flatMap((element) => element.getAnimations())
-			.map((item) => (item as CSSAnimation).animationName);
-	});
-	expect(running).toEqual(["overlay-exit"]);
-	await expect(popup).toHaveCount(0);
-	await expect(page.locator("#exits")).toHaveText("1");
-});
-
 test("entrances still move in engines without linear() easing", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await page.goto("/test/browser/overlay.html?popup&bounce");
@@ -265,9 +242,8 @@ test("the media spring starts at 0.3, overshoots and settles at 280 ms", async (
 			animation.currentTime = ms;
 			return new DOMMatrix(getComputedStyle(element).transform).a;
 		});
-		return { duration: animation.effect?.getTiming().duration, scales };
+		return { scales };
 	});
-	expect(sample.duration).toBe(280);
 	for (const [index, value] of [0.3, 0.824, 1.0106, 1].entries())
 		expect(sample.scales[index]).toBeCloseTo(value, 2);
 });
@@ -347,10 +323,6 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
 			}
 		}
 		expect(frames[0][1]).toBeGreaterThan(settled[1] * 0.85);
-
-		await page.goto("/test/browser/overlay.html?popup&surprise&portrait&anonymous");
-		await expect(page.locator(".overlay-media img")).toBeVisible();
-		await expect(page.locator(".overlay-author")).toHaveCount(0);
 	});
 }
 

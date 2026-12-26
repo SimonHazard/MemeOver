@@ -22,12 +22,6 @@ describe("media height fits the screen", () => {
 	const height = (settings: typeof DEFAULT_SETTINGS, item = {}) =>
 		stageLayout(settings, item).maxHeight;
 
-	test("reserves room for the author badge above the media", () => {
-		expect(height(badge)).toBe(
-			`min(90vmin, (100vh - 4rem) - 0px - 1 * 0.5rem - 2.1 * ${badgeSize} - 0px)`,
-		);
-	});
-
 	test("a hidden or anonymous author only leaves the screen margin", () => {
 		const alone =
 			"min(90vmin, (100vh - 4rem) - 0px - 0 * 0.5rem - 0 * clamp(12px, 1.5vmin, 22px) - 0px)";

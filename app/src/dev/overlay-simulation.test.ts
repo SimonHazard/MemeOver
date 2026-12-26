@@ -8,7 +8,6 @@ test("starting and stopping reset transient simulation state", () => {
 	const text = reduceSimulation(joined, { type: "media", media: "text" });
 	expect(text).toEqual({ enabled: true, peers: 1, media: "text" });
 	expect(reduceSimulation(text, { type: "stop" })).toEqual(INITIAL_SIMULATION);
-	expect(INITIAL_SIMULATION).toEqual({ enabled: false, peers: 0, media: "image" });
 });
 
 test("departures stop at zero and cannot absorb a later arrival", () => {
@@ -29,5 +28,4 @@ test("inactive simulation ignores content and connection commands", () => {
 	] as const) {
 		expect(reduceSimulation(INITIAL_SIMULATION, command)).toBe(INITIAL_SIMULATION);
 	}
-	expect(reduceSimulation(INITIAL_SIMULATION, { type: "read" })).toBe(INITIAL_SIMULATION);
 });

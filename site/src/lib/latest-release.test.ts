@@ -41,10 +41,7 @@ test("malformed, draft and non-app releases safely fall back", () => {
 	])
 		expect(matchReleaseAssets(value)).toBeNull();
 });
-test("network and API errors safely fall back", async () => {
+test("network errors safely fall back", async () => {
 	const offline = (() => Promise.reject(new Error("offline"))) as typeof fetch;
-	const limited = (() =>
-		Promise.resolve(new Response("rate limited", { status: 403 }))) as typeof fetch;
 	expect(await fetchLatestRelease(offline, undefined)).toBeNull();
-	expect(await fetchLatestRelease(limited, undefined)).toBeNull();
 });

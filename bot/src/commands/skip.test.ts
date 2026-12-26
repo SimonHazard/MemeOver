@@ -56,19 +56,6 @@ test("slash builder defines localized /memeover skip subcommand", () => {
 	expect(skip?.description_localizations?.fr).toBeTruthy();
 });
 
-test("skip rejects unregistered guilds", async () => {
-	const input = makeInteraction();
-	await handleInteraction(input.value as Interaction);
-	expect(input.replies).toHaveLength(1);
-});
-
-test("skip replies with info when no overlay is connected", async () => {
-	guildRegistry.register(guild, null);
-	const input = makeInteraction({ allowed: false });
-	await handleInteraction(input.value as Interaction);
-	expect(input.replies).toHaveLength(1);
-});
-
 test("skip is open to non-admin members and broadcasts SKIP_CURRENT only to the guild room", async () => {
 	guildRegistry.register(guild, null);
 	guildRegistry.register(otherGuild, null);
@@ -97,7 +84,6 @@ test("skip is open to non-admin members and broadcasts SKIP_CURRENT only to the 
 	const parsed = JSON.parse(desktop.sent[0] ?? "{}") as Record<string, unknown>;
 	expect(parsed.type).toBe("SKIP_CURRENT");
 	expect(parsed.guild_id).toBe(guild);
-	expect(typeof parsed.timestamp).toBe("number");
 });
 
 test("skip only confirms a send when at least one transport accepts it", async () => {

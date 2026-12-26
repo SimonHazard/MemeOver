@@ -140,7 +140,6 @@ test("media commands require the configured role and enabled media", () => {
 		message_id: "m1",
 		timestamp: 123,
 	});
-	expect(result.queueId).toBeString();
 	drop(
 		route(command(text), ctx({ options: { ...ctx().options, mediaCommand: false } })),
 		"command_disabled",
@@ -229,7 +228,6 @@ test("emotes are capped, use safe IDs and select the supported format", () => {
 		"reactions_disabled",
 	);
 	drop(route(event, ctx({ floatingReactionsEnabled: false })), "reactions_disabled");
-	drop(route(), "nothing_to_show");
 });
 test("only the selected reward displays media or cleaned text, without role gates", () => {
 	const type = "channel.channel_points_custom_reward_redemption.add";

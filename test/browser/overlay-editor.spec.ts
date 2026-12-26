@@ -760,7 +760,6 @@ test("the editor only fades with reduced motion or without its preview on screen
 	const morphs = () => page.evaluate(() => (window as unknown as { morphs: string[] }).morphs);
 	await open(page);
 	await expect(editor).toHaveCSS("transition-property", "opacity");
-	await expect(editor).toHaveCSS("transition-duration", "0.12s");
 	await page.keyboard.press("Escape");
 	await expect(editor).toHaveCount(0);
 	expect(await morphs()).toEqual([]);

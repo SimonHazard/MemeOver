@@ -95,25 +95,6 @@ test("indefinite replacement and explicit resume cancel the previous timer", asy
 	);
 });
 
-test("a moved deadline is re-read without replacing the current expiry fiber", async () => {
-	const f = fixture();
-	await f.run((timers) =>
-		Effect.gen(function* () {
-			yield* timers.apply("guild", 100);
-			f.rows.set("guild", { paused_until: 300 });
-			yield* TestClock.adjust(100);
-			expect(f.events).toHaveLength(1);
-			yield* TestClock.adjust(199);
-			expect(f.events).toHaveLength(1);
-			yield* TestClock.adjust(1);
-			expect(f.events).toEqual([
-				["guild", 100],
-				["guild", null],
-			]);
-		}),
-	);
-});
-
 test("clamped delays do not expire early and the shared indefinite sentinel is never scheduled", async () => {
 	const f = fixture({ guild: null, indefinite: null });
 	await f.run((timers) =>

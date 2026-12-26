@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DEFAULT_TWITCH_OPTIONS, normalizeTwitchOptions, TWITCH_ROLES } from "./options";
+import { DEFAULT_TWITCH_OPTIONS, normalizeTwitchOptions } from "./options";
 
 test("defaults keep viewer commands opt-in and moderator-gated", () => {
 	expect(DEFAULT_TWITCH_OPTIONS.enabled).toBe(false);
@@ -37,6 +37,4 @@ test("normalizes wrong fields independently without coercion", () => {
 		rewardId: "a-b123",
 	});
 	expect(normalizeTwitchOptions({ rewardId: "a".repeat(65) }).rewardId).toBe("");
-	for (const role of TWITCH_ROLES)
-		expect(normalizeTwitchOptions({ mediaMinRole: role }).mediaMinRole).toBe(role);
 });

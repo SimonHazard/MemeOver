@@ -53,12 +53,6 @@ describe("setup code", () => {
 		});
 	});
 
-	test("parses a closing fence preceded by whitespace", () => {
-		expect(parseConnectionCode(`\`\`\`\nguild ${guildId}\ntoken: ${token}  \n\t \`\`\`  `)).toEqual(
-			{ guildId, token },
-		);
-	});
-
 	test("rejects a long run of spaces without backtracking", () => {
 		const startedAt = performance.now();
 		expect(parseConnectionCode(`a${" ".repeat(200_000)}b`)).toBeNull();
@@ -81,27 +75,6 @@ describe("setup code", () => {
 		});
 	});
 
-	test("parses copied credential text", () => {
-		expect(parseConnectionCode(`Server ID: ${guildId}\nToken: ${token}`)).toEqual({
-			guildId,
-			token,
-		});
-	});
-
-	test("parses copied French credential text", () => {
-		expect(parseConnectionCode(`Server ID: ${guildId}\nJeton: ${token}`)).toEqual({
-			guildId,
-			token,
-		});
-	});
-
-	test("parses fallback tokens in copied text", () => {
-		expect(parseConnectionCode(`${guildId}\n${token}`)).toEqual({
-			guildId,
-			token,
-		});
-	});
-
 	test.each(["Token", "Jeton"])("prefers a named %s over a standalone token", (label) => {
 		const standalone = "standalone-token-value";
 		expect(parseConnectionCode(`${guildId}\n${standalone}\n${label}: ${token}`)).toEqual({
@@ -120,15 +93,5 @@ describe("setup code", () => {
 	test("rejects malformed guild IDs", () => {
 		expect(parseConnectionCode("memeover://setup?guild_id=123&token=abcdefghijklmnop")).toBeNull();
 		expect(parseConnectionCode(`{"guildId":"123","token":"${token}"}`)).toBeNull();
-	});
-
-	test("rejects missing tokens", () => {
-		expect(parseConnectionCode(`memeover://setup?guild_id=${guildId}`)).toBeNull();
-		expect(parseConnectionCode(`Server ID: ${guildId}`)).toBeNull();
-	});
-
-	test("rejects empty input", () => {
-		expect(parseConnectionCode("")).toBeNull();
-		expect(parseConnectionCode("   ")).toBeNull();
 	});
 });

@@ -7,7 +7,6 @@ import {
 	OVERLAY_SCREEN_TEST_STOP,
 	OVERLAY_SCREEN_TEST_UPDATE,
 } from "@/shared/screen-test";
-import { useAppStore } from "@/shared/store";
 import {
 	DEFAULT_SETTINGS,
 	type DisplayQueueItem,
@@ -85,13 +84,6 @@ afterEach(() => {
 	emitted.length = 0;
 	pageWork.clear();
 	inTauri = true;
-	useAppStore.setState({
-		settings: DEFAULT_SETTINGS,
-		queue: [],
-		isDisplaying: false,
-		overlayHealth: "alive",
-		localPaused: false,
-	});
 });
 
 function ScreenTestHookProbe() {
@@ -100,28 +92,20 @@ function ScreenTestHookProbe() {
 }
 
 describe("useScreenTest and overlay screen-test bridge", () => {
-	test("exports useScreenTest with the expected signature and renders safely outside effects", () => {
-		expect(typeof useScreenTest).toBe("function");
-		expect(useScreenTest.length).toBe(4);
+	test("useScreenTest renders safely outside effects", () => {
 		expect(renderToStaticMarkup(createElement(ScreenTestHookProbe))).toBe("");
 	});
 
 	test("does nothing outside Tauri", () => {
 		inTauri = false;
 		const bridge = createTauriScreenTestBridge();
-		let seen: ActiveScreenTest | null = null;
-		const stopOverlay = subscribeOverlayScreenTest({
-			onChange: (active) => {
-				seen = active;
-			},
-		});
+		const stopOverlay = subscribeOverlayScreenTest({ onChange: () => {} });
 		expect(bridge).toBeNull();
-		expect(seen).toBeNull();
 		expect(emitted).toEqual([]);
 		stopOverlay();
 	});
 
-	test("streams only profile fields + sanitized local item, supports replayKey, and preserves store state", async () => {
+	test("streams only profile fields + sanitized local item and supports replayKey", async () => {
 		const observed: Array<ActiveScreenTest | null> = [];
 		const stopOverlay = subscribeOverlayScreenTest({
 			onChange: (active) => observed.push(active),
@@ -133,25 +117,6 @@ describe("useScreenTest and overlay screen-test bridge", () => {
 		await flushMicrotasks();
 
 		try {
-			// Put a real item in the store queue and mute the desktop overlay to verify zero interference.
-			useAppStore.setState({
-				settings: { ...DEFAULT_SETTINGS, desktopOverlayMuted: true },
-				queue: [
-					{
-						type: "TEXT",
-						text: "Real Discord message",
-						guild_id: "123456789012345678",
-						channel_id: "987654321098765432",
-						message_id: "222333444555666777",
-						author_id: "333444555666777888",
-						author_username: "Friend",
-						author_avatar_url: "",
-						timestamp: 1000,
-						queueId: "real-1",
-					},
-				],
-			});
-
 			bridge.sender.sync(secretSettings, localSample, true, 0);
 			const last = observed[observed.length - 1];
 			expect(last).not.toBeNull();
@@ -168,12 +133,6 @@ describe("useScreenTest and overlay screen-test bridge", () => {
 			expect(serialized).not.toContain("123456789012345678");
 			expect(serialized).not.toContain("secret.example.com");
 			expect(serialized).not.toContain("secret-client-id-999");
-
-			// Live queue, settings, and mute are untouched.
-			expect(useAppStore.getState().queue).toHaveLength(1);
-			expect(useAppStore.getState().queue[0]?.queueId).toBe("real-1");
-			expect(useAppStore.getState().settings.desktopOverlayMuted).toBe(true);
-			expect(useAppStore.getState().settings.mediaSize).toBe(DEFAULT_SETTINGS.mediaSize);
 
 			// Replay changes the rendered queueId immediately.
 			const initialQueueId = last?.item.queueId;

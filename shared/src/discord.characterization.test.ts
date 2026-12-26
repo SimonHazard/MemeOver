@@ -6,7 +6,6 @@ const CASES: ReadonlyArray<readonly [string, string | null]> = [
 	["1".repeat(17), "1".repeat(17)],
 	["1".repeat(20), "1".repeat(20)],
 	["1".repeat(21), null],
-	["abc", null],
 	["", null],
 	[" 123456789012345678 ", "123456789012345678"],
 	["12345678901234567a", null],

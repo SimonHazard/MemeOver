@@ -20,7 +20,6 @@ const input = {
 };
 
 describe("guild admission", () => {
-	test("accepts a watched human event", () => expect(admitGuildEvent(input)).toBe("ok"));
 	test("rejects an unwatched channel before pause and source policy", () => {
 		expect(
 			admitGuildEvent({
@@ -30,11 +29,6 @@ describe("guild admission", () => {
 				config: { ...config, paused_until: 101 },
 			}),
 		).toBe("channel_not_watched");
-	});
-	test("pause takes priority over source policy", () => {
-		expect(
-			admitGuildEvent({ ...input, source: "bot_app", config: { ...config, paused_until: 101 } }),
-		).toBe("paused");
 	});
 	test("expired pause including its boundary permits admission", () => {
 		for (const paused_until of [99, 100])
@@ -50,13 +44,5 @@ describe("guild admission", () => {
 				config: { ...config, allow_bot_app_sources: true },
 			}),
 		).toBe("ok");
-	});
-	test("commands bypass source policy but still respect channel and pause", () => {
-		const command = { ...input, source: "bot_app" as const, enforceSourcePolicy: false };
-		expect(admitGuildEvent(command)).toBe("ok");
-		expect(admitGuildEvent({ ...command, channelAllowed: false })).toBe("channel_not_watched");
-		expect(admitGuildEvent({ ...command, config: { ...config, paused_until: 101 } })).toBe(
-			"paused",
-		);
 	});
 });

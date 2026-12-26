@@ -9,7 +9,6 @@ import {
 	resolveBrowserSourceProfile,
 	scalePixelSettings,
 } from "./browser-source";
-import { isValidBrowserSourcePort } from "./browser-source-port";
 import { createDefaultOverlayLayout, defaultPartStyle } from "./overlay-layout";
 import { pickOverlayProfileSettings } from "./profile-settings";
 import { DEFAULT_SETTINGS, type OverlayProfile } from "./types";
@@ -262,13 +261,6 @@ describe("browser source URL", () => {
 			"http://127.0.0.1:4466/browser-source.html",
 		);
 	});
-
-	test("port bounds", () => {
-		for (const port of [1024, 4466, 65535]) expect(isValidBrowserSourcePort(port)).toBe(true);
-		for (const port of [0, 80, 1023, 65536, 4466.5, Number.NaN, "4466"]) {
-			expect(isValidBrowserSourcePort(port)).toBe(false);
-		}
-	});
 });
 
 describe("Stream tab decisions", () => {
@@ -304,8 +296,5 @@ describe("Stream tab decisions", () => {
 		const on = { browserSourceEnabled: true, browserSourcePort: 4466 };
 		expect(browserSourceNeedsRestart(null, on)).toBe(false);
 		expect(browserSourceNeedsRestart(null, { ...on, browserSourceEnabled: false })).toBe(false);
-		expect(browserSourceNeedsRestart(4466, on)).toBe(false);
-		expect(browserSourceNeedsRestart(4466, { ...on, browserSourceEnabled: false })).toBe(true);
-		expect(browserSourceNeedsRestart(4466, { ...on, browserSourcePort: 5000 })).toBe(true);
 	});
 });

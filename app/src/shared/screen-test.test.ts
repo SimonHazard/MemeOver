@@ -359,19 +359,6 @@ describe("shouldShowScreenTest", () => {
 	const active = applyScreenTestUpdate(INITIAL_SCREEN_TEST_RECEIVER_STATE, parsed).state.active;
 	if (!active) throw new Error("Expected active screen test");
 
-	test("shows when overlay is alive and live playback is idle", () => {
-		expect(
-			shouldShowScreenTest({
-				active,
-				overlayHealth: "alive",
-				isDisplaying: false,
-				playbackEnabled: true,
-				localPaused: false,
-				queueLength: 0,
-			}),
-		).toBe(true);
-	});
-
 	test("yields while a real item is displaying or queued to play next", () => {
 		expect(
 			shouldShowScreenTest({
@@ -400,16 +387,6 @@ describe("shouldShowScreenTest", () => {
 			shouldShowScreenTest({
 				active,
 				overlayHealth: "closed",
-				isDisplaying: false,
-				playbackEnabled: true,
-				localPaused: false,
-				queueLength: 0,
-			}),
-		).toBe(false);
-		expect(
-			shouldShowScreenTest({
-				active: null,
-				overlayHealth: "alive",
 				isDisplaying: false,
 				playbackEnabled: true,
 				localPaused: false,

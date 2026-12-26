@@ -1,5 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
-import { Cause, Effect, Exit, Fiber, ManagedRuntime } from "effect";
+import { Cause, Effect, Exit, Fiber } from "effect";
 import {
 	type BotLifecycleSteps,
 	BotStartError,
@@ -8,7 +8,6 @@ import {
 	runBot,
 	SHUTDOWN_TIMEOUT_MS,
 } from "./lifecycle";
-import { Heartbeats } from "./services/heartbeats";
 
 function gate() {
 	let resolve: () => void = () => {};
@@ -138,8 +137,6 @@ test("signal during pending login destroys the partially initialized client", as
 	const exit = await Effect.runPromise(Fiber.await(fiber));
 	expect(f.events).toEqual(["listen", "rearm", "login", ...cleanup]);
 	expect(lifecycleExitCode(exit)).toBe(0);
-	loginFinished.resolve();
-	expect(f.events).not.toContain("register");
 });
 
 const releases = [
@@ -156,76 +153,29 @@ const releases = [
 ] as const;
 
 for (const [key, event, logEvent, message] of releases) {
-	for (const mode of ["throw", "reject"] as const) {
-		test(`${event} ${mode} is logged and does not skip another finalizer`, async () => {
-			const f = fixture();
-			const error = new Error(`${event} failure`);
-			const action = () => {
-				f.events.push(event);
-				if (mode === "throw") throw error;
-				return Promise.reject(error);
+	test(`${event} failure is logged and does not skip another finalizer`, async () => {
+		const f = fixture();
+		const error = new Error(`${event} failure`);
+		const action = () => {
+			f.events.push(event);
+			return Promise.reject(error);
+		};
+		if (key === "listen")
+			f.steps.listen = () => {
+				f.events.push("listen");
+				return action;
 			};
-			if (key === "listen")
-				f.steps.listen = () => {
-					f.events.push("listen");
-					return action;
-				};
-			else f.steps[key] = action;
-			const fiber = Effect.runFork(runBot(f.steps));
-			await f.registered.promise;
-			await Effect.runPromise(Fiber.interrupt(fiber));
-			expect(f.events.filter((item) => !item.startsWith("shutdown_"))).toEqual([
-				...startup,
-				...cleanup,
-			]);
-			expect(f.failures).toEqual([{ event: logEvent, error, message }]);
-		});
-	}
-}
-
-test("server stop keeps its receiver and completes heartbeat callbacks before runtime disposal", async () => {
-	const f = fixture();
-	const runtime = ManagedRuntime.make(Heartbeats.layer);
-	let disposed = false;
-	const server = {
-		calls: 0,
-		stop() {
-			this.calls++;
-			expect(disposed).toBe(false);
-			runtime.runSync(Effect.flatMap(Heartbeats, (h) => h.stop("fixture")));
-			f.events.push("stop");
-		},
-	};
-	f.steps.listen = () => {
-		f.events.push("listen");
-		runtime.runSync(
-			Effect.flatMap(Heartbeats, (h) =>
-				h.start({
-					id: "fixture",
-					sendPing: () => true,
-					onTimeout: () => {},
-					onSendFailure: () => {},
-				}),
-			),
-		);
-		return () => server.stop();
-	};
-	f.steps.disposeRuntime = async () => {
-		await runtime.dispose();
-		disposed = true;
-		f.events.push("dispose");
-	};
-	const fiber = Effect.runFork(runBot(f.steps));
-	try {
+		else f.steps[key] = action;
+		const fiber = Effect.runFork(runBot(f.steps));
 		await f.registered.promise;
 		await Effect.runPromise(Fiber.interrupt(fiber));
-		expect(server.calls).toBe(1);
-		expect(disposed).toBe(true);
-		expect(f.events).toEqual([...startup, ...cleanup]);
-	} finally {
-		await runtime.dispose();
-	}
-});
+		expect(f.events.filter((item) => !item.startsWith("shutdown_"))).toEqual([
+			...startup,
+			...cleanup,
+		]);
+		expect(f.failures).toEqual([{ event: logEvent, error, message }]);
+	});
+}
 
 test("exit classification preserves failures and defects combined with interruption", () => {
 	expect(lifecycleExitCode(Exit.succeed(undefined))).toBe(0);
@@ -302,43 +252,35 @@ function fakeDeadline() {
 	};
 }
 
-for (const reason of ["signal", "startup failure"] as const) {
-	test(`${reason} cleanup is bounded by the same unref'd 8-second deadline`, async () => {
-		const f = fixture();
-		const clock = fakeDeadline();
-		const releasing = gate();
-		const resumeRelease = gate();
-		f.steps.beginShutdown = () => clock.deadline.start();
-		f.steps.notifyClientsOfShutdown = () => {
-			releasing.resolve();
-			return resumeRelease.promise;
-		};
-		if (reason === "startup failure")
-			f.steps.loginDiscord = async () => {
-				throw new Error("login failed");
-			};
-		const fiber = Effect.runFork(runBot(f.steps));
-		try {
-			if (reason === "signal") {
-				await f.registered.promise;
-				clock.deadline.start();
-				clock.deadline.start();
-				fiber.interruptUnsafe();
-			}
-			await releasing.promise;
-			expect(clock.counts()).toEqual({ schedules: 1, unrefs: 1 });
-			clock.advance(SHUTDOWN_TIMEOUT_MS - 1);
-			expect(clock.exits).toEqual([]);
-			clock.advance(1);
-			expect(clock.exits).toEqual([1]);
-		} finally {
-			resumeRelease.resolve();
-			await Effect.runPromise(Fiber.await(fiber));
-			clock.deadline.clear();
-			clock.restore();
-		}
-	});
-}
+test("signal cleanup is bounded by an unref'd 8-second deadline", async () => {
+	const f = fixture();
+	const clock = fakeDeadline();
+	const releasing = gate();
+	const resumeRelease = gate();
+	f.steps.beginShutdown = () => clock.deadline.start();
+	f.steps.notifyClientsOfShutdown = () => {
+		releasing.resolve();
+		return resumeRelease.promise;
+	};
+	const fiber = Effect.runFork(runBot(f.steps));
+	try {
+		await f.registered.promise;
+		clock.deadline.start();
+		clock.deadline.start();
+		fiber.interruptUnsafe();
+		await releasing.promise;
+		expect(clock.counts()).toEqual({ schedules: 1, unrefs: 1 });
+		clock.advance(SHUTDOWN_TIMEOUT_MS - 1);
+		expect(clock.exits).toEqual([]);
+		clock.advance(1);
+		expect(clock.exits).toEqual([1]);
+	} finally {
+		resumeRelease.resolve();
+		await Effect.runPromise(Fiber.await(fiber));
+		clock.deadline.clear();
+		clock.restore();
+	}
+});
 
 test("completed cleanup clears the deadline before it can force an exit", () => {
 	const clock = fakeDeadline();

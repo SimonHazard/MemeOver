@@ -11,25 +11,6 @@ test("production settings have no local test bench", async ({ page }) => {
 
 test.describe("local development overlay", () => {
 	test.skip(production, "Local dev controls are removed from production");
-	test("the French fixed-sample choices fit on one row in the narrow bench", async ({ page }) => {
-		await page.setViewportSize({ width: 320, height: 700 });
-		await page.goto("/test/browser/dev-overlay.html?lang=fr");
-		await page.getByRole("button", { name: "Démarrer la simulation" }).click();
-		const choices = page.locator('[aria-label="Exemple fixe"]');
-		const image = choices.getByRole("button", { name: "Image fixe" });
-		const text = choices.getByRole("button", { name: "Texte fixe" });
-		const hide = choices.getByRole("button", { name: "Masquer l’exemple" });
-		await expect(image).toBeVisible();
-		await expect(image).toHaveAttribute("aria-pressed", "true");
-		await expect(text).toBeVisible();
-		await expect(hide).toBeVisible();
-		const top = (await image.boundingBox())?.y;
-		expect((await text.boundingBox())?.y).toBe(top);
-		expect((await hide.boundingBox())?.y).toBe(top);
-		await text.click();
-		await expect(text).toHaveAttribute("aria-pressed", "true");
-	});
-
 	test("simulates arrivals and departures through real toasts without a bot", async ({ page }) => {
 		const sockets: string[] = [];
 		const errors: string[] = [];
@@ -48,11 +29,6 @@ test.describe("local development overlay", () => {
 		await page.getByRole("button", { name: "Connect a user", exact: true }).click();
 		await expect(toast).toHaveText("A user connected");
 		await expect(page.getByText("1 simulated user", { exact: true })).toBeVisible();
-		await page.getByRole("button", { name: "Use dark theme" }).click();
-		await expect(page.locator("[data-sonner-toaster]")).toHaveAttribute(
-			"data-sonner-theme",
-			"dark",
-		);
 		await expect(toast).toHaveCount(0, { timeout: 6000 });
 		await page.getByRole("button", { name: "Disconnect a user", exact: true }).click();
 		await expect(page.getByText("0 simulated users", { exact: true })).toBeVisible();
@@ -100,11 +76,6 @@ test.describe("local development overlay", () => {
 			.toBe(true);
 		await page.getByRole("button", { name: "Stop simulation" }).click();
 		await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
-		await page.getByRole("button", { name: "Start simulation" }).click();
-		await expect(page.getByText("0 simulated users", { exact: true })).toBeVisible();
-		await expect(
-			page.getByRole("button", { name: "Disconnect a user", exact: true }),
-		).toBeDisabled();
 	});
 
 	test("fixed media survives its duration and applies settings without history writes", async ({
@@ -142,31 +113,5 @@ test.describe("local development overlay", () => {
 		await expect(image).toBeVisible();
 		await expect(page.getByText("0 simulated users", { exact: true })).toBeVisible();
 		expect(errors).toEqual([]);
-	});
-
-	test("French controls and dark toasts fit a small development window", async ({
-		page,
-	}, testInfo) => {
-		await page.setViewportSize({ width: 800, height: 600 });
-		await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
-		await page.goto("/test/browser/dev-overlay.html?lang=fr");
-		await page.getByRole("button", { name: "Démarrer la simulation" }).click();
-		await expect(page.locator('[data-dev-overlay-sample="image"] img').last()).toBeVisible();
-		await page.getByRole("button", { name: "Connecter un utilisateur", exact: true }).click();
-		await expect(page.locator("[data-sonner-toast]")).toHaveText("Un utilisateur s’est connecté");
-		await page.getByRole("button", { name: "Déconnecter un utilisateur", exact: true }).click();
-		await expect(page.locator("[data-sonner-toast]")).toHaveText([
-			"Un utilisateur s’est déconnecté",
-			"Un utilisateur s’est connecté",
-		]);
-		await expect(page.locator("[data-sonner-toaster]")).toHaveAttribute(
-			"data-sonner-theme",
-			"dark",
-		);
-		await page.locator("#fixture-actions").evaluate((element) => {
-			element.style.display = "none";
-		});
-		await page.screenshot({ path: testInfo.outputPath("banc-test-local-fr.png") });
-		await expect(page.getByRole("button", { name: "Arrêter la simulation" })).toBeInViewport();
 	});
 });

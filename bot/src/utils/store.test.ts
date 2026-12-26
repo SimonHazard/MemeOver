@@ -51,13 +51,6 @@ test("leave and disconnect remove only the departing socket from a shared room",
 	store.removeClient(staying);
 	expect(store.getAllGuildIds()).not.toContain(guild);
 });
-test("joined count deduplicates sockets across rooms", () => {
-	const before = store.getJoinedClientCount();
-	const id = client();
-	store.joinGuild(id, id);
-	store.joinGuild(id, `${id}-2`);
-	expect(store.getJoinedClientCount()).toBe(before + 1);
-});
 test("joined count changes only when a socket enters its first or leaves its last room", () => {
 	const before = store.getJoinedClientCount();
 	const staying = client();

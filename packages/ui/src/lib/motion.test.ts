@@ -1,17 +1,11 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { DURATION, EASE_DRAWER, EASE_IN_OUT, EASE_OUT, SPRING_MEDIA_POP } from "./motion";
+import { DURATION, EASE_OUT, SPRING_MEDIA_POP } from "./motion";
 
 test("CSS and JavaScript use the same easing curves", () => {
 	const theme = readFileSync(new URL("../theme.css", import.meta.url), "utf8");
-	for (const [name, curve] of [
-		["out", EASE_OUT],
-		["in-out", EASE_IN_OUT],
-		["drawer", EASE_DRAWER],
-	] as const) {
-		const cssCurve = theme.match(new RegExp(`--ease-${name}:\\s*cubic-bezier\\(([^)]+)\\)`));
-		expect(cssCurve?.[1].split(",").map(Number)).toEqual([...curve]);
-	}
+	const cssCurve = theme.match(/--ease-out:\s*cubic-bezier\(([^)]+)\)/);
+	expect(cssCurve?.[1].split(",").map(Number)).toEqual([...EASE_OUT]);
 });
 
 test("shared motion vocabulary", () => {

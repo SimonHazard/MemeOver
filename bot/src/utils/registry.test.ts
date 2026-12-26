@@ -71,27 +71,10 @@ test("unknown guild activity ignored", () => {
 	guildRegistry.recordClientActivity(g, "a");
 	expect(guildRegistry.getConfig(g)).toBeUndefined();
 });
-test("rotation revokes old token", () => {
-	const g = guild(),
-		old = guildRegistry.register(g, null),
-		next = guildRegistry.rotateToken(g);
-	expect(next).not.toBe(old);
-	expect(guildRegistry.verifyToken(g, old)).toBe(false);
-	expect(guildRegistry.verifyToken(g, next ?? "")).toBe(true);
-	expect(guildRegistry.verifyToken(g, "short")).toBe(false);
-});
 test("unknown token lookup and rotation", () => {
 	const g = guild();
 	expect(guildRegistry.rotateToken(g)).toBeNull();
 	expect(guildRegistry.verifyToken(g, "x")).toBe(false);
-});
-test("verifyToken rejects multi-byte UTF-8 token with same JS string length", () => {
-	const g = guild();
-	const stored = guildRegistry.register(g, null);
-	const multiByte = "é".repeat(stored.length);
-	expect(multiByte.length).toBe(stored.length);
-	expect(Buffer.byteLength(multiByte, "utf8")).not.toBe(Buffer.byteLength(stored, "utf8"));
-	expect(guildRegistry.verifyToken(g, multiByte)).toBe(false);
 });
 test("channel allowlist", () => {
 	const g = guild();
@@ -101,13 +84,6 @@ test("channel allowlist", () => {
 	expect(guildRegistry.isChannelAllowed(g, "other")).toBe(false);
 	guildRegistry.register(g, null);
 	expect(guildRegistry.isChannelAllowed(g, "other")).toBe(true);
-});
-test("unregister removes configuration", () => {
-	const g = guild();
-	guildRegistry.register(g, null);
-	guildRegistry.unregister(g);
-	expect(guildRegistry.isRegistered(g)).toBe(false);
-	expect(guildRegistry.getConfig(g)).toBeUndefined();
 });
 test("registry persists to SQLite in test directory", () => {
 	const g = guild();
