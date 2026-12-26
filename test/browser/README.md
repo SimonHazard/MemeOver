@@ -31,11 +31,16 @@ or a native session.
 
 The production mode compiles the same components with the app Vite config into an ignored `app/dist-browser/` directory and serves them with Vite preview. Normal app builds do not include these fixtures.
 
-The suite starts its own Vite server on port 1429 and runs on Chrome and WebKit.
-Google Chrome must be installed for the `chrome` project. To run one engine:
+The suite starts its own Vite server and runs on Chrome and WebKit. The port is derived from the
+checkout path, so suites in several worktrees run at the same time without a custom config.
+Google Chrome must be installed for the `chrome` project.
+
+While iterating, run what the change affects, then the full suite once before handing off:
 
 ```sh
-bun run test:browser --project=webkit
+bun run test:browser notifications.spec --project=chrome  # one file, one engine
+bun run test:browser --last-failed                        # only what failed in the previous run
+bun run test:browser --workers=2                          # when other suites already use the machine
 ```
 
 CI splits each engine into four shards of two workers, so tests of one file may run at the same time

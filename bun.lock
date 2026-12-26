@@ -12,7 +12,7 @@
     },
     "app": {
       "name": "@memeover/app",
-      "version": "1.24.4",
+      "version": "1.24.5",
       "dependencies": {
         "@memeover/shared": "workspace:*",
         "@memeover/ui": "workspace:*",
@@ -109,7 +109,7 @@
     },
     "site": {
       "name": "@memeover/site",
-      "version": "1.24.4",
+      "version": "1.24.5",
       "dependencies": {
         "@astrojs/react": "7.1.11",
         "@astrojs/sitemap": "3.7.8",
