@@ -45,3 +45,15 @@ test("the site rebuilds when the files it imports from outside site/ change", ()
 		expect(deploySite).toContain(path);
 	}
 });
+
+test("workflows with a Rust cache build into the folder it saves", () => {
+	for (const name of readdirSync(join(root, ".github/workflows"))) {
+		if (!name.endsWith(".yml")) continue;
+		const workflow = read(`.github/workflows/${name}`);
+		if (!workflow.includes("swatinem/rust-cache@")) continue;
+		expect(workflow, name).toContain('workspaces: "./app/src-tauri -> target"');
+		expect(workflow, name).toMatch(
+			/CARGO_BUILD_BUILD_DIR: \$\{\{ github\.workspace \}\}\/app\/src-tauri\/target$/m,
+		);
+	}
+});

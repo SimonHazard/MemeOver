@@ -15,6 +15,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Overrides .cargo/config.toml: rust-cache saves this folder.
+  CARGO_BUILD_BUILD_DIR: ${{ github.workspace }}/app/src-tauri/target
+
 jobs:
   changes:
     permissions:
@@ -50,6 +54,7 @@ jobs:
               - '.github/workflows/ci.yml'
             rust:
               - 'app/src-tauri/**'
+              - '.cargo/**'
               - 'app/src/shared/browser-source-contract.ts'
               - 'app/src/shared/stream-controls.ts'
               - 'shared/src/official-bot.json'

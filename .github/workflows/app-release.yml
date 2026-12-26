@@ -13,6 +13,10 @@ concurrency:
   group: app-release
   cancel-in-progress: false
 
+env:
+  # Overrides .cargo/config.toml: rust-cache saves this folder.
+  CARGO_BUILD_BUILD_DIR: ${{ github.workspace }}/app/src-tauri/target
+
 jobs:
   version:
     if: >-
