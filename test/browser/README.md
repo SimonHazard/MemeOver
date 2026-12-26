@@ -39,11 +39,8 @@ bun run test:browser --project=webkit
 ```
 
 CI splits each engine into four shards of two workers, so tests of one file may run at the same time
-on different machines. Keep each test independent. To replay a CI shard:
-
-```sh
-CI=1 BROWSER_PRODUCTION=1 bun run test:browser --project=webkit --shard=2/4
-```
+on different machines. Keep each test independent. Leave parallel WebKit to CI: on macOS, several
+local WebKit workers can crash the user session.
 
 Coverage includes every overlay slider, keyboard and pointer input, bounds,
 save/reload, switches, selection menus, text and media toggles, color controls,
