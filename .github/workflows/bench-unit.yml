@@ -1,0 +1,25 @@
+name: bench-unit
+on:
+  push:
+    branches: [bench/unit]
+permissions:
+  contents: read
+jobs:
+  bun:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - name: Ten runs
+        run: |
+          set +e
+          for i in $(seq 10); do for k in unit mocked; do
+            s=$(date +%s.%N); bun run test:$k > $k-$i.log 2>&1; r=$?
+            echo "RESULT $k $i exit=$r $(echo "$(date +%s.%N)-$s" | bc)"; grep '^(fail)' $k-$i.log
+          done; done
+          grep -E "^ *[0-9]+ (pass|fail)" unit-1.log
+          exit 0
