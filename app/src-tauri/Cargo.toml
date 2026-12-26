@@ -1,6 +1,6 @@
 [package]
 name = "memeover"
-version = "1.24.3"
+version = "1.24.4"
 description = "An overlay application that lets friends send memes to each other in real time from a Discord text channel."
 authors = ["Simon Hazard"]
 edition = "2021"
@@ -67,3 +67,11 @@ windows = { version = "0.62", features = ["Win32_UI_WindowsAndMessaging"] }
 
 [features]
 native-e2e = ["dep:tauri-plugin-wdio-webdriver"]
+
+# Full debuginfo made app/src-tauri/target reach 20 GB. Keep file and line numbers in our own
+# backtraces. To step through code in a debugger: CARGO_PROFILE_DEV_DEBUG=full cargo build
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
