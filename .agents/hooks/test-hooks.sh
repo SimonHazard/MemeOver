@@ -11,7 +11,20 @@ trap 'rm -rf -- "$fixture"' EXIT
 # Verify .claude/hooks backward-compatibility symlink points to .agents/hooks.
 [ -L "$root/.claude/hooks" ]
 [ "$(cd "$root/.claude/hooks" && pwd -P)" = "$root/.agents/hooks" ]
-assert_exit() {
+# Dry runs are independent, so they go in small batches: one at a time they took most of `bun run test`.
+pids=()
+settle() {
+  for pid in ${pids[@]+"${pids[@]}"}; do wait "$pid" || exit 1; done
+  pids=()
+}
+in_batch() {
+  "$@" &
+  pids+=("$!")
+  count=$((count + 1))
+  [ "${#pids[@]}" -lt 6 ] || settle
+}
+assert_exit() { in_batch check_exit "$@"; }
+check_exit() {
   expected=$1
   kind=$2
   value=$3
@@ -30,7 +43,6 @@ assert_exit() {
     printf 'FAIL: %s expected %s, got %s: %s\n%s\n' "$kind" "$expected" "$status" "$value" "$output" >&2
     exit 1
   fi
-  count=$((count + 1))
 }
 while IFS=$'\t' read -r expected command; do
   assert_exit "$expected" command "$command"
@@ -230,7 +242,8 @@ assert_exit 0 command 'cp .env.example other.txt' "$root/bot"
 assert_exit 0 command '(cd .claude && pwd); rm -rf settings.local.json'
 
 # Antigravity PreToolUse protocol: exit 0 + strict camelCase protojson on stdout.
-assert_agy_pre() {
+assert_agy_pre() { in_batch check_agy_pre "$@"; }
+check_agy_pre() {
   expected=$1
   tool=$2
   value=$3
@@ -244,7 +257,7 @@ assert_agy_pre() {
       '{hookEventName:"PreToolUse",workspacePaths:[$root],cwd:$cwd,toolCall:{id:"t1",name:$tool,args:{Path:$path}}}')
     hook=./hooks/guard-protected-paths.sh
   fi
-  err_file="$fixture/agy-pre.err"
+  err_file="$fixture/agy-pre.$count.err"
   status=0
   stdout=$(cd "$root/.agents" && printf '%s' "$payload" | env -u CLAUDE_PROJECT_DIR -u CODEX_PROJECT_DIR bash "$hook" 2>"$err_file") || status=$?
   stderr=$(cat "$err_file")
@@ -263,7 +276,6 @@ assert_agy_pre() {
       exit 1
     fi
   fi
-  count=$((count + 1))
 }
 
 assert_agy_pre allow edit_file "$root/bot/src/server.ts"
@@ -297,7 +309,8 @@ printf '%s' "$agy_fast_allow" | jq -e 'keys == ["decision"] and .decision == "al
 count=$((count + 1))
 
 # Codex PreToolUse Bash protocol: no CLAUDE_PROJECT_DIR, relies on cwd and exit 0 / exit 2 + stderr.
-assert_codex_bash() {
+assert_codex_bash() { in_batch check_codex_bash "$@"; }
+check_codex_bash() {
   expected=$1
   cmd=$2
   cwd=${3:-$root}
@@ -308,13 +321,13 @@ assert_codex_bash() {
     printf 'FAIL: codex bash expected %s, got %s: %s\n%s\n' "$expected" "$status" "$cmd" "$output" >&2
     exit 1
   fi
-  count=$((count + 1))
 }
 assert_codex_bash 0 'bun run test'
 assert_codex_bash 0 'cat bot/.env'
 assert_codex_bash 0 'rm -rf target' "$root/app/src-tauri"
 assert_codex_bash 2 'rm -rf bot/data'
 assert_codex_bash 2 'echo X > bot/.env'
+settle
 
 # Validate hook declarations and referenced scripts across Antigravity, Claude Code and Codex.
 # 1. Claude Code (.claude/settings.json): never register a tree-wide writer at Stop; preserve permissions.
