@@ -75,3 +75,36 @@ export function isSkipRequest(skipVersion: number): boolean {
 export function shouldDequeue(current: DisplayQueueItem | null, queueLength: number): boolean {
 	return current === null && queueLength > 0;
 }
+type LoadingMedia =
+	| Pick<HTMLImageElement, "complete">
+	| Pick<HTMLMediaElement, "paused" | "networkState" | "buffered" | "duration">;
+/** It has started and holds enough for its whole time on screen: the next one can use the connection. */
+export function isLoadedForDisplay(media: LoadingMedia, displayMs: number): boolean {
+	if ("complete" in media) return media.complete;
+	const { paused, networkState, buffered, duration } = media;
+	const end = buffered.length > 0 ? buffered.end(buffered.length - 1) : 0;
+	// NETWORK_IDLE: complete, or the browser has buffered as much as it wants for now.
+	return !paused && (networkState === 1 || end >= Math.min(duration, displayMs / 1_000));
+}
+/** The waiting item to load out of sight. It starts only once the media on screen has loaded. */
+export function itemToPreload(
+	queue: readonly DisplayQueueItem[],
+	{
+		current,
+		loadedId,
+		preloadingId,
+		failedId,
+	}: {
+		current: DisplayQueueItem | null;
+		loadedId: string | null;
+		preloadingId: string | null;
+		failedId: string | null;
+	},
+): DisplayQueueItem | null {
+	const next = queue[0];
+	// One that failed loads again when its turn comes, as if it had never been tried.
+	if (next?.type !== "MEDIA" || next.queueId === failedId) return null;
+	// Kept while `current` is null between two items: it is about to be shown.
+	if (next.queueId === preloadingId) return next;
+	return current?.type === "TEXT" || (current && current.queueId === loadedId) ? next : null;
+}

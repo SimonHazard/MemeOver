@@ -10,13 +10,13 @@ import {
  * browsers wait for the rest forever without an error.
  */
 export function useFrozenDownload(
-	element: RefObject<HTMLMediaElement | null>,
+	element: RefObject<HTMLImageElement | HTMLMediaElement | null>,
 	synced: boolean,
 	onFrozen: () => void,
 ) {
 	useEffect(() => {
 		const media = element.current;
-		if (!synced || !media) return;
+		if (!synced || !(media instanceof HTMLMediaElement)) return;
 		let silentMs = 0;
 		let currentTime = media.currentTime;
 		let receivedData = false;

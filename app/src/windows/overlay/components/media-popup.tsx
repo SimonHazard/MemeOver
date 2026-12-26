@@ -22,6 +22,10 @@ const POSITION_CLASSES: Record<OverlayPosition, string> = {
 
 interface MediaPopupProps {
 	current: DisplayQueueItem | null;
+	/** Loads out of sight, in the element that will show it. */
+	preload?: DisplayQueueItem | null;
+	onLoaded?: () => void;
+	onPreloadError?: (queueId: string) => void;
 	isVisible: boolean;
 	settings: Settings;
 	onExitComplete: () => void;
@@ -34,23 +38,51 @@ interface MediaPopupProps {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export function MediaPopup({
-	current,
+const noop = () => {};
+
+export function MediaPopup({ current, preload, onPreloadError, ...props }: MediaPopupProps) {
+	// One keyed list: the element that loaded an item is the one that shows it. WebKit would
+	// download a video again for another element.
+	return [
+		current && <PopupItem key={current.queueId} {...props} item={current} active />,
+		preload && (
+			<PopupItem
+				key={preload.queueId}
+				{...props}
+				item={preload}
+				active={false}
+				isVisible
+				startTimer={noop}
+				onMediaError={() => onPreloadError?.(preload.queueId)}
+			/>
+		),
+	];
+}
+
+function PopupItem({
+	item,
+	active,
 	isVisible,
 	settings,
 	onExitComplete,
 	onVideoEnd,
 	startTimer,
+	onLoaded,
 	onMediaError,
 	muted = false,
-}: MediaPopupProps) {
+}: Omit<MediaPopupProps, "current" | "preload" | "onPreloadError"> & {
+	item: DisplayQueueItem;
+	/** False while it loads, waiting for its turn. */
+	active: boolean;
+}) {
 	// The player retains current until the exit completes. Ignore bubbled badge animations.
-	const [exited, setExited] = useState<string | null>(null);
-	if (!current || (!isVisible && exited === current.queueId)) return null;
+	const [exited, setExited] = useState(false);
+	if (!isVisible && exited) return null;
 	return (
+		// `display: none` rather than `visibility`: the CSS entrances start when its turn comes.
 		<div
-			key={current.queueId}
-			className={`fixed flex items-center justify-center ${POSITION_CLASSES[settings.position]}`}
+			data-preload={active ? undefined : ""}
+			className={`fixed ${active ? "flex" : "hidden"} items-center justify-center ${POSITION_CLASSES[settings.position]}`}
 		>
 			<div
 				style={{
@@ -73,15 +105,17 @@ export function MediaPopup({
 							!event.animationName.startsWith("overlay-exit")
 						)
 							return;
-						setExited(current.queueId);
+						setExited(true);
 						onExitComplete();
 					}}
 				>
 					<MediaDisplay
-						item={current}
+						item={item}
+						active={active}
 						settings={settings}
 						onVideoEnd={onVideoEnd}
 						startTimer={startTimer}
+						onLoaded={onLoaded}
 						onMediaError={onMediaError}
 						muted={muted}
 					/>

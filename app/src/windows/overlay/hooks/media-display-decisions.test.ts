@@ -3,6 +3,8 @@ import { mediaEventToQueueItem, textEventToQueueItem } from "@/shared/media-fact
 import {
 	displayTimerMs,
 	FROZEN_DOWNLOAD_MS,
+	isLoadedForDisplay,
+	itemToPreload,
 	SYNCED_MEDIA_MAX_MS,
 	safetyDelayMs,
 	shouldArmDisplayTimer,
@@ -93,4 +95,45 @@ test("a player starts early only when the display time would cut it", () => {
 	expect(shouldStartEarly({ ...held, duration: Number.NaN }, 6_000)).toBe(false);
 	expect(shouldStartEarly({ ...held, paused: false }, 6_000)).toBe(false);
 	expect(shouldStartEarly({ ...held, ended: true }, 6_000)).toBe(false);
+});
+
+const image = (id: string) => ({
+	...mediaEventToQueueItem({ ...common, type: "MEDIA", media_url: id, media_type: "image" }),
+	queueId: id,
+});
+test("only the head of the queue preloads, and only once the current media has loaded", () => {
+	const [a, b, c] = ["a", "b", "c"].map(image);
+	const idle = { current: a, loadedId: null, preloadingId: null, failedId: null };
+	expect(itemToPreload([b, c], idle)).toBeNull();
+	expect(itemToPreload([b, c], { ...idle, loadedId: "a" })).toBe(b);
+	expect(itemToPreload([], { ...idle, loadedId: "a" })).toBeNull();
+	expect(itemToPreload([text, c], { ...idle, loadedId: "a" })).toBeNull();
+	// A message downloads nothing.
+	expect(itemToPreload([b, c], { ...idle, current: text })).toBe(b);
+	// Nothing on screen: the head is about to be shown, or held by a pause.
+	expect(itemToPreload([b, c], { ...idle, current: null, loadedId: "a" })).toBeNull();
+	expect(itemToPreload([b, c], { ...idle, current: null, preloadingId: "b" })).toBe(b);
+	// Cleared, skipped or muted while it loads: the new head waits like any other.
+	expect(itemToPreload([c], { ...idle, preloadingId: "b" })).toBeNull();
+	expect(itemToPreload([b, c], { ...idle, loadedId: "a", failedId: "b" })).toBeNull();
+	expect(itemToPreload([b, c], { ...idle, preloadingId: "b", failedId: "b" })).toBeNull();
+});
+test("a playing media frees the connection once it holds its whole display time", () => {
+	const video = (end: number, { duration = 15, networkState = 2, paused = false } = {}) => ({
+		paused,
+		networkState,
+		duration,
+		buffered: { length: end ? 1 : 0, start: () => 0, end: () => end },
+	});
+	expect(isLoadedForDisplay(video(0), 6_000)).toBe(false);
+	expect(isLoadedForDisplay(video(5.9), 6_000)).toBe(false);
+	expect(isLoadedForDisplay(video(6), 6_000)).toBe(true);
+	expect(isLoadedForDisplay(video(6, { paused: true }), 6_000)).toBe(false);
+	// Shorter than the display time: it loops, or leaves at its end.
+	expect(isLoadedForDisplay(video(3, { duration: 3 }), 6_000)).toBe(true);
+	expect(isLoadedForDisplay(video(6), SYNCED_MEDIA_MAX_MS)).toBe(false);
+	expect(isLoadedForDisplay(video(6, { networkState: 1 }), SYNCED_MEDIA_MAX_MS)).toBe(true);
+	expect(isLoadedForDisplay(video(6, { duration: Number.NaN }), 6_000)).toBe(false);
+	expect(isLoadedForDisplay({ complete: false }, 6_000)).toBe(false);
+	expect(isLoadedForDisplay({ complete: true }, 6_000)).toBe(true);
 });

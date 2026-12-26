@@ -7,8 +7,9 @@ import {
 	withoutOffsets,
 } from "@/shared/overlay-layout";
 import type { DisplayQueueItem, Settings } from "@/shared/types";
-import { shouldArmDisplayTimer } from "../hooks/media-display-decisions";
+import { displayTimerMs, shouldArmDisplayTimer } from "../hooks/media-display-decisions";
 import { useFrozenDownload } from "../hooks/useFrozenDownload";
+import { useMediaElement } from "../hooks/useMediaElement";
 import { isVideoBackedGif } from "../media/media-kind";
 import { AudioEqualizer } from "./audio-equalizer";
 import { MediaStage, stageLayout } from "./media-stage";
@@ -44,9 +45,13 @@ function fitBox(maxWidth: string, maxHeight: string, scale: number): React.CSSPr
 
 interface MediaDisplayProps {
 	item: DisplayQueueItem;
+	/** False while it loads out of sight, waiting for its turn. */
+	active?: boolean;
 	settings: Settings;
 	onVideoEnd: () => void;
 	startTimer: () => void;
+	/** The media no longer needs the connection. */
+	onLoaded?: () => void;
 	onMediaError: () => void;
 	muted: boolean;
 }
@@ -55,18 +60,24 @@ interface MediaDisplayProps {
 
 export function MediaDisplay({
 	item,
+	active = true,
 	settings,
 	onVideoEnd,
 	startTimer,
+	onLoaded,
 	onMediaError,
 	muted,
 }: MediaDisplayProps) {
 	const [sized, setSized] = useState(false);
 	const [ready, setReady] = useState(false);
-	const element = useRef<HTMLMediaElement | null>(null);
+	const element = useRef<HTMLImageElement | HTMLMediaElement | null>(null);
+	// An image has no element until its file is chosen.
+	const [lateImage, setLateImage] = useState<HTMLImageElement | null>(null);
+	const displayMs = displayTimerMs(item, settings, "started");
+	useMediaElement(element, { lateImage, active, displayMs, startTimer, onLoaded });
 	useFrozenDownload(
 		element,
-		!shouldArmDisplayTimer(item, settings.syncMediaDuration),
+		active && !shouldArmDisplayTimer(item, settings.syncMediaDuration),
 		onMediaError,
 	);
 	const videoBackedGif = item.type === "MEDIA" && isVideoBackedGif(item.media_type, item.media_url);
@@ -82,6 +93,10 @@ export function MediaDisplay({
 	);
 	// A slow image knows its size long before `load`: show its author and caption meanwhile.
 	const showAuthor = useCallback(() => setSized(true), []);
+	const watchImage = useCallback((image: HTMLImageElement) => {
+		element.current = image;
+		setLateImage(image);
+	}, []);
 
 	if (item.type === "TEXT") {
 		const message = {
@@ -135,7 +150,8 @@ export function MediaDisplay({
 					</div>
 					<audio
 						src={item.media_url}
-						autoPlay
+						autoPlay={active}
+						preload="auto"
 						muted={soundMuted}
 						className="hidden"
 						ref={applyVolume}
@@ -170,7 +186,8 @@ export function MediaDisplay({
 			{item.media_type === "video" || videoBackedGif ? (
 				<video
 					src={item.media_url}
-					autoPlay
+					autoPlay={active}
+					preload="auto"
 					loop={videoBackedGif || item.replayOf === "screen-test"}
 					muted={soundMuted}
 					ref={applyVolume}
@@ -188,6 +205,7 @@ export function MediaDisplay({
 				<OverlayImage
 					item={item}
 					boxVmin={Number.parseFloat(layout.box)}
+					onElement={watchImage}
 					onSized={showAuthor}
 					onLoad={() => {
 						setSized(true);
