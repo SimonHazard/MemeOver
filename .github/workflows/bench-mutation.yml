@@ -1,0 +1,41 @@
+name: bench-mutation
+on:
+  push:
+    branches: [bench/mutation]
+permissions:
+  contents: read
+jobs:
+  mutate:
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [0, 1, 2, 3, 4, 5, 6, 7]
+    name: mutate ${{ matrix.job }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: git worktree add ../before f778b7d5 && mkdir ../work && cp -a . ../work/repo && cd ../work/repo && bun install --frozen-lockfile
+      - name: Compare before and after
+        env:
+          MINUTES: "28"
+        run: |
+          for p in 0 1 2; do
+            s=$(( ${{ matrix.job }} * 3 + p ))
+            bun scripts/bench-mutate.ts "$(realpath ../work/repo)" "$(realpath ../before)" "$PWD" $s 24 "$PWD/mut-$s.json" > "log-$s.txt" 2>&1 &
+          done
+          wait
+          tail -n 15 log-*.txt
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: mut-${{ matrix.job }}
+          path: |
+            mut-*.json
+            log-*.txt
+          retention-days: 3
