@@ -20,25 +20,26 @@ mock.module("../utils/registry", () => ({
 	},
 }));
 
-// Keep the real rate limiter: these tests cover its interaction with delayed Discord calls.
+// Keep the real rate limiter: these tests cover its interaction with uncached messages.
 const { dispatchReaction } = await import("./reactions");
 const user = { bot: false, id: "user-1" } as User;
 
-function pendingReaction() {
-	let release!: () => void;
-	const pending = new Promise<void>((resolve) => {
-		release = resolve;
-	});
+type Emoji = { id: string | null; name: string | null; animated: boolean };
+
+/** What discord.js emits for a message outside its cache: no count, emoji from the gateway. */
+function partialReaction(emoji: Emoji = { id: null, name: "fire", animated: false }) {
+	const fetch = mock(async () => {});
+	const readEmoji = mock(() => emoji);
 	const reaction = {
 		partial: true,
-		message: { guildId, channelId: "channel-1", id: crypto.randomUUID() },
-		emoji: { id: null, name: "fire", animated: false },
-		fetch: mock(async () => {
-			await pending;
-			return reaction;
-		}),
+		count: null,
+		message: { partial: true, guildId, channelId: "channel-1", id: crypto.randomUUID() },
+		get emoji() {
+			return readEmoji();
+		},
+		fetch,
 	};
-	return { reaction: reaction as unknown as MessageReaction, fetch: reaction.fetch, release };
+	return { reaction: reaction as unknown as MessageReaction, fetch, readEmoji };
 }
 
 beforeEach(() => {
@@ -51,51 +52,60 @@ beforeEach(() => {
 });
 afterEach(() => setSystemTime());
 
-for (const gate of ["channel", "pause", "bot sources"] as const) {
-	test(`rechecks ${gate} after a pending fetch`, async () => {
-		const { reaction, fetch, release } = pendingReaction();
-		const reactor = gate === "bot sources" ? ({ bot: true, id: "bot-1" } as User) : user;
-		const dispatch = dispatchReaction(reaction, reactor);
-		expect(fetch).toHaveBeenCalledTimes(1);
+test.each([
+	{ name: "unicode", emoji: { id: null, name: "🔥", animated: false }, text: "🔥", url: undefined },
+	{
+		name: "animated custom",
+		emoji: { id: "123", name: "party", animated: true },
+		text: "party",
+		url: "https://cdn.discordapp.com/emojis/123.gif?size=64&quality=lossless",
+	},
+	{
+		name: "nameless custom",
+		emoji: { id: "456", name: null, animated: false },
+		text: "",
+		url: "https://cdn.discordapp.com/emojis/456.png?size=64&quality=lossless",
+	},
+])("broadcasts a partial $name reaction without fetching it", async ({ emoji, text, url }) => {
+	const { reaction, fetch, readEmoji } = partialReaction(emoji);
+	await dispatchReaction(reaction, user);
 
+	expect(fetch).not.toHaveBeenCalled();
+	expect(readEmoji).toHaveBeenCalledTimes(1);
+	expect(broadcasts).toEqual([
+		{
+			type: "REACTION",
+			guild_id: guildId,
+			channel_id: "channel-1",
+			message_id: reaction.message.id,
+			emoji: text,
+			emoji_url: url,
+			user_id: "user-1",
+			timestamp: 10_000,
+		},
+	]);
+});
+
+for (const gate of ["channel", "pause", "bot sources"] as const) {
+	test(`${gate} gate drops a partial reaction`, async () => {
+		const { reaction, fetch } = partialReaction();
+		const reactor = gate === "bot sources" ? ({ bot: true, id: "bot-1" } as User) : user;
 		if (gate === "channel") channelAllowed = false;
 		if (gate === "pause") pausedUntil = Date.now() + 60_000;
 		if (gate === "bot sources") allowBotAppSources = false;
-		release();
-		await dispatch;
+		await dispatchReaction(reaction, reactor);
 
+		expect(fetch).not.toHaveBeenCalled();
 		expect(broadcasts).toHaveLength(0);
 	});
 }
 
-test("fetches admitted in separate windows cannot burst past the broadcast quota", async () => {
-	const pending: ReturnType<typeof pendingReaction>[] = [];
-	const dispatches: Promise<void>[] = [];
-	for (let window = 0; window < 3; window++) {
+test("a burst of partial reactions stays within the broadcast quota of each window", async () => {
+	for (let window = 1; window <= 3; window++) {
 		setSystemTime(10_000 + window * 1_000);
-		for (let index = 0; index < 10; index++) {
-			const item = pendingReaction();
-			pending.push(item);
-			dispatches.push(dispatchReaction(item.reaction, user));
-		}
+		await Promise.all(
+			Array.from({ length: 11 }, () => dispatchReaction(partialReaction().reaction, user)),
+		);
+		expect(broadcasts).toHaveLength(window * 10);
 	}
-	expect(pending.every(({ fetch }) => fetch.mock.calls.length === 1)).toBe(true);
-
-	setSystemTime(20_000);
-	for (const item of pending) item.release();
-	await Promise.all(dispatches);
-
-	expect(broadcasts).toHaveLength(10);
-});
-
-test("pending fetches are limited without halving the successful reaction quota", async () => {
-	const pending = Array.from({ length: 11 }, pendingReaction);
-	const dispatches = pending.map(({ reaction }) => dispatchReaction(reaction, user));
-	expect(pending.slice(0, 10).every(({ fetch }) => fetch.mock.calls.length === 1)).toBe(true);
-	expect(pending[10].fetch).not.toHaveBeenCalled();
-
-	for (const item of pending) item.release();
-	await Promise.all(dispatches);
-
-	expect(broadcasts).toHaveLength(10);
 });

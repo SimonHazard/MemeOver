@@ -43,6 +43,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- Bot (1.8.3): show reactions to older messages without first asking Discord for the message. They reach the overlay sooner, and also appear when the bot cannot read the channel's message history.
+
 - App/site (1.24.2), bot (1.8.2): update JavaScript and Rust dependencies.
 
 - App/site (1.24.1): the overlay editor opens from the Edit button under the preview, or by clicking an element of the preview, which grows into the editor and shrinks back when you close it. Its controls explain themselves on hover and keyboard focus, with plainer names.

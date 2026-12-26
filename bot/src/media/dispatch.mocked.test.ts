@@ -27,7 +27,6 @@ const getConfig = mock((guildId: string) => {
 	};
 });
 const canBroadcastReaction = mock(() => true);
-const canFetchReaction = mock(() => true);
 
 mock.module("../server", () => ({
 	broadcastToGuild: mock((guildId: string, event: Record<string, unknown>) => {
@@ -44,7 +43,6 @@ mock.module("../utils/registry", () => ({
 
 mock.module("../utils/reaction-rate-limit", () => ({
 	canBroadcastReaction,
-	canFetchReaction,
 }));
 
 const { dispatchEmbedResolution, dispatchMedia } = await import("./dispatcher");
@@ -121,7 +119,6 @@ beforeEach(() => {
 	isChannelAllowed.mockClear();
 	getConfig.mockClear();
 	canBroadcastReaction.mockClear();
-	canFetchReaction.mockClear();
 });
 
 describe("bot/app source dispatch gates", () => {
@@ -383,7 +380,9 @@ test("unsupported external embed resolution updates are ignored", () => {
 });
 function makePartialReaction(): { reaction: MessageReaction; fetch: ReturnType<typeof mock> } {
 	const reaction = makeReaction();
-	const fetch = mock(async () => reaction);
+	const fetch = mock(async () => {
+		throw new Error("Missing Access");
+	});
 	Object.assign(reaction, { partial: true, fetch });
 	return { reaction, fetch };
 }
@@ -394,37 +393,26 @@ test("partial reaction outside a watched channel never reaches the Discord API",
 	expect(fetch).not.toHaveBeenCalled();
 	expect(broadcasts).toEqual([]);
 });
-test("partial reaction in a paused or fetch-rate-limited guild never reaches Discord", async () => {
+test("partial reaction in a paused or rate-limited guild never reaches Discord", async () => {
 	const paused = makePartialReaction();
 	pausedUntil = Date.now() + 60_000;
 	await dispatchReaction(paused.reaction, makeUser(false) as User);
 	pausedUntil = null;
 
 	const limited = makePartialReaction();
-	canFetchReaction.mockReturnValueOnce(false);
+	canBroadcastReaction.mockReturnValueOnce(false);
 	await dispatchReaction(limited.reaction, makeUser(false) as User);
 
 	expect(paused.fetch).not.toHaveBeenCalled();
 	expect(limited.fetch).not.toHaveBeenCalled();
 	expect(broadcasts).toEqual([]);
 });
-test("partial reaction in a watched channel is fetched once, then broadcast", async () => {
+test("partial reaction in a watched channel is broadcast even when Discord would refuse a fetch", async () => {
 	const { reaction, fetch } = makePartialReaction();
 	await dispatchReaction(reaction, makeUser(false) as User);
-	expect(fetch).toHaveBeenCalledTimes(1);
+	expect(fetch).not.toHaveBeenCalled();
 	expect(broadcasts).toHaveLength(1);
 	expect(broadcasts[0].event).toMatchObject({ type: "REACTION", emoji: "fire" });
-});
-test("partial reaction fetch failure ignored", async () => {
-	const reaction = makeReaction();
-	Object.assign(reaction, {
-		partial: true,
-		fetch: async () => {
-			throw new Error("gone");
-		},
-	});
-	await dispatchReaction(reaction, makeUser(false) as User);
-	expect(broadcasts).toEqual([]);
 });
 for (const animated of [true, false])
 	test(`custom reaction animated=${animated}`, async () => {
