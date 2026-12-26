@@ -43,11 +43,8 @@ if [ -z "$cmd" ]; then
   exit 0
 fi
 
-# File descriptor duplication (2>&1) and /dev/null redirections write no file.
-text=$(printf '%s' "$cmd" | sed -E 's/[0-9]*[<>]&([0-9]+-?|-)//g; s/(&|[0-9]*)>>?[[:space:]]*\/dev\/null//g')
-# POSIX ERE (bash =~) has no \b, so word boundaries are spelled out.
-writers='(>|(^|[^[:alnum:]_.-])(tee|rm|rmdir|unlink|shred|mv|cp|ln|install|truncate|touch|chmod|chown|dd|rsync|sqlite3|sed|clean|-delete)([^[:alnum:]_.-]|$))'
-if ! [[ "$text" =~ $writers ]]; then
+source "$script_dir/may-write.sh"
+if ! may_write "$cmd"; then
   if [ "$protocol" = antigravity ]; then
     printf '{"decision":"allow"}\n'
   fi
