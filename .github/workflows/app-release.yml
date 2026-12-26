@@ -97,14 +97,6 @@ jobs:
         with:
           bun-version-file: package.json
 
-      - name: Cache Bun dependencies
-        uses: actions/cache@v6.1.0
-        with:
-          path: |
-            ~/.bun/install/cache
-          key: bun-app-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: bun-app-${{ runner.os }}-
-
       - name: Install JS dependencies
         run: bun install --frozen-lockfile
 
