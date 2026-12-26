@@ -10,9 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        browser: [chrome, webkit]
-        cfg: ["1/4 2", "2/4 2", "3/4 2", "4/4 2", "1/3 3"]
-    name: pw ${{ matrix.browser }} ${{ matrix.cfg }}
+        cfg: ["1/4 2 a", "2/4 2 a", "3/4 2 a", "4/4 2 a", "1/4 2 b", "2/4 2 b", "3/4 2 b", "4/4 2 b", "1/8 1 c", "2/8 1 c", "3/8 1 c", "4/8 1 c", "5/8 1 c", "6/8 1 c", "7/8 1 c", "8/8 1 c"]
+    name: pw webkit ${{ matrix.cfg }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -21,60 +20,35 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version-file: package.json }
       - run: bun install --frozen-lockfile
-      - if: matrix.browser == 'webkit'
-        run: time bun run playwright install webkit
-      - if: matrix.browser == 'webkit'
-        run: time bun run playwright install-deps webkit
-      - run: nproc && free -g
+      - run: sudo rm -f /var/lib/man-db/auto-update
+      - run: bun run playwright install --with-deps webkit
       - run: |
           set -- ${{ matrix.cfg }}
-          bun run test:browser --project=${{ matrix.browser }} --fully-parallel --shard=$1 --workers=$2 --reporter=list
+          bun run test:browser --project=webkit --fully-parallel --shard=$1 --workers=$2 --reporter=list
         env: { BROWSER_PRODUCTION: "1" }
-  install:
+  mac:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-15-intel, macos-latest]
-    name: install ${{ matrix.os }}
+        os: [macos-15-intel, macos-latest]
+    name: mac ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v7.0.1
         with: { persist-credentials: false }
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with: { bun-version-file: package.json }
-      - name: cold install
-        run: bun install --frozen-lockfile
-      - name: warm install
-        shell: bash
-        run: rm -rf node_modules */node_modules packages/*/node_modules && bun install --frozen-lockfile
-  rust-stub:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: ubuntu, os: ubuntu-24.04, cmd: "cargo test --manifest-path app/src-tauri/Cargo.toml" }
-          - { name: windows, os: windows-latest, cmd: "cargo check --manifest-path app/src-tauri/Cargo.toml" }
-          - { name: macos, os: macos-15-intel, cmd: "cargo check --manifest-path app/src-tauri/Cargo.toml" }
-    name: rust-stub ${{ matrix.name }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with: { persist-credentials: false }
-      - if: matrix.name == 'ubuntu'
-        name: apt
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libssl-dev pkg-config
-      - shell: bash
-        run: mkdir -p app/dist && echo '<!doctype html>' > app/dist/index.html
+      - run: bun install --frozen-lockfile
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with: { toolchain: stable }
+        with: { toolchain: stable, targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: "./app/src-tauri -> target"
-          shared-key: none
-          key: exp
-          save-if: "false"
-      - run: ${{ matrix.cmd }}
+          prefix-key: exp-ci-timing
+      # Unsigned, unpublished: no secret is available to this job.
+      - run: bun run tauri build --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":false}}'
+        working-directory: app
+      - run: |
+          cd app/src-tauri/target/universal-apple-darwin/release
+          lipo -archs memeover || lipo -archs MemeOver; find bundle -maxdepth 2 | head; codesign -dv bundle/macos/*.app 2>&1 | head -5 || true
