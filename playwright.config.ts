@@ -4,8 +4,9 @@ const production = process.env.BROWSER_PRODUCTION === "1";
 
 export default defineConfig({
 	testDir: "./test/browser",
-	fullyParallel: false,
-	workers: 1,
+	// Lets --shard split long files between CI jobs, so tests cannot share state through a file.
+	fullyParallel: true,
+	workers: process.env.CI ? 2 : 1,
 	use: {
 		baseURL: "http://127.0.0.1:1429",
 		viewport: { width: 960, height: 800 },
