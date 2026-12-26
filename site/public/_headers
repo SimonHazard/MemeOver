@@ -1,0 +1,11 @@
+# Une heure suffit pour réutiliser styles, scripts et polices pendant une visite.
+# Pas plus : ces règles s'appliquent aussi aux 404. Pendant un déploiement, un
+# navigateur peut garder la 404 d'un fichier CSS ou JS pour toute cette durée.
+# Les polices n'ont pas de hash dans leur nom : une nouvelle version attend aussi
+# l'expiration du cache.
+
+/_astro/*
+  Cache-Control: public, max-age=3600
+
+/fonts/*
+  Cache-Control: public, max-age=3600
