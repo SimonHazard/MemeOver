@@ -38,11 +38,11 @@ Google Chrome must be installed for the `chrome` project. To run one engine:
 bun run test:browser --project=webkit
 ```
 
-CI splits each engine into four shards of two workers, so tests of one file may run at the same time
-on different machines. Keep each test independent. To replay a CI shard:
+CI splits each engine into shards of two workers (see the `app` job of `ci.yml`), so tests of one
+file may run at the same time on different machines. Keep each test independent. To replay a CI shard:
 
 ```sh
-CI=1 BROWSER_PRODUCTION=1 bun run test:browser --project=webkit --shard=2/4
+CI=1 BROWSER_PRODUCTION=1 bun run test:browser --project=webkit --shard=2/5
 ```
 
 Coverage includes every overlay slider, keyboard and pointer input, bounds,
