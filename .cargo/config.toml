@@ -1,0 +1,5 @@
+# Checkouts share compiled dependencies: worktrees and purged targets used to rebuild all of
+# Tauri. Binaries still land in each checkout's app/src-tauri/target.
+# The CI workflows set CARGO_BUILD_BUILD_DIR back to that folder, which rust-cache saves.
+[build]
+build-dir = "{cargo-cache-home}/memeover-build"
