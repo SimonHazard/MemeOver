@@ -32,7 +32,11 @@ or a native session.
 The production mode compiles the same components with the app Vite config into an ignored `app/dist-browser/` directory and serves them with Vite preview. Normal app builds do not include these fixtures.
 
 The suite starts its own Vite server and runs on Chrome and WebKit. The port is derived from the
-checkout path, so suites in several worktrees run at the same time without a custom config.
+checkout path. All checkouts share one worker budget, 40% of the cores, through
+[machine-slots.ts](machine-slots.ts): a run that does not fit waits for its turn, and a wider
+`--workers` is refused. On 2026-12-23, five parallel workers crashed WindowServer and closed the
+macOS session, because headless WebKit still renders through it. `BROWSER_SLOTS` changes the budget.
+A temporary config must spread [playwright.config.ts](../../playwright.config.ts) to keep both.
 Google Chrome must be installed for the `chrome` project.
 
 While iterating, run what the change affects, then the full suite once before handing off:
@@ -40,7 +44,7 @@ While iterating, run what the change affects, then the full suite once before ha
 ```sh
 bun run test:browser notifications.spec --project=chrome  # one file, one engine
 bun run test:browser --last-failed                        # only what failed in the previous run
-bun run test:browser --workers=2                          # when other suites already use the machine
+bun run test:browser --workers=2                          # let two checkouts run side by side
 ```
 
 CI splits each engine into four shards of two workers, so tests of one file may run at the same time
