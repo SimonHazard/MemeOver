@@ -1,54 +1,17 @@
 # Temporary timing experiment. Never merge.
-name: exp-ci-timing
+name: exp-mac-labels
 on:
   push:
     branches: [exp/ci-timing]
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  pw:
+  label:
     strategy:
       fail-fast: false
       matrix:
-        cfg: ["1/4 2 a", "2/4 2 a", "3/4 2 a", "4/4 2 a", "1/4 2 b", "2/4 2 b", "3/4 2 b", "4/4 2 b", "1/8 1 c", "2/8 1 c", "3/8 1 c", "4/8 1 c", "5/8 1 c", "6/8 1 c", "7/8 1 c", "8/8 1 c"]
-    name: pw webkit ${{ matrix.cfg }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with: { persist-credentials: false }
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version-file: package.json }
-      - run: bun install --frozen-lockfile
-      - run: sudo rm -f /var/lib/man-db/auto-update
-      - run: bun run playwright install --with-deps webkit
-      - run: |
-          set -- ${{ matrix.cfg }}
-          bun run test:browser --project=webkit --fully-parallel --shard=$1 --workers=$2 --reporter=list
-        env: { BROWSER_PRODUCTION: "1" }
-  mac:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15-intel, macos-latest]
-    name: mac ${{ matrix.os }}
+        os: [macos-14, macos-15, macos-26, macos-26-intel]
+    name: label ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 50
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7.0.1
-        with: { persist-credentials: false }
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with: { bun-version-file: package.json }
-      - run: bun install --frozen-lockfile
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with: { toolchain: stable, targets: "aarch64-apple-darwin,x86_64-apple-darwin" }
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: "./app/src-tauri -> target"
-          prefix-key: exp-ci-timing
-      # Unsigned, unpublished: no secret is available to this job.
-      - run: bun run tauri build --target universal-apple-darwin --config '{"bundle":{"createUpdaterArtifacts":false}}'
-        working-directory: app
-      - run: |
-          cd app/src-tauri/target/universal-apple-darwin/release
-          lipo -archs memeover || lipo -archs MemeOver; find bundle -maxdepth 2 | head; codesign -dv bundle/macos/*.app 2>&1 | head -5 || true
+      - run: sw_vers; uname -m; sysctl -n hw.ncpu
