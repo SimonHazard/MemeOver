@@ -150,13 +150,15 @@ export function createGuildRegistry(dataDir: string) {
 		/**
 		 * Generate a new token for an existing guild, invalidating the previous one.
 		 * Callers must revoke connected sessions with evictGuild immediately after rotation.
+		 * Counts as activity: overlays connected for days leave an old date, and cleanup would
+		 * delete the guild before anyone could paste the new token.
 		 * Returns the new token, or null if the guild is not registered.
 		 */
 		rotateToken(guildId: string): string | null {
 			const existing = registry[guildId];
 			if (!existing) return null;
 			const token = generateToken();
-			commit(guildId, { ...existing, token });
+			commit(guildId, { ...existing, token, last_active_at: Date.now() });
 			return token;
 		},
 

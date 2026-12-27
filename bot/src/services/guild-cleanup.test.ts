@@ -125,6 +125,25 @@ test("notice tries watched channels before deduplicated fallbacks and keeps loca
 	}
 });
 
+test("a rotated token gets 48 hours to be pasted, even if the overlays had been connected for longer", async () => {
+	const f = fixture();
+	try {
+		f.register();
+		await f.prepare();
+		const clock = spyOn(Date, "now").mockReturnValue(EPOCH);
+		const token = guildRegistry.rotateToken(f.guildId) as string;
+		clock.mockRestore();
+		await f.adjust(48 * HOUR - 1);
+		await f.run((cleanup) => cleanup.run(unavailable));
+		expect(guildRegistry.verifyToken(f.guildId, token)).toBe(true);
+		await f.adjust(1);
+		await f.run((cleanup) => cleanup.run(unavailable));
+		expect(guildRegistry.getConfig(f.guildId)).toBeUndefined();
+	} finally {
+		await f.close();
+	}
+});
+
 test("guild fetch failure logs its underlying error and does not prevent deletion", async () => {
 	const f = fixture();
 	const failure = new Error("Fixture Discord unavailable");

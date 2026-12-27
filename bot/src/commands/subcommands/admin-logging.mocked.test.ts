@@ -73,7 +73,7 @@ function interaction(rejectReply = false): ChatInputCommandInteraction {
 		locale: "en-US",
 		user: { id: actorId },
 		options: {
-			getChannel: () => ({ id: channelId }),
+			getChannel: () => ({ id: channelId, type: 0 }),
 			getBoolean: () => true,
 			getString: () => "indefinite",
 		},

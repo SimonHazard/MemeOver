@@ -203,6 +203,9 @@ export const translations = {
 		"setup.configuredTitle": "MemeOver configured",
 		"setup.description":
 			"Paste the setup code below into the MemeOver app to connect in one step.\n\n_Tip: run `/memeover setup #channel` to add a channel to the watch list._",
+		"setup.unsupportedChannelDescription":
+			"MemeOver cannot watch a category or a forum. Choose a channel where people post messages, or leave the option empty to watch every channel. Nothing was changed.",
+		"setup.unsupportedChannelTitle": "This channel cannot be watched",
 		"setup.updatedTitle": "MemeOver updated",
 
 		"bots.enabledTitle": "Bots & apps enabled",
@@ -427,6 +430,9 @@ export const translations = {
 		"setup.configuredTitle": "MemeOver configuré",
 		"setup.description":
 			"Collez le code de configuration ci-dessous dans l'app MemeOver pour vous connecter en une étape.\n\n_Astuce : lancez `/memeover setup #salon` pour ajouter un salon à écouter._",
+		"setup.unsupportedChannelDescription":
+			"MemeOver ne peut pas écouter une catégorie ni un forum. Choisissez un salon où l'on poste des messages, ou laissez l'option vide pour écouter tous les salons. Rien n'a été modifié.",
+		"setup.unsupportedChannelTitle": "Ce salon ne peut pas être écouté",
 		"setup.updatedTitle": "MemeOver mis à jour",
 
 		"bots.enabledTitle": "Bots & apps activés",
