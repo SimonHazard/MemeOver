@@ -36,9 +36,10 @@ interface GuildList {
 export type DiscordConnection = Omit<SetupValues, "expertMode">;
 export type DiscordLogin = ReturnType<typeof useDiscordLogin>;
 
-// Layout hints only. The session itself stays in native storage.
+// Display hints only. The session itself stays in native storage.
 const OFFERED_KEY = "discord-login-offered";
 const METHOD_KEY = "connection-method";
+const SERVER_NAME_KEY = "connected-server-name";
 
 /** Whether the last check found Discord sign-in offered, so the panel can render before the next one. */
 export function discordLoginExpected() {
@@ -58,6 +59,24 @@ export function connectedWithDiscord() {
 export function rememberConnectionMethod(method: "discord" | "classic") {
 	if (method === "discord") localStorage.setItem(METHOD_KEY, "discord");
 	else localStorage.removeItem(METHOD_KEY);
+}
+
+/** The name this server had in the last list, to show while the next one loads. */
+export function lastServerName(guildId: string): string | undefined {
+	try {
+		const [savedId, name] = JSON.parse(localStorage.getItem(SERVER_NAME_KEY) ?? "[]");
+		return savedId === guildId && typeof name === "string" ? name : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/** Without a name, the saved one is forgotten. */
+export function rememberServerName(guildId: string, name: string | undefined) {
+	try {
+		if (name) localStorage.setItem(SERVER_NAME_KEY, JSON.stringify([guildId, name]));
+		else localStorage.removeItem(SERVER_NAME_KEY);
+	} catch {} // The next visit waits for the list again.
 }
 
 function cancelNative(id: string) {

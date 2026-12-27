@@ -50,6 +50,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 - App/site (1.24.20): with the optional Twitch alerts, gifting several subscriptions at once now shows one alert with the gifter and the number of gifts, instead of that alert followed by one for each of the first recipients. Memes sent during a gift bomb reach the screen sooner. A single gift keeps its own alert.
 
 - App/site (1.24.20): the optional Twitch integration stays connected when Twitch does not answer the hourly account check, and repeats the check a minute later. It used to reconnect and miss the events sent in the meantime.
+- App/site (1.24.21): when you are signed in with Discord, the Dashboard shows your server's name as soon as you come back to it, instead of a grey placeholder until the server list loads. The list is still checked at every visit and corrects the name.
 
 - Bot (1.8.3): show reactions to older messages without first asking Discord for the message. They reach the overlay sooner, and also appear when the bot cannot read the channel's message history.
 

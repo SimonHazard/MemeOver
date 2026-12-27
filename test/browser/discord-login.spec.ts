@@ -344,32 +344,164 @@ test("the red unlink button stays in the Discord tab and keeps the saved overlay
 	expect(await local(page, "test-overlay-reloads")).toBeNull();
 });
 
-test("returning to the dashboard shows a skeleton until the Discord server name loads", async ({
-	page,
-}) => {
-	await page.emulateMedia({ reducedMotion: "reduce" });
-	await offerDiscord(page, {
-		"test-discord-signed-in": "1",
-		"test-store:settings.json": JSON.stringify({
-			settings: { guildId: readyGuild, token: "test-only-token" },
-		}),
-	});
-	await page.goto("/test/browser/settings.html");
-	const name = page.locator(".memo-club-name");
-	await expect(name).toHaveText("Ready Server");
+const connectedToReady = {
+	"test-discord-signed-in": "1",
+	"test-store:settings.json": JSON.stringify({
+		settings: { guildId: readyGuild, token: "test-only-token" },
+	}),
+};
+
+/** Leaves the dashboard and comes back while the bot holds one of its two answers. */
+async function returnToDashboard(page: Page, held: "status" | "guilds") {
 	await page.getByRole("button", { name: "Settings", exact: true }).click();
 	await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
-	await expect(name).toHaveCount(0);
-	await page.evaluate(() => localStorage.setItem("test-discord-defer-status", "1"));
+	await expect(page.locator(".memo-club-name")).toHaveCount(0);
+	await page.evaluate((answer) => {
+		localStorage.removeItem("test-discord-defer-status");
+		localStorage.removeItem("test-discord-defer-guilds");
+		localStorage.setItem(`test-discord-defer-${answer}`, "1");
+	}, held);
+	const asked = `test-discord-${held === "status" ? "status-checks" : "guilds-calls"}`;
+	const before = Number(await local(page, asked));
 	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+	await expect.poll(async () => Number(await local(page, asked))).toBeGreaterThan(before);
+}
+
+async function releaseDiscordAnswer(page: Page, held: "Status" | "Guilds") {
+	await page.evaluate(async (answer) => {
+		(window as unknown as Record<string, () => void>)[`testDiscordRelease${answer}`]();
+		// Let the IPC continuation run before inspecting the page.
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}, held);
+}
+
+test("the first opening shows a skeleton until the Discord server name loads", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await offerDiscord(page, { ...connectedToReady, "test-discord-defer-status": "1" });
+	await page.goto("/test/browser/settings.html");
+	const name = page.locator(".memo-club-name");
 	const skeleton = name.locator('[data-slot="skeleton"]');
 	await expect(skeleton).toBeVisible();
 	await expect(skeleton).toHaveCSS("animation-name", "none");
-	await page.evaluate(() =>
-		(window as unknown as { testDiscordReleaseStatus: () => void }).testDiscordReleaseStatus(),
-	);
+	await releaseDiscordAnswer(page, "Status");
 	await expect(skeleton).toBeHidden();
 	await expect(name).toHaveText("Ready Server");
+});
+
+for (const { answer, seed, shown, next } of [
+	{ answer: "is the same", seed: {}, shown: "Ready Server", next: "Ready Server" },
+	{
+		answer: "has a new name",
+		seed: { "test-discord-ready-name": "Renamed Server" },
+		shown: "Renamed Server",
+		next: "Renamed Server",
+	},
+	{
+		answer: "no longer has the server",
+		seed: { "test-discord-absent": readyGuild },
+		shown: "Configured server",
+		next: null,
+	},
+	{
+		answer: "is an expired session",
+		seed: { "test-discord-guilds-error": "session_expired" },
+		shown: "Configured server",
+		next: null,
+	},
+	{
+		answer: "is an outage",
+		seed: { "test-discord-guilds-error": "service_unavailable" },
+		shown: "Configured server",
+		next: "Ready Server",
+	},
+] as const) {
+	test(`returning to the dashboard keeps the server name until the list answers, when it ${answer}`, async ({
+		page,
+	}) => {
+		await offerDiscord(page, connectedToReady);
+		await page.goto("/test/browser/settings.html");
+		const name = page.locator(".memo-club-name");
+		const skeleton = name.locator('[data-slot="skeleton"]');
+		const poster = page.locator(".memo-club-poster");
+		await expect(name).toHaveText("Ready Server");
+
+		await returnToDashboard(page, "guilds");
+		await expect(name).toHaveText("Ready Server");
+		await expect(skeleton).toHaveCount(0);
+		await expect(page.getByText("Loading server name…")).toHaveCount(0);
+		const height = (await poster.boundingBox())?.height;
+
+		await page.evaluate((entries) => {
+			for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+		}, seed);
+		await releaseDiscordAnswer(page, "Guilds");
+		await expect(name).toHaveText(shown);
+		if (shown !== "Configured server") {
+			expect((await poster.boundingBox())?.height).toBe(height);
+		}
+
+		await returnToDashboard(page, "status");
+		if (next) await expect(name).toHaveText(next);
+		else await expect(skeleton).toBeVisible();
+	});
+}
+
+test("a saved server name never follows another connection or a sign-out", async ({ page }) => {
+	await offerDiscord(page, { ...connectedToReady, "connection-method": "discord" });
+	await page.goto("/test/browser/settings.html");
+	const name = page.locator(".memo-club-name");
+	const skeleton = name.locator('[data-slot="skeleton"]');
+	await expect(name).toHaveText("Ready Server");
+
+	// Another server picked in the list.
+	await openEditor(page);
+	await page.getByRole("button", { name: "Connect to Second Ready Server", exact: true }).click();
+	await expect(name).toHaveText("Second Ready Server");
+	await returnToDashboard(page, "status");
+	await expect(name).toHaveText("Second Ready Server");
+	await releaseDiscordAnswer(page, "Status");
+
+	// A setup code for a server outside the list.
+	await openEditor(page);
+	await page.getByRole("tab", { name: "Setup code" }).click();
+	await page.locator("#connection-code").fill(setupCode(fixtureGuild, "pasted-test-token"));
+	await page.getByRole("button", { name: "Save & connect", exact: true }).click();
+	await expect(name).toHaveText("Configured server");
+	await returnToDashboard(page, "status");
+	await expect(skeleton).toBeVisible();
+	await releaseDiscordAnswer(page, "Status");
+
+	// Back on a listed server, then signed out.
+	await openEditor(page);
+	await page.getByRole("tab", { name: "With Discord" }).click();
+	await page.getByRole("button", { name: "Connect to Ready Server", exact: true }).click();
+	await expect(name).toHaveText("Ready Server");
+	await openEditor(page);
+	await page.getByRole("button", { name: "Unlink Discord", exact: true }).click();
+	await expect(name).toHaveText("Configured server");
+	await returnToDashboard(page, "status");
+	await expect(skeleton).toBeVisible();
+});
+
+test("a self-hosted bot in the same server does not take the saved name", async ({ page }) => {
+	await offerDiscord(page, connectedToReady);
+	await page.goto("/test/browser/settings.html");
+	const name = page.locator(".memo-club-name");
+	await expect(name).toHaveText("Ready Server");
+	await expect.poll(() => local(page, "connected-server-name")).toContain("Ready Server");
+	await page.evaluate((guildId) => {
+		localStorage.setItem(
+			"test-store:settings.json",
+			JSON.stringify({
+				settings: { guildId, wsUrl: "wss://self-hosted.example/ws", token: "test-only-token" },
+			}),
+		);
+	}, readyGuild);
+	await page.reload();
+	await expect(
+		page.getByText("Self-hosted bot at self-hosted.example", { exact: true }),
+	).toBeVisible();
+	await expect(name).toHaveText("Configured server");
 });
 
 test("a self-hosted connection reaches the official bot only when asked and preselects nothing", async ({
