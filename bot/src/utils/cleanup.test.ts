@@ -107,21 +107,19 @@ test("registrations with no activity use their registration timestamp", () => {
 	expect(cleanupReason(guild, unused, 48 * HOUR)).toBe("inactive_48h");
 });
 
-test("single-client registrations expire at age 48 hours despite recent activity", () => {
-	const recent = { ...cfg, last_active_at: 47 * HOUR };
-	for (const unique_client_ids of [[], ["a"]]) {
-		const single = { ...recent, unique_client_ids };
-		expect(cleanupReason(guild, single, 48 * HOUR - 1)).toBeNull();
-		expect(cleanupReason(guild, single, 48 * HOUR)).toBe("single_unique_client");
+test("a server with a single known install keeps the full 48 hours after its overlay leaves", () => {
+	const lastSeen = 72 * HOUR;
+	for (const unique_client_ids of [["a"], ["a", "b"]]) {
+		const used = { ...cfg, last_active_at: lastSeen, unique_client_ids };
+		expect(cleanupReason(guild, used, lastSeen + 48 * HOUR - 1)).toBeNull();
+		expect(cleanupReason(guild, used, lastSeen + 48 * HOUR)).toBe("inactive_48h");
 	}
-	expect(cleanupReason(guild, recent, 48 * HOUR)).toBeNull();
 });
 
-test("a connected overlay prevents both cleanup triggers", () => {
+test("a connected overlay prevents cleanup", () => {
 	store.addClient(wsId, {} as never);
 	store.joinGuild(wsId, guild);
 	expect(cleanupReason(guild, cfg, 72 * HOUR)).toBeNull();
-	expect(cleanupReason(guild, { ...cfg, unique_client_ids: ["a"] }, 72 * HOUR)).toBeNull();
 });
 
 test("a future scan timestamp cannot bypass the real-clock recheck", async () => {

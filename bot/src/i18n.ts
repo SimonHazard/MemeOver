@@ -101,7 +101,7 @@ export const translations = {
 		"bot.genericError": "An error occurred.",
 
 		"cleanup.notice":
-			"MemeOver deleted this server’s configuration: either no overlay has been active for 48 hours, or the registration is at least 48 hours old and at most one client has ever connected. A server manager can run `/memeover setup` to configure it again.",
+			"MemeOver deleted this server’s configuration: no overlay has been active for 48 hours. A server manager can run `/memeover setup` to configure it again.",
 		"cleanup.noticeTitle": "MemeOver disconnected from this server",
 		"cleanup.wsMessage":
 			"This server’s MemeOver configuration expired under the 48-hour retention policy. Ask a server manager to run /memeover setup, then paste the new setup code.",
@@ -301,7 +301,7 @@ export const translations = {
 		"bot.genericError": "Une erreur est survenue.",
 
 		"cleanup.notice":
-			"MemeOver a supprimé la configuration de ce serveur : soit aucun overlay n’a été actif depuis 48 heures, soit la configuration a au moins 48 heures et au plus un client s’est connecté depuis sa création. Un gestionnaire du serveur peut lancer `/memeover setup` pour le reconfigurer.",
+			"MemeOver a supprimé la configuration de ce serveur : aucun overlay n’a été actif depuis 48 heures. Un gestionnaire du serveur peut lancer `/memeover setup` pour le reconfigurer.",
 		"cleanup.noticeTitle": "MemeOver déconnecté de ce serveur",
 		"cleanup.wsMessage":
 			"La configuration MemeOver de ce serveur a expiré selon la règle de conservation de 48 heures. Demandez à un gestionnaire du serveur de lancer /memeover setup, puis collez le nouveau code de configuration.",

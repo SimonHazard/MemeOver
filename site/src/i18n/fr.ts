@@ -209,7 +209,7 @@ export const fr: Translations = {
 			{
 				question: "Y a-t-il des limites ?",
 				answer:
-					"Les légendes et les textes sont limités à 140 caractères. Au maximum 10 réactions par seconde et par serveur atteignent les overlays. Le bot hébergé désinscrit un serveur uniquement si aucun overlay n’est connecté et si, soit aucune activité d’overlay n’a eu lieu depuis 48 heures, soit la configuration a au moins 48 heures et au plus une installation de l’application s’est connectée depuis sa création. Relancez /memeover setup pour le reconfigurer.",
+					"Les légendes et les textes sont limités à 140 caractères. Au maximum 10 réactions par seconde et par serveur atteignent les overlays. Le bot hébergé désinscrit un serveur uniquement si aucun overlay n’est connecté et si aucune activité d’overlay n’a eu lieu depuis 48 heures. Relancez /memeover setup pour le reconfigurer.",
 			},
 			{
 				question: "MemeOver est-il développé avec l'IA ?",
