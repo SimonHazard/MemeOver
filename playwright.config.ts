@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 const production = process.env.BROWSER_PRODUCTION === "1";
-// One stable port per checkout, so suites running in several worktrees never wait for each other.
+// One stable port per checkout, so suites from several worktrees can queue in machine-slots.ts.
 const port = 20_000 + (createHash("sha1").update(__dirname).digest().readUInt16BE(0) % 10_000);
 const origin = `http://127.0.0.1:${port}`;
 
@@ -12,6 +13,8 @@ export default defineConfig({
 	fullyParallel: true,
 	// Locally, leave cores for the server and browsers: with one worker per core, timed animations fail.
 	workers: process.env.CI ? 2 : "40%",
+	// Absolute, so a temporary config in another folder can spread this one.
+	globalSetup: join(__dirname, "test/browser/machine-slots.ts"),
 	use: {
 		baseURL: origin,
 		viewport: { width: 960, height: 800 },
