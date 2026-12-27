@@ -93,6 +93,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 ### Fixed
 
 - App/site (1.24.5): on a slow computer, the scroll gesture that moves the preview beside the settings no longer also scrolls the settings away.
+- Bot (1.8.12): wait five minutes after a restart before removing inactive servers, so a server whose overlay is reconnecting keeps its registration.
 
 - App/site (1.24.1): elements moved in the overlay editor stay attached to the media, so a caption placed below it stays below an image, a GIF or a video of any shape. Moving or resizing the media carries everything around it. Captions are centered on the media in every corner of the screen. The same placement works in OBS 30. Offsets set with a 1.22 to 1.24.0 draft are converted; check them once.
 - App/site (1.24.1): replacing the content of Before the Surprise effect no longer hides that profile, outlines of converted classic displays keep their thickness, and a Discord sign-in left unfinished can be started again without restarting MemeOver.

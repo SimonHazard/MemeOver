@@ -10,6 +10,8 @@ import { type GuildConfig, guildRegistry } from "../utils/registry";
 import { store } from "../utils/store";
 
 const CLEANUP_CHECK_INTERVAL_MS = 60 * 60 * 1000;
+// A restart disconnects every overlay. Scanning before they rejoin would delete guilds in use.
+const CLEANUP_STARTUP_DELAY_MS = 5 * 60 * 1000;
 const CLEANUP_THRESHOLD_MS = 48 * 60 * 60 * 1000;
 
 type CleanupReason = "inactive_48h" | "single_unique_client";
@@ -317,6 +319,7 @@ function cleanupLoop<R>(
 			);
 		}),
 		Effect.repeat(Schedule.spaced(CLEANUP_CHECK_INTERVAL_MS)),
+		Effect.delay(CLEANUP_STARTUP_DELAY_MS),
 		Effect.asVoid,
 	);
 }
