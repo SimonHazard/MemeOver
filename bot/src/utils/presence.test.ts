@@ -4,7 +4,6 @@ import { attachPresenceClient, presenceLines, showNextPresence } from "./presenc
 import { guildRegistry } from "./registry";
 import { store } from "./store";
 
-const promo = "Memes on your screen → memeover.app";
 const spies: { mockRestore(): void }[] = [];
 afterEach(() => {
 	for (const spy of spies.splice(0)) spy.mockRestore();
@@ -12,11 +11,10 @@ afterEach(() => {
 
 test("shows the meme total from 1,000 and keeps singular and plural right", () => {
 	const counts = { overlays: 31, activeGuilds: 23, registeredGuilds: 40, memes: 999 };
-	expect(presenceLines(counts)).toEqual(["31 overlays live on 23 servers", promo]);
+	expect(presenceLines(counts)).toEqual(["31 overlays live on 23 servers"]);
 	expect(presenceLines({ ...counts, overlays: 1, activeGuilds: 1, memes: 12_480 })).toEqual([
 		"1 overlay live on 1 server",
 		"12,480 memes sent",
-		promo,
 	]);
 });
 
@@ -36,7 +34,7 @@ test("each turn sends the next line as a custom status, then starts over", () =>
 	attachPresenceClient({
 		user: { setPresence: (presence: unknown) => sent.push(presence) },
 	} as unknown as Client);
-	for (let i = 0; i < 3; i++) showNextPresence();
+	for (let i = 0; i < 2; i++) showNextPresence();
 	const line = (state: string) => ({
 		status: "online",
 		activities: [{ name: "MemeOver", type: ActivityType.Custom, state }],
@@ -44,7 +42,6 @@ test("each turn sends the next line as a custom status, then starts over", () =>
 	expect(sent).toEqual([
 		line("31 overlays live on 23 servers"),
 		line("12,480 memes sent"),
-		line(promo),
 		line("31 overlays live on 23 servers"),
 	]);
 });

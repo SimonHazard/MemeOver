@@ -42,7 +42,6 @@ export function presenceLines({
 		lines.push("Start with /memeover setup");
 	}
 	if (memes >= MIN_MEMES_SHOWN) lines.push(`${plural(memes, "meme")} sent`);
-	lines.push("Memes on your screen → memeover.app");
 	return lines;
 }
 
