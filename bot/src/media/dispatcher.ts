@@ -4,9 +4,11 @@ import { broadcastToGuild } from "../server";
 import { discordRefLogFields, logHash, mediaUrlLogFields } from "../utils/log-privacy";
 import { logger } from "../utils/logger";
 import { guildRegistry } from "../utils/registry";
+import { store } from "../utils/store";
 import { admitGuildEvent } from "./admission";
 import { shouldDispatch } from "./dedup";
 import {
+	clipId,
 	extractContentUrlMedia,
 	extractEmbedMedia,
 	extractMedia,
@@ -14,6 +16,7 @@ import {
 	extractText,
 	urlPathname,
 } from "./extractor";
+import { findLighterGif } from "./gif-video";
 import { classifyMessageSource, sourceField } from "./source";
 import type { ExtractedMedia } from "./types";
 
@@ -51,6 +54,45 @@ function extractAuthorInfo(message: Message | PartialMessage): AuthorInfo | null
 	};
 }
 
+// ─── GIFs waiting for a lighter video ─────────────────────────────────────────
+
+interface WaitingGif {
+	url: string;
+	ready: boolean;
+	send: (url: string) => void;
+}
+
+/** By channel, oldest first: memes of a channel go out in the order they were posted. */
+const waitingGifs = new Map<string, WaitingGif[]>();
+
+/** Sends the GIFs that are ready. `all` also sends the others as they are, without their video. */
+function sendWaitingGifs(channelId: string, all: boolean): void {
+	const waiting = waitingGifs.get(channelId);
+	if (!waiting) return;
+	for (let next = waiting[0]; next && (all || next.ready); next = waiting[0]) {
+		waiting.shift();
+		next.send(next.url);
+	}
+	if (waiting.length === 0) waitingGifs.delete(channelId);
+}
+
+function sendOnceLighter(
+	channelId: string,
+	gif: string,
+	lookup: Promise<string>,
+	send: (url: string) => void,
+): void {
+	const item: WaitingGif = { url: gif, ready: false, send };
+	const waiting = waitingGifs.get(channelId);
+	if (waiting) waiting.push(item);
+	else waitingGifs.set(channelId, [item]);
+	void lookup.then((url) => {
+		item.url = url;
+		item.ready = true;
+		sendWaitingGifs(channelId, false);
+	});
+}
+
 // ─── Message dispatch ─────────────────────────────────────────────────────────
 
 /**
@@ -72,13 +114,15 @@ export function dispatchMedia(
 	const channelId = message.channelId;
 	const source = classifyMessageSource(message);
 
-	const verdict = admitGuildEvent({
-		channelAllowed: guildRegistry.isChannelAllowed(guildId, channelId),
-		config: guildRegistry.getConfig(guildId),
-		source,
-		now: Date.now(),
-		enforceSourcePolicy: true,
-	});
+	const admit = () =>
+		admitGuildEvent({
+			channelAllowed: guildRegistry.isChannelAllowed(guildId, channelId),
+			config: guildRegistry.getConfig(guildId),
+			source,
+			now: Date.now(),
+			enforceSourcePolicy: true,
+		});
+	const verdict = admit();
 	if (verdict === "paused") {
 		log.debug(
 			{
@@ -116,6 +160,7 @@ export function dispatchMedia(
 			timestamp: Date.now(),
 			...sourceField(source),
 		};
+		sendWaitingGifs(channelId, true);
 		broadcastToGuild(guildId, event);
 		msgLog.info(
 			{ event: "broadcast_text", text_length: text.length },
@@ -149,11 +194,26 @@ export function dispatchMedia(
 			timestamp: Date.now(),
 			...sourceField(source),
 		};
-		broadcastToGuild(guildId, event);
-		msgLog.info(
-			{ event: "broadcast_media", media_type: item.media_type, ...mediaUrlLogFields(item.url) },
-			"Broadcast media event",
-		);
+		const send = (media_url: string) => {
+			broadcastToGuild(guildId, { ...event, media_url });
+			msgLog.info(
+				{ event: "broadcast_media", media_type: item.media_type, ...mediaUrlLogFields(media_url) },
+				"Broadcast media event",
+			);
+		};
+		// With no overlay connected, nobody would see the lighter video: leave the host alone.
+		const watched = item.media_type === "gif" && store.getGuildMembers(guildId).size > 0;
+		const lookup = watched ? findLighterGif(item.url) : null;
+		if (lookup) {
+			// The guild may be paused, removed or stop watching the channel during the lookup.
+			sendOnceLighter(channelId, item.url, lookup, (url) => {
+				if (admit() === "ok") send(url);
+			});
+		} else {
+			// Never held back by a lookup, and never ahead of an earlier meme.
+			sendWaitingGifs(channelId, true);
+			send(item.url);
+		}
 	}
 }
 
@@ -167,18 +227,20 @@ export function dispatchEmbedResolution(
 ): void {
 	if (oldMessage.partial || oldMessage.embeds.length > 0 || newMessage.embeds.length === 0) return;
 
+	// The preview of a GIF link can be its MP4, which must not play as a second meme.
+	const mediaKey = (url: string) => clipId(url) ?? urlPathname(url);
 	// Use the original creation time to distinguish links that started out expired
 	// from links that expired after they could already have played.
-	const knownPaths = new Set(
-		extractMedia(oldMessage, oldMessage.createdTimestamp).map(({ url }) => urlPathname(url)),
+	const known = new Set(
+		extractMedia(oldMessage, oldMessage.createdTimestamp).map(({ url }) => mediaKey(url)),
 	);
 	for (const url of (newMessage.content ?? "").match(/https?:\/\/\S+/g) ?? []) {
-		if (extractContentUrlMedia(url)) knownPaths.add(urlPathname(url));
+		if (extractContentUrlMedia(url)) known.add(mediaKey(url));
 	}
 
 	const resolved = newMessage.embeds.flatMap((embed) => {
 		const item = extractEmbedMedia(embed);
-		return item && !knownPaths.has(urlPathname(item.url)) ? [item] : [];
+		return item && !known.has(mediaKey(item.url)) ? [item] : [];
 	});
 	if (resolved.length > 0) dispatchMedia(newMessage, false, resolved);
 }

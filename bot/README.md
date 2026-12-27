@@ -72,11 +72,17 @@ WS_PORT=3001
 PUBLIC_WS_URL=wss://bot.memeover.app/ws
 LOGTAIL_TOKEN=
 METRICS_TOKEN=
+GIF_VIDEO_LOOKUP=true
 ```
 
 `PUBLIC_WS_URL` is embedded in setup codes sent by `/memeover setup`,
 `/memeover token` and `/memeover rotate`. Set it to the public `ws://` or
 `wss://` endpoint of your self-hosted bot.
+
+When someone posts an imgur or GIPHY GIF link, the bot reads its first 2 KB and checks for the MP4
+that the same site serves. It sends the MP4 when the GIF is over 1 MB, opaque and at least twice as
+heavy, and the GIF in every other case or after half a second. Set `GIF_VIDEO_LOOKUP=false` to turn
+these requests off.
 
 ## Production
 
