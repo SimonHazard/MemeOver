@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { SURPRISE_LOOK } from "../../app/src/shared/built-in-profiles";
 import { CURRENT_SCHEMA_VERSION } from "../../app/src/shared/types";
-import { installDesktopStub } from "./desktop-stub";
+import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
 
 // The desktop overlay and the browser source must look the same. This opens both real pages,
 // sends them the same message with the same display settings and compares what they rendered.
@@ -120,7 +120,7 @@ const cases = [
 	},
 ];
 
-async function serveBotAndMedia(page: Page, message: unknown) {
+async function serveBotAndMedia(page: Page, messages: unknown) {
 	await page.route(imageUrl, (route) =>
 		route.fulfill({ contentType: "image/svg+xml", body: image }),
 	);
@@ -130,7 +130,7 @@ async function serveBotAndMedia(page: Page, message: unknown) {
 		ws.onMessage((raw) => {
 			if (JSON.parse(String(raw)).type !== "JOIN") return;
 			ws.send(JSON.stringify({ type: "JOIN_ACK", guild_id: guildId, success: true }));
-			ws.send(JSON.stringify(message));
+			for (const message of [messages].flat()) ws.send(JSON.stringify(message));
 		});
 	});
 }
@@ -333,6 +333,59 @@ for (const { name, profile, message, exact, reducedMotion } of cases) {
 		});
 	}
 }
+
+test("five quick skips leave the desktop and the stream on the same meme", async ({ browser }) => {
+	const context = await browser.newContext();
+	try {
+		const desktop = await context.newPage();
+		const source = await context.newPage();
+		const memes = Array.from({ length: 8 }, (_, index) => ({
+			...author,
+			type: "TEXT",
+			text: `Meme ${index + 1}`,
+			message_id: String(index),
+			author_id: String(index),
+		}));
+		// The native server answers the source's checks with what the desktop last published.
+		await source.route(/\/browser-source\.html\?/, async (route) => {
+			const controls = await desktop.evaluate(
+				() =>
+					(window as unknown as DesktopStubWindow).desktopInvoked
+						.filter(({ command }) => command === "set_browser_source_controls")
+						.pop()?.args.value,
+			);
+			const response = await route.fetch();
+			await route.fulfill({
+				response,
+				headers: { ...response.headers(), "x-memeover-source-controls": String(controls) },
+			});
+		});
+		const profile = { duration: 30 };
+		await openDesktopOverlay(desktop, profile, memes);
+		await openBrowserSource(source, profile, memes, 1080);
+		const shown = (page: Page) =>
+			page
+				.getByText(/^Meme \d$/)
+				.locator("visible=true")
+				.allTextContents();
+		await expect.poll(() => shown(desktop)).toEqual(["Meme 1"]);
+		await expect.poll(() => shown(source)).toEqual(["Meme 1"]);
+		// The first check only sets the baseline.
+		await source.waitForResponse(/\/browser-source\.html\?/);
+
+		await desktop.evaluate(async () => {
+			for (let press = 0; press < 5; press++) {
+				(window as unknown as DesktopStubWindow).desktopEmit("skip-current");
+				await new Promise((next) => setTimeout(next, 120));
+			}
+		});
+		await expect.poll(() => shown(source)).toEqual(["Meme 6"]);
+		await expect.poll(() => shown(desktop)).toEqual(["Meme 6"]);
+		await source.unrouteAll({ behavior: "ignoreErrors" });
+	} finally {
+		await context.close();
+	}
+});
 
 test("a resized source adapts its fixed sizes", async ({ browser }) => {
 	const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });

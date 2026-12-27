@@ -88,6 +88,9 @@ interface AppStore {
 	setMemberCount: (count: number) => void;
 
 	skipVersion: number;
+	/** The item on screen has been skipped and is leaving. */
+	currentSkipped: boolean;
+	/** One press removes one item: the one on screen, or the next one while that one is leaving. */
 	bumpSkip: () => void;
 
 	reactions: FloatingReaction[];
@@ -179,7 +182,7 @@ export const useAppStore = create<AppStore>((set) => ({
 			}
 			return { queue: [...state.queue, item] };
 		}),
-	dequeue: () => set((state) => ({ queue: state.queue.slice(1) })),
+	dequeue: () => set((state) => ({ queue: state.queue.slice(1), currentSkipped: false })),
 	removeQueueItem: (queueId) =>
 		set((state) => ({ queue: state.queue.filter((item) => item.queueId !== queueId) })),
 	clearQueue: () => set({ queue: [] }),
@@ -207,7 +210,13 @@ export const useAppStore = create<AppStore>((set) => ({
 	setMemberCount: (count) => set({ memberCount: count }),
 
 	skipVersion: 0,
-	bumpSkip: () => set((state) => ({ skipVersion: state.skipVersion + 1 })),
+	currentSkipped: false,
+	bumpSkip: () =>
+		set((state) =>
+			state.isDisplaying && !state.currentSkipped
+				? { skipVersion: state.skipVersion + 1, currentSkipped: true }
+				: { queue: state.queue.slice(1) },
+		),
 
 	reactions: [],
 	spawnReaction: ({ emoji, emojiUrl }) =>

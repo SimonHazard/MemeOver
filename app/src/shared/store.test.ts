@@ -7,6 +7,8 @@ beforeEach(() =>
 		queue: [],
 		reactions: [],
 		skipVersion: 0,
+		currentSkipped: false,
+		isDisplaying: false,
 		currentAuthorId: null,
 		currentTwitchItem: null,
 		settings: DEFAULT_SETTINGS,
@@ -63,6 +65,62 @@ test("removeQueueItem drops only the targeted entry", () => {
 	useAppStore.getState().enqueue(item("c"));
 	useAppStore.getState().removeQueueItem("b");
 	expect(useAppStore.getState().queue.map((q) => q.queueId)).toEqual(["a", "c"]);
+});
+/** Presses skip and tells what happened to the item on screen and to the waiting ones. */
+function skip() {
+	const before = useAppStore.getState().skipVersion;
+	useAppStore.getState().bumpSkip();
+	const { skipVersion, queue } = useAppStore.getState();
+	return { hides: skipVersion > before, waiting: queue.map((q) => q.queueId) };
+}
+/** What the player does when it admits the next item. */
+function admitNext() {
+	useAppStore.getState().dequeue();
+	useAppStore.getState().setIsDisplaying(true);
+}
+
+test("each skip removes one item: the one on screen, then the waiting ones while it leaves", () => {
+	useAppStore.setState({ isDisplaying: true, queue: ["a", "b", "c"].map(item) });
+	expect(skip()).toEqual({ hides: true, waiting: ["a", "b", "c"] });
+	expect(skip()).toEqual({ hides: false, waiting: ["b", "c"] });
+	admitNext();
+	expect(skip()).toEqual({ hides: true, waiting: ["c"] });
+	// Its exit is over and a local pause holds the queue.
+	useAppStore.getState().setIsDisplaying(false);
+	expect(skip()).toEqual({ hides: false, waiting: [] });
+});
+
+test("a skip with nothing left to remove is not kept for the next item", () => {
+	for (const isDisplaying of [true, false]) {
+		useAppStore.setState({ isDisplaying, currentSkipped: isDisplaying, queue: [] });
+		expect(skip()).toEqual({ hides: false, waiting: [] });
+		useAppStore.getState().enqueue(item("later"));
+		expect(useAppStore.getState().queue.map((q) => q.queueId)).toEqual(["later"]);
+		admitNext();
+		expect(useAppStore.getState().currentSkipped).toBe(false);
+		useAppStore.setState({ skipVersion: 0 });
+	}
+});
+
+test("moderating the item on screen never removes the next one, even while it leaves", () => {
+	const twitch = { ...item("t"), origin: "twitch" as const, author_id: "twitch:1" };
+	useAppStore.setState({
+		isDisplaying: true,
+		currentTwitchItem: twitch,
+		currentAuthorId: "twitch:1",
+		queue: ["b", "c"].map(item),
+	});
+	const moderate = () => {
+		useAppStore.getState().applyTwitchPurge({ kind: "purge_message", messageId: "t" });
+		useAppStore.getState().updateSettings({
+			mutedAuthors: [{ id: "twitch:1", username: "T", avatarUrl: "", mutedAt: 1 }],
+		});
+	};
+	moderate();
+	// A press aimed at the item the moderator has just removed.
+	expect(skip()).toEqual({ hides: true, waiting: ["b", "c"] });
+	moderate();
+	expect(useAppStore.getState().queue.map((q) => q.queueId)).toEqual(["b", "c"]);
 });
 for (const [value, direction, leftPct] of [
 	[0.7, 1, -8],
