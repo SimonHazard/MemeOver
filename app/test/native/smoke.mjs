@@ -43,7 +43,7 @@ try {
 		await browser.$(notes).waitForExist({ reverse: true });
 	}
 	await activate('button[data-route="/overlay"]');
-	await activate("[data-edit-overlay]");
+	await activate('.memo-preview-edit [aria-haspopup="dialog"]');
 	await activate(".overlay-editor [data-screen-test-toggle]");
 	await browser.switchToWindow("overlay");
 	await browser.waitUntil(() => browser.execute(() => {
