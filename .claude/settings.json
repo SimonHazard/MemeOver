@@ -1,8 +1,23 @@
 {
+	"attribution": {
+		"commit": "",
+		"pr": ""
+	},
 	"permissions": {
 		"deny": ["mcp__discord-docs__submit_feedback"]
 	},
 	"hooks": {
+		"SessionStart": [
+			{
+				"hooks": [
+					{
+						"type": "command",
+						"command": "\"$CLAUDE_PROJECT_DIR\"/.agents/hooks/session-start.sh",
+						"timeout": 20
+					}
+				]
+			}
+		],
 		"PreToolUse": [
 			{
 				"hooks": [

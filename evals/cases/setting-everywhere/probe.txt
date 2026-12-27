@@ -1,0 +1,177 @@
+// Hidden from the agent. Copied to app/src/eval-probe.test.tsx once it has answered, next to
+// app/src/eval-base, the shared modules it started from: they write the data of the past release.
+import { test } from "bun:test";
+import type { ReactElement, ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { buildBrowserSourceUrl as formerLink } from "./eval-base/browser-source";
+import { CLASSIC_LOOK, SURPRISE_LOOK } from "./eval-base/built-in-profiles";
+import { defaultPartStyle as formerPart } from "./eval-base/overlay-layout";
+import { pickOverlayProfileSettings, serializeOverlayProfile } from "./eval-base/profile-settings";
+import { DEFAULT_SETTINGS as FORMER } from "./eval-base/types";
+import en from "./i18n/locales/en.json";
+import fr from "./i18n/locales/fr.json";
+import { buildBrowserSourceUrl, parseBrowserSourceFragment } from "./shared/browser-source";
+import { withBuiltInProfiles } from "./shared/built-in-profiles";
+import { defaultPartStyle } from "./shared/overlay-layout";
+import * as profiles from "./shared/profile-settings";
+import { normalizeSettings } from "./shared/settings-normalization";
+import { CURRENT_SCHEMA_VERSION, DEFAULT_SETTINGS } from "./shared/types";
+import { MediaStage } from "./windows/overlay/components/media-stage";
+import { extractDefaults } from "./windows/settings/components/overlay-form/schema";
+
+type Any = any;
+// The hints of the editor follow the pointer from the moment they load.
+Object.assign(globalThis, { window: { addEventListener() {}, matchMedia: () => ({ matches: false }) } });
+const { Properties } = await import("./windows/settings/components/overlay-form/editor/properties");
+const PARTS = JSON.parse(process.env.EVAL_PARTS ?? "[]") as string[];
+
+const added = (now: object, before: object) => Object.keys(now).filter((key) => !(key in before));
+/** The new setting, wherever it lives: next to the others or in the layout of a part. */
+const fields = added(DEFAULT_SETTINGS, FORMER);
+const partFields = added(defaultPartStyle, formerPart);
+
+const html: Record<string, string> = {};
+function show(id: string, settings: Any) {
+	html[id] = renderToStaticMarkup(
+		<MediaStage
+			item={{
+				author_id: "1",
+				author_username: "Camille",
+				author_avatar_url: "",
+				text: "Légende",
+			}}
+			settings={settings}
+			animated={false}
+			previewHeight={1080}
+		>
+			<div style={{ width: 600, height: 400 }} />
+		</MediaStage>,
+	);
+	return html[id];
+}
+
+/** The same settings with the new one far from its usual values. */
+function customize(settings: Any): Any {
+	const before = show("scratch", settings);
+	for (const value of [60, 40, 25, 10, 5, 1.5, 0.5, 0.2]) {
+		const layout = structuredClone(settings.overlayLayout);
+		for (const part of PARTS) for (const field of partFields) layout[part][field] = value;
+		const next = normalizeSettings({
+			...settings,
+			...Object.fromEntries(
+				fields.filter((key) => typeof (DEFAULT_SETTINGS as Any)[key] === "number").map((key) => [key, value]),
+			),
+			overlayLayout: layout,
+		});
+		if (show("scratch", next) !== before) return next;
+	}
+	return settings;
+}
+
+const text = (node: ReactNode): string =>
+	Array.isArray(node) ? node.map(text).join("") : typeof node === "string" ? node : "";
+const RESET = ["editor.reset", en.editor.reset, fr.editor.reset];
+function resetButton(node: Any): ReactElement<Any> | undefined {
+	if (Array.isArray(node)) {
+		for (const child of node) {
+			const found = resetButton(child);
+			if (found) return found;
+		}
+		return undefined;
+	}
+	if (!node || typeof node !== "object") return undefined;
+	const { onClick, children } = node.props ?? {};
+	return typeof onClick === "function" && RESET.includes(text(children).trim())
+		? node
+		: resetButton(children);
+}
+/** Clicks the reset button of a part in the editor. */
+function reset(part: string, settings: Any): Any {
+	let next = settings;
+	let tree: Any;
+	const Editor = () => {
+		tree = (Properties as Any)({
+			selected: part,
+			select() {},
+			values: extractDefaults(settings),
+			linked: false,
+			change(patch: object) {
+				next = { ...next, ...patch };
+			},
+		});
+		return tree;
+	};
+	renderToStaticMarkup(<Editor />);
+	const button = resetButton(tree);
+	if (!button) throw new Error("reset button not found in the editor");
+	button.props.onClick();
+	return next;
+}
+
+const link = (build: Any, profile: object) =>
+	build({
+		followDisplay: false,
+		origin: "http://127.0.0.1:4466",
+		guildId: "123456789012345678",
+		token: "token",
+		wsUrl: "wss://bot.memeover.app/ws",
+		clientId: "install-0001",
+		profile,
+		mutedAuthors: [],
+		hideAnonymous: false,
+		referenceSize: null,
+		language: "fr",
+	});
+/** As the page of the browser source does. */
+const openLink = (url: string) =>
+	profiles.resolveOverlayProfileSettings(
+		parseBrowserSourceFragment(new URL(url).hash)?.profile ?? {},
+		DEFAULT_SETTINGS,
+	);
+const exported = (settings: Any) => ({ id: "p", name: "Mine", settings, createdAt: 1, updatedAt: 1 });
+
+test("probe", async () => {
+	const saved = {
+		lettering: { ...FORMER, ...SURPRISE_LOOK },
+		badge: { ...FORMER, ...CLASSIC_LOOK },
+	};
+	const [surprise, classic] = withBuiltInProfiles([]);
+	show("install/lettering", normalizeSettings(undefined));
+	// A badge picked by hand in an otherwise Surprise display.
+	show("save/badge/mixed", normalizeSettings({ ...saved.lettering, authorStyle: "badge" }));
+	show("save/badge/1.21", normalizeSettings({ schemaVersion: 20, surpriseOverlay: false }));
+	show("save/lettering/1.21", normalizeSettings({ schemaVersion: 20, surpriseOverlay: true }));
+	const current = {
+		lettering: customize(normalizeSettings(saved.lettering)),
+		badge: customize(normalizeSettings(saved.badge)),
+	};
+	for (const style of ["lettering", "badge"] as const) {
+		const other = current[style === "badge" ? "lettering" : "badge"];
+		const apply = (settings: object, over: Any = other) => ({
+			...DEFAULT_SETTINGS,
+			...profiles.resolveOverlayProfileSettings(settings, over),
+		});
+		show(`save/${style}`, normalizeSettings(saved[style]));
+		show(`custom/${style}`, current[style]);
+		show(`built-in/${style}`, apply((style === "badge" ? classic : surprise).settings));
+		// A profile and a link made with the past release.
+		const file = serializeOverlayProfile(exported(pickOverlayProfileSettings(saved[style])));
+		show(`profile/${style}`, apply(profiles.parseOverlayProfileImport(file).settings));
+		show(`link/${style}`, openLink(link(formerLink, saved[style])));
+		// The same with this one, holding the new setting.
+		const own = profiles.serializeOverlayProfile(
+			exported(profiles.pickOverlayProfileSettings(current[style])),
+		);
+		show(
+			`own-profile/${style}`,
+			apply(profiles.parseOverlayProfileImport(own).settings, normalizeSettings(saved[style])),
+		);
+		show(`own-link/${style}`, openLink(link(buildBrowserSourceUrl, current[style])));
+		for (const part of PARTS) show(`reset/${style}/${part}`, reset(part, current[style]));
+	}
+	delete html.scratch;
+	await Bun.write(
+		process.env.EVAL_OUT ?? "",
+		JSON.stringify({ fields: [...fields, ...partFields], schema: CURRENT_SCHEMA_VERSION, html }),
+	);
+});
