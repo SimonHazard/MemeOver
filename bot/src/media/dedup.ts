@@ -31,3 +31,8 @@ export function shouldDispatch(key: string): boolean {
 	evictOverflow();
 	return true;
 }
+
+/** Releases a key whose broadcast reached nobody, so the same media can be sent again. */
+export function forgetDispatch(key: string): void {
+	seen.delete(key);
+}

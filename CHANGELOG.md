@@ -115,6 +115,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- Bot (1.11.1): `/memeover secret` now says when no overlay is connected instead of announcing that the meme was sent, and the same media can be sent again right away.
 - App/site (1.25.4): on Windows, an automatic update is no longer lost when the PC shuts down with MemeOver still running. Windows stopped the installer, so MemeOver stayed on its old version and downloaded the update again every time. The download is now kept and installed the next time MemeOver starts with Windows: the overlay disappears for about two seconds, once per update. When you open MemeOver yourself, quit it from the tray or use Restart to install the update, as before.
 
 - App/site (1.25.2): on Windows, the overlay no longer takes the keyboard when MemeOver starts, so what you type stays in the application you were using. MemeOver also no longer uses the processor for every mouse move after it starts or after you close its settings.

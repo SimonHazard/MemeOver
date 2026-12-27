@@ -5,9 +5,13 @@ import { t } from "../../i18n";
 import { notConfiguredResponse } from "../connection";
 import { componentsToJson } from "../response-panel";
 
+let recipients = 1;
 const broadcasts: { guild: string; event: MediaEvent }[] = [];
 mock.module("../../server", () => ({
-	broadcastToGuild: (guild: string, event: MediaEvent) => broadcasts.push({ guild, event }),
+	broadcastToGuild: (guild: string, event: MediaEvent) => {
+		broadcasts.push({ guild, event });
+		return recipients;
+	},
 	evictGuild: () => 0,
 }));
 const { guildRegistry } = await import("../../utils/registry");
@@ -40,6 +44,7 @@ function replyText(reply: InteractionReplyOptions) {
 afterEach(() => {
 	guildRegistry.unregister(guild);
 	broadcasts.length = 0;
+	recipients = 1;
 });
 test("secret rejects an unregistered guild", async () => {
 	const input = interaction();
@@ -105,4 +110,17 @@ test("secret deduplication is scoped to the guild", async () => {
 	} finally {
 		guildRegistry.unregister(otherGuild);
 	}
+});
+test("secret says when no overlay is connected and lets the same media be sent again", async () => {
+	guildRegistry.register(guild, channel);
+	const input = interaction();
+	recipients = 0;
+	await handleSecret(input.value, guild);
+	expect(replyText(input.replies[0])).toContain(t("en", "skip.noOverlaysTitle"));
+	expect(replyText(input.replies[0])).not.toContain(t("en", "secret.successTitle"));
+
+	recipients = 1;
+	await handleSecret(input.value, guild);
+	expect(broadcasts).toHaveLength(2);
+	expect(replyText(input.replies[1])).toContain(t("en", "secret.successTitle"));
 });
