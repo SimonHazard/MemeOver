@@ -22,7 +22,15 @@ export interface DiscordLoginProvider {
 	member(guildId: string, accountId: string): Promise<Person | undefined>;
 }
 
-export class DiscordLoginUnavailable extends Data.TaggedError("DiscordLoginUnavailable") {}
+/** Where Discord refused, for the logs. Never a URL, a header or a response body. */
+export interface DiscordRefusal {
+	step: "token" | "account" | "guilds" | "member";
+	status: number;
+}
+
+export class DiscordLoginUnavailable extends Data.TaggedError("DiscordLoginUnavailable")<{
+	refusal?: DiscordRefusal;
+}> {}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -67,7 +75,7 @@ export function createDiscordLoginProvider(
 				signal: AbortSignal.timeout(TIMEOUT_MS),
 			});
 		} catch {
-			throw new DiscordLoginUnavailable();
+			throw new DiscordLoginUnavailable({});
 		}
 	}
 
@@ -75,14 +83,17 @@ export function createDiscordLoginProvider(
 		try {
 			return await response.json();
 		} catch {
-			throw new DiscordLoginUnavailable();
+			throw new DiscordLoginUnavailable({});
 		}
 	}
 
-	async function successfulJson(response: Response): Promise<unknown> {
+	async function successfulJson(
+		response: Response,
+		step: DiscordRefusal["step"],
+	): Promise<unknown> {
 		if (!response.ok) {
 			await response.body?.cancel().catch(() => {});
-			throw new DiscordLoginUnavailable();
+			throw new DiscordLoginUnavailable({ refusal: { step, status: response.status } });
 		}
 		return json(response);
 	}
@@ -112,14 +123,15 @@ export function createDiscordLoginProvider(
 						redirect_uri: config.redirectUri,
 					}),
 				}),
+				"token",
 			);
 			if (!isRecord(token) || typeof token.access_token !== "string" || !token.access_token) {
-				throw new DiscordLoginUnavailable();
+				throw new DiscordLoginUnavailable({});
 			}
 			const headers = { authorization: `Bearer ${token.access_token}` };
 			const [account, guilds] = await Promise.all([
-				fetchDiscord("/users/@me", { headers }).then(successfulJson),
-				fetchDiscord("/users/@me/guilds", { headers }).then(successfulJson),
+				fetchDiscord("/users/@me", { headers }).then((res) => successfulJson(res, "account")),
+				fetchDiscord("/users/@me/guilds", { headers }).then((res) => successfulJson(res, "guilds")),
 			]);
 			if (
 				!isRecord(account) ||
@@ -128,7 +140,7 @@ export function createDiscordLoginProvider(
 				typeof account.username !== "string" ||
 				!Array.isArray(guilds)
 			) {
-				throw new DiscordLoginUnavailable();
+				throw new DiscordLoginUnavailable({});
 			}
 
 			const setupPermissions = PermissionFlagsBits.Administrator | PermissionFlagsBits.ManageGuild;
@@ -148,7 +160,7 @@ export function createDiscordLoginProvider(
 						typeof guild.permissions !== "string" ||
 						!SNOWFLAKE.test(guild.permissions)
 					) {
-						throw new DiscordLoginUnavailable();
+						throw new DiscordLoginUnavailable({});
 					}
 					return {
 						id: guild.id,
@@ -165,20 +177,16 @@ export function createDiscordLoginProvider(
 			if (response.status === 404) {
 				const body = await json(response);
 				if (isRecord(body) && (body.code === 10007 || body.code === 10004)) return undefined;
-				throw new DiscordLoginUnavailable();
+				throw new DiscordLoginUnavailable({});
 			}
-			if (!response.ok) {
-				await response.body?.cancel().catch(() => {});
-				throw new DiscordLoginUnavailable();
-			}
-			const member = await json(response);
+			const member = await successfulJson(response, "member");
 			if (
 				!isRecord(member) ||
 				!isRecord(member.user) ||
 				member.user.id !== accountId ||
 				(member.pending !== undefined && typeof member.pending !== "boolean")
 			) {
-				throw new DiscordLoginUnavailable();
+				throw new DiscordLoginUnavailable({});
 			}
 			return member.pending === true
 				? undefined

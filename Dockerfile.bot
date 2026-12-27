@@ -31,6 +31,6 @@ ENV NODE_ENV=production
 EXPOSE 3001
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost:3001/health || exit 1
+  CMD wget -qO- "http://localhost:${WS_PORT:-3001}/health" || exit 1
 
 CMD ["bun", "run", "bot/src/index.ts"]

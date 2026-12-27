@@ -74,6 +74,12 @@ function refreshPresence(): void {
 	}
 }
 
+/** Discord forgets the status when it opens a new session, even if the text has not changed. */
+export function resendPresence(): void {
+	lastSignature = null;
+	refreshPresence();
+}
+
 export function attachPresenceClient(discordClient: Client): void {
 	client = discordClient;
 	refreshPresence();

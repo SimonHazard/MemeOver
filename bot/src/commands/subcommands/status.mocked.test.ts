@@ -40,6 +40,7 @@ test("status reports an unregistered guild", async () => {
 	expect(blocks).toContain(field("status.registered", t("en", "status.notConfigured")));
 	expect(blocks).toContain(field("common.watching", "—"));
 	expect(blocks).toContain(field("common.botAppSources", "—"));
+	expect(blocks).toContain(field("status.broadcasting", "—"));
 	expect(blocks).toContain(field("status.activeOverlays", "0"));
 });
 test("status reports watched channels, source policy, overlays and pause", async () => {
