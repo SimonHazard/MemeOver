@@ -99,6 +99,10 @@ tests the server, and the checks needing real software stay manual.
 closing the socket. Time is simulated. A test that lets more than 45 s pass on a joined overlay must
 send a `PING`, as a real bot does every 30 s, or the overlay replaces the connection.
 
+`frozen-download.spec.ts` stops the download of a synced video or sound halfway, from a real local
+server. It moves the page's clock instead of waiting: `runFor` fires every check as time passing
+does, and `fastForward` fires each timer once, as a computer waking up does.
+
 `overlay-parity.spec.ts` opens the real `overlay.html` and `browser-source.html`, sends both the same
 message with the same display settings, and compares their stylesheets, boxes and every computed
 property. At different viewport sizes, it checks that every box and font size keeps the desktop's

@@ -1,5 +1,5 @@
 import type React from "react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
 	buildTextPartStyle,
 	defaultPartStyle,
@@ -7,6 +7,8 @@ import {
 	withoutOffsets,
 } from "@/shared/overlay-layout";
 import type { DisplayQueueItem, Settings } from "@/shared/types";
+import { shouldArmDisplayTimer } from "../hooks/media-display-decisions";
+import { useFrozenDownload } from "../hooks/useFrozenDownload";
 import { isVideoBackedGif } from "../media/media-kind";
 import { AudioEqualizer } from "./audio-equalizer";
 import { MediaStage, stageLayout } from "./media-stage";
@@ -61,12 +63,19 @@ export function MediaDisplay({
 }: MediaDisplayProps) {
 	const [sized, setSized] = useState(false);
 	const [ready, setReady] = useState(false);
+	const element = useRef<HTMLMediaElement | null>(null);
+	useFrozenDownload(
+		element,
+		!shouldArmDisplayTimer(item, settings.syncMediaDuration),
+		onMediaError,
+	);
 	const videoBackedGif = item.type === "MEDIA" && isVideoBackedGif(item.media_type, item.media_url);
 	const soundMuted = muted || videoBackedGif || settings.volume === 0;
 	// A live profile change keeps the same player, so metadata will not load again.
 	const volume = videoBackedGif ? 0 : settings.volume / 100;
 	const applyVolume = useCallback(
 		(player: HTMLMediaElement | null) => {
+			element.current = player;
 			if (player) player.volume = volume;
 		},
 		[volume],
