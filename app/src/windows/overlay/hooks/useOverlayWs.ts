@@ -9,6 +9,7 @@ import {
 	showConnectionNotification,
 } from "../components/connection-notifications";
 import { nextReconnectDelay } from "../reconnect-backoff";
+import { connectLimit, SILENCE_LIMIT_MS } from "../socket-limits";
 import { bindSocket, sendClientMessage, setServerFeatures, unbindSocket } from "../ws-client";
 
 import {
@@ -17,6 +18,8 @@ import {
 	newlyConnectedCount,
 } from "./connection-notification";
 import { routeServerMessage } from "./route-server-message";
+
+const WATCHDOG_INTERVAL_MS = 5_000;
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
@@ -220,12 +223,35 @@ export function useOverlayWs(playbackEnabled = true): void {
 		}
 
 		let disposed = false;
+		let deadline = 0;
 
 		const clearReconnect = () => {
 			if (reconnectTimerRef.current !== null) {
 				window.clearTimeout(reconnectTimerRef.current);
 				reconnectTimerRef.current = null;
 			}
+		};
+
+		const scheduleReconnect = () => {
+			clearReconnect();
+			reconnectTimerRef.current = window.setTimeout(
+				connect,
+				nextReconnectDelay(reconnectAttemptRef.current++),
+			);
+		};
+
+		const retire = (ws: WebSocket) => {
+			// A retired socket may close after its replacement has already joined.
+			if (disposed || wsRef.current !== ws) return;
+			void emitIfTauri("ws-features-changed", []);
+			if (pauseTimerRef.current !== null) clearTimeout(pauseTimerRef.current);
+			useAppStore.getState().setGuildPausedUntil(null);
+			unbindSocket(ws);
+			wsRef.current = null;
+
+			if (revokedRef.current !== null) return;
+			onClose();
+			scheduleReconnect();
 		};
 
 		const connect = () => {
@@ -242,47 +268,57 @@ export function useOverlayWs(playbackEnabled = true): void {
 				return;
 			}
 			wsRef.current = ws;
+			deadline = Date.now() + connectLimit(reconnectAttemptRef.current);
 			bindSocket(ws);
 			setWsStatus("connecting");
 			void emitIfTauri("ws-status-changed", "connecting");
 
 			ws.addEventListener("open", () => {
-				if (!disposed) onOpen();
+				if (disposed || wsRef.current !== ws) return;
+				deadline = Date.now() + SILENCE_LIMIT_MS;
+				onOpen();
 			});
 
 			ws.addEventListener("message", (event) => {
-				if (!disposed) onMessage(event as MessageEvent<string>);
+				if (disposed || wsRef.current !== ws) return;
+				deadline = Date.now() + SILENCE_LIMIT_MS;
+				onMessage(event as MessageEvent<string>);
 			});
 
 			ws.addEventListener("error", () => {
-				if (disposed) return;
+				if (disposed || wsRef.current !== ws) return;
 				onError();
 				ws.close();
 			});
 
-			ws.addEventListener("close", () => {
-				// A retired socket may close after its replacement has already joined.
-				if (disposed || wsRef.current !== ws) return;
-				void emitIfTauri("ws-features-changed", []);
-				if (pauseTimerRef.current !== null) clearTimeout(pauseTimerRef.current);
-				useAppStore.getState().setGuildPausedUntil(null);
-				unbindSocket(ws);
-				if (wsRef.current === ws) {
-					wsRef.current = null;
-				}
-
-				if (revokedRef.current !== null) return;
-				onClose();
-				reconnectTimerRef.current = window.setTimeout(
-					connect,
-					nextReconnectDelay(reconnectAttemptRef.current++),
-				);
-			});
+			ws.addEventListener("close", () => retire(ws));
 		};
+
+		// When the network path dies, browsers report it minutes later or never. Comparing clock times
+		// lets a computer waking from sleep notice at the next tick.
+		const watchdog = window.setInterval(() => {
+			const ws = wsRef.current;
+			if (ws === null || Date.now() < deadline) return;
+			if (ws.readyState === WebSocket.CONNECTING) onError();
+			retire(ws);
+			ws.close();
+		}, WATCHDOG_INTERVAL_MS);
+
+		// Restart the backoff when the computer gets its network back. The first delay still applies,
+		// so an unstable network never retries faster than once a second.
+		const onOnline = () => {
+			const waitingLonger = reconnectTimerRef.current !== null && reconnectAttemptRef.current > 1;
+			if (!waitingLonger) return;
+			reconnectAttemptRef.current = 0;
+			scheduleReconnect();
+		};
+		window.addEventListener("online", onOnline);
 
 		connect();
 
 		return () => {
+			window.clearInterval(watchdog);
+			window.removeEventListener("online", onOnline);
 			reconnectAttemptRef.current = 0;
 			connectionsRef.current = INITIAL_CONNECTION_TRACKER;
 			dismissConnectionNotification();
