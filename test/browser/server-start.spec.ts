@@ -82,8 +82,7 @@ test("a repair after a restart keeps the installed port and address, then sends 
 	}, saved);
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: fr.tabs.server, exact: true }).click();
-	const field = (label: string) =>
-		page.getByText(label, { exact: true }).locator("..").getByRole("textbox");
+	const field = (label: string) => page.getByRole("textbox", { name: label, exact: true });
 	const port = field(fr.server.fields.port);
 	const repair = page.getByRole("button", { name: fr.server.install.repair, exact: true });
 	const sent = () =>
@@ -112,4 +111,51 @@ test("a repair after a restart keeps the installed port and address, then sends 
 			),
 		)
 		.toBe("ws://localhost:4000/ws");
+});
+
+test("the server fields are named and the folder can be emptied", async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: fr.tabs.server, exact: true }).click();
+	for (const label of ["clientId", "botToken", "installDir", "port", "publicWs", "setupCode"])
+		await expect(
+			page.getByLabel(fr.server.fields[label as keyof typeof fr.server.fields], { exact: true }),
+		).toHaveCount(1);
+	for (const name of [fr.server.config.detectIp, fr.server.config.chooseFolder])
+		await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+
+	const folder = page.getByLabel(fr.server.fields.installDir, { exact: true });
+	await expect(folder).toHaveValue("/test/server");
+	await folder.press("ControlOrMeta+a");
+	await folder.press("Delete");
+	await expect(folder).toHaveValue("");
+	await folder.pressSequentially("/srv");
+	await expect(folder).toHaveValue("/srv");
+});
+
+test("a local connection that cannot be saved is reported", async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: fr.tabs.server, exact: true }).click();
+	await page
+		.getByLabel(fr.server.fields.setupCode, { exact: true })
+		.fill("memeover://setup?guild_id=123456789012345678&token=synthetic-guild-token");
+	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
+	await page.getByRole("button", { name: fr.server.connect.apply, exact: true }).click();
+	await expect(page.getByText(fr.toast.settingsError, { exact: true })).toBeVisible();
+});
+
+test("nothing is reported missing before the server check has answered", async ({ page }) => {
+	await page.addInitScript(() => {
+		localStorage.setItem("lang", "fr");
+		localStorage.setItem("test-server-status-pending", "1");
+	});
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: fr.tabs.server, exact: true }).click();
+	await expect(
+		page.getByRole("heading", { name: fr.server.install.title, exact: true }),
+	).toBeVisible();
+	await expect(page.getByText(fr.server.install.gitMissing, { exact: true })).toHaveCount(0);
+	await expect(page.getByText(fr.server.status.missing)).toHaveCount(0);
+	await expect(page.getByText(fr.server.status.notInstalled, { exact: true })).toHaveCount(0);
 });

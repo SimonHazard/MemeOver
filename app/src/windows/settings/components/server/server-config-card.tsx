@@ -39,41 +39,49 @@ export function ServerConfigCard({
 				</div>
 				<Separator />
 				<FieldShell label={t("server.fields.installDir")}>
-					<div className="flex gap-2">
-						<Input
-							value={installDir}
-							onChange={(event) => onInstallDirChange(event.target.value)}
-						/>
-						<Button
-							type="button"
-							variant="outline"
-							aria-label={t("server.fields.installDir")}
-							onClick={onChooseInstallDir}
-						>
-							<FolderOpen className="size-4" aria-hidden="true" />
-						</Button>
-					</div>
-				</FieldShell>
-				<div className="grid gap-3 md:grid-cols-[140px_minmax(0,1fr)]">
-					<FieldShell label={t("server.fields.port")}>
-						<Input value={port} onChange={(event) => onPortChange(event.target.value)} />
-					</FieldShell>
-					<FieldShell label={t("server.fields.publicWs")}>
+					{(id) => (
 						<div className="flex gap-2">
 							<Input
-								value={publicWsUrl}
-								onChange={(event) => onPublicWsUrlChange(event.target.value)}
+								id={id}
+								value={installDir}
+								onChange={(event) => onInstallDirChange(event.target.value)}
 							/>
 							<Button
 								type="button"
 								variant="outline"
-								aria-label={t("server.toast.ipDetected")}
-								disabled={detectIpPending}
-								onClick={onDetectIp}
+								aria-label={t("server.config.chooseFolder")}
+								onClick={onChooseInstallDir}
 							>
-								<Globe2 className="size-4" aria-hidden="true" />
+								<FolderOpen className="size-4" aria-hidden="true" />
 							</Button>
 						</div>
+					)}
+				</FieldShell>
+				<div className="grid gap-3 md:grid-cols-[140px_minmax(0,1fr)]">
+					<FieldShell label={t("server.fields.port")}>
+						{(id) => (
+							<Input id={id} value={port} onChange={(event) => onPortChange(event.target.value)} />
+						)}
+					</FieldShell>
+					<FieldShell label={t("server.fields.publicWs")}>
+						{(id) => (
+							<div className="flex gap-2">
+								<Input
+									id={id}
+									value={publicWsUrl}
+									onChange={(event) => onPublicWsUrlChange(event.target.value)}
+								/>
+								<Button
+									type="button"
+									variant="outline"
+									aria-label={t("server.config.detectIp")}
+									disabled={detectIpPending}
+									onClick={onDetectIp}
+								>
+									<Globe2 className="size-4" aria-hidden="true" />
+								</Button>
+							</div>
+						)}
 					</FieldShell>
 				</div>
 				<Alert>
