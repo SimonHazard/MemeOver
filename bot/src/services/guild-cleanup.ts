@@ -14,7 +14,7 @@ const CLEANUP_CHECK_INTERVAL_MS = 60 * 60 * 1000;
 const CLEANUP_STARTUP_DELAY_MS = 5 * 60 * 1000;
 const CLEANUP_THRESHOLD_MS = 48 * 60 * 60 * 1000;
 
-type CleanupReason = "inactive_48h" | "single_unique_client";
+type CleanupReason = "inactive_48h";
 
 interface SendableTextChannel {
 	readonly id: string;
@@ -96,14 +96,6 @@ export function cleanupReason(
 
 	if (activeClients === 0 && now - inactiveSince >= CLEANUP_THRESHOLD_MS) {
 		return "inactive_48h";
-	}
-
-	if (
-		activeClients === 0 &&
-		now - cfg.registered_at >= CLEANUP_THRESHOLD_MS &&
-		cfg.unique_client_ids.length <= 1
-	) {
-		return "single_unique_client";
 	}
 
 	return null;

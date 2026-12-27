@@ -301,17 +301,11 @@ test("duplicate ready starts one pass after five minutes then waits exactly one 
 	}
 });
 
-test("a restart spares a single-client guild whose overlay rejoins before the first pass", async () => {
+test("a restart spares a guild whose overlay rejoins before the first pass", async () => {
 	const f = fixture();
 	const wsId = `${f.guildId}-overlay`;
-	const clock = spyOn(Date, "now").mockReturnValue(EPOCH - 49 * HOUR);
 	try {
-		guildRegistry.register(f.guildId, null);
-		guildRegistry.recordClientActivity(f.guildId, "only");
-	} finally {
-		clock.mockRestore();
-	}
-	try {
+		f.register();
 		await f.prepare();
 		f.runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.start(unavailable)));
 		await f.adjust(0);

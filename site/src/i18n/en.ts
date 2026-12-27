@@ -202,7 +202,7 @@ export const en = {
 			{
 				question: "Are there limits?",
 				answer:
-					"Captions and text are cut at 140 characters. At most 10 reactions per second per server reach the overlays. The hosted bot unregisters a server only when no overlay is connected and either there has been no overlay activity for 48 hours, or the configuration is at least 48 hours old and at most one app installation has ever connected. Run /memeover setup again to reconfigure it.",
+					"Captions and text are cut at 140 characters. At most 10 reactions per second per server reach the overlays. The hosted bot unregisters a server only when no overlay is connected and there has been no overlay activity for 48 hours. Run /memeover setup again to reconfigure it.",
 			},
 			{
 				question: "Is MemeOver built with AI?",
