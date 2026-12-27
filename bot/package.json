@@ -1,6 +1,6 @@
 {
 	"name": "@memeover/bot",
-	"version": "1.8.13",
+	"version": "1.8.14",
 	"engines": {
 		"bun": ">=1.4.5"
 	},

@@ -4,6 +4,7 @@ import { Layer, ManagedRuntime, Redacted } from "effect";
 import { TestClock } from "effect/testing";
 import pino from "pino";
 import { Heartbeats } from "./services/heartbeats";
+import { notices } from "./test-utils/overlay-notices";
 import { connect, joinGuild, startServer, type TestClient } from "./test-utils/ws-harness";
 
 mock.module("./utils/config", () => ({
@@ -60,6 +61,24 @@ async function joined() {
 	});
 	expect(await c.next()).toMatchObject({ type: "MEMBER_COUNT_UPDATE", count: 1 });
 	return c;
+}
+/** Live list of the member counts a socket receives, in order. */
+function countsReceived(c: TestClient): number[] {
+	const counts: number[] = [];
+	c.socket.addEventListener("message", (event) => {
+		const message = JSON.parse(String(event.data));
+		if (message.type === "MEMBER_COUNT_UPDATE") counts.push(message.count);
+	});
+	return counts;
+}
+/** Waits until every list ends with `count` and one more window has passed without a change. */
+async function waitForCount(received: number[][], count: number) {
+	const deadline = Date.now() + 3000;
+	while (received.some((counts) => counts[counts.length - 1] !== count)) {
+		if (Date.now() > deadline) throw new Error(`Counts never settled: ${JSON.stringify(received)}`);
+		await Bun.sleep(10);
+	}
+	await Bun.sleep(300);
 }
 test("health", async () => {
 	const response = await fetch(`${server.baseUrl}/health`);
@@ -276,9 +295,8 @@ test("a reconnecting install keeps the member count while its stale socket linge
 	for (const socket of [stale, replacement]) {
 		socket.send({ type: "JOIN", guild_id: guildId, token, client_id: install });
 		expect(await socket.next((m) => m.type === "JOIN_ACK")).toMatchObject({ success: true });
+		expect(await first.next((m) => m.type === "MEMBER_COUNT_UPDATE")).toMatchObject({ count: 2 });
 	}
-	expect(await first.next((m) => m.type === "MEMBER_COUNT_UPDATE")).toMatchObject({ count: 2 });
-	expect(await first.next((m) => m.type === "MEMBER_COUNT_UPDATE")).toMatchObject({ count: 2 });
 	stale.close();
 	await stale.closed;
 	expect(await first.next((m) => m.type === "MEMBER_COUNT_UPDATE")).toMatchObject({ count: 2 });
@@ -290,6 +308,36 @@ test("an unknown message type fails validation", async () => {
 	const c = await client();
 	c.send({ type: "NOPE" });
 	expect(await c.next()).toMatchObject({ type: "ERROR", code: "VALIDATION_ERROR" });
+});
+test("a burst of joins sends each overlay a few counts, not one per join", async () => {
+	const sockets = await Promise.all(Array.from({ length: 20 }, client));
+	const received = sockets.map(countsReceived);
+	await Promise.all(sockets.map((socket) => joinGuild(socket, guildId, token)));
+	await waitForCount(received, 20);
+	// One count per join would be 1 + 2 + … + 20 = 210. The burst may straddle two windows.
+	expect(received.flat().length).toBeLessThanOrEqual(60);
+});
+test("an arrival during the same window as a departure is still announced, only to others", async () => {
+	const staying = await client();
+	const leaving = await client();
+	const received = [staying, leaving].map(countsReceived);
+	for (const socket of [staying, leaving]) await joinGuild(socket, guildId, token);
+	await waitForCount(received, 2);
+	received[0].length = 0;
+
+	const passing = await client();
+	await joinGuild(passing, guildId, token);
+	const newcomer = await client();
+	const newcomerCounts = countsReceived(newcomer);
+	leaving.close();
+	passing.close();
+	await Promise.all([leaving.closed, passing.closed]);
+	await joinGuild(newcomer, guildId, token);
+	await waitForCount([received[0], newcomerCounts], 2);
+
+	// Both arrivals: the visitor who left again, then the newcomer.
+	expect(notices([2, ...received[0]]).reduce((sum, n) => sum + n, 0)).toBe(2);
+	expect(notices(newcomerCounts)).toEqual([]);
 });
 test("six messages exceed the fixed socket quota", async () => {
 	const c = await client();
@@ -501,6 +549,31 @@ test("rotation evicts immediately and only new credentials can rejoin", async ()
 		expect(await b.next()).toMatchObject({ count: 1 });
 		unjoined.send("not json");
 		expect(await unjoined.next()).toMatchObject({ code: "PARSE_ERROR" });
+	} finally {
+		guildRegistry.unregister(g);
+	}
+});
+test("no count about a revoked guild follows its revocation notice", async () => {
+	const g = "123456789012345682";
+	const multi = await joined();
+	const other = await client();
+	const counts = countsReceived(multi);
+	try {
+		const old = guildRegistry.register(g, null);
+		// The second join leaves a count pending when the guild is evicted.
+		for (const socket of [multi, other]) await joinGuild(socket, g, old);
+		const next = guildRegistry.rotateToken(g);
+		evictGuild(g, "TOKEN_ROTATED", "msg");
+		expect(await multi.next((m) => m.type === "ERROR")).toMatchObject({ code: "TOKEN_ROTATED" });
+		// This socket stays open for its other guild, so a late count would reach it.
+		const countsAtRevocation = counts.length;
+		// A guild rejoined with its new token starts over: revoked overlays must not be counted.
+		const newcomer = await client();
+		const newcomerCounts = countsReceived(newcomer);
+		await joinGuild(newcomer, g, next ?? "");
+		await Bun.sleep(350);
+		expect(counts).toHaveLength(countsAtRevocation);
+		expect(newcomerCounts).toEqual([1]);
 	} finally {
 		guildRegistry.unregister(g);
 	}

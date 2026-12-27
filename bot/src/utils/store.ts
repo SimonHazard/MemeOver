@@ -82,13 +82,13 @@ export const store = {
 	 * Distinct app installs in a guild. A half-open socket awaiting heartbeat eviction and its
 	 * replacement count once; legacy clients without a client_id count per socket.
 	 */
-	getGuildPresenceCount(guildId: string): number {
+	getGuildInstalls(guildId: string): Set<string> {
 		const installs = new Set<string>();
 		for (const wsId of guildRooms.get(guildId) ?? []) {
 			const clientId = clients.get(wsId)?.client_id;
 			installs.add(clientId ? `client:${clientId}` : `ws:${wsId}`);
 		}
-		return installs.size;
+		return installs;
 	},
 
 	isClientInGuild(wsId: string, guildId: string): boolean {

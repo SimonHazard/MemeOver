@@ -3,6 +3,7 @@ import { broadcastToGuild, evictGuild } from "./server";
 import { BackgroundJobs, GuildCleanup, GuildEvictor } from "./services/guild-cleanup";
 import { GuildPauseTimers, PauseBroadcaster, PauseStore } from "./services/guild-pause-timers";
 import { Heartbeats } from "./services/heartbeats";
+import { MemberCounts } from "./services/member-counts";
 import { guildRegistry } from "./utils/registry";
 
 const PauseStoreLive = Layer.succeed(PauseStore, {
@@ -22,6 +23,7 @@ const PauseBroadcasterLive = Layer.succeed(PauseBroadcaster, {
 export const BotLive = Layer.mergeAll(
 	GuildPauseTimers.layer.pipe(Layer.provide(Layer.mergeAll(PauseStoreLive, PauseBroadcasterLive))),
 	Heartbeats.layer,
+	MemberCounts.layer,
 	GuildCleanup.layer.pipe(
 		Layer.provide(
 			Layer.mergeAll(
