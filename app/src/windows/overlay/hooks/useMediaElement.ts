@@ -7,7 +7,12 @@ import {
 	useState,
 } from "react";
 import { useAppStore } from "@/shared/store";
-import { coversDisplay, earlyMediaState, isLoadedForDisplay } from "./media-display-decisions";
+import {
+	coversDisplay,
+	earlyMediaState,
+	freshUrl,
+	isLoadedForDisplay,
+} from "./media-display-decisions";
 
 type MediaElement = HTMLImageElement | HTMLMediaElement;
 
@@ -18,6 +23,19 @@ const WATCH_MS = 250;
 function stopDownload(media: MediaElement) {
 	media.removeAttribute("src");
 	if (media instanceof HTMLMediaElement) media.load();
+}
+
+/** Downloads an image again out of sight, and shows that copy if it completes first. */
+function loadSpare(image: HTMLImageElement) {
+	const spare = new Image();
+	spare.onload = () => {
+		if (!image.complete) image.src = spare.src;
+	};
+	spare.src = freshUrl(image.src);
+	return () => {
+		spare.onload = null;
+		stopDownload(spare);
+	};
 }
 
 /** Follows the element of one item, from a download that can start before its turn until it leaves. */
@@ -42,6 +60,7 @@ export function useMediaElement(
 	},
 ) {
 	const [early] = useState(!active);
+	const loadingSince = useRef(0);
 	const lastDataAt = useRef(0);
 	const onLoading = useEffectEvent((media: MediaElement) => {
 		lastDataAt.current = performance.now();
@@ -66,17 +85,17 @@ export function useMediaElement(
 			onLoading(media);
 		}
 	});
-	const onWatch = useEffectEvent((media: MediaElement, stop: () => void) => {
-		if (useAppStore.getState().localPaused) {
-			lastDataAt.current = performance.now();
-			return;
-		}
-		const state = earlyMediaState(media, performance.now() - lastDataAt.current);
-		if (state === "waiting") return;
-		// It stops being ready once it plays, or for good when the browser refuses.
-		if (state === "ready") return void (media as HTMLMediaElement).play().catch(stop);
-		stop();
-		if (state === "started") return;
+	const stateOnTurn = useEffectEvent((media: MediaElement, shownAt: number) => {
+		const now = performance.now();
+		if (useAppStore.getState().localPaused) lastDataAt.current = now;
+		return earlyMediaState(media, {
+			silentMs: now - lastDataAt.current,
+			earlyMs: shownAt - loadingSince.current,
+			shownMs: now - shownAt,
+			displayMs,
+		});
+	});
+	const giveUp = useEffectEvent((media: MediaElement) => {
 		stopDownload(media);
 		onDead?.();
 	});
@@ -86,7 +105,8 @@ export function useMediaElement(
 		const media = lateImage ?? element.current;
 		if (!media) return;
 		const listener = () => onLoading(media);
-		lastDataAt.current = performance.now();
+		loadingSince.current = performance.now();
+		lastDataAt.current = loadingSince.current;
 		for (const name of LOADING_EVENTS) media.addEventListener(name, listener);
 		return () => {
 			for (const name of LOADING_EVENTS) media.removeEventListener(name, listener);
@@ -97,12 +117,24 @@ export function useMediaElement(
 	useLayoutEffect(() => {
 		const media = lateImage ?? element.current;
 		if (!active || !media) return;
-		onTurn(media);
-		if (!early) return;
-		const watch = () => onWatch(media, stop);
+		if (!early) return onTurn(media);
+		const shownAt = performance.now();
+		let dropSpare: (() => void) | undefined;
+		const stop = () => {
+			clearInterval(timer);
+			dropSpare?.();
+		};
+		const watch = () => {
+			const state = stateOnTurn(media, shownAt);
+			if (state === "stuck") dropSpare ??= loadSpare(media as HTMLImageElement);
+			// It stops being ready once it plays, or for good when the browser refuses.
+			else if (state === "ready") void (media as HTMLMediaElement).play().catch(stop);
+			else if (state !== "waiting") stop();
+			if (state === "dead") giveUp(media);
+			return state;
+		};
 		const timer = setInterval(watch, WATCH_MS);
-		const stop = () => clearInterval(timer);
-		watch();
+		if (watch() !== "dead") onTurn(media);
 		return stop;
 	}, [active, early, element, lateImage]);
 

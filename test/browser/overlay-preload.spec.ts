@@ -22,23 +22,27 @@ const settings = {
 const picture = readFileSync("app/src/windows/settings/assets/preview-sample.png");
 const clip = readFileSync("app/src/shared/editor-samples/clip.mp4");
 
-/** Five seconds of a quiet tone, as an 8-bit mono WAV. */
+/** Five seconds of a quiet tone, as a stereo WAV heavy enough for a player to start on half of it. */
 function tone() {
-	const samples = 8_000 * 5;
-	const file = Buffer.alloc(44 + samples);
+	const samples = 96_000 * 5;
+	const file = Buffer.alloc(44 + samples * 4);
 	file.write("RIFF", 0);
-	file.writeUInt32LE(36 + samples, 4);
+	file.writeUInt32LE(file.length - 8, 4);
 	file.write("WAVEfmt ", 8);
 	file.writeUInt32LE(16, 16);
 	file.writeUInt16LE(1, 20);
-	file.writeUInt16LE(1, 22);
-	file.writeUInt32LE(8_000, 24);
-	file.writeUInt32LE(8_000, 28);
-	file.writeUInt16LE(1, 32);
-	file.writeUInt16LE(8, 34);
+	file.writeUInt16LE(2, 22);
+	file.writeUInt32LE(96_000, 24);
+	file.writeUInt32LE(96_000 * 4, 28);
+	file.writeUInt16LE(4, 32);
+	file.writeUInt16LE(16, 34);
 	file.write("data", 36);
-	file.writeUInt32LE(samples, 40);
-	for (let i = 0; i < samples; i++) file[44 + i] = 128 + Math.round(8 * Math.sin(i / 3));
+	file.writeUInt32LE(samples * 4, 40);
+	for (let i = 0; i < samples; i++) {
+		const level = Math.round(2_000 * Math.sin(i / 36));
+		file.writeInt16LE(level, 44 + i * 4);
+		file.writeInt16LE(level, 46 + i * 4);
+	}
 	return file;
 }
 
@@ -51,7 +55,8 @@ type Kind = keyof typeof files;
 
 /**
  * Serves `/<kind>/<name>`. Until `finish`, a name starting with `slow` stops halfway and one starting
- * with `held` gets no data at all. The first download of one starting with `lost` is never answered.
+ * with `held` gets no data at all. The first download of one starting with `lost` is never answered,
+ * and the first of one starting with `cut` stops halfway for good.
  */
 async function serveMedia() {
 	const requests: string[] = [];
@@ -65,6 +70,12 @@ async function serveMedia() {
 		if (sent) response.write(body.subarray(0, sent));
 		pending.set(name, [...(pending.get(name) ?? []), () => response.end(body.subarray(sent))]);
 	};
+	/** Over half a second: Chrome needs a few progress reports to decide that a player has enough. */
+	const sendHalf = (response: ServerResponse, half: Buffer, sent = 0) => {
+		response.write(half.subarray(sent, sent + half.length / 10));
+		if (sent < half.length && !response.destroyed)
+			setTimeout(sendHalf, 50, response, half, sent + half.length / 10);
+	};
 	const server = createServer((request, response) => {
 		const [, kind, name] = (request.url ?? "").split("?")[0].split("/");
 		// WebKit first asks for two bytes to learn the size of a player's file.
@@ -75,8 +86,8 @@ async function serveMedia() {
 			if (!response.writableFinished) abandoned.push(name);
 		});
 		if (name.startsWith("missing")) return response.writeHead(404).end();
-		if (name.startsWith("lost") && !probing && requests.filter((r) => r === name).length === 1)
-			return;
+		const first = !probing && requests.filter((asked) => asked === name).length === 1;
+		if (first && name.startsWith("lost")) return;
 		const { type, body } = files[kind as Kind];
 		const start = Number(range?.[1] ?? 0);
 		const end = range?.[2] ? Number(range[2]) : body.length - 1;
@@ -88,6 +99,8 @@ async function serveMedia() {
 			...(range ? { "Content-Range": `bytes ${start}-${end}/${body.length}` } : {}),
 		});
 		if (probing) response.end(body.subarray(start, end + 1));
+		else if (first && name.startsWith("cut"))
+			sendHalf(response, body.subarray(start, body.length / 2));
 		else send(response, name, body.subarray(start, end + 1));
 	});
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -182,6 +195,8 @@ for (const kind of ["image", "video", "audio"] as const) {
 		await expect.poll(() => isLoaded(page, "second")).toBe(true);
 		// It holds enough for its turn: Chrome downloads no more of a long video.
 		if (kind !== "image") await expect(second).toHaveJSProperty("preload", "metadata");
+		// The overlay starts by itself any slow player that has this attribute.
+		await expect(second).not.toHaveAttribute("autoplay");
 		await expect(page.getByText("From second")).toBeHidden();
 		await expect(page.getByText("From slow-first")).toBeVisible();
 
@@ -214,6 +229,20 @@ for (const kind of ["image", "video", "audio"] as const) {
 	});
 }
 
+test("quick skips load and show only the media they leave", async ({ page }) => {
+	const send = await openOverlay(page);
+	for (const name of ["first", "skipped-loading", "skipped", "shown", "last"]) send("image", name);
+	await expect.poll(() => isLoaded(page, "skipped-loading")).toBe(true);
+	await page.evaluate(() => {
+		for (let press = 0; press < 3; press++)
+			(window as unknown as DesktopStubWindow).desktopEmit("skip-current");
+	});
+	const shown = mediaNamed(page, "shown");
+	await expect(shown).toBeVisible();
+	await expect.poll(() => isLoaded(page, "last")).toBe(true);
+	expect(server.requests).toEqual(["first", "skipped-loading", "shown", "last"]);
+});
+
 for (const kind of ["video", "audio"] as const) {
 	test(`the next ${kind} plays when a pause came while it was loading`, async ({ page }) => {
 		const send = await openOverlay(page);
@@ -236,21 +265,33 @@ for (const kind of ["video", "audio"] as const) {
 	});
 }
 
-for (const kind of ["image", "video"] as const) {
-	test(`the next ${kind} loads again on its turn when its early download got no answer`, async ({
-		page,
-	}) => {
-		const send = await openOverlay(page);
-		await emit(page, "settings-changed", { ...settings, desktopOverlayMuted: true });
-		send("image", "first");
-		send(kind, "lost");
-		await expect.poll(() => server.requests).toContain("lost");
-		await emit(page, "skip-current");
-		await expect.poll(() => isLoaded(page, "lost")).toBe(true);
-		await expect(page.getByText("From lost")).toBeVisible();
-		if (kind === "video") await expect.poll(() => currentTime(page, "lost")).toBeGreaterThan(0);
-		expect(server.requests.filter((name) => name === "lost")).toHaveLength(2);
-	});
+for (const [name, problem, kinds] of [
+	["lost", "got no answer", ["image", "video"]],
+	["cut", "stopped halfway", ["image", "audio"]],
+] as const) {
+	for (const kind of kinds) {
+		test(`the next ${kind} loads again on its turn when its early download ${problem}`, async ({
+			page,
+		}) => {
+			const send = await openOverlay(page);
+			// Its download has been silent long enough when its turn comes.
+			await emit(page, "settings-changed", { ...settings, duration: 3, desktopOverlayMuted: true });
+			send("image", "first");
+			send(kind, name);
+			// WebKit on Mac asks for the missing part of a player's file by itself, whenever it likes.
+			await expect.poll(() => server.requests).toContain(name);
+			await expect(page.getByText("From first")).toHaveCount(1);
+			await expect(page.getByText("From first")).toHaveCount(0);
+			await expect.poll(() => isLoaded(page, name)).toBe(true);
+			await expect(page.getByText(`From ${name}`)).toBeVisible();
+			if (kind !== "image") await expect.poll(() => currentTime(page, name)).toBeGreaterThan(0);
+			if (kind !== "audio") return expect(server.requests).toEqual(["first", name, name]);
+			// Enough for its three seconds.
+			const bufferedTo = (player: HTMLMediaElement) =>
+				player.buffered.length && player.buffered.end(player.buffered.length - 1);
+			await expect.poll(() => mediaNamed(page, name).evaluate(bufferedTo)).toBeGreaterThan(3);
+		});
+	}
 }
 
 test("the next video has nothing left to download on its turn after its sound is switched", async ({

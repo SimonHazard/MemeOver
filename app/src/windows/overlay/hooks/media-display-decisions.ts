@@ -93,25 +93,41 @@ export function isLoadedForDisplay(media: LoadingMedia, displayMs: number): bool
 }
 type EarlyMedia =
 	| Pick<HTMLImageElement, "complete" | "naturalHeight">
-	| Pick<HTMLMediaElement, "currentTime" | "paused" | "readyState">;
+	| Pick<
+			HTMLMediaElement,
+			"currentTime" | "paused" | "readyState" | "networkState" | "buffered" | "duration"
+	  >;
 /** Silence after which a download is given up, as long as the wait for a media that never starts. */
 export const DEAD_DOWNLOAD_MS = MEDIA_SAFETY_DELAY_MS;
 /**
- * How a media that loaded before its turn is doing once on screen. `ready`: it should be playing.
+ * How a media that loaded before its turn is doing once on screen.
+ * `ready`: it should be playing.
  * `dead`: a new download, as if it had never been tried, has better chances.
+ * `stuck`: maybe. Nothing tells an image that stopped halfway from a slow one, so the two have to
+ * share the connection. Half of it from there on still beats, all along its time on screen, a
+ * download that would have begun on its turn.
  */
 export function earlyMediaState(
 	media: EarlyMedia,
-	silentMs: number,
-): "started" | "ready" | "waiting" | "dead" {
+	{
+		silentMs,
+		earlyMs,
+		shownMs,
+		displayMs,
+	}: { silentMs: number; earlyMs: number; shownMs: number; displayMs: number },
+): "started" | "ready" | "waiting" | "stuck" | "dead" {
+	const silent = silentMs >= DEAD_DOWNLOAD_MS;
 	if ("complete" in media) {
-		// Nothing tells whether an image still progresses between its header and its end.
-		if (media.complete || media.naturalHeight > 0) return "started";
+		if (media.complete) return "started";
+		if (media.naturalHeight > 0)
+			return 2 * earlyMs + shownMs >= MEDIA_SAFETY_DELAY_MS + displayMs ? "stuck" : "waiting";
 	} else {
 		if (media.currentTime > 0) return "started";
+		// NETWORK_LOADING: the browser wants more and gets nothing. It would freeze midway.
+		if (silent && media.networkState === 2 && !coversDisplay(media, displayMs)) return "dead";
 		if (media.paused && media.readyState === 4) return "ready";
 	}
-	return silentMs < DEAD_DOWNLOAD_MS ? "waiting" : "dead";
+	return silent ? "dead" : "waiting";
 }
 /**
  * The same file at an address the browser has not met. WebKit cannot cancel an image, and hands its

@@ -10,6 +10,7 @@ import {
 	freshUrl,
 	isLoadedForDisplay,
 	itemToPreload,
+	MEDIA_SAFETY_DELAY_MS,
 	SYNCED_MEDIA_MAX_MS,
 	safetyDelayMs,
 	shouldArmDisplayTimer,
@@ -154,20 +155,46 @@ test("a waiting player holds enough once its whole display time is buffered", ()
 	expect(coversDisplay(video(6), SYNCED_MEDIA_MAX_MS)).toBe(false);
 	expect(coversDisplay(video(6, Number.NaN), 6_000)).toBe(false);
 });
-test("a media loaded early starts on its turn, or loads again once its download is silent", () => {
-	const silent = DEAD_DOWNLOAD_MS;
+const waited = { silentMs: DEAD_DOWNLOAD_MS, earlyMs: 6_000, shownMs: 0, displayMs: 6_000 };
+const waitedLess = { ...waited, silentMs: DEAD_DOWNLOAD_MS - 1 };
+test("an image that loaded early gets a second download only if that cannot delay it", () => {
 	const image = { complete: false, naturalHeight: 0 };
-	expect(earlyMediaState({ ...image, complete: true }, silent)).toBe("started");
-	// Part of it is on screen, and nothing tells whether the rest still comes.
-	expect(earlyMediaState({ ...image, naturalHeight: 9 }, silent)).toBe("started");
-	expect(earlyMediaState(image, silent - 1)).toBe("waiting");
-	expect(earlyMediaState(image, silent)).toBe("dead");
-	const video = { currentTime: 0, paused: true, readyState: 4 };
-	expect(earlyMediaState(video, silent)).toBe("ready");
-	expect(earlyMediaState({ ...video, paused: false, currentTime: 0.1 }, silent)).toBe("started");
-	expect(earlyMediaState({ ...video, readyState: 2 }, silent - 1)).toBe("waiting");
-	expect(earlyMediaState({ ...video, readyState: 2 }, silent)).toBe("dead");
-	expect(earlyMediaState({ ...video, paused: false, readyState: 0 }, silent)).toBe("dead");
+	expect(earlyMediaState({ ...image, complete: true }, waited)).toBe("started");
+	expect(earlyMediaState(image, waitedLess)).toBe("waiting");
+	expect(earlyMediaState(image, waited)).toBe("dead");
+
+	const partial = { complete: false, naturalHeight: 9 };
+	const slot = MEDIA_SAFETY_DELAY_MS + waited.displayMs;
+	expect(earlyMediaState(partial, waited)).toBe("stuck");
+	expect(earlyMediaState(partial, { ...waited, earlyMs: slot / 2 })).toBe("stuck");
+	expect(earlyMediaState(partial, { ...waited, earlyMs: slot / 2 - 1 })).toBe("waiting");
+	// The rest of a healthy one, on half the connection from the second download on, against the
+	// whole file from its turn on.
+	for (let earlyMs = 0; earlyMs <= slot; earlyMs += 500) {
+		let shownMs = 0;
+		while (earlyMediaState(partial, { ...waited, earlyMs, shownMs }) === "waiting") shownMs += 250;
+		expect(earlyMs + shownMs + (slot - shownMs) / 2).toBeGreaterThanOrEqual(slot);
+	}
+});
+test("a player that loaded early starts on its turn, unless its download stopped", () => {
+	const video = {
+		currentTime: 0,
+		paused: true,
+		readyState: 4,
+		networkState: 2,
+		duration: 30,
+		buffered: { length: 1, start: () => 0, end: () => 3 },
+	};
+	expect(earlyMediaState(video, waitedLess)).toBe("ready");
+	expect(earlyMediaState({ ...video, paused: false, currentTime: 0.1 }, waited)).toBe("started");
+	expect(earlyMediaState({ ...video, readyState: 2 }, waitedLess)).toBe("waiting");
+	expect(earlyMediaState({ ...video, readyState: 2 }, waited)).toBe("dead");
+	expect(earlyMediaState({ ...video, paused: false, readyState: 0 }, waited)).toBe("dead");
+	// Three seconds of a longer time on screen: it would freeze there.
+	expect(earlyMediaState(video, waited)).toBe("dead");
+	expect(earlyMediaState(video, { ...waited, displayMs: 3_000 })).toBe("ready");
+	// The browser stopped by itself.
+	expect(earlyMediaState({ ...video, networkState: 1 }, waited)).toBe("ready");
 });
 test("a download that starts over keeps the signature of its link", () => {
 	expect(freshUrl("https://a.test/b.png")).toBe("https://a.test/b.png?");
