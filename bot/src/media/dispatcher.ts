@@ -190,6 +190,8 @@ export function dispatchMedia(
 			...authorInfo,
 			media_url: item.url,
 			media_type: item.media_type,
+			width: item.width,
+			height: item.height,
 			text,
 			timestamp: Date.now(),
 			...sourceField(source),

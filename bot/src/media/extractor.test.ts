@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Message } from "discord.js";
+import { AttachmentFlags, AttachmentFlagsBitField, type Message } from "discord.js";
+import { config } from "../utils/config";
 import { ALLOWED_MEDIA_HOSTS } from "./allowlist";
 import {
 	CAPTION_MAX_LENGTH,
@@ -166,6 +167,55 @@ test("Lottie stickers are skipped, the overlay cannot play them", () => {
 });
 test("caption truncates at 140 plus ellipsis", () =>
 	expect(extractText(makeMessage({ content: "a".repeat(141) }))).toBe(`${"a".repeat(140)}…`));
+
+describe("dimensions of heavy still images", () => {
+	const extracted = (patch: object) => {
+		const message = makeMessage({});
+		message.attachments = new Map([
+			[
+				"a",
+				{
+					url: "https://cdn.discordapp.com/attachments/1/2/file",
+					contentType: "image/png",
+					width: 2559,
+					height: 1439,
+					size: 9_744_450,
+					flags: new AttachmentFlagsBitField(),
+					...patch,
+				},
+			],
+		]) as unknown as Message["attachments"];
+		return extractMedia(message)[0];
+	};
+
+	test("PNG and JPEG attachments keep them", () => {
+		for (const contentType of ["image/png", "image/jpeg"]) {
+			expect(extracted({ contentType })).toMatchObject({ width: 2559, height: 1439 });
+		}
+	});
+
+	for (const [name, patch] of Object.entries({
+		"a light image": { size: 400_000 },
+		"an animated image": { flags: new AttachmentFlagsBitField(AttachmentFlags.IsAnimated) },
+		"a WebP, which may be animated": { contentType: "image/webp" },
+		"a GIF": { contentType: "image/gif" },
+		"a video": { contentType: "video/mp4" },
+		"an image Discord did not measure": { width: null, height: null },
+	})) {
+		test(`${name} has none`, () => {
+			expect(Object.keys(extracted(patch) ?? {})).toEqual(["url", "media_type"]);
+		});
+	}
+
+	test("the operator can stop sending them to every overlay", () => {
+		config.resizedImages = false;
+		try {
+			expect(Object.keys(extracted({}) ?? {})).toEqual(["url", "media_type"]);
+		} finally {
+			config.resizedImages = true;
+		}
+	});
+});
 
 describe("shared caption and attachment helpers", () => {
 	test("attachment MIME takes priority, absent MIME falls back to URL", () => {

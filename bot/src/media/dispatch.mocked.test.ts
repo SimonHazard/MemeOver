@@ -159,6 +159,21 @@ describe("bot/app source dispatch gates", () => {
 		});
 	});
 
+	test("broadcasts the dimensions of a heavy image next to its original URL", () => {
+		const url = "https://cdn.discordapp.com/attachments/guild/heavy.png";
+		const heavy = {
+			contentType: "image/png",
+			url,
+			width: 2559,
+			height: 1439,
+			size: 9_744_450,
+			flags: { has: () => false },
+		};
+		dispatchMedia(makeMessage({ attachments: new Map([["attachment-1", heavy]]) }), true);
+
+		expect(broadcasts[0]?.event).toMatchObject({ media_url: url, width: 2559, height: 1439 });
+	});
+
 	test("broadcasts user messages without source metadata even when bot/app sources are muted", () => {
 		dispatchMedia(makeMessage(), true);
 

@@ -69,6 +69,9 @@ const MediaEventSchema = z.object({
 	author_avatar_url: z.string(),
 	media_url: z.string(),
 	media_type: MediaTypeSchema,
+	/** Pixel size of a heavy still image, whose player may ask Discord for a smaller copy. */
+	width: z.number().int().positive().optional(),
+	height: z.number().int().positive().optional(),
 	text: z.string().optional(),
 	timestamp: z.number(),
 	source: EventSourceSchema.optional(),

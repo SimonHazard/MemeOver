@@ -33,6 +33,13 @@ for (const msg of [
 	{ type: "MEMBER_COUNT_UPDATE", guild_id: "g", count: 0 },
 ])
 	test(`server ${msg.type}`, () => expect(ServerMessageSchema.safeParse(msg).success).toBe(true));
+test("a player reads media with and without dimensions, and drops fields it does not know", () => {
+	const old = { ...author, type: "MEDIA", media_url: "url", media_type: "image" };
+	const sized = { ...old, width: 2559, height: 1439 };
+	expect(ServerMessageSchema.parse(old)).toEqual(old);
+	// How players released before a new field read it.
+	expect(ServerMessageSchema.parse({ ...sized, future: 1 })).toEqual(sized);
+});
 for (const count of [-1, 1.5])
 	test(`invalid count ${count}`, () =>
 		expect(

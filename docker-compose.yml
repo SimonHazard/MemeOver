@@ -13,6 +13,7 @@
 #   LOGTAIL_TOKEN      — token Logtail pour les logs structurés
 #   METRICS_TOKEN      — bearer token pour protéger GET /metrics
 #   GIF_VIDEO_LOOKUP   — chercher le MP4 plus léger des GIF imgur et GIPHY (défaut : true)
+#   RESIZED_IMAGES     — false : les overlays chargent les images d'origine (défaut : true)
 #   DISCORD_LOGIN_ENABLED        — connexion Discord du bot officiel (défaut : false)
 #   DISCORD_SECRET               — clé secrète OAuth2 de l'application Discord
 #   DISCORD_OAUTH_REDIRECT_URI   — callback HTTPS officiel enregistré dans Discord
@@ -30,6 +31,7 @@ services:
       LOGTAIL_TOKEN: ${LOGTAIL_TOKEN}
       METRICS_TOKEN: ${METRICS_TOKEN}
       GIF_VIDEO_LOOKUP: ${GIF_VIDEO_LOOKUP:-true}
+      RESIZED_IMAGES: ${RESIZED_IMAGES:-true}
       DISCORD_LOGIN_ENABLED: ${DISCORD_LOGIN_ENABLED:-false}
       DISCORD_OAUTH_CLIENT_SECRET: ${DISCORD_SECRET:-}
       DISCORD_OAUTH_REDIRECT_URI: ${DISCORD_OAUTH_REDIRECT_URI:-}

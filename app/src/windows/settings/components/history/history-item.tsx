@@ -18,6 +18,7 @@ import { formatDate, formatTime } from "@/shared/helpers";
 import type { HistoryItem } from "@/shared/history";
 import { ANONYMOUS_AUTHOR_ID, canMuteAuthor } from "@/shared/muted-authors";
 import { InlineText } from "@/windows/overlay/components/text-bubble";
+import { imageUrl } from "@/windows/overlay/media/image-url";
 import memoGhost from "../../assets/memo-demo-ghost.svg";
 import memoSound from "../../assets/memo-demo-sound.svg";
 import { OverflowName } from "../overflow-name";
@@ -70,18 +71,22 @@ function MediaTypeBadge({ item }: { item: HistoryItem }) {
 	);
 }
 
-export function HistoryItemImage({ item }: { item: HistoryItem }) {
-	const [failedUrl, setFailedUrl] = useState<string>();
+/** `boxPx`: longest side the image is drawn at. */
+export function HistoryItemImage({ item, boxPx }: { item: HistoryItem; boxPx: number }) {
+	const [failedUrls, setFailedUrls] = useState<string[]>([]);
 	if (item.type !== "MEDIA") return null;
-	if (["image", "gif", "sticker"].includes(item.media_type) && failedUrl !== item.media_url) {
+	const url = [imageUrl(item, boxPx, globalThis.devicePixelRatio), item.media_url].find(
+		(candidate) => !failedUrls.includes(candidate),
+	);
+	if (["image", "gif", "sticker"].includes(item.media_type) && url) {
 		return (
 			<img
-				src={item.media_url}
+				src={url}
 				alt=""
 				loading="lazy"
 				data-media-type={item.media_type}
 				data-anonymous={item.anonymous || undefined}
-				onError={() => setFailedUrl(item.media_url)}
+				onError={() => setFailedUrls([...failedUrls, url])}
 			/>
 		);
 	}
@@ -110,7 +115,7 @@ function HistoryProjection({ item, expired }: { item: HistoryItem; expired: bool
 					<InlineText text={item.text} />
 				</p>
 			) : (
-				<HistoryItemImage item={item} />
+				<HistoryItemImage item={item} boxPx={640} />
 			)}
 		</div>
 	);

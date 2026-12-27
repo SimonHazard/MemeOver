@@ -1,6 +1,7 @@
 import { type MediaType, tryParseUrl } from "@memeover/shared";
-import type { Message, PartialMessage } from "discord.js";
-import { StickerFormatType } from "discord.js";
+import type { Attachment, Message, PartialMessage } from "discord.js";
+import { AttachmentFlags, StickerFormatType } from "discord.js";
+import { config } from "../utils/config";
 import { isAllowedAndFresh, isCdnUrlExpired } from "./allowlist";
 import type { ExtractedMedia } from "./types";
 
@@ -104,6 +105,17 @@ export function extractContentUrlMedia(url: string, now?: number): ExtractedMedi
 	return { url, media_type };
 }
 
+/** Below this, the original arrives about as fast as a copy Discord has to resize first. */
+const MIN_RESIZED_BYTES = 512_000;
+
+/** The dimensions a player needs to ask Discord for a smaller copy of a heavy still image. */
+function resizableSize(attachment: Attachment): Pick<ExtractedMedia, "width" | "height"> {
+	const { contentType, flags, height, size, width } = attachment;
+	if (!config.resizedImages || !width || !height || size < MIN_RESIZED_BYTES) return {};
+	if (contentType !== "image/png" && contentType !== "image/jpeg") return {};
+	return flags.has(AttachmentFlags.IsAnimated) ? {} : { width, height };
+}
+
 /**
  * Extract all media items (images, GIFs, videos, audio) from a Discord message.
  * Checks attachments, embeds, and direct URLs in the message content.
@@ -116,7 +128,7 @@ export function extractMedia(message: Message | PartialMessage, now?: number): E
 		const media_type = detectAttachmentMediaType(attachment.contentType, attachment.url);
 
 		if (media_type) {
-			results.push({ url: attachment.url, media_type });
+			results.push({ url: attachment.url, media_type, ...resizableSize(attachment) });
 		}
 	}
 

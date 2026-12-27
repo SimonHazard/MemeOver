@@ -73,6 +73,7 @@ PUBLIC_WS_URL=wss://bot.memeover.app/ws
 LOGTAIL_TOKEN=
 METRICS_TOKEN=
 GIF_VIDEO_LOOKUP=true
+RESIZED_IMAGES=true
 ```
 
 `PUBLIC_WS_URL` is embedded in setup codes sent by `/memeover setup`,
@@ -83,6 +84,10 @@ When someone posts an imgur or GIPHY GIF link, the bot reads its first 2 KB and 
 that the same site serves. It sends the MP4 when the GIF is over 1 MB, opaque and at least twice as
 heavy, and the GIF in every other case or after half a second. Set `GIF_VIDEO_LOOKUP=false` to turn
 these requests off.
+
+With `RESIZED_IMAGES=true`, the default, overlays load large images as smaller copies made by
+Discord. Discord does not document that service. If it changes, set `RESIZED_IMAGES=false` and
+restart the bot: every connected overlay then loads the original files, without an app update.
 
 ## Production
 

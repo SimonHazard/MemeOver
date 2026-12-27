@@ -100,6 +100,9 @@ message with the same display settings, and compares their stylesheets, boxes an
 property. At different viewport sizes, it checks that every box and font size keeps the desktop's
 proportions. The native side of `overlay.html` is a small stub that only provides the settings.
 
+`overlay-images.spec.ts` answers for Discord's two media hosts. It compares every box with and without
+a resized copy, then refuses, delays or silences the copies. Production mode adds the app's CSP.
+
 `app/test/browser/settings.ts` mounts the actual settings application with Tauri's
 official IPC/event mocks. Stores live only in the browser context's localStorage;
 tests never read or write native settings, launch servers, or contact Discord.

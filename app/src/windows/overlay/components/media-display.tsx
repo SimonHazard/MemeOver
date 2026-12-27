@@ -11,11 +11,11 @@ import { isVideoBackedGif } from "../media/media-kind";
 import { AudioEqualizer } from "./audio-equalizer";
 import { MediaStage, stageLayout } from "./media-stage";
 import { outlineStyle } from "./overlay-author";
+import { OverlayImage } from "./overlay-image";
 import { InlineText, TextDisplay } from "./text-bubble";
 
 // Stickers use fit-box too but capped smaller — Discord sticker assets lose fidelity past ~25vmin.
 const STICKER_MAX_VMIN = 25;
-const SLOW_IMAGE_POLL_MS = 500;
 
 export { isVideoBackedGif } from "../media/media-kind";
 
@@ -72,15 +72,7 @@ export function MediaDisplay({
 		[volume],
 	);
 	// A slow image knows its size long before `load`: show its author and caption meanwhile.
-	const watchSlowImage = useCallback((image: HTMLImageElement | null) => {
-		if (!image) return;
-		const poll = setInterval(() => {
-			if (!image.naturalHeight) return;
-			setSized(true);
-			clearInterval(poll);
-		}, SLOW_IMAGE_POLL_MS);
-		return () => clearInterval(poll);
-	}, []);
+	const showAuthor = useCallback(() => setSized(true), []);
 
 	if (item.type === "TEXT") {
 		const message = {
@@ -184,10 +176,10 @@ export function MediaDisplay({
 					className="block"
 				/>
 			) : (
-				<img
-					ref={watchSlowImage}
-					src={item.media_url}
-					alt=""
+				<OverlayImage
+					item={item}
+					boxVmin={Number.parseFloat(layout.box)}
+					onSized={showAuthor}
 					onLoad={() => {
 						setSized(true);
 						setReady(true);
@@ -195,8 +187,6 @@ export function MediaDisplay({
 					}}
 					onError={onMediaError}
 					style={mediaStyle}
-					className="block"
-					draggable={false}
 				/>
 			)}
 		</MediaStage>

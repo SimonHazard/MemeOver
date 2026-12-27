@@ -29,7 +29,7 @@ function FilmFrame({ item, expired }: { item: HistoryItem; expired: boolean }) {
 				{expired || item.type === "TEXT" ? (
 					<Icon className="size-4" />
 				) : (
-					<HistoryItemImage item={item} />
+					<HistoryItemImage item={item} boxPx={160} />
 				)}
 			</span>
 			<time dateTime={new Date(item.recordedAt).toISOString()}>
