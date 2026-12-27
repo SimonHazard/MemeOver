@@ -11,6 +11,7 @@ import {
 } from "./discord-login/broker";
 import { BotRuntime } from "./runtime";
 import { Heartbeats } from "./services/heartbeats";
+import { MemberCounts } from "./services/member-counts";
 import { config } from "./utils/config";
 import { isDiscordGatewayUsable } from "./utils/discord-gateway";
 import { SERVER_FEATURES } from "./utils/features";
@@ -40,25 +41,8 @@ function delivered(ws: WSConnection, payload: string): boolean {
 	}
 }
 
-/** Sends MEMBER_COUNT_UPDATE to every socket in the guild with the distinct install count. */
 function broadcastMemberCount(guildId: string): void {
-	const memberIds = [...store.getGuildMembers(guildId)];
-	const count = store.getGuildPresenceCount(guildId);
-	const payload = JSON.stringify({
-		type: "MEMBER_COUNT_UPDATE",
-		guild_id: guildId,
-		count,
-	} satisfies ServerMessage);
-
-	for (const wsId of memberIds) {
-		const client = store.getClient(wsId);
-		if (!client) continue;
-		try {
-			client.ws_ref.send(payload);
-		} catch {
-			// Ignore — the close handler will clean up stale sockets
-		}
-	}
+	BotRuntime.runSync(Effect.flatMap(MemberCounts, (counts) => counts.changed(guildId)));
 }
 
 export function broadcastToGuild(guildId: string, event: ServerMessage): number {
@@ -119,6 +103,8 @@ export function evictGuild(
 			}
 		}
 	}
+	// The room is now empty: this drops a pending count instead of sending one.
+	broadcastMemberCount(guildId);
 	log.info(
 		{ ...discordRefLogFields({ guildId }), event: "guild_evicted", code, evicted },
 		"Guild sessions revoked",

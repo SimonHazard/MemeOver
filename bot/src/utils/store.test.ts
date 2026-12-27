@@ -89,11 +89,11 @@ test("presence counts one install per client_id and legacy sockets individually"
 	store.setClientId(other, "install-b");
 	store.setClientId(legacy, undefined);
 	expect(store.getGuildMembers(guild).size).toBe(4);
-	expect(store.getGuildPresenceCount(guild)).toBe(3);
+	expect(store.getGuildInstalls(guild).size).toBe(3);
 	store.removeClient(stale);
-	expect(store.getGuildPresenceCount(guild)).toBe(3);
+	expect(store.getGuildInstalls(guild).size).toBe(3);
 	store.removeClient(replacement);
-	expect(store.getGuildPresenceCount(guild)).toBe(2);
+	expect(store.getGuildInstalls(guild).size).toBe(2);
 });
 test("unknown room returns an unstored empty set", () => {
 	const id = crypto.randomUUID();

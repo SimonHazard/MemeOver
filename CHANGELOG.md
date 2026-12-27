@@ -43,6 +43,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- Bot (1.8.14): when many overlays connect to or leave the same server together, such as after a bot restart, send the number of connected overlays at most every 250 ms instead of once per overlay. Bots with around 1,000 overlays on one server recover much faster; a single arrival or departure is still reported immediately.
+
 - Bot (1.8.3): show reactions to older messages without first asking Discord for the message. They reach the overlay sooner, and also appear when the bot cannot read the channel's message history.
 
 - App/site (1.24.2), bot (1.8.2): update JavaScript and Rust dependencies.
