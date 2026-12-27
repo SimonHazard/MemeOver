@@ -29,8 +29,17 @@ const log = logger.child({ module: "bot" });
 
 // ─── Discord client ───────────────────────────────────────────────────────────
 
+// While connecting, discord.js holds the events of every server until each one has arrived, or
+// until none has for this long. Its default (15 s) lets one server in outage silence all others.
+const WAIT_GUILD_TIMEOUT_MS = 2_000;
+// Discord sign-in saves the servers it can name, so it still gives a late one the full 15 s.
+const LATE_SERVER_SIGN_IN_MS = 15_000 - WAIT_GUILD_TIMEOUT_MS;
+// Cleanup removes servers without an overlay. Overlays retry at least every 36 s after a restart.
+const LATE_SERVER_CLEANUP_MS = 60_000;
+
 const discordClient = new Client({
 	allowedMentions: { parse: [] },
+	waitGuildTimeout: WAIT_GUILD_TIMEOUT_MS,
 	intents: [
 		GatewayIntentBits.Guilds,
 		GatewayIntentBits.GuildMessages,
@@ -53,15 +62,21 @@ const discordClient = new Client({
 	},
 });
 
+const hasEveryServer = () => discordClient.guilds.cache.every((guild) => guild.available);
+
+let lateCleanupStart: ReturnType<typeof setTimeout> | undefined;
+
 export const discordLoginGuilds = {
-	isReady: () => discordClient.isReady(),
+	isReady: () =>
+		discordClient.isReady() && (discordClient.uptime >= LATE_SERVER_SIGN_IN_MS || hasEveryServer()),
 	name: (guildId: string) => discordClient.guilds.cache.get(guildId)?.name,
 };
 
 discordClient.on(Events.ClientReady, (c) => {
 	log.info({ event: "ready", tag: c.user.tag }, `Logged in as ${c.user.tag}`);
 	attachPresenceClient(c);
-	startGuildCleanupScheduler(c);
+	if (hasEveryServer()) startGuildCleanupScheduler(c);
+	else lateCleanupStart = setTimeout(() => startGuildCleanupScheduler(c), LATE_SERVER_CLEANUP_MS);
 });
 
 // discord.js emits GuildUnavailable for outages and GuildDelete for actual removal.
@@ -147,5 +162,6 @@ export async function startBot(): Promise<void> {
 }
 
 export async function destroyDiscordClient(): Promise<void> {
+	clearTimeout(lateCleanupStart);
 	await discordClient.destroy();
 }
