@@ -68,6 +68,7 @@ export function broadcastToGuild(guildId: string, event: ServerMessage): number 
 
 	// Count one event regardless of how many sockets receive it.
 	stats.messageBroadcast();
+	if (event.type === "MEDIA" && accepted > 0) recordMemeSafely();
 	return accepted;
 }
 
@@ -157,6 +158,15 @@ function recordGuildActivitySafely(guildId: string): void {
 			{ ...discordRefLogFields({ guildId }), event: "activity_write_failed", err },
 			"Could not record guild activity",
 		);
+	}
+}
+
+/** The total is only for show: losing one meme from it must not break the broadcast. */
+function recordMemeSafely(): void {
+	try {
+		guildRegistry.recordMeme();
+	} catch (err) {
+		log.error({ event: "meme_count_failed", err }, "Could not count a meme");
 	}
 }
 

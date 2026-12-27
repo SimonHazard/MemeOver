@@ -8,6 +8,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- Bot (1.9.0): the bot's Discord status changes every minute between the overlays connected right now, the number of memes sent through MemeOver and a reminder that memeover.app exists. The meme total starts at zero with this version, counts only memes that reached at least one overlay, and appears in the status from 1,000. Self-hosted bots show their own numbers.
+
 - App/site (1.24.0): applying an overlay profile keeps the display it replaces under Automatic backups, in Overlay profiles. The last three stay there and can be restored in one click. No backup is made when a profile already holds that display.
 
 - App/site (1.23.0): customize every part of the overlay from the Overlay tab: large name or badge; size, color, outline and capitals of the name; size of the avatar, its ring and its glow, each with its own color; caption visibility, outline and capitals; media corner radius; entrance type, duration and starting size, exit duration and name wave. The settings also apply to text messages, sounds, stickers and the browser source. The preview uses the overlay's own component and replays the animation when one of its settings changes.

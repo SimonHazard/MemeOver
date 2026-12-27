@@ -443,6 +443,39 @@ test("broadcast reaches only joined clients", async () => {
 	await expect(unjoined.next(undefined, 50)).rejects.toThrow("Timed out");
 });
 
+test("the meme total counts one per meme that reached an overlay, and nothing else", async () => {
+	const media = {
+		type: "MEDIA",
+		guild_id: guildId,
+		channel_id: "channel",
+		message_id: "message",
+		author_id: "author",
+		author_username: "A",
+		author_avatar_url: "",
+		media_url: "https://cdn.discordapp.com/a.png",
+		media_type: "image",
+		timestamp: 1,
+	} as const;
+	const before = guildRegistry.getMemeCount();
+	broadcastToGuild(guildId, media);
+	expect(guildRegistry.getMemeCount()).toBe(before);
+
+	await joined();
+	await joinGuild(await client(), guildId, token);
+	broadcastToGuild(guildId, media);
+	broadcastToGuild(guildId, { type: "SKIP_CURRENT", guild_id: guildId, timestamp: 1 });
+	expect(guildRegistry.getMemeCount()).toBe(before + 1);
+
+	const failure = spyOn(guildRegistry, "recordMeme").mockImplementation(() => {
+		throw new Error("Fixture disk full");
+	});
+	try {
+		expect(broadcastToGuild(guildId, media)).toBe(2);
+	} finally {
+		failure.mockRestore();
+	}
+});
+
 for (const failure of ["broadcast", "heartbeat"] as const) {
 	for (const shape of ["returns 0", "throws"] as const) {
 		if (failure === "heartbeat" && shape === "throws") continue;

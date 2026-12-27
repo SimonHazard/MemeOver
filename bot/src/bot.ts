@@ -24,6 +24,7 @@ import {
 import { discordRefLogFields } from "./utils/log-privacy";
 import { logger } from "./utils/logger";
 import { attachPresenceClient } from "./utils/presence";
+import { startPresenceRotation } from "./utils/presence-rotation";
 import { resumeThroughMainAddress } from "./utils/resume-address";
 
 const log = logger.child({ module: "bot" });
@@ -79,6 +80,7 @@ discordClient.on(Events.ClientReady, (c) => {
 	attachPresenceClient(c);
 	if (hasEveryServer()) startGuildCleanupScheduler(c);
 	else lateCleanupStart = setTimeout(() => startGuildCleanupScheduler(c), LATE_SERVER_CLEANUP_MS);
+	startPresenceRotation();
 });
 
 // discord.js emits GuildUnavailable for outages and GuildDelete for actual removal.

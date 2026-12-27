@@ -49,6 +49,11 @@ function migrate(db: Database): void {
 		if (version < 2) {
 			db.run("CREATE TABLE registry_migrations (name TEXT PRIMARY KEY) STRICT");
 		}
+		// Added without a new SCHEMA_VERSION: older bots ignore this table, whereas a newer version
+		// number would stop them from opening the database after a rollback.
+		db.run(
+			"CREATE TABLE IF NOT EXISTS totals (name TEXT PRIMARY KEY, value INTEGER NOT NULL) STRICT",
+		);
 		db.run(`PRAGMA user_version = ${SCHEMA_VERSION}`);
 	})();
 }
@@ -119,6 +124,21 @@ export function writeGuild(db: Database, guildId: string, cfg: GuildConfig): voi
 
 export function deleteGuild(db: Database, guildId: string): void {
 	db.query("DELETE FROM guilds WHERE guild_id = $guild_id").run({ guild_id: guildId });
+}
+
+// ─── Totals ───────────────────────────────────────────────────────────────────
+
+export function incrementMemeCount(db: Database): void {
+	db.run(
+		"INSERT INTO totals (name, value) VALUES ('memes', 1) ON CONFLICT (name) DO UPDATE SET value = value + 1",
+	);
+}
+
+export function readMemeCount(db: Database): number {
+	return (
+		db.query<{ value: number }, []>("SELECT value FROM totals WHERE name = 'memes'").get()?.value ??
+		0
+	);
 }
 
 // ─── Legacy import ────────────────────────────────────────────────────────────
