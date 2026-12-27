@@ -5,6 +5,8 @@ use tauri_plugin_autostart::ManagerExt as _;
 mod auto_update;
 mod browser_source;
 mod discord_login;
+#[cfg(any(windows, test))]
+mod kept_update;
 mod overlay_window;
 mod server_creator;
 mod settings_window;

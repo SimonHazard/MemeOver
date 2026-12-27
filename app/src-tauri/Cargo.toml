@@ -1,6 +1,6 @@
 [package]
 name = "memeover"
-version = "1.25.3"
+version = "1.25.4"
 description = "An overlay application that lets friends send memes to each other in real time from a Discord text channel."
 authors = ["Simon Hazard"]
 edition = "2021"
@@ -63,7 +63,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAppl
 objc2-foundation = { version = "0.3", default-features = false, features = ["NSBundle", "NSString"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-windows = { version = "0.62", features = ["Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging"] }
 
 [features]
 native-e2e = ["dep:tauri-plugin-wdio-webdriver"]

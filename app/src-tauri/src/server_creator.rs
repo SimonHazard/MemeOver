@@ -755,6 +755,12 @@ fn stop_process(state: &ServerCreatorState) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether the bot runs, or is being started or stopped. An unknown state counts as busy.
+#[cfg(any(windows, test))]
+pub fn is_busy(state: &ServerCreatorState) -> bool {
+    state.lifecycle.try_lock().is_err() || prune_child(state).unwrap_or(true)
+}
+
 /// Called from the app exit handler so the managed bot process does not
 /// outlive the app and keep its port bound.
 pub fn shutdown(state: &ServerCreatorState) {
@@ -923,6 +929,21 @@ mod tests {
             "exactly one bot process may start"
         );
         assert!(tracked);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_starting_or_running_bot_is_busy() {
+        let state = ServerCreatorState::default();
+        assert!(!is_busy(&state));
+        let starting = state.lifecycle.lock().unwrap();
+        assert!(is_busy(&state));
+        drop(starting);
+        *state.child.lock().unwrap() = Some(new_command("/bin/sleep").arg("30").spawn().unwrap());
+        let running = is_busy(&state);
+        stop_process(&state).unwrap();
+        assert!(running);
+        assert!(!is_busy(&state));
     }
 
     #[test]
