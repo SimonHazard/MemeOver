@@ -74,7 +74,9 @@ jobs:
           # Keep the Linux release baseline compatible with Ubuntu 22.04 and newer.
           - { name: ubuntu, os: ubuntu-22.04, args: "" }
           - { name: windows, os: windows-latest, args: "" }
-          - { name: macos, os: macos-latest, args: "--target universal-apple-darwin" }
+          # Hosted ARM runners are often unavailable: the job is then cancelled after 15 minutes without
+          # starting. Intel builds the same universal app.
+          - { name: macos, os: macos-15-intel, args: "--target universal-apple-darwin" }
     name: tauri (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -96,6 +98,11 @@ jobs:
             libssl-dev \
             pkg-config
 
+      # The image defaults to an older Xcode. The macOS 26 SDK keeps the app's current native look.
+      - name: Select Xcode 26
+        if: matrix.name == 'macos'
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -109,7 +116,7 @@ jobs:
         with:
           toolchain: stable
           # macOS : les deux cibles sont nécessaires pour le binaire universel
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Cache Rust build artifacts
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
