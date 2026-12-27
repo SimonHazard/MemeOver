@@ -143,7 +143,8 @@ export const BACKGROUND_UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 /**
  * Downloads and verifies the latest release in Rust without interrupting the
- * overlay. It is applied on the next launch (on quit for Windows).
+ * overlay. It is applied on the next launch (for Windows: on quit, or at the next automatic
+ * start when the PC shut down without a quit).
  * Returns false when staging failed so callers can fall back to a plain check.
  */
 export async function stageUpdateInBackground(): Promise<boolean> {
