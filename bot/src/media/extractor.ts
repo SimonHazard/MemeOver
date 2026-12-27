@@ -10,6 +10,9 @@ const GIF_PATTERN = /\.(gif)(\?.*)?$/i;
 const IMAGE_PATTERN = /\.(png|jpe?g|webp|bmp|svg)(\?.*)?$/i;
 const VIDEO_PATTERN = /\.(mp4|webm|mov|mkv|avi)(\?.*)?$/i;
 const AUDIO_PATTERN = /\.(mp3|wav|ogg|flac|aac|m4a)(\?.*)?$/i;
+const IMGUR_CLIP = /^\/(\w+)\.(?:gif|mp4)$/i;
+// GIPHY adds a `v1.…` segment that changes each time the same link is copied.
+const GIPHY_CLIP = /^\/media\/(?:v1\.[^/]+\/)?(\w+)\/giphy\.(?:gif|mp4)$/i;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -20,6 +23,17 @@ const AUDIO_PATTERN = /\.(mp3|wav|ogg|flac|aac|m4a)(\?.*)?$/i;
  */
 export function urlPathname(url: string): string {
 	return tryParseUrl(url)?.pathname ?? url;
+}
+
+/** Identifies an imgur or GIPHY clip from the address of its GIF or of its MP4. */
+export function clipId(url: string): string | null {
+	const parsed = tryParseUrl(url);
+	if (!parsed) return null;
+	if (parsed.hostname === "i.imgur.com") return IMGUR_CLIP.exec(parsed.pathname)?.[1] ?? null;
+	if (/^media\d?\.giphy\.com$/.test(parsed.hostname)) {
+		return GIPHY_CLIP.exec(parsed.pathname)?.[1] ?? null;
+	}
+	return null;
 }
 
 export function detectMediaType(url: string): MediaType | null {
@@ -106,25 +120,29 @@ export function extractMedia(message: Message | PartialMessage, now?: number): E
 		}
 	}
 
+	const links = ((message.content ?? "").match(/https?:\/\/\S+/g) ?? []).flatMap(
+		(url) => extractContentUrlMedia(url, now) ?? [],
+	);
+
 	for (const embed of message.embeds) {
 		const item = extractEmbedMedia(embed, now);
-		if (item) results.push(item);
+		if (!item) continue;
+		// Discord can preview a GIF link as its MP4, which loses transparency: keep the link itself.
+		const clip = clipId(item.url);
+		results.push(
+			links.find((link) => clip && link.media_type === "gif" && clipId(link.url) === clip) ?? item,
+		);
 	}
 
 	// Use pathname-based dedup: Discord CDN URLs for the same file may differ
 	// only in query params (time-limited tokens).
 	let seenPaths: Set<string> | undefined;
-	const content = message.content ?? "";
-	const urlMatches = content.match(/https?:\/\/\S+/g) ?? [];
-	for (const url of urlMatches) {
-		const item = extractContentUrlMedia(url, now);
-		if (item) {
-			seenPaths ??= new Set(results.map((result) => urlPathname(result.url)));
-			const normalizedPath = urlPathname(item.url);
-			if (!seenPaths.has(normalizedPath)) {
-				seenPaths.add(normalizedPath);
-				results.push(item);
-			}
+	for (const item of links) {
+		seenPaths ??= new Set(results.map((result) => urlPathname(result.url)));
+		const normalizedPath = urlPathname(item.url);
+		if (!seenPaths.has(normalizedPath)) {
+			seenPaths.add(normalizedPath);
+			results.push(item);
 		}
 	}
 

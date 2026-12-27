@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import type { Message, MessageReaction, User } from "discord.js";
 
 type Broadcast = {
@@ -47,6 +47,7 @@ mock.module("../utils/reaction-rate-limit", () => ({
 
 const { dispatchEmbedResolution, dispatchMedia } = await import("./dispatcher");
 const { dispatchReaction } = await import("./reactions");
+const { store } = await import("../utils/store");
 
 function makeAuthor(bot: boolean): Pick<User, "bot" | "displayAvatarURL" | "id" | "username"> {
 	return {
@@ -392,4 +393,183 @@ test("paused guild drops text, media and reactions before admission", async () =
 	await dispatchReaction(makeReaction(), makeUser(false) as User);
 	expect(broadcasts).toHaveLength(0);
 	expect(canBroadcastReaction).not.toHaveBeenCalled();
+});
+describe("GIF links with a lighter MP4", () => {
+	const CLIP = "https://i.imgur.com/";
+	const PNG = "https://i.imgur.com/still.png";
+	// 300 x 200, no palette, one opaque full frame.
+	const head = new Uint8Array([
+		...[71, 73, 70, 56, 57, 97, 44, 1, 200, 0, 0, 0, 0],
+		...[0x21, 0xf9, 4, 4, 5, 0, 0, 0, 0x2c, 0, 0, 0, 0, 44, 1, 200, 0, 0, 2, 0],
+	]);
+	/** Answers for each clip id, held until the test releases them. */
+	let answers: Map<string, () => void>;
+	let restoreFetch: () => void;
+
+	const answer = async (...ids: string[]) => {
+		for (const id of ids) answers.get(id)?.();
+		await Bun.sleep(5);
+	};
+	const gif = (id: string) => `${CLIP}${id}.gif`;
+	const mp4 = (id: string) => `${CLIP}${id}.mp4`;
+	const sent = () => broadcasts.map(({ event }) => event.media_url ?? event.text);
+	const inChannel = (content: string, channelId: string) =>
+		Object.assign(makeMessage({ content }), { channelId });
+
+	beforeEach(() => {
+		store.addClient("overlay", { send: () => 1, close: () => {} } as never);
+		store.joinGuild("overlay", "guild-1");
+		answers = new Map();
+		const fetchMock = spyOn(globalThis, "fetch").mockImplementation((async (url: string) => {
+			const id = /(\w+)\.(?:gif|mp4)$/.exec(url)?.[1] ?? "";
+			await new Promise<void>((resolve) => {
+				const release = answers.get(id);
+				answers.set(id, () => {
+					release?.();
+					resolve();
+				});
+			});
+			return url.endsWith(".gif")
+				? new Response(head, {
+						status: 206,
+						headers: { "content-range": "bytes 0-2047/4000000", "content-length": "33" },
+					})
+				: new Response(null, {
+						headers: { "content-type": "video/mp4", "content-length": "300000" },
+					});
+		}) as unknown as typeof fetch);
+		restoreFetch = () => fetchMock.mockRestore();
+	});
+	afterEach(async () => {
+		await answer(...answers.keys());
+		store.removeClient("overlay");
+		restoreFetch();
+	});
+
+	test("broadcasts the MP4, still as a GIF, with its caption", async () => {
+		dispatchMedia(makeMessage({ content: `look ${gif("a")}` }), true);
+		expect(broadcasts).toHaveLength(0);
+		await answer("a");
+		expect(broadcasts).toHaveLength(1);
+		expect(broadcasts[0]?.event).toMatchObject({
+			type: "MEDIA",
+			media_type: "gif",
+			media_url: mp4("a"),
+			text: "look",
+		});
+	});
+
+	test("asks the host nothing while no overlay is connected", () => {
+		store.removeClient("overlay");
+		dispatchMedia(makeMessage({ content: gif("a") }), true);
+		expect(sent()).toEqual([gif("a")]);
+		expect(answers.size).toBe(0);
+	});
+
+	test("ten links in a message keep their order whatever the host answers first", async () => {
+		const ids = Array.from("abcdefghij");
+		dispatchMedia(makeMessage({ content: ids.map(gif).join(" ") }), true);
+		await answer(...ids.slice(1).reverse());
+		expect(sent()).toEqual([]);
+		await answer("a");
+		expect(sent()).toEqual(ids.map(mp4));
+	});
+
+	test("links from two messages of a channel keep their order", async () => {
+		dispatchMedia(makeMessage({ content: gif("a") }), true);
+		dispatchMedia(makeMessage({ content: gif("b") }), true);
+		await answer("b");
+		expect(sent()).toEqual([]);
+		await answer("a");
+		expect(sent()).toEqual([mp4("a"), mp4("b")]);
+	});
+
+	test.each([PNG, "just text"])(
+		"%s posted next goes out at once, after the GIF it follows",
+		async (content) => {
+			dispatchMedia(makeMessage({ content: `${gif("a")} ${gif("b")}` }), true);
+			await answer("a");
+			dispatchMedia(makeMessage({ content }), true);
+			expect(sent()).toEqual([mp4("a"), gif("b"), content]);
+			await answer("b");
+			expect(broadcasts).toHaveLength(3);
+		},
+	);
+
+	test("an image in the same message is not held back either", () => {
+		dispatchMedia(makeMessage({ content: `${gif("a")} ${PNG}` }), true);
+		expect(sent()).toEqual([gif("a"), PNG]);
+	});
+
+	test("another channel does not wait", async () => {
+		isChannelAllowed.mockReturnValue(true);
+		try {
+			dispatchMedia(makeMessage({ content: gif("a") }), true);
+			dispatchMedia(inChannel(PNG, "channel-2"), true);
+			expect(sent()).toEqual([PNG]);
+			await answer("a");
+			expect(sent()).toEqual([PNG, mp4("a")]);
+		} finally {
+			isChannelAllowed.mockImplementation(
+				(guildId, channelId) => guildId === "guild-1" && channelId === "channel-1",
+			);
+		}
+	});
+
+	test("nothing goes out if the guild pauses or drops the channel during the lookup", async () => {
+		dispatchMedia(makeMessage({ content: gif("a") }), true);
+		pausedUntil = Date.now() + 60_000;
+		await answer("a");
+		pausedUntil = null;
+		dispatchMedia(makeMessage({ content: gif("b") }), true);
+		isChannelAllowed.mockReturnValueOnce(false);
+		await answer("b");
+		expect(sent()).toEqual([]);
+	});
+
+	test("a message received twice plays once", async () => {
+		const message = makeMessage({ content: gif("a") });
+		dispatchMedia(message, true);
+		dispatchMedia(message, true);
+		await answer("a");
+		dispatchMedia(message, true);
+		expect(sent()).toEqual([mp4("a")]);
+	});
+
+	const GIPHY = "https://media.giphy.com/media/fHoqSTQTsgSbfUoiTw/giphy.gif";
+	const GIPHY_PREVIEW =
+		"https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjEx/fHoqSTQTsgSbfUoiTw/giphy.mp4";
+
+	test.each([
+		["imgur", gif("a"), mp4("a"), "a", mp4("a")],
+		["GIPHY", GIPHY, GIPHY_PREVIEW, "giphy", GIPHY.replace(".gif", ".mp4")],
+	])(
+		"the preview Discord adds later does not play again: %s",
+		async (_, link, video, id, played) => {
+			for (const previewFirst of [true, false]) {
+				broadcasts.length = 0;
+				const embeds = [{ data: { type: "gifv" }, video: { url: video } }];
+				const initial = makeMessage({ content: link });
+				const updated = Object.assign(makeMessage({ content: link, embeds }), { id: initial.id });
+				dispatchMedia(initial, true);
+				if (previewFirst) dispatchEmbedResolution(initial, updated);
+				await answer(id);
+				if (!previewFirst) dispatchEmbedResolution(initial, updated);
+				expect(sent()).toEqual([played]);
+			}
+		},
+	);
+
+	test("a preview already in the message plays once, in its place", async () => {
+		const other = "https://media.tenor.com/abc/cat.mp4";
+		const embeds = [
+			{ data: { type: "gifv" }, video: { url: mp4("a") } },
+			{ data: { type: "gifv" }, video: { url: other } },
+		];
+		dispatchMedia(
+			makeMessage({ content: `${gif("a")} https://tenor.com/view/cat-1`, embeds }),
+			true,
+		);
+		expect(sent()).toEqual([gif("a"), other]);
+	});
 });

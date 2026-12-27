@@ -8,6 +8,7 @@ export interface BotConfig {
 	publicWsUrl: string;
 	logtailToken: Redacted.Redacted<string> | undefined;
 	metricsToken: Redacted.Redacted<string> | undefined;
+	gifVideoLookup: boolean;
 }
 
 const fields = {
@@ -25,6 +26,7 @@ const fields = {
 		Config.option,
 		Config.map(Option.getOrUndefined),
 	),
+	gifVideoLookup: Config.Boolean("GIF_VIDEO_LOOKUP").pipe(Config.withDefault(true)),
 };
 
 const schema = Config.all(fields);
@@ -35,6 +37,7 @@ const diagnostics: Record<keyof BotConfig, string> = {
 	publicWsUrl: "PUBLIC_WS_URL must start with ws:// or wss://",
 	logtailToken: "Invalid environment variable: LOGTAIL_TOKEN",
 	metricsToken: "Invalid environment variable: METRICS_TOKEN",
+	gifVideoLookup: "GIF_VIDEO_LOOKUP must be true or false",
 };
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): BotConfig {

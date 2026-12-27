@@ -16,11 +16,13 @@ for (const empty of [undefined, ""]) {
 			PUBLIC_WS_URL: empty,
 			LOGTAIL_TOKEN: empty,
 			METRICS_TOKEN: empty,
+			GIF_VIDEO_LOOKUP: empty,
 		});
 		expect(config.wsPort).toBe(3001);
 		expect(config.publicWsUrl).toBe(DEFAULT_PUBLIC_WS_URL);
 		expect(config.logtailToken).toBeUndefined();
 		expect(config.metricsToken).toBeUndefined();
+		expect(config.gifVideoLookup).toBe(true);
 	});
 	for (const key of ["DISCORD_TOKEN", "DISCORD_CLIENT_ID"]) {
 		test(`required ${key} rejects ${String(empty)}`, () => {
@@ -48,6 +50,13 @@ for (const url of ["ws://localhost:3001/ws", "wss://bot.example/ws"]) {
 		expect(loadConfig({ ...required, PUBLIC_WS_URL: url }).publicWsUrl).toBe(url);
 	});
 }
+
+test("GIF_VIDEO_LOOKUP turns the lookup off and rejects anything that is not a yes or no", () => {
+	expect(loadConfig({ ...required, GIF_VIDEO_LOOKUP: "false" }).gifVideoLookup).toBe(false);
+	expect(() => loadConfig({ ...required, GIF_VIDEO_LOOKUP: "maybe" })).toThrow(
+		"[Config] GIF_VIDEO_LOOKUP must be true or false",
+	);
+});
 
 test("invalid public URL retains a fixed prefix diagnostic", () => {
 	expect(() => loadConfig({ ...required, PUBLIC_WS_URL: "https://bot.example/ws" })).toThrow(
