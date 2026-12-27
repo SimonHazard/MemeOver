@@ -1,4 +1,5 @@
-import { PermissionFlagsBits } from "discord.js";
+import type { Person } from "@memeover/shared";
+import { CDN, calculateUserDefaultAvatarIndex, PermissionFlagsBits } from "discord.js";
 import { Data, Redacted } from "effect";
 import type { SessionIdentity } from "./session-store";
 
@@ -17,13 +18,41 @@ export interface DiscordLoginConfig {
 export interface DiscordLoginProvider {
 	authorize(state: string): string;
 	identity(code: string): Promise<SessionIdentity>;
-	isMember(guildId: string, accountId: string): Promise<boolean>;
+	/** The person as this guild knows them, or undefined when they are not a member. */
+	member(guildId: string, accountId: string): Promise<Person | undefined>;
 }
 
 export class DiscordLoginUnavailable extends Data.TaggedError("DiscordLoginUnavailable") {}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+const cdn = new CDN();
+// Still pictures: an animated avatar would play without end in a list.
+const AVATAR = { size: 64, forceStatic: true } as const;
+
+function text(value: unknown): string | undefined {
+	return typeof value === "string" && value ? value : undefined;
+}
+
+function toPerson(
+	guildId: string,
+	accountId: string,
+	member: Record<string, unknown>,
+	user: Record<string, unknown>,
+): Person {
+	const guildAvatar = text(member.avatar);
+	const avatar = text(user.avatar);
+	return {
+		id: accountId,
+		name: text(member.nick) ?? text(user.global_name) ?? text(user.username) ?? accountId,
+		avatar_url: guildAvatar
+			? cdn.guildMemberAvatar(guildId, accountId, guildAvatar, AVATAR)
+			: avatar
+				? cdn.avatar(accountId, avatar, AVATAR)
+				: cdn.defaultAvatar(calculateUserDefaultAvatarIndex(accountId)),
+	};
 }
 
 export function createDiscordLoginProvider(
@@ -129,13 +158,13 @@ export function createDiscordLoginProvider(
 				}),
 			};
 		},
-		async isMember(guildId, accountId) {
+		async member(guildId, accountId) {
 			const response = await fetchDiscord(`/guilds/${guildId}/members/${accountId}`, {
 				headers: { authorization: `Bot ${Redacted.value(config.botToken)}` },
 			});
 			if (response.status === 404) {
 				const body = await json(response);
-				if (isRecord(body) && (body.code === 10007 || body.code === 10004)) return false;
+				if (isRecord(body) && (body.code === 10007 || body.code === 10004)) return undefined;
 				throw new DiscordLoginUnavailable();
 			}
 			if (!response.ok) {
@@ -151,7 +180,9 @@ export function createDiscordLoginProvider(
 			) {
 				throw new DiscordLoginUnavailable();
 			}
-			return member.pending !== true;
+			return member.pending === true
+				? undefined
+				: toPerson(guildId, accountId, member, member.user);
 		},
 	};
 }

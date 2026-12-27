@@ -6,7 +6,8 @@ import { KeyRound } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AutoHeight } from "@/components/motion/auto-height";
-import { DiscordMark, DiscordPanel } from "./discord-panel";
+import { DiscordPanel } from "./discord-panel";
+import { DiscordMark } from "./discord-sign-in";
 import {
 	type DiscordConnection,
 	type DiscordLogin,
@@ -96,6 +97,7 @@ export function ConnectionMethods({
 }) {
 	const { t } = useTranslation();
 	const tabGroupId = useId();
+	const recommendedId = useId();
 	const reducedMotion = useReducedMotion() === true;
 	const discord = methods.method === "discord";
 
@@ -110,7 +112,7 @@ export function ConnectionMethods({
 			{methods.showTabs && (
 				<LayoutGroup id={tabGroupId}>
 					<NbTabsList aria-label={t("connection.methodLabel")}>
-						<NbTabsTrigger value="discord" disabled={saving}>
+						<NbTabsTrigger value="discord" disabled={saving} aria-describedby={recommendedId}>
 							{discord && (
 								<motion.span
 									layoutId="connection-method-pill"
@@ -123,6 +125,15 @@ export function ConnectionMethods({
 							<span className="memo-connection-method-content relative z-10">
 								<DiscordMark />
 								{t("connection.methodDiscord")}
+								{methods.discord.status !== "signed_in" && (
+									<span
+										id={recommendedId}
+										className="memo-connection-recommended"
+										aria-hidden="true"
+									>
+										{t("connection.recommended")}
+									</span>
+								)}
 							</span>
 						</NbTabsTrigger>
 						<NbTabsTrigger value="code" disabled={saving}>

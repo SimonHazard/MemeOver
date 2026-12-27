@@ -100,8 +100,11 @@
 		"closed": "Overlay: Offline"
 	},
 	"discordLogin": {
-		"title": "Pick your server with Discord",
-		"officialBot": "Once you sign in, you’ll see your servers that use the official MemeOver bot.",
+		"title": "The full experience, with Discord",
+		"benefitServer": "Pick your server from a list, with no code to copy.",
+		"benefitPeople": "See who is connected and hide someone for you only.",
+		"benefitSend": "Send a MemeOver to one person.",
+		"visible": "Your name and avatar will be visible to the other people signed in with Discord on your server.",
 		"legacySession": "The official bot’s address changed. Your previous Discord session is no longer used. Sign in with Discord again.",
 		"continue": "Continue with Discord",
 		"checking": "Checking Discord sign-in…",
@@ -158,6 +161,7 @@
 		"guildUnregistered": "This server was removed from MemeOver. Run /memeover setup in Discord, then paste the new setup code.",
 		"methodLabel": "Connection method",
 		"methodDiscord": "With Discord",
+		"recommended": "Recommended",
 		"methodCode": "Setup code",
 		"viaDiscord": "Server picked with Discord",
 		"viaCode": "Added with a setup code",
@@ -830,6 +834,7 @@
 		"cleanNow": "Clean now",
 		"nothingToPurge": "No expired media to remove",
 		"muteAuthor": "Hide this author",
+		"direct": "Just for you",
 		"mutedAuthorsTitle": "Hidden authors",
 		"mutedAuthorsHint": "Changes apply to your desktop and reach an open browser source within seconds.",
 		"unmute": "Show again",
@@ -841,6 +846,44 @@
 		"emptyHint": "Post a GIF in a channel the bot watches. Once it appears on your desktop, you can replay it here.",
 		"settingsTitle": "History and moderation",
 		"mutedAuthorsEmpty": "No hidden authors. To hide someone, open their message in Dashboard history."
+	},
+	"people": {
+		"title": "People connected",
+		"you": "You",
+		"mute": "Hide",
+		"muteNamed": "Hide {{name}} for you only",
+		"unmute": "Show",
+		"unmuteNamed": "Show {{name}} again",
+		"muted": "MemeOvers hidden",
+		"muteHint": "Keeps their MemeOvers and reactions off your overlay. They are not told.",
+		"unmuteHint": "Brings their MemeOvers and reactions back to your overlay.",
+		"alone": "Nobody else is connected with Discord right now.",
+		"guests_one": "+ {{count}} person without Discord",
+		"guests_other": "+ {{count}} people without Discord",
+		"capped": "The list stops at {{count}} people.",
+		"loading": "Loading the people connected…",
+		"notMember": "Discord did not confirm that you are in this server, so the list stays hidden.",
+		"unavailable": "The list is unavailable right now. MemeOver keeps trying.",
+		"pitch": "See who is connected, send a MemeOver to one person and hide someone for you only."
+	},
+	"sendTo": {
+		"button": "Send to…",
+		"title": "Send to one person",
+		"hint": "The MemeOver plays on their overlay, signed with your name.",
+		"signIn": "Sign in with Discord to send this MemeOver to one person.",
+		"send": "Send",
+		"sending": "Sending…",
+		"sent": "Sent",
+		"sentTo": "Sent to {{name}}.",
+		"guests_one": "{{count}} person connected without Discord cannot receive a send.",
+		"guests_other": "{{count}} people connected without Discord cannot receive a send.",
+		"errorOffline": "{{name}} is no longer online.",
+		"errorMedia": "This media is no longer available. Post it again in Discord.",
+		"errorPaused": "MemeOver is paused on this server. Try again once it resumes.",
+		"errorBusy": "Too many sends in a row. Try again in a few seconds.",
+		"errorSession": "Your Discord session has expired. Sign in again.",
+		"errorNotMember": "Discord did not confirm that you are in this server.",
+		"errorFailed": "Could not send to {{name}}. Try again."
 	},
 	"memberCount": {
 		"alone": "Solo",
@@ -893,6 +936,14 @@
 		"saveError": "Could not save your acknowledgement. Try again.",
 		"close": "Got it",
 		"releases": {
+			"1_25": {
+				"title": "See who is here, send to whoever you like",
+				"items": [
+					"With Discord, the Dashboard shows the people connected to your server. They see your name and avatar too.",
+					"In the history, “Send to…” plays a MemeOver on one person’s overlay.",
+					"“Hide” keeps someone’s MemeOvers off your overlay only. They are not told."
+				]
+			},
 			"1_24": {
 				"title": "Your displays are no longer lost",
 				"items": [

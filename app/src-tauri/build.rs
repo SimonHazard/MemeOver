@@ -26,6 +26,8 @@ const COMMANDS: &[&str] = &[
     "discord_login_commit",
     "discord_login_guilds",
     "discord_login_connect",
+    "discord_login_presence",
+    "discord_login_send",
     "discord_login_logout",
     "auto_update_stage",
     "auto_update_restart_now",

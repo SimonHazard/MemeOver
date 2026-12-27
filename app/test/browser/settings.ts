@@ -43,6 +43,21 @@ if (import.meta.env.DEV && (data === "demo" || data === "worst" || data === "emp
 	);
 	localStorage.setItem("test-store:history.json", JSON.stringify({ history: fixture.history }));
 	useAppStore.setState({ wsStatus: "connected", memberCount: fixture.count });
+	const people = query.get("people");
+	if (people) {
+		const ready = people === "ready";
+		useAppStore.setState({
+			serverFeatures: ["people"],
+			people: ready
+				? { status: "ready", selfId: "self", people: fixture.people, guests: fixture.guests }
+				: { status: people as "loading" | "signed_out" | "not_member" | "unavailable" },
+		});
+		if (people === "signed_out") {
+			localStorage.removeItem("test-discord-signed-in");
+			localStorage.removeItem("connection-method");
+			localStorage.setItem("test-discord-status", "available");
+		}
+	}
 }
 let releaseDiscordConnection: (() => void) | undefined;
 let releaseDiscordStatus: (() => void) | undefined;
@@ -191,6 +206,13 @@ mockIPC(
 				});
 			}
 			return connection;
+		}
+		if (cmd === "discord_login_send") {
+			const sends = JSON.parse(localStorage.getItem("test-discord-sends") ?? "[]");
+			localStorage.setItem("test-discord-sends", JSON.stringify([...sends, args]));
+			const error = localStorage.getItem("test-discord-send-error");
+			if (error) throw error;
+			return null;
 		}
 		if (cmd === "discord_login_logout") {
 			const error = localStorage.getItem("test-discord-logout-error");

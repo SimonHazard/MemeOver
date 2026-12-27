@@ -21,6 +21,7 @@
     "allow-quit-overlay",
     "allow-reload-overlay",
     "allow-set-overlay-click-through",
-    "allow-move-overlay-to-monitor"
+    "allow-move-overlay-to-monitor",
+    "allow-discord-login-presence"
   ]
 }

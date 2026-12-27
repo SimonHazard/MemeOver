@@ -2,6 +2,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@memeover/ui/components
 import {
 	type CSSProperties,
 	type KeyboardEvent,
+	type ReactNode,
 	useEffect,
 	useId,
 	useLayoutEffect,
@@ -48,9 +49,16 @@ interface HistoryReelProps {
 	disabled: boolean;
 	onReplay: (item: HistoryItem) => void;
 	onMuteAuthor: (item: HistoryItem) => void;
+	renderSend?: (item: HistoryItem, expired: boolean) => ReactNode;
 }
 
-export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: HistoryReelProps) {
+export function HistoryReel({
+	items,
+	disabled,
+	onReplay,
+	onMuteAuthor,
+	renderSend,
+}: HistoryReelProps) {
 	const { t } = useTranslation();
 	const [selectedKey, setSelectedKey] = useState<string>();
 	const [focusKey, setFocusKey] = useState<string>();
@@ -204,6 +212,7 @@ export function HistoryReel({ items, disabled, onReplay, onMuteAuthor }: History
 								expired={current.expired}
 								disabled={disabled}
 								onMuteAuthor={onMuteAuthor}
+								renderSend={renderSend}
 								onReplay={(item) => {
 									if (!isMediaExpired(item, Date.now())) onReplay(item);
 								}}

@@ -2,7 +2,7 @@ mod broker;
 mod local;
 mod page;
 
-use broker::{Account, Broker, Connection, Exchange, Guilds};
+use broker::{Account, Broker, Connection, DirectMeme, Exchange, Guilds, Presence};
 use page::{CallbackOutcome, Locale, Theme};
 use serde::{Deserialize, Serialize};
 use std::sync::{
@@ -15,6 +15,8 @@ use tauri_plugin_opener::OpenerExt;
 use self::local::{Loopback, Session, StoredSession};
 
 const LOGIN_EVENT: &str = "discord-login-progress";
+/// Tells the overlay to ask again who it is: the session was opened, closed or refused.
+const SESSION_EVENT: &str = "discord-session-changed";
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -29,6 +31,10 @@ pub enum LoginError {
     DiscordUnavailable,
     ServiceUnavailable,
     RateLimited,
+    ConnectionClosed,
+    RecipientOffline,
+    MediaUnavailable,
+    Paused,
     Unavailable,
     Storage,
     Expired,
@@ -251,6 +257,7 @@ pub fn discord_login_commit(
         token: candidate.token.clone(),
     };
     session.save(&app)?;
+    let _ = app.emit(SESSION_EVENT, ());
     let account = candidate.account.clone();
     *current = None;
     Ok(account)
@@ -275,6 +282,7 @@ pub fn discord_login_cancel(
                 .filter(|session| session.request_id == request_id);
             if let Some(session) = session {
                 Session::remove(&app)?;
+                let _ = app.emit(SESSION_EVENT, ());
                 Some(session.token)
             } else {
                 None
@@ -294,6 +302,7 @@ fn clear_current(app: &AppHandle, session: &Session) -> Result<(), LoginError> {
     let _current = state.lock()?;
     if Session::load(app, &session.origin)?.as_ref() == Some(session) {
         Session::remove(app)?;
+        let _ = app.emit(SESSION_EVENT, ());
     }
     Ok(())
 }
@@ -327,6 +336,39 @@ pub async fn discord_login_connect(
         &app,
         &session,
         broker.connection(guild_id, &session.token).await,
+    )
+}
+
+/// Puts the signed-in person's name on the overlay's connection. The session stays on this side.
+#[tauri::command]
+pub async fn discord_login_presence(
+    app: AppHandle,
+    guild_id: String,
+    connection_id: String,
+) -> Result<Presence, LoginError> {
+    let broker = Broker::official()?;
+    let session = Session::load(&app, &broker.origin)?.ok_or(LoginError::SessionExpired)?;
+    use_session(
+        &app,
+        &session,
+        broker
+            .presence(&guild_id, &connection_id, &session.token)
+            .await,
+    )
+}
+
+#[tauri::command]
+pub async fn discord_login_send(
+    app: AppHandle,
+    guild_id: String,
+    meme: DirectMeme,
+) -> Result<(), LoginError> {
+    let broker = Broker::official()?;
+    let session = Session::load(&app, &broker.origin)?.ok_or(LoginError::SessionExpired)?;
+    use_session(
+        &app,
+        &session,
+        broker.send(&guild_id, &meme, &session.token).await,
     )
 }
 

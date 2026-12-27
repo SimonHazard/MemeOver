@@ -38,7 +38,7 @@ test("each Tauri app command has a window capability grant", () => {
 	for (const command of handlerCommands()) expect(grants.has(permissionFor(command))).toBe(true);
 });
 
-test("the overlay is limited to player, tray, stream and background update commands", () => {
+test("the overlay is limited to player, tray, stream, presence and background update commands", () => {
 	expect(overlay.windows).toEqual(["overlay"]);
 	expect(settings.windows).toEqual(["settings"]);
 	expect(
@@ -54,6 +54,7 @@ test("the overlay is limited to player, tray, stream and background update comma
 			"allow-set-tray-overlay-muted",
 			"allow-start-browser-source",
 			"allow-browser-source-status",
+			"allow-discord-login-presence",
 			"allow-set-browser-source-controls",
 			"allow-auto-update-stage",
 		].sort(),

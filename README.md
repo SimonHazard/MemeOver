@@ -73,6 +73,7 @@ MemeOver est une application autonome qui fonctionne sans streamer.
 - Permet de régler le pseudo, l'avatar et son halo, la légende, leurs couleurs et leurs contours, et la durée de chaque animation.
 - Sauvegarde plusieurs profils d'affichage sans inclure les identifiants Discord. Deux profils sont fournis : **Effet surprise** et **MemeOver Classic**. Ce sont des points de départ : chaque réglage reste modifiable ensuite. Les trois derniers affichages remplacés par un profil sont gardés automatiquement.
 - Conserve un historique local pour rejouer les derniers médias reçus.
+- Avec la connexion Discord : montre qui est connecté, renvoie un élément de l’historique à une seule personne et masque quelqu’un pour vous seul.
 - Fournit un code `memeover://setup` pour connecter l'app en un copier-coller.
 - Se met à jour automatiquement via les releases GitHub.
 - Crée votre bot self-host depuis l'onglet Serveur de l'app.
@@ -126,6 +127,15 @@ voir un nouveau serveur commun ou de nouveaux droits. L’app garde la session d
 cet appareil. Elle expire après trente jours d’inactivité. **Se déconnecter** révoque cette session
 et laisse les paramètres déjà enregistrés pour l’overlay. Vous pouvez retirer séparément
 l’autorisation dans les applications autorisées de Discord. [Détails sur les données de session](docs/discord-login.md#confidentialité-de-la-connexion-discord).
+
+Avec la connexion Discord et le bot officiel, le **Tableau de bord** liste les personnes connectées à
+votre serveur. **Masquer** cache les MemeOvers et les réactions d’une personne sur votre overlay
+uniquement, sans l’en avertir. Dans l’historique, **Envoyer à…** affiche un élément sur l’overlay
+d’une seule personne, signé de votre pseudo. Les personnes connectées avec un code de configuration
+sont comptées sans nom et ne peuvent pas recevoir d’envoi ciblé. Si vous avez déjà un code, vous
+pouvez vous connecter avec Discord depuis le Tableau de bord sans choisir à nouveau votre serveur.
+Votre pseudo et votre avatar deviennent alors visibles des autres personnes connectées avec Discord
+sur ce serveur.
 
 Par défaut, l'app utilise le bot hébergé. Pour du self-host, activez le **Mode expert** dans l'onglet
 **Code de configuration** : l'URL WebSocket, l'ID du serveur et le token se saisissent alors séparément.
@@ -360,6 +370,7 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 - Settings for the name, the avatar and its glow, the caption, their colors and outlines, and the duration of each animation.
 - Reusable overlay profiles that do not include Discord credentials. Two are built in: **Surprise effect** and **MemeOver Classic**. They are starting points: every setting can still be changed. The last three displays replaced by a profile are kept automatically.
 - Local history and replay for recently displayed media.
+- With Discord sign-in: see who is connected, resend a history item to one person and hide someone for you only.
 - One-paste `memeover://setup` connection code from Discord.
 - Automatic app updates through GitHub releases.
 - Self-hosted server creator in the app's Server tab.
@@ -399,6 +410,13 @@ your permissions. The app keeps the official bot session on this device. It expi
 days without activity. **Sign out** revokes this session and leaves the overlay’s saved connection
 usable. You can remove the Discord authorization separately in Discord’s Authorized Apps.
 [Details on session data](docs/discord-login.md#discord-sign-in-privacy).
+
+With Discord sign-in and the official bot, the **Dashboard** lists the people connected to your
+server. **Hide** keeps someone’s MemeOvers and reactions off your overlay only, without telling them.
+In the history, **Send to…** plays an item on one person’s overlay, signed with your name. People
+connected with a setup code are counted without a name and cannot receive a targeted send. If you
+already use a code, you can sign in from the Dashboard without picking your server again. Your name
+and avatar then become visible to the other people signed in with Discord on that server.
 
 The desktop app uses the hosted bot by default. For self-hosting, turn on **Expert mode** in the
 **Setup code** tab to enter the WebSocket URL, Server ID and token separately. Local history

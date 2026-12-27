@@ -102,6 +102,8 @@ pub fn run() {
             discord_login::discord_login_commit,
             discord_login::discord_login_guilds,
             discord_login::discord_login_connect,
+            discord_login::discord_login_presence,
+            discord_login::discord_login_send,
             discord_login::discord_login_logout,
             auto_update::auto_update_stage,
             auto_update::auto_update_restart_now,

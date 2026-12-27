@@ -23,6 +23,8 @@ Les chemins sont relatifs à `/v1/discord-login`. Les POST avec corps utilisent 
 | `POST /exchange` | `{code, verifier}` | `{token, account: {id, name}}` |
 | `GET /guilds` | `Authorization: Bearer <token>` | `{account: {id, name}, guilds: [{id, name, status, canManage}]}` |
 | `POST /guilds/:guildId/connection` | `Authorization: Bearer <token>` | `{guildId, token, wsUrl}` avec le jeton de connexion de l’overlay |
+| `POST /guilds/:guildId/presence` | `Authorization: Bearer <token>`, `{connectionId}` reçu par l’overlay dans `JOIN_ACK` | `{id}` : le compte dont le nom figure maintenant sur cette connexion |
+| `POST /guilds/:guildId/send` | `Authorization: Bearer <token>`, `DirectMeme` du protocole partagé | HTTP 204 quand au moins un overlay du destinataire a reçu l’envoi |
 | `DELETE /session` | `Authorization: Bearer <token>` | HTTP 204, y compris si le jeton de session a déjà expiré ou a été révoqué |
 
 L’app génère 32 octets aléatoires, les encode comme `verifier` hexadécimal minuscule et transmet le SHA-256 de cette chaîne ASCII, en hexadécimal minuscule, comme `challenge`. Elle écoute sur un port local compris entre 1024 et 65535. Le consentement dispose de cinq minutes, puis le code opaque de retour d’une minute. L’état de consentement et le code de retour sont à usage unique. Un état manquant, expiré ou consommé reçoit `invalid_return` sans redirection. Lors d’un refus, un état encore valide permet le retour local et l’échange répond `access_denied`. Si le bot a consommé le code de retour avant une erreur Discord, recommencer via `/start`.
@@ -34,9 +36,23 @@ L’app génère 32 octets aléatoires, les encode comme `verifier` hexadécimal
 | 400 | `invalid_request`, `invalid_return` |
 | 401 | `session_expired` pour un jeton absent, invalide, révoqué ou expiré |
 | 403 | `access_denied`, `not_member` |
-| 409 | `needs_setup` |
+| 404 | `recipient_offline` |
+| 409 | `needs_setup`, `connection_closed`, `paused` |
+| 422 | `media_unavailable` pour un lien expiré ou un hébergeur non pris en charge |
 | 429 | `rate_limited`, avec `Retry-After: 1` en cas de saturation temporaire |
 | 503 | `disabled`, `discord_unavailable`, `service_unavailable` |
+
+## Personnes connectées et envois ciblés
+
+Le bot officiel annonce `people` dans les `features` de `JOIN_ACK`, avec un `connection_id` connu de ce seul WebSocket. L’overlay le présente avec la session Discord sur `/presence`. Le bot vérifie que la personne est membre du serveur, puis inscrit son nom sur la connexion. Le WebSocket reste ouvert à tous les porteurs du code de configuration, qui comptent comme des invités sans nom.
+
+- `PEOPLE_UPDATE` part uniquement vers les connexions nommées : 100 personnes au plus, et le nombre d’invités. Le délai entre deux envois grandit avec le nombre de connexions du serveur.
+- Un envoi est toujours signé par le bot avec le compte de la session. L’app ne transmet pas l’auteur d’origine. Le destinataire peut donc masquer la personne qui envoie, et personne ne peut signer au nom d’un autre.
+- Masquer quelqu’un reste un réglage local. Le bot l’ignore, et l’envoi répond 204 dans tous les cas pour ne pas le révéler.
+- Discord confirme l’appartenance au serveur au plus toutes les dix minutes pour ces deux routes. Les vérifications de présence utilisent au plus la moitié du quota Discord du broker. Un compte peut faire dix envois par tranche de dix secondes.
+- Déconnecter Discord retire le nom tout de suite. Une personne qui quitte le serveur Discord garde son nom affiché jusqu’à sa prochaine vérification ou reconnexion.
+
+Déployer le bot avant de publier une app qui présente ces fonctions. Une app plus ancienne ignore ces champs. Une app récente reliée à un bot plus ancien ou auto-hébergé n’affiche ni la liste ni « Envoyer à… ».
 
 ## Droits Discord et validation en conditions réelles
 
@@ -48,11 +64,15 @@ L’app génère 32 octets aléatoires, les encode comme `verifier` hexadécimal
 
 Discord communique à MemeOver un identifiant de compte, un nom et la liste des serveurs pour trouver les serveurs communs et indiquer les droits de configuration. Pour chaque session, le bot garde l’identifiant, le nom, les identifiants des serveurs communs, l’indication de droit de configuration et la date de dernière utilisation. Il conserve seulement une empreinte du jeton de session et écarte les jetons OAuth Discord après l’ouverture de la session.
 
+Quand un overlay est connecté avec une session Discord, les autres personnes connectées avec Discord sur le même serveur voient son nom et son avatar sur ce serveur. Le bot garde cette présence en mémoire, le temps de la connexion. Il transmet un envoi ciblé au destinataire sans l’enregistrer.
+
 Une personne dispose de cinq sessions. La sixième connexion révoque celle utilisée le moins récemment. Une session expire après trente jours d’inactivité. La déconnexion depuis l’app révoque sa session sur le bot. L’autorisation accordée dans Discord peut être retirée séparément depuis ses applications autorisées. La session MemeOver et la connexion de l’overlay reposent sur des jetons différents. Déconnecter Discord laisse utilisables les paramètres d’overlay déjà enregistrés. Un responsable du serveur peut renouveler le jeton d’overlay avec `/memeover rotate`.
 
 ## Discord sign-in privacy
 
 Discord shares an account identifier, display name and guild list with MemeOver to find mutual servers and show setup permissions. For each session the bot stores the account identifier and display name, mutual server identifiers, setup-permission hints and the last-used time. It stores a fingerprint of the session token and discards Discord OAuth tokens after sign-in.
+
+While an overlay is connected with a Discord session, the other people signed in with Discord on the same server see that person’s server name and avatar. The bot keeps this presence in memory for as long as the connection lasts. It forwards a targeted send to its recipient without storing it.
 
 Each person can keep five sessions. Signing in a sixth time revokes the least recently used session. Sessions expire after thirty days without activity. Signing out in the app revokes that session on the bot. You can separately remove the Discord authorization from Authorized Apps. The overlay uses its own server token. Signing out leaves previously saved overlay credentials usable. A server manager can rotate that token with `/memeover rotate`.
 

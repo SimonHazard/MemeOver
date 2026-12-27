@@ -1,6 +1,7 @@
 import {
 	type ErrorMessage,
 	isSessionRevocationCode,
+	type Person,
 	ServerMessageSchema,
 	type SessionRevocationCode,
 } from "@memeover/shared";
@@ -33,7 +34,13 @@ export interface RouteContext {
 	hideAnonymous?: boolean;
 }
 export type OverlayAction =
-	| { kind: "join_ack"; success: boolean; error?: string; features?: string[] }
+	| {
+			kind: "join_ack";
+			success: boolean;
+			error?: string;
+			features?: string[];
+			connectionId?: string;
+	  }
 	| { kind: "enqueue"; item: DisplayQueueItem }
 	| { kind: "reaction"; emoji: string; emojiUrl?: string }
 	| { kind: "server_error"; message: ErrorMessage }
@@ -42,6 +49,7 @@ export type OverlayAction =
 	| { kind: "skip_current" }
 	| { kind: "pong" }
 	| { kind: "member_count"; count: number }
+	| { kind: "people"; people: Person[]; guests: number }
 	| { kind: "drop"; reason: DropReason; detail?: unknown };
 const drop = (reason: DropReason, detail?: unknown): OverlayAction => ({
 	kind: "drop",
@@ -78,6 +86,7 @@ export function routeServerMessage(raw: string, ctx: RouteContext): OverlayActio
 				success: msg.success,
 				error: msg.error,
 				features: msg.features,
+				connectionId: msg.connection_id,
 			}),
 		)
 		.with({ type: "MEDIA" }, (msg): OverlayAction => {
@@ -126,6 +135,13 @@ export function routeServerMessage(raw: string, ctx: RouteContext): OverlayActio
 			(msg): OverlayAction =>
 				msg.guild_id === ctx.guildId
 					? { kind: "member_count", count: msg.count }
+					: drop("other_guild"),
+		)
+		.with(
+			{ type: "PEOPLE_UPDATE" },
+			(msg): OverlayAction =>
+				msg.guild_id === ctx.guildId
+					? { kind: "people", people: msg.people, guests: msg.guests }
 					: drop("other_guild"),
 		)
 		.exhaustive();

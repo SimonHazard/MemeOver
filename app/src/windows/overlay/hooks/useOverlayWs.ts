@@ -1,13 +1,17 @@
-import type { JoinMessage, SessionRevocationCode } from "@memeover/shared";
+import { type JoinMessage, PEOPLE_FEATURE, type SessionRevocationCode } from "@memeover/shared";
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fallbackExpiryDelay, isGuildPausedAt } from "@/shared/guild-pause";
 import { mutedIdSet } from "@/shared/muted-authors";
 import { emitIfTauri } from "@/shared/platform-events";
 import { useAppStore } from "@/shared/store";
+import { DEFAULT_WS_URL } from "@/shared/types";
 import {
 	dismissConnectionNotification,
 	showConnectionNotification,
 } from "../components/connection-notifications";
+import { createPeopleLink } from "../people-link";
 import { nextReconnectDelay } from "../reconnect-backoff";
 import { connectLimit, SILENCE_LIMIT_MS } from "../socket-limits";
 import { bindSocket, sendClientMessage, setServerFeatures, unbindSocket } from "../ws-client";
@@ -20,6 +24,12 @@ import {
 import { routeServerMessage } from "./route-server-message";
 
 const WATCHDOG_INTERVAL_MS = 5_000;
+
+const peopleLink = createPeopleLink({
+	identify: (guildId, connectionId) =>
+		invoke<{ id: string }>("discord_login_presence", { guildId, connectionId }),
+	publish: (people) => useAppStore.setState({ people }),
+});
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
@@ -123,6 +133,15 @@ export function useOverlayWs(playbackEnabled = true): void {
 						useAppStore.getState().setWsJoinRejected(false);
 						setWsStatus("connected");
 						void emitIfTauri("ws-status-changed", "connected");
+						// The Discord session belongs to the official bot and lives in the desktop app.
+						if (
+							isTauri() &&
+							action.connectionId &&
+							action.features?.includes(PEOPLE_FEATURE) &&
+							useAppStore.getState().settings.wsUrl === DEFAULT_WS_URL
+						) {
+							peopleLink.open(credentialsRef.current.guildId, action.connectionId);
+						}
 					} else {
 						// Read by the browser source's status pill; the settings window uses ws-join-error.
 						useAppStore.getState().setWsJoinRejected(true);
@@ -186,6 +205,9 @@ export function useOverlayWs(playbackEnabled = true): void {
 					void emitIfTauri("member-count-changed", action.count);
 					break;
 				}
+				case "people":
+					peopleLink.update(action.people, action.guests);
+					break;
 				case "drop":
 					if (action.reason === "invalid_json")
 						console.warn("[WS] Failed to parse message:", action.detail);
@@ -213,6 +235,12 @@ export function useOverlayWs(playbackEnabled = true): void {
 		setWsStatus("error");
 		void emitIfTauri("ws-status-changed", "error");
 	}, [setWsStatus]);
+
+	useEffect(() => {
+		if (!isTauri()) return;
+		const unlisten = listen("discord-session-changed", () => peopleLink.sessionChanged());
+		return () => void unlisten.then((stop) => stop());
+	}, []);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: nonce, guild id and token deliberately restart the connection when credentials change.
 	useEffect(() => {
@@ -244,6 +272,7 @@ export function useOverlayWs(playbackEnabled = true): void {
 			// A retired socket may close after its replacement has already joined.
 			if (disposed || wsRef.current !== ws) return;
 			void emitIfTauri("ws-features-changed", []);
+			peopleLink.close();
 			if (pauseTimerRef.current !== null) clearTimeout(pauseTimerRef.current);
 			useAppStore.getState().setGuildPausedUntil(null);
 			unbindSocket(ws);
@@ -318,6 +347,7 @@ export function useOverlayWs(playbackEnabled = true): void {
 
 		return () => {
 			window.clearInterval(watchdog);
+			peopleLink.close();
 			window.removeEventListener("online", onOnline);
 			reconnectAttemptRef.current = 0;
 			connectionsRef.current = INITIAL_CONNECTION_TRACKER;

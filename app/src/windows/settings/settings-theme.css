@@ -125,7 +125,7 @@
 	object-fit: contain;
 }
 
-.memo-club[data-editor-open] .memo-club-poster {
+.memo-club:is([data-editor-open], [data-people]) .memo-club-poster {
 	border-end-start-radius: 0;
 	border-end-end-radius: 0;
 }
@@ -133,6 +133,99 @@
 .memo-club-editor {
 	padding: clamp(0.75rem, 2.2vw, 1.4rem);
 	border-block-start: 2px solid #271534;
+}
+
+.memo-club-people {
+	border-block-start: 2px solid #271534;
+	border-end-start-radius: 1rem;
+	border-end-end-radius: 1rem;
+}
+
+.memo-people-pitch,
+.memo-people-list {
+	padding: 0.9rem clamp(0.8rem, 2.3vw, 1.4rem);
+}
+
+.memo-people-pitch {
+	color: #fff;
+	background: var(--secondary-600);
+}
+
+.memo-people-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.5rem), 1fr));
+	column-gap: 1.5rem;
+	max-height: 14.5rem;
+	/* Room for focus rings, which the scroll area would clip. */
+	margin-inline: -0.75rem;
+	padding-inline: 0.75rem;
+	overflow-y: auto;
+}
+
+.memo-person {
+	display: flex;
+	align-items: center;
+	gap: 0.65rem;
+	min-width: 0;
+	min-height: 3rem;
+}
+
+.memo-person [data-slot="avatar"] {
+	transition: opacity 150ms var(--ease-out);
+}
+
+.memo-person[data-muted] [data-slot="avatar"] {
+	opacity: 0.45;
+	filter: grayscale(1);
+}
+
+.memo-recipient {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	width: 100%;
+	min-height: 2.75rem;
+	padding: 0.35rem 0.5rem;
+	border-radius: 0.6rem;
+	text-align: start;
+	transition: background-color 120ms var(--ease-out);
+}
+
+.memo-recipient:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: -2px;
+}
+
+.memo-recipient[aria-disabled] {
+	cursor: default;
+}
+
+@media (hover: hover) {
+	.memo-recipient:not([aria-disabled]):hover {
+		background: var(--accent);
+	}
+}
+
+.memo-recipient-step {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	flex-shrink: 0;
+	color: var(--muted-foreground);
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.memo-recipient-step[data-step="sent"] {
+	color: var(--success);
+}
+
+.memo-connection-recommended {
+	padding: 0.05rem 0.35rem;
+	border-radius: 0.3rem;
+	color: #271534;
+	background: #ffc107;
+	font-size: 0.65rem;
 }
 
 .memo-connection-methods {

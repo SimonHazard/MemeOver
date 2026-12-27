@@ -1,12 +1,15 @@
 import { Skeleton } from "@memeover/ui/components/ui/skeleton";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { loadSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import { DEFAULT_SETTINGS, type Settings } from "@/shared/types";
 import { HistoryFeed } from "@/windows/settings/components/history/history-feed";
 import { OnboardingWizard } from "@/windows/settings/components/onboarding-wizard";
-import { SetupForm } from "@/windows/settings/components/setup-form/setup-form";
+import {
+	SetupForm,
+	type SetupFormHandle,
+} from "@/windows/settings/components/setup-form/setup-form";
 import { isFirstInstall } from "@/windows/settings/onboarding-state";
 
 export function SetupPage() {
@@ -32,6 +35,7 @@ export function SetupPage() {
 
 function SetupContent({ saved }: { saved: Settings }) {
 	const wsStatus = useAppStore((s) => s.wsStatus);
+	const connection = useRef<SetupFormHandle>(null);
 	// Keep an already-started wizard mounted after saving the connection,
 	// so its final step remains available until the user finishes or skips it.
 	const [showWizard, setShowWizard] = useState(() => isFirstInstall(saved));
@@ -43,8 +47,8 @@ function SetupContent({ saved }: { saved: Settings }) {
 	return (
 		<div className="memo-dashboard">
 			<div className="memo-dashboard-layout">
-				<SetupForm initialData={saved} wsStatus={wsStatus} />
-				<HistoryFeed />
+				<SetupForm ref={connection} initialData={saved} wsStatus={wsStatus} />
+				<HistoryFeed onSignIn={() => connection.current?.signIn()} />
 			</div>
 		</div>
 	);
