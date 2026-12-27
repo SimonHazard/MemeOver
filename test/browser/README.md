@@ -105,6 +105,11 @@ send a `PING`, as a real bot does every 30 s, or the overlay replaces the connec
 server. It moves the page's clock instead of waiting: `runFor` fires every check as time passing
 does, and `fastForward` fires each timer once, as a computer waking up does.
 
+`overlay-slow-media.spec.ts` serves the first half of a video and never the rest, which is all a player
+sees of a connection too slow for it. It checks when the overlay starts it anyway: never before the
+display time runs, nor when the video can still be seen whole. Chrome only, since Apple's player
+waits by itself.
+
 `overlay-parity.spec.ts` opens the real `overlay.html` and `browser-source.html`, sends both the same
 message with the same display settings, and compares their stylesheets, boxes and every computed
 property. At different viewport sizes, it checks that every box and font size keeps the desktop's

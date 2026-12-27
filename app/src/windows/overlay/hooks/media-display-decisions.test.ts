@@ -6,6 +6,7 @@ import {
 	SYNCED_MEDIA_MAX_MS,
 	safetyDelayMs,
 	shouldArmDisplayTimer,
+	shouldStartEarly,
 	silenceAfterCheck,
 } from "./media-display-decisions";
 
@@ -79,4 +80,17 @@ test("a 10 s outage survives the doubled delays of TCP", () => {
 	const firstRetryMs = 300;
 	expect(FROZEN_DOWNLOAD_MS).toBeGreaterThan(2 * 10_000 + firstRetryMs);
 	expect(FROZEN_DOWNLOAD_MS).toBeLessThan(SYNCED_MEDIA_MAX_MS);
+});
+test("a player starts early only when the display time would cut it", () => {
+	const held = { paused: true, ended: false, loop: false, duration: 10 };
+	expect(shouldStartEarly(held, 6_000)).toBe(true);
+	expect(shouldStartEarly(held, 10_000)).toBe(true);
+	// Still time for a smooth start and the whole video.
+	expect(shouldStartEarly(held, 10_001)).toBe(false);
+	expect(shouldStartEarly({ ...held, loop: true }, 60_000)).toBe(true);
+	expect(shouldStartEarly({ ...held, duration: Number.POSITIVE_INFINITY }, 60_000)).toBe(true);
+	// Its length has not been downloaded yet.
+	expect(shouldStartEarly({ ...held, duration: Number.NaN }, 6_000)).toBe(false);
+	expect(shouldStartEarly({ ...held, paused: false }, 6_000)).toBe(false);
+	expect(shouldStartEarly({ ...held, ended: true }, 6_000)).toBe(false);
 });
