@@ -10,8 +10,8 @@ ci-dessous utilisent des données fictives et ne demandent ni compte Discord ni 
 
 - **Site.** Ouvrez `/fr/` et `/` dans l’aperçu du site construit. Activez au clavier **Envoyer Memo** et
   **Send Memo**. Vérifiez que l’aperçu affiche puis retire l’exemple.
-- **App, overlay et source navigateur.** Suivez les [prérequis Playwright](test/browser/README.md) et laissez
-  le port 1429 libre. Le scénario Réglages modifie un curseur au clavier et vérifie que la valeur survit au
+- **App, overlay et source navigateur.** Suivez les [prérequis Playwright](test/browser/README.md).
+  Le scénario Réglages modifie un curseur au clavier et vérifie que la valeur survit au
   rechargement. Le scénario de parité affiche le même exemple dans l’overlay et la source navigateur avec les
   API natives simulées.
 - **Bot.** Le test d’admission accepte un événement fictif dans un salon surveillé et le refuse dans un salon
@@ -42,8 +42,8 @@ Discord account nor OBS.
 
 - **Site.** Open `/` and `/fr/` in the built site preview. Use the keyboard to activate **Send Memo** and
   **Envoyer Memo**. Check that the demo shows and dismisses the sample.
-- **App, overlay, and browser source.** Follow the [Playwright prerequisites](test/browser/README.md) and
-  leave port 1429 free. The settings scenario changes a slider with the keyboard and checks that its value
+- **App, overlay, and browser source.** Follow the [Playwright prerequisites](test/browser/README.md).
+  The settings scenario changes a slider with the keyboard and checks that its value
   survives a reload. The parity scenario displays the same sample in both players with mocked native APIs.
 - **Bot.** The admission test accepts a synthetic event in a watched channel and rejects one in an unwatched
   channel.

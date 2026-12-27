@@ -31,16 +31,26 @@ or a native session.
 
 The production mode compiles the same components with the app Vite config into an ignored `app/dist-browser/` directory and serves them with Vite preview. Normal app builds do not include these fixtures.
 
-The suite starts its own Vite server on port 1429 and runs on Chrome and WebKit.
-Google Chrome must be installed for the `chrome` project. To run one engine:
+The suite starts its own Vite server and runs on Chrome and WebKit. The port is derived from the
+checkout path, so suites in several worktrees run at the same time without a custom config.
+Google Chrome must be installed for the `chrome` project.
+
+Locally, Chrome uses 40% of the cores and WebKit always uses one worker. Do not work around that limit
+or run WebKit from two worktrees at once: on macOS, parallel WebKit workers crashed WindowServer, which
+closes the user session and every app in it.
+
+While iterating, run what the change affects. Before handing off, run the full suite once with
+`BROWSER_PRODUCTION=1`, as CI does: on the dev server, four `discord-login.spec.ts` tests that count
+requests fail even without any change.
 
 ```sh
-bun run test:browser --project=webkit
+bun run test:browser notifications.spec --project=chrome  # one file, one engine
+bun run test:browser --last-failed                        # only what failed in the previous run
+bun run test:browser --workers=2                          # when other suites already use the machine
 ```
 
 CI splits each engine into four shards of two workers, so tests of one file may run at the same time
-on different machines. Keep each test independent. Leave parallel WebKit to CI: on macOS, several
-local WebKit workers can crash the user session.
+on different machines. Keep each test independent.
 
 Coverage includes every overlay slider, keyboard and pointer input, bounds,
 save/reload, switches, selection menus, text and media toggles, color controls,
