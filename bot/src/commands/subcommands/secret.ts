@@ -3,7 +3,7 @@ import type { ChatInputCommandInteraction } from "discord.js";
 import { interactionLocale, t } from "../../i18n";
 import { admitGuildEvent } from "../../media/admission";
 import { isAllowedAndFresh, isCdnUrlExpired } from "../../media/allowlist";
-import { shouldDispatch } from "../../media/dedup";
+import { forgetDispatch, shouldDispatch } from "../../media/dedup";
 import {
 	detectAttachmentMediaType,
 	detectMediaType,
@@ -15,7 +15,7 @@ import { discordRefLogFields, mediaUrlLogFields } from "../../utils/log-privacy"
 import { logger } from "../../utils/logger";
 import { guildRegistry } from "../../utils/registry";
 import { notConfiguredResponse } from "../connection";
-import { errorResponse, successResponse } from "../response-panel";
+import { errorResponse, infoResponse, successResponse } from "../response-panel";
 
 const log = logger.child({ module: "secret" });
 
@@ -114,7 +114,8 @@ export async function handleSecret(
 		return;
 	}
 	// Scope deduplication to each guild and ignore changes to signed URL query parameters.
-	if (!shouldDispatch(`secret:${guildId}:${urlPathname(mediaUrl)}`)) {
+	const dedupKey = `secret:${guildId}:${urlPathname(mediaUrl)}`;
+	if (!shouldDispatch(dedupKey)) {
 		await interaction.reply(
 			errorResponse(
 				t(locale, "secret.alreadySentTitle"),
@@ -139,7 +140,14 @@ export async function handleSecret(
 		anonymous: true,
 	};
 
-	broadcastToGuild(guildId, event);
+	const recipients = broadcastToGuild(guildId, event);
+	if (recipients === 0) {
+		forgetDispatch(dedupKey);
+		await interaction.reply(
+			infoResponse(t(locale, "skip.noOverlaysTitle"), t(locale, "skip.noOverlaysDescription")),
+		);
+		return;
+	}
 	log.info(
 		{
 			event: "secret_broadcast",
