@@ -45,3 +45,11 @@ test("the site rebuilds when the files it imports from outside site/ change", ()
 		expect(deploySite).toContain(path);
 	}
 });
+
+test("a bot-only push publishes its image even though app and rust are skipped", () => {
+	const job = read(".github/workflows/ci.yml").split("\n  bot-image:\n")[1];
+	const condition = job.match(/^ {4}if: (.+)$/m)?.[1] ?? "";
+	// GitHub adds an implicit success() over every ancestor unless a status function is present.
+	expect(condition).toContain("!cancelled()");
+	expect(condition).toContain("needs.status.result == 'success'");
+});
