@@ -46,6 +46,7 @@ if (import.meta.env.DEV && (data === "demo" || data === "worst" || data === "emp
 }
 let releaseDiscordConnection: (() => void) | undefined;
 let releaseDiscordStatus: (() => void) | undefined;
+let releaseDiscordGuilds: (() => void) | undefined;
 let releaseSettingsLoad: (() => void) | undefined;
 const settingsLoad = new Promise<void>((resolve) => {
 	releaseSettingsLoad = resolve;
@@ -154,17 +155,28 @@ mockIPC(
 		if (cmd === "discord_login_guilds") {
 			const calls = Number(localStorage.getItem("test-discord-guilds-calls") ?? "0");
 			localStorage.setItem("test-discord-guilds-calls", String(calls + 1));
-			const error = localStorage.getItem("test-discord-guilds-error");
-			if (error === "session_expired") localStorage.removeItem("test-discord-signed-in");
-			if (error) throw error;
-			return {
-				account: discordAccount,
-				guilds: localStorage.getItem("test-discord-empty")
-					? []
-					: discordGuilds.filter(
-							(guild) => guild.id !== localStorage.getItem("test-discord-absent"),
-						),
+			// The answer is read when it is released, so a test can change it while the page waits.
+			const answer = () => {
+				const error = localStorage.getItem("test-discord-guilds-error");
+				if (error === "session_expired") localStorage.removeItem("test-discord-signed-in");
+				if (error) throw error;
+				const renamed = localStorage.getItem("test-discord-ready-name");
+				if (renamed) discordGuilds[0].name = renamed;
+				return {
+					account: discordAccount,
+					guilds: localStorage.getItem("test-discord-empty")
+						? []
+						: discordGuilds.filter(
+								(guild) => guild.id !== localStorage.getItem("test-discord-absent"),
+							),
+				};
 			};
+			if (localStorage.getItem("test-discord-defer-guilds")) {
+				return new Promise<void>((resolve) => {
+					releaseDiscordGuilds = resolve;
+				}).then(answer);
+			}
+			return answer();
 		}
 		if (cmd === "discord_login_connect") {
 			localStorage.setItem("test-discord-connect-request", String(args.guildId));
@@ -304,6 +316,7 @@ Object.assign(window, {
 	},
 	testDiscordReleaseConnection: () => releaseDiscordConnection?.(),
 	testDiscordReleaseStatus: () => releaseDiscordStatus?.(),
+	testDiscordReleaseGuilds: () => releaseDiscordGuilds?.(),
 	testSettingsReleaseLoad: () => releaseSettingsLoad?.(),
 	testSettingsReleaseSave: () => releaseSettingsSave?.(),
 	testFinishServerStart: (error?: string) => finishServerStart?.(error),

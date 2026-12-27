@@ -33,7 +33,9 @@ import type { SetupValues } from "./schema";
 import {
 	connectedWithDiscord,
 	type DiscordConnection,
+	lastServerName,
 	rememberConnectionMethod,
+	rememberServerName,
 } from "./use-discord-login";
 
 interface SetupFormProps {
@@ -127,14 +129,22 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 	}
 
 	const discord = methods.discord;
-	const guildName = official
+	const listedName = official
 		? discord.guilds.find((guild) => guild.id === initialData.guildId)?.name
 		: undefined;
-	const nameLoading =
+	const listLoading =
 		official &&
-		!guildName &&
+		!listedName &&
 		!discord.error &&
 		(discord.status === null || discord.action === "load" || discord.action === "refresh");
+	const guildName = listedName ?? (listLoading ? lastServerName(initialData.guildId) : undefined);
+	const nameLoading = listLoading && !guildName;
+	// A failed request says nothing about the server. An expired session counts as signed out.
+	const listAnswered =
+		official && !listLoading && (!discord.error || discord.status === "available");
+	useEffect(() => {
+		if (listAnswered) rememberServerName(initialData.guildId, listedName);
+	}, [initialData.guildId, listAnswered, listedName]);
 	const host = tryParseUrl(initialData.wsUrl)?.host ?? initialData.wsUrl;
 	const summaryDetail = !official
 		? t("connection.viaSelfHosted", { host })
