@@ -521,6 +521,81 @@ test("a batched ss command preserves playback order", async ({ page }) => {
 	expect(source.joins).toHaveLength(1);
 });
 
+// A long exit leaves room for several checks while the skipped meme is still on its way out.
+for (const { commands, left } of [
+	{ commands: ["s", "ss", "sss"], left: "5" },
+	{ commands: ["s", "sc"], left: "3" },
+]) {
+	test(`${commands.join(" then ")} read during one exit counts every action`, async ({ page }) => {
+		const publish = (q: string) => {
+			const s = [...q].filter((command) => command === "s").length;
+			return publishControls(page, { s, c: q.length - s, m: [], a: false, q });
+		};
+		await publish("");
+		const source = await openSource(page, {
+			autoplay: true,
+			// Without a style, the link counts as an old one and its exit is replaced.
+			overrides: { p: base64Json({ duration: 30, authorStyle: "badge", exitMs: 800 }) },
+		});
+		const video = page.locator("video");
+		await expect(video).toHaveAttribute("src", `${videoUrl}?join=1`);
+		const socket = source.sockets[source.sockets.length - 1];
+		for (const author of ["3", "4", "5"]) socket?.send(mediaMessage(author));
+		await page.waitForRequest(SOURCE_CHECK);
+		for (const [index, q] of commands.entries()) {
+			await publish(q);
+			if (index === 0) await expect(page.locator(".overlay-exit")).toHaveCount(1);
+			else await page.waitForResponse(SOURCE_CHECK);
+		}
+		await expect(video).toHaveAttribute("src", `${videoUrl}?from=${left}`);
+		await page.waitForRequest(SOURCE_CHECK);
+		await expect(video).toHaveAttribute("src", `${videoUrl}?from=${left}`);
+	});
+}
+
+test("a skip passes the first meme after a quiet moment within a quarter of a second", async ({
+	page,
+}) => {
+	// The page's clock only moves when told to, so a slow machine cannot change the result.
+	await page.clock.install();
+	await publishControls(page, { s: 0, c: 0, m: [], a: false, q: "" });
+	const source = await openSource(page, { autoplay: true, mediaOnJoin: false });
+	await expect.poll(() => source.joins.length).toBe(1);
+	const lastCheck = page.waitForResponse(SOURCE_CHECK);
+	await page.clock.pauseAt(Date.now() + 5000);
+	await lastCheck;
+	await page.waitForTimeout(300);
+
+	source.sockets[source.sockets.length - 1]?.send(mediaMessage("3"));
+	const video = page.locator("video");
+	await expect(video).toHaveCount(1);
+	await publishControls(page, { s: 1, c: 0, m: [], a: false, q: "s" });
+	await page.clock.runFor(250);
+	await expect(video).toHaveCount(0);
+});
+
+test("checks bringing the same controls do not decode them again", async ({ page }) => {
+	await page.addInitScript(() => {
+		const decode = window.atob;
+		Object.assign(window, { decodes: 0 });
+		window.atob = (value) => {
+			(window as unknown as { decodes: number }).decodes++;
+			return decode(value);
+		};
+	});
+	const decodes = () => page.evaluate(() => (window as unknown as { decodes: number }).decodes);
+	await publishControls(page, { s: 0, c: 0, m: [], a: false, q: "" });
+	await openSource(page, { autoplay: true, overrides: { p: base64Json({ duration: 30 }) } });
+	await expect(page.locator("video")).toHaveCount(1);
+	const before = await decodes();
+	expect(before).toBeGreaterThan(0);
+	for (let check = 0; check < 3; check++) await page.waitForResponse(SOURCE_CHECK);
+	expect(await decodes()).toBe(before);
+	await publishControls(page, { s: 1, c: 0, m: [], a: false, q: "s" });
+	await expect(page.locator("video")).toHaveCount(0);
+	expect(await decodes()).toBeGreaterThan(before);
+});
+
 test("each check reports the page's state to the app, without credentials", async ({ page }) => {
 	const reports: URLSearchParams[] = [];
 	page.on("request", (request) => {

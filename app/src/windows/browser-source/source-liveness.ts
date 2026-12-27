@@ -45,3 +45,17 @@ export function nextLiveness(
 	}
 	return { state: { status: "active", session: result.session, failures: 0 }, reload: false };
 }
+
+const CHECK_INTERVAL_MS = 1000;
+/** Soon enough for a skip or a mute to look immediate on stream. */
+const PLAYING_CHECK_INTERVAL_MS = 200;
+
+/**
+ * Checks come faster only while a meme shows, when an action has something to change. A failure
+ * returns to the slow pace, so an app that is briefly busy or restarting gets as long as ever.
+ */
+export function nextCheckDelay({ status, failures }: SourceLiveness, playing: boolean): number {
+	return playing && status === "active" && failures === 0
+		? PLAYING_CHECK_INTERVAL_MS
+		: CHECK_INTERVAL_MS;
+}

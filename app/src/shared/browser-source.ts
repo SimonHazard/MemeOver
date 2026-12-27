@@ -308,7 +308,7 @@ export interface SourceHeartbeat {
 export type SourceConnection =
 	"waiting" | "connected" | "soundBlocked" | "linkRefused" | "reconnecting";
 
-/** Checks come every second: a few missed ones mean no page is running any more. */
+/** Checks come at least every second: a few missed ones mean no page is running any more. */
 const HEARTBEAT_STALE_MS = 5000;
 
 /** What the Stream tab says about the page, from its latest report. */

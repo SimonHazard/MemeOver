@@ -46,37 +46,43 @@ export function controlActions(
 	};
 }
 
+/** The last item skipped here. It stays the current one until its exit animation ends. */
+let skippedId: string | undefined;
+
 /**
  * React batches store updates: bumping skip twice would still hide only one player.
  * Advance the waiting items here, in command order, then animate the visible item out once.
- * A clear preserves the item a preceding skip would have admitted as the new current item.
+ * A clear preserves the item a preceding skip would have admitted as the new current item,
+ * even when an earlier check read that skip and its item is still leaving.
  */
 function applyCommands(commands: string): void {
 	if (!commands) return;
-	useAppStore.setState((state) => {
-		let originalPresent = state.isDisplaying;
-		let promoted: DisplayQueueItem | undefined;
-		let queue = state.queue;
-		let skipCurrent = false;
-		for (const command of commands) {
-			if (command === "c") {
-				queue = [];
-				continue;
-			}
-			if (originalPresent) {
-				originalPresent = false;
-				skipCurrent = true;
-			} else if (!promoted) {
-				if (queue.length === 0) continue;
-				queue = queue.slice(1);
-			}
-			promoted = queue[0];
+	const { isDisplaying, currentPlayback, queue: waiting, skipVersion } = useAppStore.getState();
+	const currentId = currentPlayback?.queueId;
+	const leaving = isDisplaying && currentId !== undefined && currentId === skippedId;
+	let originalPresent = isDisplaying && !leaving;
+	let promoted: DisplayQueueItem | undefined = leaving ? waiting[0] : undefined;
+	let queue = leaving ? waiting.slice(1) : waiting;
+	let skipCurrent = false;
+	for (const command of commands) {
+		if (command === "c") {
+			queue = [];
+			continue;
+		}
+		if (originalPresent) {
+			originalPresent = false;
+			skipCurrent = true;
+		} else if (!promoted) {
+			if (queue.length === 0) continue;
 			queue = queue.slice(1);
 		}
-		return {
-			queue: promoted ? [promoted, ...queue] : queue,
-			skipVersion: state.skipVersion + (skipCurrent ? 1 : 0),
-		};
+		promoted = queue[0];
+		queue = queue.slice(1);
+	}
+	if (skipCurrent) skippedId = currentId;
+	useAppStore.setState({
+		queue: promoted ? [promoted, ...queue] : queue,
+		skipVersion: skipVersion + (skipCurrent ? 1 : 0),
 	});
 }
 

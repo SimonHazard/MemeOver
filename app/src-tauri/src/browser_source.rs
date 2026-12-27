@@ -6,9 +6,10 @@
 //! disabling it or changing the port takes effect after a restart. Credentials stay
 //! in the URL fragment, which browsers never send.
 //!
-//! The page checks the server every second with a HEAD request. That check is also the only link
-//! between a loaded page and this app, in both directions: the response carries the live skip,
-//! clear and moderation state, and the request's query reports how the page is doing.
+//! The page checks the server with a HEAD request every second, and more often while a meme shows.
+//! That check is also the only link between a loaded page and this app, in both directions: the
+//! response carries the live skip, clear and moderation state, and the request's query reports how
+//! the page is doing.
 
 use serde::Serialize;
 use std::io::{Read, Write};
