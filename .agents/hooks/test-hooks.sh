@@ -399,14 +399,21 @@ done < <(jq -r '.. | objects | select(has("command")) | .command' "$root/.agents
 
 # 3. Codex (.codex/hooks.json): top-level hooks object with Bash PreToolUse and Stop typecheck.
 jq -e '
-  ([.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[].command] | any(. == "bash .agents/hooks/guard-protected-bash.sh")) and
+  ([.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[].command] | any(. == "bash \"$(git rev-parse --show-toplevel)/.agents/hooks/guard-protected-bash.sh\"")) and
   ([.hooks.Stop[].hooks[].command] | all(contains("format-touched.sh") | not)) and
-  ([.hooks.Stop[].hooks[].command] | any(. == "bash .agents/hooks/typecheck-touched.sh"))
+  ([.hooks.Stop[].hooks[].command] | any(. == "bash \"$(git rev-parse --show-toplevel)/.agents/hooks/typecheck-touched.sh\""))
 ' "$root/.codex/hooks.json" > /dev/null
+# Codex runs them from the folder it was started in, which can be a workspace.
 while IFS= read -r cmd; do
-  script=${cmd#bash }
-  [ -x "$root/$script" ]
+  script=$(cd "$root/bot" && bash -c "printf '%s' ${cmd#bash }")
+  [ -x "$script" ]
 done < <(jq -r '.hooks | .. | objects | select(has("command")) | .command' "$root/.codex/hooks.json")
+codex_guard=$(jq -r '.hooks.PreToolUse[0].hooks[0].command' "$root/.codex/hooks.json")
+status=0
+jq -nc --arg cwd "$root/bot" '{hook_event_name:"PreToolUse",tool_name:"Bash",cwd:$cwd,tool_input:{command:"rm -rf data"}}' |
+  (cd "$root/bot" && env -u CLAUDE_PROJECT_DIR -u CODEX_PROJECT_DIR bash -c "$codex_guard") > /dev/null 2>&1 || status=$?
+[ "$status" -eq 2 ]
+count=$((count + 1))
 
 mkdir -p "$fixture/bin" "$fixture/app"
 # Staged user work plus different unstaged work must survive both invocations.

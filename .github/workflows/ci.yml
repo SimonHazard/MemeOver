@@ -259,6 +259,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Same paths as the docker filter. The commit keeps its own `sha-` tag either way.
+      - name: Check whether a newer commit publishes the image
+        id: superseded
+        run: |
+          value=$(.github/scripts/superseded.sh bot shared Dockerfile.bot .dockerignore \
+            docker-compose.yml package.json app/package.json packages/ui/package.json \
+            site/package.json .github/workflows/ci.yml bun.lock)
+          echo "value=$value" >> "$GITHUB_OUTPUT"
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
@@ -266,7 +274,7 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/memeover-bot
           tags: |
             type=sha,prefix=sha-,format=short
-            type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ steps.superseded.outputs.value == 'false' }}
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Publish verified bot image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
