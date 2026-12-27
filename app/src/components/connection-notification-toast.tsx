@@ -12,8 +12,12 @@ function ConnectionMessage({ count, messageKey }: { count: number; messageKey: s
 	return t(messageKey, { count });
 }
 
-export function dismissConnectionToasts(toasterId: string) {
+/** The only notice that does not come from the bot connection. */
+export const SOURCE_ALERT = "overlay.browserSourceStartFailed";
+
+export function dismissConnectionToasts(toasterId: string, keepSourceAlert = false) {
 	for (const notification of toast.getToasts()) {
+		if (keepSourceAlert && notification.id === SOURCE_ALERT) continue;
 		if ("toasterId" in notification && notification.toasterId === toasterId)
 			toast.dismiss(notification.id);
 	}
@@ -26,6 +30,7 @@ export function showConnectionToast(
 	messageKey = "overlay.userConnected",
 ) {
 	toast(<ConnectionMessage count={count} messageKey={messageKey} />, {
+		...(messageKey === SOURCE_ALERT && { id: SOURCE_ALERT }),
 		toasterId,
 		icon: <Users className="size-4 shrink-0" aria-hidden="true" />,
 		duration: durationSeconds * 1000,

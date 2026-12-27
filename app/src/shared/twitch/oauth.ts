@@ -118,7 +118,9 @@ export async function pollDeviceToken(
 			device_code: deviceCode,
 			grant_type: "urn:ietf:params:oauth:grant-type:device_code",
 		}),
-	);
+	).catch(() => null);
+	// A lost request or a Twitch outage says nothing about the code, which stays valid.
+	if (!response || response.status === 429 || response.status >= 500) return { status: "pending" };
 	if (response.status === 400) {
 		const parsed = z.object({ message: z.string() }).safeParse(await readJson(response));
 		switch (parsed.success ? parsed.data.message : "") {

@@ -2,15 +2,16 @@ import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { Alert, AlertDescription } from "@memeover/ui/components/ui/alert";
 import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MessageSquare } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { AutoHeight } from "@/components/motion/auto-height";
 import { Collapsible } from "@/components/motion/collapsible";
+import { useTauriEvent } from "@/hooks/useTauriEvent";
+import { emitIfTauri } from "@/shared/platform-events";
 import { isTwitchConfigured } from "@/shared/twitch/config";
+import type { TwitchStatus } from "@/shared/twitch/status";
 import { TwitchOptionsPanel } from "./twitch-options";
 import { useTwitchConnect } from "./use-twitch-connect";
 
@@ -23,8 +24,12 @@ function ConfiguredTwitchCard() {
 	const { t } = useTranslation();
 	const reduced = useReducedMotion() === true;
 	const alphaNoticeId = useId();
-	const { account, loading, state, connect, cancel, disconnect, disconnecting } =
+	const { account, loading, state, connect, openPage, cancel, disconnect, disconnecting } =
 		useTwitchConnect();
+	const status = useTauriEvent<TwitchStatus>("twitch-status-changed");
+	useEffect(() => {
+		void emitIfTauri("twitch-status-request").catch(() => {});
+	}, []);
 	const viewKey = account
 		? "connected"
 		: state.phase === "awaiting_user"
@@ -90,14 +95,7 @@ function ConfiguredTwitchCard() {
 									</p>
 									<p className="text-sm font-text">{t("stream.twitch.enterCode")}</p>
 									<div className="flex flex-wrap gap-3">
-										<NbButton
-											type="button"
-											onClick={() =>
-												void openUrl(state.verificationUri).catch(() =>
-													toast.error(t("toast.settingsError")),
-												)
-											}
-										>
+										<NbButton type="button" onClick={() => void openPage(state.verificationUri)}>
 											{t("stream.twitch.openAgain")}
 										</NbButton>
 										<NbButton type="button" variant="outline" onClick={cancel}>
@@ -110,6 +108,10 @@ function ConfiguredTwitchCard() {
 									{state.phase === "failed" ? (
 										<p role="alert" className="text-sm font-text">
 											{t(`stream.twitch.errors.${state.reason}`)}
+										</p>
+									) : state.phase === "idle" && !loading && status === "reauth_required" ? (
+										<p role="alert" className="text-sm font-text">
+											{t("stream.twitch.status.reauth_required")}
 										</p>
 									) : null}
 									<NbButton

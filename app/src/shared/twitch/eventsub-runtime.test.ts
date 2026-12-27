@@ -581,3 +581,30 @@ test("renews the saved token on request, once, even with events off", async () =
 	expect(h.saves).toHaveLength(1);
 	expect(h.sockets).toHaveLength(0);
 });
+
+for (const [name, response] of [
+	["renew the token", (url: string) => url.endsWith("/token")],
+	["accept a subscription", (url: string) => url.endsWith("/eventsub/subscriptions")],
+] as const)
+	test(`an account Twitch refuses to ${name} for is not reported as a sign-out`, async () => {
+		const h = harness({
+			expiresAt: name === "renew the token" ? 0 : undefined,
+			response: (url) => (response(url) ? new Response(null, { status: 401 }) : undefined),
+		});
+		// As in the app, removing the saved account tells the runtime right away.
+		const { clearAuth } = h.deps;
+		h.deps.clearAuth = async (previous) => {
+			const cleared = await clearAuth(previous);
+			void runtime.authChanged();
+			return cleared;
+		};
+		const runtime = startTwitchRuntime(h.deps);
+		await flush();
+		for (const socket of [0, 1]) {
+			h.sockets[socket]?.welcome();
+			await flush();
+		}
+		expect(h.stored()).toBeNull();
+		expect(h.statuses[h.statuses.length - 1]).toBe("reauth_required");
+		runtime.stop();
+	});

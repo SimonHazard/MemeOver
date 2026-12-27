@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mediaFromChatText, TWITCH_MEDIA_HOSTS } from "./media-url";
+import { cleanTwitchText, mediaFromChatText, TWITCH_MEDIA_HOSTS } from "./media-url";
 
 test("accepts only a direct media URL and preserves a cleaned caption", () => {
 	for (const [url, mediaType] of [
@@ -44,4 +44,9 @@ test("every Twitch media host is allowed in both desktop CSP directives", async 
 		const directive = directives.find(([name]) => name === kind) ?? [];
 		for (const host of TWITCH_MEDIA_HOSTS) expect(directive).toContain(`https://${host}`);
 	}
+});
+
+test("a long text is not cut in the middle of an emoji", () => {
+	expect(cleanTwitchText(`${"a".repeat(139)}😂 end`)).toBe("a".repeat(139));
+	expect(cleanTwitchText(`${"a".repeat(138)}😂 end`)).toBe(`${"a".repeat(138)}😂`);
 });

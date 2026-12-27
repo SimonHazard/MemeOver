@@ -88,6 +88,9 @@ export function useOverlayWs(playbackEnabled = true): void {
 		previousCredentialsRef.current = { guildId, token, wsUrl };
 		if (changed && revokedRef.current !== null) {
 			revokedRef.current = null;
+			// The next answer is about the new credentials.
+			useAppStore.getState().setWsRevokedReason(null);
+			void emitIfTauri("ws-session-revoked", null);
 			setReconnectNonce((n) => n + 1);
 		}
 	}, [guildId, token, wsUrl]);

@@ -223,6 +223,40 @@ test("closing keeps the page while Twitch waits for the browser step", async ({ 
 	expect(await closeSettings(page)).toEqual(["destroy"]);
 });
 
+test("Twitch keeps its code when no browser opens, and says when it asks for a new sign-in", async ({
+	page,
+}) => {
+	await page.addInitScript(() => localStorage.setItem("test-fail-open-url", "1"));
+	await page.route("https://id.twitch.tv/oauth2/device", (route) =>
+		route.fulfill({
+			json: {
+				device_code: "test-device",
+				user_code: "TESTCODE",
+				verification_uri: "https://www.twitch.tv/activate?device-code=TESTCODE",
+				expires_in: 1800,
+				interval: 60,
+			},
+		}),
+	);
+	await streamTab(page);
+	await page.getByRole("button", { name: "Connect Twitch", exact: true }).click();
+	await expect(page.getByText(/Go to www\.twitch\.tv\/activate and enter the code/)).toBeVisible();
+	await expect(page.getByText("TESTCODE", { exact: true })).toBeVisible();
+	const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+	// The previous step fades out with its own Cancel button.
+	await expect(cancel).toHaveCount(1);
+	await cancel.click();
+
+	await page.evaluate(() =>
+		(window as unknown as { testEmit: (name: string, payload: unknown) => void }).testEmit(
+			"twitch-status-changed",
+			"reauth_required",
+		),
+	);
+	await expect(page.getByText("Reconnect your Twitch account to continue.")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Connect Twitch", exact: true })).toBeVisible();
+});
+
 test("closing keeps the page during a server action or once the wizard has input", async ({
 	page,
 }) => {

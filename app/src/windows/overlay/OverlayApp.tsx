@@ -1,4 +1,5 @@
 import { lazy, type ReactNode, Suspense, useEffect } from "react";
+import { SOURCE_ALERT } from "@/components/connection-notification-toast";
 import { useTauriEvent, useTauriEventVersion } from "@/hooks/useTauriEvent";
 import { useLanguageSync } from "@/i18n/use-language-sync";
 import { useAppStore } from "@/shared/store";
@@ -35,7 +36,7 @@ export function OverlayApp() {
 	const sourceStartFailures = useTauriEventVersion("browser-source-start-failed");
 	useEffect(() => {
 		if (sourceStartFailures > 0) {
-			showConnectionNotification(1, "overlay.browserSourceStartFailed");
+			showConnectionNotification(1, SOURCE_ALERT);
 		}
 	}, [sourceStartFailures]);
 

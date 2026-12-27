@@ -66,6 +66,11 @@ export function buildConnectionCode({ guildId, token, wsUrl }: BuildConnectionCo
 }
 
 export function parseConnectionCode(raw: string): ParsedConnectionCode | null {
+	// A code can come with its label, inside backticks or with the rest of the Discord message.
+	const link = raw.match(/memeover:\/\/setup\?[^\s`]+/i)?.[0];
+	const fromLink = link && parseSetupUrl(link);
+	if (fromLink) return fromLink;
+
 	const value = stripCodeFence(raw);
 	if (!value) return null;
 

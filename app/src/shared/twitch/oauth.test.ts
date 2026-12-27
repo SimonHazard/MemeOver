@@ -97,6 +97,19 @@ describe("Twitch OAuth", () => {
 			expect(await pollDeviceToken(fixture({ message }, 400).deps, "device")).toEqual({ status });
 		}
 	});
+	test("keeps waiting for the code when a poll is lost or Twitch is down", async () => {
+		for (const status of [429, 500, 503])
+			expect(await pollDeviceToken(fixture({}, status).deps, "device")).toEqual({
+				status: "pending",
+			});
+		const lost = (async () => {
+			throw new TypeError("offline");
+		}) as unknown as typeof fetch;
+		expect(await pollDeviceToken({ fetch: lost, clientId: "client" }, "device")).toEqual({
+			status: "pending",
+		});
+		await expect(pollDeviceToken(fixture({}, 403).deps, "device")).rejects.toThrow();
+	});
 	test("refreshes without a secret and retains replacement token pair", async () => {
 		const { deps, calls } = fixture(tokens);
 		expect(await refreshTokens(deps, "old+refresh/value", 1000)).toEqual({
