@@ -1,6 +1,6 @@
 ---
 import { getTranslations, type Locale } from "@/i18n";
-import appPackage from "../../../app/package.json";
+import { publishedVersion } from "@/lib/latest-release";
 
 interface Props {
 	lang: Locale;
@@ -14,7 +14,7 @@ const dict = getTranslations(lang);
 	<div class="mx-auto max-w-6xl">
 		<div class="mb-9 flex flex-wrap items-baseline justify-between gap-3">
 			<h2 class="font-display text-[clamp(1.45rem,6.8vw,1.875rem)] tracking-tight sm:text-4xl">{dict.features.title}</h2>
-			<p class="text-sm text-muted-foreground">MemeOver {appPackage.version}</p>
+			<p class="text-sm text-muted-foreground">MemeOver {await publishedVersion()}</p>
 		</div>
 		<ul class="grid gap-x-12 sm:grid-cols-2">
 			{dict.features.items.map((feature) => (

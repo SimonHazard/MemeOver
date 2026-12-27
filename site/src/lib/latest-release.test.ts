@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { fetchLatestRelease, matchReleaseAssets } from "./latest-release";
+import appPackage from "../../../app/package.json";
+import { fetchLatestRelease, matchReleaseAssets, publishedVersion } from "./latest-release";
 
 const names = [
 	"memeover_1.4.4_x64-setup.exe",
@@ -44,4 +45,8 @@ test("malformed, draft and non-app releases safely fall back", () => {
 test("network errors safely fall back", async () => {
 	const offline = (() => Promise.reject(new Error("offline"))) as typeof fetch;
 	expect(await fetchLatestRelease(offline, undefined)).toBeNull();
+});
+test("the site announces the published version, not the one being prepared", async () => {
+	expect(await publishedVersion(Promise.resolve(matchReleaseAssets(release)))).toBe("1.4.4");
+	expect(await publishedVersion(Promise.resolve(null))).toBe(appPackage.version);
 });

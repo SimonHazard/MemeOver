@@ -1,3 +1,5 @@
+import appPackage from "../../../app/package.json";
+
 export const RELEASE_FALLBACK_URL = "https://github.com/SimonHazard/MemeOver/releases/latest";
 export interface ReleaseAsset {
 	url: string;
@@ -83,6 +85,10 @@ let release: Promise<LatestRelease | null> | undefined;
 export function latestRelease() {
 	if (!release) release = fetchLatestRelease();
 	return release;
+}
+/** The version people can download: the package version is ahead while a release is a draft. */
+export async function publishedVersion(latest = latestRelease()): Promise<string> {
+	return (await latest)?.version ?? appPackage.version;
 }
 export function formatAssetSize(bytes: number): string {
 	return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
