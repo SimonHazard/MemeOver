@@ -66,7 +66,7 @@ test("failed downloads allow normal window destruction", async () => {
 			},
 			meta,
 		);
-		expect(useManualUpdate.getState()?.status).toBe("error");
+		expect(useManualUpdate.getState()).toEqual({ status: "error", phase: "download" });
 		let destroyed = false;
 		await closeSettingsWindow({
 			hide: async () => {},

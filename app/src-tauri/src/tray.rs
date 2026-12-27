@@ -9,6 +9,16 @@ use tauri::{
 
 use crate::settings_window;
 
+const TRAY_ID: &str = "main";
+
+/// Windows keeps the icon of a process that exits without removing it, until the pointer
+/// passes over it.
+pub fn set_visible(app: &tauri::AppHandle, visible: bool) {
+    if let Some(tray) = app.tray_by_id(TRAY_ID) {
+        let _ = tray.set_visible(visible);
+    }
+}
+
 /// Holds handles to translatable tray menu items so the frontend can
 /// update their labels whenever the user changes the UI language.
 pub struct TrayState {
@@ -130,9 +140,10 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
     });
 
     #[cfg(target_os = "macos")]
-    let tray = TrayIconBuilder::new().icon_templated(tauri::include_image!("icons/tray-macos.png"));
+    let tray = TrayIconBuilder::with_id(TRAY_ID)
+        .icon_templated(tauri::include_image!("icons/tray-macos.png"));
     #[cfg(not(target_os = "macos"))]
-    let tray = TrayIconBuilder::new().icon(
+    let tray = TrayIconBuilder::with_id(TRAY_ID).icon(
         app.default_window_icon()
             .cloned()
             .expect("No app icon configured"),

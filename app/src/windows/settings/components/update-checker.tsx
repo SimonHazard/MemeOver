@@ -382,7 +382,7 @@ export function UpdateChecker() {
 									<div className="flex flex-1 items-center justify-between gap-3">
 										<span className="flex items-center gap-2 text-sm font-text text-destructive">
 											<TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-											{t("updater.error")}
+											{t(`updater.errors.${state.phase}`)}
 										</span>
 										<NbButton
 											variant="outline"

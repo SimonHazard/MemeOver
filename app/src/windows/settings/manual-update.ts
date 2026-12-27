@@ -9,10 +9,21 @@ export interface UpdateMeta {
 	date: string | null;
 }
 
+/** Tells what failed: each phase has its own message in `updater.errors`. */
+export interface UpdateFailure {
+	status: "error";
+	phase: "check" | "download" | "install";
+}
+
+export function updateFailure(phase: UpdateFailure["phase"], error: unknown): UpdateFailure {
+	console.warn(`[Updater] ${phase} failed:`, error);
+	return { status: "error", phase };
+}
+
 export type ManualUpdate =
 	| ({ status: "downloading"; progress: number } & UpdateMeta)
 	| ({ status: "ready-to-install"; update: Pick<Update, "install"> } & UpdateMeta)
-	| { status: "error"; message: string };
+	| UpdateFailure;
 
 // The downloaded bytes belong to this WebView. Keep the handle across route changes.
 export const useManualUpdate = create<ManualUpdate | null>(() => null);
@@ -44,9 +55,6 @@ export async function downloadManualUpdate(
 		// The plugin attaches the bytes after the Finished event, before resolving.
 		useManualUpdate.setState({ ...meta, status: "ready-to-install", update }, true);
 	} catch (err) {
-		useManualUpdate.setState(
-			{ status: "error", message: err instanceof Error ? err.message : "Download failed" },
-			true,
-		);
+		useManualUpdate.setState(updateFailure("download", err), true);
 	}
 }

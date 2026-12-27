@@ -1,7 +1,7 @@
 {
 	"name": "@memeover/app",
 	"private": true,
-	"version": "1.25.11",
+	"version": "1.25.12",
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
