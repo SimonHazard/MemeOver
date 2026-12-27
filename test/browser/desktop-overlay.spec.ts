@@ -300,7 +300,8 @@ test("a local pause freezes the media and its remaining time without blocking th
 	await page.clock.fastForward(6_000);
 	await emit(page, "toggle-local-pause");
 	await expect(video).toHaveAttribute("data-state", "paused");
-	await page.clock.fastForward(60_000);
+	// Shorter than the silence after which the overlay replaces its connection: this bot never pings.
+	await page.clock.fastForward(30_000);
 	await expect(video).toHaveCount(1);
 	await emit(page, "toggle-local-pause");
 	await expect(video).toHaveAttribute("data-state", "playing");
