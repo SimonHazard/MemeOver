@@ -165,6 +165,15 @@ test("Lottie stickers are skipped, the overlay cannot play them", () => {
 	]) as unknown as Message["stickers"];
 	expect(extractStickers(message)).toEqual([]);
 });
+test("caption never ends in half an emoji", () => {
+	const text = extractText(makeMessage({ content: `${"a".repeat(139)}😂 suite` }));
+	expect(text).toBe(`${"a".repeat(139)}…`);
+});
+test("a media address keeps its type with a fragment", () => {
+	expect(detectMediaType("https://i.imgur.com/b.mp4#t=5")).toBe("video");
+	expect(detectMediaType("https://i.imgur.com/b.gif?x=1#top")).toBe("gif");
+	expect(detectMediaType("https://example.com/page#b.png.html")).toBeNull();
+});
 test("caption truncates at 140 plus ellipsis", () =>
 	expect(extractText(makeMessage({ content: "a".repeat(141) }))).toBe(`${"a".repeat(140)}…`));
 

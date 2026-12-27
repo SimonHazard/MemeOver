@@ -7,10 +7,10 @@ import type { ExtractedMedia } from "./types";
 
 // ─── URL patterns ─────────────────────────────────────────────────────────────
 
-const GIF_PATTERN = /\.(gif)(\?.*)?$/i;
-const IMAGE_PATTERN = /\.(png|jpe?g|webp|bmp|svg)(\?.*)?$/i;
-const VIDEO_PATTERN = /\.(mp4|webm|mov|mkv|avi)(\?.*)?$/i;
-const AUDIO_PATTERN = /\.(mp3|wav|ogg|flac|aac|m4a)(\?.*)?$/i;
+const GIF_PATTERN = /\.(gif)([?#].*)?$/i;
+const IMAGE_PATTERN = /\.(png|jpe?g|webp|bmp|svg)([?#].*)?$/i;
+const VIDEO_PATTERN = /\.(mp4|webm|mov|mkv|avi)([?#].*)?$/i;
+const AUDIO_PATTERN = /\.(mp3|wav|ogg|flac|aac|m4a)([?#].*)?$/i;
 const IMGUR_CLIP = /^\/(\w+)\.(?:gif|mp4)$/i;
 // GIPHY adds a `v1.…` segment that changes each time the same link is copied.
 const GIPHY_CLIP = /^\/media\/(?:v1\.[^/]+\/)?(\w+)\/giphy\.(?:gif|mp4)$/i;
@@ -67,9 +67,10 @@ export function normalizeCaption(raw: string | null | undefined): string | undef
 		.replace(/[\p{Cc}\p{Cn}]/gu, "")
 		.trim();
 	if (!text) return undefined;
-	return text.length > CAPTION_MAX_LENGTH
-		? `${text.slice(0, CAPTION_MAX_LENGTH).trimEnd()}…`
-		: text;
+	if (text.length <= CAPTION_MAX_LENGTH) return text;
+	// The limit counts UTF-16 units: an emoji across it would leave its first half behind.
+	const kept = text.slice(0, CAPTION_MAX_LENGTH).replace(/[\uD800-\uDBFF]$/, "");
+	return `${kept.trimEnd()}…`;
 }
 
 // ─── Extraction ───────────────────────────────────────────────────────────────

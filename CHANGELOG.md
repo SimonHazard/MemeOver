@@ -115,6 +115,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- Bot (1.11.2): long captions no longer end in half an emoji, and a media link that ends with a fragment such as `#t=5` is recognized. `/memeover status` no longer says that broadcasting is active on a server that is not set up. The bot shows its Discord status again after Discord opens a new session. For self-hosting, the image's health check follows `WS_PORT`, and the log of a refused Discord sign-in gives the step and the HTTP status, so a wrong client secret can be told from an outage.
 - Bot (1.11.1): `/memeover secret` now says when no overlay is connected instead of announcing that the meme was sent, and the same media can be sent again right away.
 - App/site (1.25.4): on Windows, an automatic update is no longer lost when the PC shuts down with MemeOver still running. Windows stopped the installer, so MemeOver stayed on its old version and downloaded the update again every time. The download is now kept and installed the next time MemeOver starts with Windows: the overlay disappears for about two seconds, once per update. When you open MemeOver yourself, quit it from the tray or use Restart to install the update, as before.
 

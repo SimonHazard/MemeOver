@@ -31,6 +31,14 @@ export async function handleStatus(
 	const watchingValue = cfg ? formatWatchedChannels(cfg.channel_ids, locale) : "—";
 	const botsValue = cfg ? formatBotAppSources(cfg.allow_bot_app_sources, locale) : "—";
 
+	const broadcastingValue = !cfg
+		? "—"
+		: !isPausedAt(cfg, Date.now())
+			? t(locale, "status.broadcastingActive")
+			: cfg.paused_until === PAUSE_INDEFINITE
+				? t(locale, "status.broadcastingPausedIndefinite")
+				: `${t(locale, "status.broadcastingPausedUntil")} <t:${Math.floor((cfg.paused_until ?? 0) / 1000)}:t>`;
+
 	const activeOverlays = store.getGuildMembers(guildId).size;
 
 	await interaction.reply(
@@ -47,11 +55,7 @@ export async function handleStatus(
 			},
 			{
 				name: t(locale, "status.broadcasting"),
-				value: !isPausedAt(cfg, Date.now())
-					? t(locale, "status.broadcastingActive")
-					: cfg?.paused_until === PAUSE_INDEFINITE
-						? t(locale, "status.broadcastingPausedIndefinite")
-						: `${t(locale, "status.broadcastingPausedUntil")} <t:${Math.floor((cfg?.paused_until ?? 0) / 1000)}:t>`,
+				value: broadcastingValue,
 			},
 			{ name: t(locale, "status.uptime"), value: formatUptime(process.uptime()) },
 		]),

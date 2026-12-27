@@ -121,7 +121,7 @@ function fixture() {
 			guildName: (id) => guilds.get(id),
 			connectionToken: (id) => connections.get(id),
 			people: { identify: () => true, forget() {}, send: () => true, isPaused: () => false },
-			reportFailure: (event) => events.push(JSON.stringify({ event })),
+			reportFailure: (event, refusal) => events.push(JSON.stringify({ event, ...refusal })),
 			now: () => time.now,
 		});
 		let closed = false;
@@ -422,7 +422,9 @@ describe("official Discord login HTTP broker", () => {
 		const token = await login(server);
 		f.setMembership(() => Response.json({ message: DISCORD_ACCESS_TOKEN }, { status: 503 }));
 		await expectError(await connection(server, token), 503, "discord_unavailable");
-		expect(f.events).toEqual(['{"event":"discord_login_discord_unavailable"}']);
+		expect(f.events).toEqual([
+			'{"event":"discord_login_discord_unavailable","step":"member","status":503}',
+		]);
 		f.setMembership(() => Response.json({ user: ACCOUNT }));
 		expect((await connection(server, token)).status).toBe(200);
 		f.setMembership(() => Response.json({ code: 10007 }, { status: 404 }));

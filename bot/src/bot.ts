@@ -23,7 +23,7 @@ import {
 } from "./utils/discord-intents";
 import { discordRefLogFields } from "./utils/log-privacy";
 import { logger } from "./utils/logger";
-import { attachPresenceClient } from "./utils/presence";
+import { attachPresenceClient, resendPresence } from "./utils/presence";
 import { startPresenceRotation } from "./utils/presence-rotation";
 import { resumeThroughMainAddress } from "./utils/resume-address";
 import { postWelcome } from "./utils/welcome";
@@ -155,6 +155,7 @@ discordClient.on(Events.ShardDisconnect, (close, shardId) => {
 });
 discordClient.on(Events.ShardReady, (shardId) => {
 	markShardReady(shardId);
+	resendPresence();
 });
 
 discordClient.on(Events.InteractionCreate, (interaction) => {

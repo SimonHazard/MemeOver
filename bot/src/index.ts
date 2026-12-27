@@ -38,7 +38,8 @@ function startDiscordLogin() {
 			send: sendToPerson,
 			isPaused: (guildId) => isPausedAt(guildRegistry.getConfig(guildId), Date.now()),
 		},
-		reportFailure: (event) => log.warn({ event }, "Discord login request failed"),
+		reportFailure: (event, refusal) =>
+			log.warn({ event, ...refusal }, "Discord login request failed"),
 	});
 	try {
 		broker.purge();

@@ -2,7 +2,12 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { DirectMemeSchema, type Person, type ServerMessage } from "@memeover/shared";
 import { directEvent } from "../media/direct";
 import type { Identity } from "../utils/types";
-import { type DiscordLoginProvider, DiscordLoginUnavailable, SNOWFLAKE } from "./discord";
+import {
+	type DiscordLoginProvider,
+	DiscordLoginUnavailable,
+	type DiscordRefusal,
+	SNOWFLAKE,
+} from "./discord";
 import { acceptsHtml, type CallbackErrorKind, renderCallbackErrorPage } from "./page";
 import type { openSessionStore } from "./session-store";
 
@@ -69,7 +74,10 @@ interface BrokerOptions {
 	guildName: (guildId: string) => string | undefined;
 	connectionToken: (guildId: string) => string | undefined;
 	people: ConnectedPeople;
-	reportFailure: (event: "discord_login_discord_unavailable" | "discord_login_failed") => void;
+	reportFailure: (
+		event: "discord_login_discord_unavailable" | "discord_login_failed",
+		refusal?: DiscordRefusal,
+	) => void;
 	now?: () => number;
 }
 
@@ -408,7 +416,7 @@ export function createDiscordLoginBroker(options: BrokerOptions) {
 			} catch (error) {
 				// Upstream errors may carry a URL, authorization header or response body.
 				if (error instanceof DiscordLoginUnavailable) {
-					reportFailure("discord_login_discord_unavailable");
+					reportFailure("discord_login_discord_unavailable", error.refusal);
 					return route === "callback"
 						? callbackFailure("discord_unavailable", request)
 						: failure("discord_unavailable");

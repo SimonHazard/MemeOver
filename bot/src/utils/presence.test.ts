@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { ActivityType, type Client } from "discord.js";
-import { attachPresenceClient, presenceLines, showNextPresence } from "./presence";
+import { attachPresenceClient, presenceLines, resendPresence, showNextPresence } from "./presence";
 import { guildRegistry } from "./registry";
 import { store } from "./store";
 
@@ -44,4 +44,16 @@ test("each turn sends the next line as a custom status, then starts over", () =>
 		line("12,480 memes sent"),
 		line("31 overlays live on 23 servers"),
 	]);
+});
+
+test("a new Discord session gets the same status again", () => {
+	const sent: unknown[] = [];
+	attachPresenceClient({
+		user: { setPresence: (presence: unknown) => sent.push(presence) },
+	} as unknown as Client);
+	sent.length = 0;
+	resendPresence();
+	resendPresence();
+	expect(sent).toHaveLength(2);
+	expect(sent[1]).toEqual(sent[0]);
 });
