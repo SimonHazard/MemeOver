@@ -50,7 +50,9 @@ pub fn run() {
     let autostart = autostart
         .macos_launcher(tauri_plugin_autostart::MacosLauncher::LaunchAgent)
         .app_name("memeover");
-    let builder = tauri::Builder::default();
+    // Windows only: tao would otherwise handle every mouse move and key press made while one of
+    // our windows, not the page inside it, has the keyboard. Nothing here reads these events.
+    let builder = tauri::Builder::default().device_event_filter(tauri::DeviceEventFilter::Always);
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
     #[cfg(all(feature = "native-e2e", debug_assertions))]

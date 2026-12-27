@@ -268,10 +268,13 @@ fn create_overlay_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     // undecorated windows that keep the default shadow, unless they are maximized.
     // Tauri 2.13 clears the surface behind a transparent window only when the window comes
     // from tauri.conf.json, so set the same transparent color here.
+    // Not focusable: Windows would give the overlay the keyboard when it is created, then
+    // when it is shown. `focused(false)` only covers the first.
     #[cfg(all(not(debug_assertions), windows))]
     let builder = builder
         .shadow(false)
-        .background_color(tauri::window::Color(0, 0, 0, 0));
+        .background_color(tauri::window::Color(0, 0, 0, 0))
+        .focusable(false);
 
     #[cfg_attr(debug_assertions, allow(unused_variables))]
     let win = builder.build()?;
@@ -282,10 +285,21 @@ fn create_overlay_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// `Focused(true)` also comes while another application is in front and has the keyboard:
+/// giving the focus to the settings then would pull them over a game.
+#[cfg(all(not(debug_assertions), windows))]
+fn is_foreground(win: &tauri::WebviewWindow) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+
+    let front = unsafe { GetForegroundWindow() };
+    win.hwnd().is_ok_and(|hwnd| hwnd == front)
+}
+
 /// Attach event listeners to the overlay window.
 ///
 /// - `CloseRequested` (e.g. Alt+F4 on Windows): prevented, window is hidden instead.
 /// - `Destroyed` (safety net, should not trigger in normal operation): emits closed signals.
+/// - `Focused` (Windows): the keyboard goes back to the settings window.
 fn attach_overlay_close_handler(win: &tauri::WebviewWindow) {
     let handle = win.app_handle().clone();
     let win_clone = win.clone();
@@ -298,6 +312,14 @@ fn attach_overlay_close_handler(win: &tauri::WebviewWindow) {
         tauri::WindowEvent::Destroyed => {
             let _ = handle.emit("overlay-health-changed", "closed");
             let _ = handle.emit("ws-status-changed", "disconnected");
+        }
+        // While MemeOver is in front, Windows activates even a window that is not focusable
+        // when it is shown: started by hand, or reopened or moved from the settings.
+        #[cfg(all(not(debug_assertions), windows))]
+        tauri::WindowEvent::Focused(true) if is_foreground(&win_clone) => {
+            if let Some(settings) = handle.get_webview_window("settings") {
+                let _ = settings.set_focus();
+            }
         }
         _ => {}
     });
