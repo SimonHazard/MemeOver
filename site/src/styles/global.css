@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "@memeover/ui/theme.css";
 
-@source "../../packages/ui/src/**/*.{ts,tsx}";
+/* Tailwind silently skips a path that does not exist: keep it relative to this file. */
+@source "../../../packages/ui/src/lib/nb-classes.ts";
 
 /* Local fonts — bundled with the site so builds do not depend on Google Fonts. */
 @font-face {
