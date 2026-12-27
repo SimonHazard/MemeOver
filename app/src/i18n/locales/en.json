@@ -485,6 +485,12 @@
 		"undo": "Undo",
 		"profileUndo": "Undo"
 	},
+	"settingsRecovered": {
+		"backupTitle": "Settings restored",
+		"backupDescription": "The settings file was damaged. MemeOver went back to its last copy: check your latest changes.",
+		"defaultsTitle": "Settings reset",
+		"defaultsDescription": "The settings file was damaged and MemeOver had no copy of it. Connect to the bot again and redo your settings."
+	},
 	"tray": {
 		"show": "Show settings",
 		"hide": "Hide settings",

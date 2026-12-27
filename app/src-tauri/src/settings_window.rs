@@ -78,6 +78,7 @@ pub fn setup(app: &tauri::App) {
         "update-staged",
         "browser-source-status-changed",
         "whats-new-dismissed",
+        "settings-recovered",
     ] {
         let handle = app.handle().clone();
         app.listen_any(name, move |event| {
@@ -91,6 +92,12 @@ pub fn setup(app: &tauri::App) {
             }
         });
     }
+}
+
+/// Keeps a value that Rust itself reports for the next settings page.
+pub fn remember(app: &tauri::App, name: &'static str, value: Value) {
+    let state = app.state::<Mutex<Snapshot>>();
+    state.lock().unwrap().insert(name, value);
 }
 
 #[tauri::command]

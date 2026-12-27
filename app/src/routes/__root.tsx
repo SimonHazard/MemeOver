@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef } from "react";
 import { SettingsToaster } from "@/components/settings-toaster";
 import { ThemeProvider } from "@/components/theme";
 import { PlaybackDock } from "@/windows/settings/components/playback-dock";
+import { SettingsRecoveredNotice } from "@/windows/settings/components/settings-recovered-notice";
 import { TabNav } from "@/windows/settings/components/tab-nav";
 import { WhatsNewOnUpdate } from "@/windows/settings/components/whats-new";
 import { pageWork } from "@/windows/settings/settings-close";
@@ -86,6 +87,7 @@ function RootLayout() {
 					offset={{ bottom: ABOVE_DOCK }}
 					mobileOffset={{ bottom: ABOVE_DOCK }}
 				/>
+				<SettingsRecoveredNotice />
 				<WhatsNewOnUpdate />
 				{/* The tab transition starts past the edge: clip it so no scrollbar flashes. */}
 				<main className="flex min-h-screen flex-col overflow-x-clip bg-background">
