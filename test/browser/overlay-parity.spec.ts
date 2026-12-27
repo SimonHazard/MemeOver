@@ -10,6 +10,7 @@ const guildId = "123456789012345678";
 const token = "parity-test-token";
 const wsUrl = "ws://parity.test/ws";
 const imageUrl = "https://media.parity.test/meme.svg";
+const soundUrl = "https://media.parity.test/sound.wav";
 const image =
 	'<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><rect width="640" height="360" fill="#777"/></svg>';
 
@@ -106,6 +107,13 @@ const cases = [
 		message: { ...media, text: "Example caption" },
 	},
 	{
+		name: "a sound with a caption",
+		profile: { duration: 30, ...SURPRISE_LOOK },
+		message: { ...media, media_url: soundUrl, media_type: "audio", text: "Example caption" },
+		// The equalizer never settles otherwise.
+		reducedMotion: "reduce" as const,
+	},
+	{
 		name: "a text message",
 		profile: styled,
 		message: { ...author, type: "TEXT", text: "Example message" },
@@ -116,6 +124,8 @@ async function serveBotAndMedia(page: Page, message: unknown) {
 	await page.route(imageUrl, (route) =>
 		route.fulfill({ contentType: "image/svg+xml", body: image }),
 	);
+	// Never answered: a sound that fails or ends would take its card away.
+	await page.route(soundUrl, () => {});
 	await page.routeWebSocket(wsUrl, (ws) => {
 		ws.onMessage((raw) => {
 			if (JSON.parse(String(raw)).type !== "JOIN") return;
@@ -247,10 +257,13 @@ async function waitForMessage(page: Page, message: { type: string }) {
 	await expect(page.getByText(onPage).locator("visible=true").first()).toBeVisible();
 }
 
-for (const { name, profile, message, exact } of cases) {
+for (const { name, profile, message, exact, reducedMotion } of cases) {
 	if (exact !== false) {
 		test(`the stream renders ${name} exactly like the desktop overlay`, async ({ browser }) => {
-			const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+			const context = await browser.newContext({
+				viewport: { width: 1920, height: 1080 },
+				reducedMotion,
+			});
 			try {
 				const desktop = await context.newPage();
 				const source = await context.newPage();
@@ -277,8 +290,14 @@ for (const { name, profile, message, exact } of cases) {
 		test(`a 1080p stream keeps the proportions of a ${width} × ${height} desktop for ${name}`, async ({
 			browser,
 		}) => {
-			const desktopContext = await browser.newContext({ viewport: { width, height } });
-			const sourceContext = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
+			const desktopContext = await browser.newContext({
+				viewport: { width, height },
+				reducedMotion,
+			});
+			const sourceContext = await browser.newContext({
+				viewport: { width: 1920, height: 1080 },
+				reducedMotion,
+			});
 			try {
 				const desktop = await desktopContext.newPage();
 				const source = await sourceContext.newPage();
