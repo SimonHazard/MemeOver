@@ -485,6 +485,12 @@
 		"undo": "Annuler",
 		"profileUndo": "Annuler"
 	},
+	"settingsRecovered": {
+		"backupTitle": "Réglages restaurés",
+		"backupDescription": "Le fichier de réglages était abîmé. MemeOver a repris sa dernière copie : vérifiez vos derniers changements.",
+		"defaultsTitle": "Réglages remis à zéro",
+		"defaultsDescription": "Le fichier de réglages était abîmé et MemeOver n’en avait pas de copie. Reconnectez-vous au bot et refaites vos réglages."
+	},
 	"tray": {
 		"show": "Afficher les paramètres",
 		"hide": "Masquer les paramètres",

@@ -228,6 +228,9 @@ export async function initSettingsStore(): Promise<void> {
 		track<boolean>("whats-new-dismissed", (whatsNewDismissed) =>
 			useAppStore.setState({ whatsNewDismissed }),
 		),
+		track<"backup" | "defaults" | null>("settings-recovered", (settingsRecovered) =>
+			useAppStore.setState({ settingsRecovered }),
+		),
 	]);
 	try {
 		const snapshot = await invoke<Record<string, unknown>>("settings_snapshot");

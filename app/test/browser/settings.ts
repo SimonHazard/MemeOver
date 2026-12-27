@@ -321,7 +321,7 @@ Object.assign(window, {
 	testSettingsReleaseSave: () => releaseSettingsSave?.(),
 	testFinishServerStart: (error?: string) => finishServerStart?.(error),
 });
-for (const name of ["browser-source-status-changed", "whats-new-dismissed"]) {
+for (const name of ["browser-source-status-changed", "whats-new-dismissed", "settings-recovered"]) {
 	void listen(name, ({ payload }) => {
 		snapshot[name] = payload;
 	});
