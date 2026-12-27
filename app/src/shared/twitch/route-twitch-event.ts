@@ -222,6 +222,9 @@ export function routeTwitchEvent(
 		if (reason) return drop(reason);
 		if (!ctx.options.alerts) return drop("alerts_disabled");
 		if (!ALERT_NOTICES.has(e.notice_type)) return drop("nothing_to_show");
+		// The gift bomb's own community_sub_gift alert already covers each of its gifts.
+		if (e.notice_type === "sub_gift" && e.sub_gift?.community_gift_id)
+			return drop("nothing_to_show");
 		if (!ctx.enabledTypes.text) return drop("text_disabled");
 		const message = cleanTwitchText(e.message.text);
 		return enqueueText(

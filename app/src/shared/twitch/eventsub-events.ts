@@ -36,6 +36,8 @@ export const ChatNotificationSchema = z.object({
 	system_message: z.string(),
 	message: z.object({ text: z.string() }),
 	notice_type: z.string(),
+	// Only used to skip an alert: an unexpected shape must not reject the whole notice.
+	sub_gift: z.object({ community_gift_id: z.string().nullable() }).nullish().catch(null),
 });
 export const ChatMessageDeleteSchema = z.object({ target_user_id: userId, message_id: messageId });
 export const ChatClearUserMessagesSchema = z.object({ target_user_id: userId });

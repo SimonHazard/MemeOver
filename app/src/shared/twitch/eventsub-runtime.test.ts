@@ -145,6 +145,13 @@ function harness(
 			time = value;
 		},
 		pendingRetries: () => timers.filter((timer) => timer.active && timer.delay === 1000),
+		pendingRechecks: () => timers.filter((timer) => timer.active && timer.delay === 60_000),
+		fire: (delay: number) => {
+			for (const timer of timers.filter((timer) => timer.active && timer.delay === delay)) {
+				timer.active = false;
+				timer.callback();
+			}
+		},
 	};
 }
 
@@ -367,3 +374,199 @@ test("hourly invalidation refreshes and reconnects, then late callbacks after st
 	);
 	expect(h.notifications).toHaveLength(0);
 });
+
+/** A connected runtime whose token service then answers with `validate` and `token`. */
+async function connected(options: { expiresAt?: number } = {}) {
+	const service: { validate?: () => Response | Promise<Response>; token?: () => Response } = {};
+	const h = harness({
+		...options,
+		response: (url, init) => {
+			if (url.endsWith("/token")) return service.token?.();
+			if (!url.endsWith("/validate") || !service.validate) return undefined;
+			return new Promise((resolve, reject) => {
+				init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+				Promise.resolve(service.validate?.()).then(resolve, reject);
+			});
+		},
+	});
+	const runtime = startTwitchRuntime(h.deps);
+	await flush();
+	h.sockets[0].welcome();
+	await flush();
+	return {
+		...h,
+		runtime,
+		service,
+		validations: () => h.calls.filter((url) => url.endsWith("/validate")).length,
+		renewals: () => h.calls.filter((url) => url.endsWith("/token")).length,
+		hourly: async () => {
+			h.intervals.get(3_600_000)?.();
+			await flush();
+		},
+		recheck: async () => {
+			h.fire(60_000);
+			await flush();
+		},
+	};
+}
+const validToken = () =>
+	Response.json({
+		client_id: "client",
+		user_id: "123",
+		login: "streamer",
+		scopes: ["user:read:chat", "channel:read:redemptions"],
+		expires_in: 14_400,
+	});
+const unavailable = () => new Response(null, { status: 503 });
+const rejected = () => new Response(null, { status: 401 });
+const unanswered = () => new Promise<Response>(() => {});
+
+for (const [name, validate, settle] of [
+	["an error", unavailable, () => {}],
+	["an unreadable answer", () => new Response("<html>"), () => {}],
+	[
+		"no network",
+		() => {
+			throw new Error("offline");
+		},
+		() => {},
+	],
+	["a timeout", unanswered, (h: { fire: (delay: number) => void }) => h.fire(8_000)],
+] as const)
+	test(`${name} during the token check keeps the live session and checks again`, async () => {
+		const h = await connected();
+		const statuses = h.statuses.length;
+		h.service.validate = validate;
+		await h.hourly();
+		settle(h);
+		await flush();
+		expect(h.pendingRechecks()).toHaveLength(1);
+		expect(h.pendingRetries()).toHaveLength(0);
+		h.sockets[0].message("notification", { event: { message: "still here" } });
+		expect(h.notifications).toEqual([{ message: "still here" }]);
+
+		await h.recheck();
+		settle(h);
+		await flush();
+		expect(h.pendingRechecks()).toHaveLength(1);
+
+		h.service.validate = undefined;
+		await h.recheck();
+		expect(h.validations()).toBe(4);
+		expect(h.pendingRechecks()).toHaveLength(0);
+		expect(h.sockets).toHaveLength(1);
+		expect(h.sockets[0].closed).toBe(false);
+		expect(h.statuses).toHaveLength(statuses);
+		h.runtime.stop();
+	});
+
+test("the hourly check and a recheck never overlap or pile up", async () => {
+	const h = await connected();
+	h.service.validate = unavailable;
+	await h.hourly();
+	await h.hourly();
+	expect(h.validations()).toBe(3);
+	expect(h.pendingRechecks()).toHaveLength(1);
+	h.service.validate = unanswered;
+	await h.recheck();
+	await h.hourly();
+	expect(h.validations()).toBe(4);
+	expect(h.pendingRechecks()).toHaveLength(0);
+	h.runtime.stop();
+	await flush();
+	expect(h.pendingRechecks()).toHaveLength(0);
+});
+
+test("a token rejected by a recheck is renewed, or signs out when Twitch refuses", async () => {
+	for (const refused of [false, true]) {
+		const h = await connected();
+		h.service.validate = unavailable;
+		await h.hourly();
+		let checks = 0;
+		h.service.validate = () => (++checks === 1 ? rejected() : validToken());
+		if (refused) h.service.token = () => new Response(null, { status: 400 });
+		await h.recheck();
+		expect(h.renewals()).toBe(1);
+		expect(h.sockets[0].closed).toBe(true);
+		expect(h.pendingRechecks()).toHaveLength(0);
+		expect(h.sockets).toHaveLength(refused ? 1 : 2);
+		expect(h.stored()?.accessToken).toBe(refused ? undefined : "access-new");
+		expect(h.statuses[h.statuses.length - 1]).toBe(refused ? "reauth_required" : "connecting");
+		h.runtime.stop();
+	}
+});
+
+test("a rejected or expiring token that cannot be renewed still reconnects", async () => {
+	for (const expiring of [false, true]) {
+		const h = await connected();
+		if (expiring) h.setTime(14_400_100 - 5 * 60 * 1000);
+		else h.service.validate = rejected;
+		h.service.token = unavailable;
+		await h.hourly();
+		expect(h.renewals()).toBe(1);
+		expect(h.sockets[0].closed).toBe(true);
+		expect(h.pendingRetries()).toHaveLength(1);
+		expect(h.pendingRechecks()).toHaveLength(0);
+		h.runtime.stop();
+	}
+});
+
+test("a renewed token that cannot be checked still reconnects", async () => {
+	const h = await connected();
+	let checks = 0;
+	h.service.validate = () => (++checks === 1 ? rejected() : unavailable());
+	await h.hourly();
+	expect(h.saves).toHaveLength(1);
+	expect(h.sockets[0].closed).toBe(true);
+	expect(h.pendingRetries()).toHaveLength(1);
+	expect(h.pendingRechecks()).toHaveLength(0);
+	h.runtime.stop();
+});
+
+for (const [name, end] of [
+	["stop", (h) => h.runtime.stop()],
+	[
+		"sign-out",
+		(h) => {
+			h.setStored(null);
+			return h.runtime.authChanged();
+		},
+	],
+	[
+		"an account change",
+		(h) => {
+			const auth = h.stored();
+			if (auth) h.setStored({ ...auth, accessToken: "other", refreshToken: "pair", userId: "9" });
+			return h.runtime.authChanged();
+		},
+	],
+	[
+		"a dropped socket",
+		(h) => h.sockets[0].onclose?.call(h.sockets[0] as never, new Event("close") as CloseEvent),
+	],
+	[
+		"a revocation",
+		(h) =>
+			h.sockets[0].message("revocation", {
+				subscription: { type: "channel.chat.message", status: "authorization_revoked" },
+			}),
+	],
+] as [string, (h: Awaited<ReturnType<typeof connected>>) => unknown][])
+	test(`${name} cancels the recheck, waiting or in flight`, async () => {
+		for (const inFlight of [false, true]) {
+			const h = await connected();
+			h.service.validate = unavailable;
+			await h.hourly();
+			expect(h.pendingRechecks()).toHaveLength(1);
+			if (inFlight) {
+				h.service.validate = unanswered;
+				await h.recheck();
+			}
+			h.service.validate = undefined;
+			await end(h);
+			await flush();
+			expect(h.sockets[0].closed).toBe(true);
+			expect(h.pendingRechecks()).toHaveLength(0);
+			h.runtime.stop();
+		}
+	});

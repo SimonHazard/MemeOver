@@ -281,3 +281,48 @@ test("notice allowlist, anonymous identity and bounded presentation", () => {
 	);
 	drop(routeTwitchEvent(type, {}, ctx()), "invalid_event");
 });
+test("a gift bomb shows one alert, single gifts keep theirs", () => {
+	const show = (event: object) =>
+		routeTwitchEvent(
+			"channel.chat.notification",
+			{ ...notice, message: { text: "" }, ...event },
+			ctx(),
+		);
+	const gift = { duration_months: 1, cumulative_total: null, sub_tier: "1000" };
+	const bomb = {
+		notice_type: "community_sub_gift",
+		system_message: "Viewer is gifting 100 Tier 1 Subs",
+		community_sub_gift: { id: "bomb-1", total: 100, sub_tier: "1000", cumulative_total: 100 },
+		sub_gift: null,
+	};
+	expect(item(show(bomb))).toMatchObject({ text: "Viewer is gifting 100 Tier 1 Subs" });
+	drop(
+		show({ notice_type: "sub_gift", sub_gift: { ...gift, community_gift_id: "bomb-1" } }),
+		"nothing_to_show",
+	);
+	expect(
+		item(show({ notice_type: "sub_gift", sub_gift: { ...gift, community_gift_id: null } })),
+	).toMatchObject({ text: "A subscription" });
+	// Another notice type never loses its alert to this field.
+	expect(
+		item(show({ notice_type: "resub", sub_gift: { ...gift, community_gift_id: "bomb-1" } })),
+	).toMatchObject({ text: "A subscription" });
+});
+test("a gift notice without a readable gift bomb id still shows its alert", () => {
+	for (const extra of [
+		{},
+		...[undefined, null, "gift", 1, [], {}].map((sub_gift) => ({ sub_gift })),
+		...[undefined, "", 7, {}, ["bomb-1"]].map((community_gift_id) => ({
+			sub_gift: { community_gift_id },
+		})),
+	])
+		expect(
+			item(
+				routeTwitchEvent(
+					"channel.chat.notification",
+					{ ...notice, notice_type: "sub_gift", ...extra },
+					ctx(),
+				),
+			),
+		).toMatchObject({ type: "TEXT", text: "A subscription — hello" });
+});
