@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, normalize } from "node:path";
 
 const root = join(import.meta.dir, "..");
@@ -64,6 +66,62 @@ test("a bot-only push publishes its image even though app and rust are skipped",
 	// GitHub adds an implicit success() over every ancestor unless a status function is present.
 	expect(condition).toContain("!cancelled()");
 	expect(condition).toContain("needs.status.result == 'success'");
+});
+
+test("an older run looks for newer commits in the paths that trigger its job", () => {
+	for (const [workflow, filter, extra] of [
+		// Version bumps also change a package.json of the filter, so the lockfile is safe here.
+		[".github/workflows/ci.yml", "docker", ["bun.lock"]],
+		// A bot version bump changes the lockfile alone, which does not deploy the site.
+		[".github/workflows/site-deploy.yml", "site", []],
+	] as const) {
+		const call = read(workflow).match(/superseded\.sh ([^)]+)\)/)?.[1] ?? "";
+		const checked = call.split(/[\s\\]+/).filter(Boolean);
+		const watched = filterEntries(workflow, filter).map((path) => path.replace(/\/\*\*$/, ""));
+		expect(checked.sort(), workflow).toEqual([...watched, ...extra].sort());
+	}
+});
+
+test("only a newer change to the same paths supersedes a run", () => {
+	const dir = mkdtempSync(join(tmpdir(), "superseded-"));
+	const git = (cwd: string, ...args: string[]) =>
+		execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd });
+	const commit = (file: string, content: string) => {
+		mkdirSync(join(dir, "origin", dirname(file)), { recursive: true });
+		writeFileSync(join(dir, "origin", file), content);
+		git(join(dir, "origin"), "add", ".");
+		git(join(dir, "origin"), "commit", "-qm", file);
+	};
+	const superseded = () =>
+		execFileSync("bash", [join(root, ".github/scripts/superseded.sh"), "bot", "package.json"], {
+			cwd: join(dir, "run"),
+			encoding: "utf8",
+		}).trim();
+	try {
+		mkdirSync(join(dir, "origin"));
+		git(join(dir, "origin"), "init", "-q", "-b", "main");
+		commit("bot/index.ts", "1");
+		git(dir, "clone", "-q", "--depth=1", `file://${join(dir, "origin")}`, "run");
+		expect(superseded()).toBe("false");
+		commit("site/index.astro", "1");
+		expect(superseded()).toBe("false");
+		commit("bot/index.ts", "2");
+		expect(superseded()).toBe("true");
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("main site runs queue only for production, so a run that skips it cancels nothing", () => {
+	const [top, production = ""] = read(".github/workflows/site-deploy.yml").split(
+		"\n  production:\n",
+	);
+	expect(top.split("\njobs:\n")[0]).toContain("|| github.run_id }}");
+	expect(production.split("\n  preview:\n")[0]).toContain("group: site-production");
+});
+
+test("the preview comment names the pushed commit", () => {
+	expect(read(".github/workflows/site-deploy.yml")).toContain("pull_request.head.sha.slice(0, 7)");
 });
 
 test("workflows with a Rust cache build into the folder it saves", () => {
