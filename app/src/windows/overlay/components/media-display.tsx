@@ -52,6 +52,8 @@ interface MediaDisplayProps {
 	startTimer: () => void;
 	/** The media no longer needs the connection. */
 	onLoaded?: () => void;
+	/** Its early download died: mount it again. */
+	onDead?: () => void;
 	onMediaError: () => void;
 	muted: boolean;
 }
@@ -65,6 +67,7 @@ export function MediaDisplay({
 	onVideoEnd,
 	startTimer,
 	onLoaded,
+	onDead,
 	onMediaError,
 	muted,
 }: MediaDisplayProps) {
@@ -74,7 +77,7 @@ export function MediaDisplay({
 	// An image has no element until its file is chosen.
 	const [lateImage, setLateImage] = useState<HTMLImageElement | null>(null);
 	const displayMs = displayTimerMs(item, settings, "started");
-	useMediaElement(element, { lateImage, active, displayMs, startTimer, onLoaded });
+	useMediaElement(element, { lateImage, active, displayMs, startTimer, onLoaded, onDead });
 	useFrozenDownload(
 		element,
 		active && !shouldArmDisplayTimer(item, settings.syncMediaDuration),

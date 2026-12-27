@@ -1,8 +1,13 @@
 import { expect, test } from "bun:test";
 import { mediaEventToQueueItem, textEventToQueueItem } from "@/shared/media-factory";
+import { isVideoBackedGif } from "../media/media-kind";
 import {
+	coversDisplay,
+	DEAD_DOWNLOAD_MS,
 	displayTimerMs,
+	earlyMediaState,
 	FROZEN_DOWNLOAD_MS,
+	freshUrl,
 	isLoadedForDisplay,
 	itemToPreload,
 	SYNCED_MEDIA_MAX_MS,
@@ -136,4 +141,36 @@ test("a playing media frees the connection once it holds its whole display time"
 	expect(isLoadedForDisplay(video(6, { duration: Number.NaN }), 6_000)).toBe(false);
 	expect(isLoadedForDisplay({ complete: false }, 6_000)).toBe(false);
 	expect(isLoadedForDisplay({ complete: true }, 6_000)).toBe(true);
+});
+test("a waiting player holds enough once its whole display time is buffered", () => {
+	const video = (end: number, duration = 30) => ({
+		duration,
+		buffered: { length: end ? 1 : 0, start: () => 0, end: () => end },
+	});
+	expect(coversDisplay(video(0), 6_000)).toBe(false);
+	expect(coversDisplay(video(5.9), 6_000)).toBe(false);
+	expect(coversDisplay(video(6), 6_000)).toBe(true);
+	expect(coversDisplay(video(3, 3), 6_000)).toBe(true);
+	expect(coversDisplay(video(6), SYNCED_MEDIA_MAX_MS)).toBe(false);
+	expect(coversDisplay(video(6, Number.NaN), 6_000)).toBe(false);
+});
+test("a media loaded early starts on its turn, or loads again once its download is silent", () => {
+	const silent = DEAD_DOWNLOAD_MS;
+	const image = { complete: false, naturalHeight: 0 };
+	expect(earlyMediaState({ ...image, complete: true }, silent)).toBe("started");
+	// Part of it is on screen, and nothing tells whether the rest still comes.
+	expect(earlyMediaState({ ...image, naturalHeight: 9 }, silent)).toBe("started");
+	expect(earlyMediaState(image, silent - 1)).toBe("waiting");
+	expect(earlyMediaState(image, silent)).toBe("dead");
+	const video = { currentTime: 0, paused: true, readyState: 4 };
+	expect(earlyMediaState(video, silent)).toBe("ready");
+	expect(earlyMediaState({ ...video, paused: false, currentTime: 0.1 }, silent)).toBe("started");
+	expect(earlyMediaState({ ...video, readyState: 2 }, silent - 1)).toBe("waiting");
+	expect(earlyMediaState({ ...video, readyState: 2 }, silent)).toBe("dead");
+	expect(earlyMediaState({ ...video, paused: false, readyState: 0 }, silent)).toBe("dead");
+});
+test("a download that starts over keeps the signature of its link", () => {
+	expect(freshUrl("https://a.test/b.png")).toBe("https://a.test/b.png?");
+	expect(freshUrl("https://a.test/b.png?ex=1&hm=2")).toBe("https://a.test/b.png?ex=1&hm=2&");
+	expect(isVideoBackedGif("gif", freshUrl("https://a.test/b.mp4"))).toBe(true);
 });

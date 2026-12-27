@@ -78,13 +78,47 @@ export function shouldDequeue(current: DisplayQueueItem | null, queueLength: num
 type LoadingMedia =
 	| Pick<HTMLImageElement, "complete">
 	| Pick<HTMLMediaElement, "paused" | "networkState" | "buffered" | "duration">;
+export function coversDisplay(
+	{ buffered, duration }: Pick<HTMLMediaElement, "buffered" | "duration">,
+	displayMs: number,
+): boolean {
+	const end = buffered.length > 0 ? buffered.end(buffered.length - 1) : 0;
+	return end >= Math.min(duration, displayMs / 1_000);
+}
 /** It has started and holds enough for its whole time on screen: the next one can use the connection. */
 export function isLoadedForDisplay(media: LoadingMedia, displayMs: number): boolean {
 	if ("complete" in media) return media.complete;
-	const { paused, networkState, buffered, duration } = media;
-	const end = buffered.length > 0 ? buffered.end(buffered.length - 1) : 0;
 	// NETWORK_IDLE: complete, or the browser has buffered as much as it wants for now.
-	return !paused && (networkState === 1 || end >= Math.min(duration, displayMs / 1_000));
+	return !media.paused && (media.networkState === 1 || coversDisplay(media, displayMs));
+}
+type EarlyMedia =
+	| Pick<HTMLImageElement, "complete" | "naturalHeight">
+	| Pick<HTMLMediaElement, "currentTime" | "paused" | "readyState">;
+/** Silence after which a download is given up, as long as the wait for a media that never starts. */
+export const DEAD_DOWNLOAD_MS = MEDIA_SAFETY_DELAY_MS;
+/**
+ * How a media that loaded before its turn is doing once on screen. `ready`: it should be playing.
+ * `dead`: a new download, as if it had never been tried, has better chances.
+ */
+export function earlyMediaState(
+	media: EarlyMedia,
+	silentMs: number,
+): "started" | "ready" | "waiting" | "dead" {
+	if ("complete" in media) {
+		// Nothing tells whether an image still progresses between its header and its end.
+		if (media.complete || media.naturalHeight > 0) return "started";
+	} else {
+		if (media.currentTime > 0) return "started";
+		if (media.paused && media.readyState === 4) return "ready";
+	}
+	return silentMs < DEAD_DOWNLOAD_MS ? "waiting" : "dead";
+}
+/**
+ * The same file at an address the browser has not met. WebKit cannot cancel an image, and hands its
+ * stuck download to any other image with the same address, `#` aside.
+ */
+export function freshUrl(url: string): string {
+	return url + (url.includes("?") ? "&" : "?");
 }
 /** The waiting item to load out of sight. It starts only once the media on screen has loaded. */
 export function itemToPreload(

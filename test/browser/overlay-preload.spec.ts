@@ -51,7 +51,7 @@ type Kind = keyof typeof files;
 
 /**
  * Serves `/<kind>/<name>`. Until `finish`, a name starting with `slow` stops halfway and one starting
- * with `held` gets no data at all.
+ * with `held` gets no data at all. The first download of one starting with `lost` is never answered.
  */
 async function serveMedia() {
 	const requests: string[] = [];
@@ -66,7 +66,7 @@ async function serveMedia() {
 		pending.set(name, [...(pending.get(name) ?? []), () => response.end(body.subarray(sent))]);
 	};
 	const server = createServer((request, response) => {
-		const [, kind, name] = (request.url ?? "").split("/");
+		const [, kind, name] = (request.url ?? "").split("?")[0].split("/");
 		// WebKit first asks for two bytes to learn the size of a player's file.
 		const range = /bytes=(\d+)-(\d*)/.exec(request.headers.range ?? "");
 		const probing = range?.[2] === "1";
@@ -75,6 +75,8 @@ async function serveMedia() {
 			if (!response.writableFinished) abandoned.push(name);
 		});
 		if (name.startsWith("missing")) return response.writeHead(404).end();
+		if (name.startsWith("lost") && !probing && requests.filter((r) => r === name).length === 1)
+			return;
 		const { type, body } = files[kind as Kind];
 		const start = Number(range?.[1] ?? 0);
 		const end = range?.[2] ? Number(range[2]) : body.length - 1;
@@ -147,15 +149,25 @@ const emit = (page: Page, event: string, payload?: unknown) =>
 	);
 
 const mediaNamed = (page: Page, name: string) =>
-	page.locator(`:is(img, video, audio)[src$="/${name}"]`);
+	page.locator(`:is(img, video, audio):is([src$="/${name}"], [src$="/${name}?"])`);
+
+const isLoaded = (page: Page, name: string) =>
+	mediaNamed(page, name).evaluate((element) =>
+		element instanceof HTMLMediaElement
+			? element.readyState === element.HAVE_ENOUGH_DATA
+			: (element as HTMLImageElement).complete,
+	);
+
+const currentTime = (page: Page, name: string) =>
+	mediaNamed(page, name).evaluate((element: HTMLMediaElement) => element.currentTime);
 
 for (const kind of ["image", "video", "audio"] as const) {
 	test(`the next ${kind} loads behind the current media and appears from the same element`, async ({
 		page,
 	}) => {
 		const send = await openOverlay(page);
-		// Without a gesture, a player could not start with its sound on. Muted from the start: Linux
-		// WebKit downloads a waiting video again when its sound is switched.
+		// Without a gesture, a player could not start with its sound on. Muted from the start: a
+		// waiting player loads again when its sound is switched.
 		await emit(page, "settings-changed", { ...settings, desktopOverlayMuted: true });
 		send("image", "slow-first");
 		send(kind, "second");
@@ -166,14 +178,10 @@ for (const kind of ["image", "video", "audio"] as const) {
 
 		server.finish("slow-first");
 		const second = mediaNamed(page, "second");
-		const loaded = () =>
-			second.evaluate((element) =>
-				element instanceof HTMLMediaElement
-					? element.readyState === element.HAVE_ENOUGH_DATA
-					: (element as HTMLImageElement).complete,
-			);
 		await expect(second).toHaveCount(1);
-		await expect.poll(loaded).toBe(true);
+		await expect.poll(() => isLoaded(page, "second")).toBe(true);
+		// It holds enough for its turn: Chrome downloads no more of a long video.
+		if (kind !== "image") await expect(second).toHaveJSProperty("preload", "metadata");
 		await expect(page.getByText("From second")).toBeHidden();
 		await expect(page.getByText("From slow-first")).toBeVisible();
 
@@ -224,11 +232,43 @@ for (const kind of ["video", "audio"] as const) {
 		expect(await player.evaluate((element: HTMLMediaElement) => element.readyState)).toBe(0);
 
 		server.finish("held");
-		await expect
-			.poll(() => player.evaluate((element: HTMLMediaElement) => element.currentTime))
-			.toBeGreaterThan(0);
+		await expect.poll(() => currentTime(page, "held")).toBeGreaterThan(0);
 	});
 }
+
+for (const kind of ["image", "video"] as const) {
+	test(`the next ${kind} loads again on its turn when its early download got no answer`, async ({
+		page,
+	}) => {
+		const send = await openOverlay(page);
+		await emit(page, "settings-changed", { ...settings, desktopOverlayMuted: true });
+		send("image", "first");
+		send(kind, "lost");
+		await expect.poll(() => server.requests).toContain("lost");
+		await emit(page, "skip-current");
+		await expect.poll(() => isLoaded(page, "lost")).toBe(true);
+		await expect(page.getByText("From lost")).toBeVisible();
+		if (kind === "video") await expect.poll(() => currentTime(page, "lost")).toBeGreaterThan(0);
+		expect(server.requests.filter((name) => name === "lost")).toHaveLength(2);
+	});
+}
+
+test("the next video has nothing left to download on its turn after its sound is switched", async ({
+	page,
+}) => {
+	const send = await openOverlay(page);
+	send("image", "first");
+	send("video", "second");
+	await expect(mediaNamed(page, "second")).toHaveCount(1);
+	await expect.poll(() => isLoaded(page, "second")).toBe(true);
+	await emit(page, "settings-changed", { ...settings, desktopOverlayMuted: true });
+	await expect(mediaNamed(page, "second")).toHaveJSProperty("muted", true);
+	await expect.poll(() => isLoaded(page, "second")).toBe(true);
+	const downloads = server.requests.length;
+	await emit(page, "skip-current");
+	await expect.poll(() => currentTime(page, "second")).toBeGreaterThan(0.5);
+	expect(server.requests).toHaveLength(downloads);
+});
 
 test("a media that leaves the screen or the queue stops downloading", async ({
 	page,

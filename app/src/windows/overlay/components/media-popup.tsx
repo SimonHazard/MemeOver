@@ -1,6 +1,7 @@
 import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
 import { useState } from "react";
 import type { DisplayQueueItem, OverlayPosition, Settings } from "@/shared/types";
+import { freshUrl } from "../hooks/media-display-decisions";
 import { MediaDisplay } from "./media-display";
 
 // `transform`, not the `translate` utilities: OBS 30 embeds a Chromium without that property.
@@ -77,6 +78,14 @@ function PopupItem({
 }) {
 	// The player retains current until the exit completes. Ignore bubbled badge animations.
 	const [exited, setExited] = useState(false);
+	const [dead, setDead] = useState(false);
+	// Linux WebKit drops what a waiting player has loaded when its sound is switched, and only
+	// notices once it plays: load it again right away.
+	const hasSound =
+		item.type === "MEDIA" && (item.media_type === "video" || item.media_type === "audio");
+	const silent = hasSound && (muted || settings.volume === 0);
+	const [loadedSilent, setLoadedSilent] = useState(silent);
+	if (!active && silent !== loadedSilent) setLoadedSilent(silent);
 	if (!isVisible && exited) return null;
 	return (
 		// `display: none` rather than `visibility`: the CSS entrances start when its turn comes.
@@ -110,12 +119,18 @@ function PopupItem({
 					}}
 				>
 					<MediaDisplay
-						item={item}
+						key={`${loadedSilent}-${dead}`}
+						item={
+							dead && item.type === "MEDIA"
+								? { ...item, media_url: freshUrl(item.media_url) }
+								: item
+						}
 						active={active}
 						settings={settings}
 						onVideoEnd={onVideoEnd}
 						startTimer={startTimer}
 						onLoaded={onLoaded}
+						onDead={() => setDead(true)}
 						onMediaError={onMediaError}
 						muted={muted}
 					/>
