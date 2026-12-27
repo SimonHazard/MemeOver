@@ -149,3 +149,25 @@ test("control messages route even when overlay closed", () => {
 		reason: "invalid_schema",
 	});
 });
+test("the people list follows the current guild and the ack names the connection", () => {
+	const people = [{ id: "1", name: "Alex", avatar_url: "a" }];
+	const update = { type: "PEOPLE_UPDATE", guild_id: common.guild_id, people, guests: 2 };
+	expect(route(update)).toEqual({ kind: "people", people, guests: 2 });
+	expect(route({ ...update, guild_id: "other" })).toMatchObject({ reason: "other_guild" });
+	expect(
+		route({
+			type: "JOIN_ACK",
+			guild_id: common.guild_id,
+			success: true,
+			features: ["people"],
+			connection_id: "c1",
+		}),
+	).toMatchObject({ kind: "join_ack", features: ["people"], connectionId: "c1" });
+});
+test("muting someone also stops what they send to this person alone", () => {
+	const direct = media({ direct: true });
+	expect(route(direct)).toMatchObject({ kind: "enqueue", item: { direct: true } });
+	expect(route(direct, ctx({ mutedAuthors: new Set(["a"]) }))).toMatchObject({
+		reason: "author_muted",
+	});
+});

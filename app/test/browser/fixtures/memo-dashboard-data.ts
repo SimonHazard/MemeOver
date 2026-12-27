@@ -1,3 +1,4 @@
+import type { Person } from "@memeover/shared";
 import type { HistoryItem } from "../../../src/shared/history";
 
 // Synthetic names for the dashboard layout and text-direction fixtures.
@@ -24,12 +25,40 @@ function item(id: string, author: string): HistoryItem {
 	};
 }
 
+function person(id: string, name: string): Person {
+	return { id, name, avatar_url: "" };
+}
+
 export const dashboardData = {
-	demo: { server: demoServerName, count: 3, history: [item("demo", "Compte démo")] },
+	demo: {
+		server: demoServerName,
+		count: 5,
+		history: [item("demo", "Compte démo")],
+		people: [
+			person("alex", "Alex"),
+			person("noor", "Noor"),
+			person("self", "Compte démo"),
+			person("sam", "Sam"),
+		],
+		guests: 1,
+	},
 	worst: {
 		server: longServerName,
 		count: 1284,
 		history: [item("long", longAuthorName), item("rtl", rtlAuthorName), item("cjk", "示例用户")],
+		people: [
+			person("self", longServerName),
+			person("long", longAuthorName),
+			person("rtl", rtlAuthorName),
+			...Array.from({ length: 97 }, (_, index) => person(`p${index}`, `示例用户 ${index}`)),
+		],
+		guests: 1183,
 	},
-	empty: { server: undefined, count: 0, history: [] },
+	empty: {
+		server: undefined,
+		count: 0,
+		history: [],
+		people: [person("self", "Compte démo")],
+		guests: 0,
+	},
 };

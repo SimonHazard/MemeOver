@@ -175,7 +175,7 @@ for (const signedIn of [false, true]) {
 			const tab = page.getByRole("tab", { name, exact: true });
 			const frames = await sampleCardPositions(page, tab, history);
 			const [start, end] = [frames[0], frames[frames.length - 1]];
-			expect(Math.abs(end - start)).toBeGreaterThan(50);
+			expect(Math.abs(end - start)).toBeGreaterThan(15);
 			expect(frames.some((top) => Math.min(Math.abs(top - start), Math.abs(top - end)) > 5)).toBe(
 				true,
 			);

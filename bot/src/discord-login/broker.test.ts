@@ -120,6 +120,7 @@ function fixture() {
 			isReady: () => true,
 			guildName: (id) => guilds.get(id),
 			connectionToken: (id) => connections.get(id),
+			people: { identify: () => true, forget() {}, send: () => true, isPaused: () => false },
 			reportFailure: (event) => events.push(JSON.stringify({ event })),
 			now: () => time.now,
 		});
@@ -496,4 +497,27 @@ describe("official Discord login HTTP broker", () => {
 		expect(expiredBody).not.toContain(DISCORD_CODE);
 		expect(expiredBody).not.toContain(state ?? "");
 	});
+});
+
+test("a member is named and pictured as their Discord server shows them", async () => {
+	async function member(body: object, status = 200) {
+		const provider = createDiscordLoginProvider(oauth, async () => Response.json(body, { status }));
+		return provider.member("223456789012345678", ACCOUNT_ID);
+	}
+	const user = { id: ACCOUNT_ID, username: "simulated", global_name: "Global", avatar: "a_face" };
+	expect(await member({ user, nick: "Nick", avatar: "a_guild" })).toEqual({
+		id: ACCOUNT_ID,
+		name: "Nick",
+		avatar_url: `https://cdn.discordapp.com/guilds/223456789012345678/users/${ACCOUNT_ID}/avatars/a_guild.webp?size=64`,
+	});
+	expect(await member({ user, nick: null, avatar: null })).toEqual({
+		id: ACCOUNT_ID,
+		name: "Global",
+		avatar_url: `https://cdn.discordapp.com/avatars/${ACCOUNT_ID}/a_face.webp?size=64`,
+	});
+	const plain = await member({ user: { id: ACCOUNT_ID, username: "simulated" } });
+	expect(plain?.name).toBe("simulated");
+	expect(plain?.avatar_url).toMatch(/^https:\/\/cdn\.discordapp\.com\/embed\/avatars\/\d\.png$/);
+	expect(await member({ user, pending: true })).toBeUndefined();
+	expect(await member({ code: 10007 }, 404)).toBeUndefined();
 });

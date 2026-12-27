@@ -1,4 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { DirectMemeSchema, type Person, type ServerMessage } from "@memeover/shared";
+import { directEvent } from "../media/direct";
+import type { Identity } from "../utils/types";
 import { type DiscordLoginProvider, DiscordLoginUnavailable, SNOWFLAKE } from "./discord";
 import { acceptsHtml, type CallbackErrorKind, renderCallbackErrorPage } from "./page";
 import type { openSessionStore } from "./session-store";
@@ -9,8 +12,15 @@ const RETURN_TTL_MS = 60 * 1000;
 const MAX_PENDING = 512;
 const MAX_CONCURRENT_DISCORD = 16;
 const MAX_DISCORD_OPERATIONS_PER_SECOND = 10;
+// Every overlay asks for its name after a bot restart: sign-in keeps the other half of the budget.
+const MAX_PRESENCE_CHECKS_PER_SECOND = 5;
+/** How long a verified member may show their name and send without asking Discord again. */
+const MEMBER_TTL_MS = 10 * 60 * 1000;
+const MAX_SENDS = 10;
+const SENDS_WINDOW_MS = 10_000;
 const HEX_TOKEN = /^[a-f0-9]{64}$/;
 const MAX_JSON_BYTES = 512;
+const MAX_MEME_BYTES = 16 * 1024;
 
 const HEADERS = {
 	"cache-control": "no-store",
@@ -30,13 +40,26 @@ const ERRORS = {
 	discord_unavailable: 503,
 	rate_limited: 429,
 	service_unavailable: 503,
+	connection_closed: 409,
+	recipient_offline: 404,
+	media_unavailable: 422,
+	paused: 409,
 };
 
-type Route = "capability" | "start" | "callback" | "exchange" | "guilds" | "connection" | "revoke";
+type GuildRoute = "connection" | "presence" | "send";
+type Route = "capability" | "start" | "callback" | "exchange" | "guilds" | "revoke" | GuildRoute;
 type ErrorCode = keyof typeof ERRORS;
 type Pending = { challenge: string; expiresAt: number };
 type Handoff = Pending & { discordCode: string | null };
 type Sessions = ReturnType<typeof openSessionStore>;
+
+/** The live overlay connections, which know nothing of Discord sessions. */
+export interface ConnectedPeople {
+	identify: (connectionId: string, guildId: string, identity: Identity) => boolean;
+	forget: (session: string, onlyGuildId?: string) => void;
+	send: (guildId: string, personId: string, event: ServerMessage) => boolean;
+	isPaused: (guildId: string) => boolean;
+}
 
 interface BrokerOptions {
 	provider: DiscordLoginProvider;
@@ -45,6 +68,7 @@ interface BrokerOptions {
 	isReady: () => boolean;
 	guildName: (guildId: string) => string | undefined;
 	connectionToken: (guildId: string) => string | undefined;
+	people: ConnectedPeople;
 	reportFailure: (event: "discord_login_discord_unavailable" | "discord_login_failed") => void;
 	now?: () => number;
 }
@@ -68,11 +92,14 @@ function failure(error: ErrorCode): Response {
 	return json({ error }, ERRORS[error]);
 }
 
-async function readObject(request: Request): Promise<Record<string, unknown>> {
+async function readObject(
+	request: Request,
+	maxBytes = MAX_JSON_BYTES,
+): Promise<Record<string, unknown>> {
 	const type = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
 	if (type !== "application/json" || !request.body) return {};
 	const reader = request.body.getReader();
-	const bytes = new Uint8Array(MAX_JSON_BYTES);
+	const bytes = new Uint8Array(maxBytes);
 	let length = 0;
 	try {
 		for (;;) {
@@ -110,33 +137,42 @@ export function disabledDiscordLogin(route: Route, request?: Request): Response 
 }
 
 export function createDiscordLoginBroker(options: BrokerOptions) {
-	const { provider, sessions, publicWsUrl, reportFailure } = options;
+	const { provider, sessions, publicWsUrl, people, reportFailure } = options;
 	const now = options.now ?? Date.now;
 	const authorizations = new Map<string, Pending & { port: number }>();
 	const handoffs = new Map<string, Handoff>();
+	const members = new Map<string, { person: Person; expiresAt: number }>();
+	const sends = new Map<string, { count: number; expiresAt: number }>();
 	let activeDiscord = 0;
 	let operations = 0;
 	let resetOperationsAt = 0;
 	let closed = false;
 
 	function purgePending(at: number) {
-		for (const pending of [authorizations, handoffs]) {
+		for (const pending of [authorizations, handoffs, members, sends]) {
 			for (const [key, value] of pending) {
 				if (at >= value.expiresAt) pending.delete(key);
 			}
 		}
 	}
 
-	function reserveDiscordOperation(): boolean {
+	function canSend(accountId: string): boolean {
+		const at = now();
+		const recent = sends.get(accountId);
+		if (!recent || at >= recent.expiresAt) {
+			sends.set(accountId, { count: 1, expiresAt: at + SENDS_WINDOW_MS });
+			return true;
+		}
+		return ++recent.count <= MAX_SENDS;
+	}
+
+	function reserveDiscordOperation(perSecond = MAX_DISCORD_OPERATIONS_PER_SECOND): boolean {
 		const at = now();
 		if (at >= resetOperationsAt) {
 			operations = 0;
 			resetOperationsAt = at + 1000;
 		}
-		if (
-			activeDiscord >= MAX_CONCURRENT_DISCORD ||
-			operations >= MAX_DISCORD_OPERATIONS_PER_SECOND
-		) {
+		if (activeDiscord >= MAX_CONCURRENT_DISCORD || operations >= perSecond) {
 			return false;
 		}
 		operations++;
@@ -253,7 +289,7 @@ export function createDiscordLoginBroker(options: BrokerOptions) {
 	}
 
 	async function sessionRequest(
-		route: "guilds" | "connection" | "revoke",
+		route: "guilds" | "revoke" | GuildRoute,
 		request: Request,
 		guildId?: string,
 	) {
@@ -264,6 +300,7 @@ export function createDiscordLoginBroker(options: BrokerOptions) {
 		const key = fingerprint(sessionToken);
 		if (route === "revoke") {
 			sessions.revoke(key);
+			people.forget(key);
 			return new Response(null, { status: 204, headers: HEADERS });
 		}
 		const identity = sessions.read(key, now());
@@ -295,18 +332,61 @@ export function createDiscordLoginBroker(options: BrokerOptions) {
 		) {
 			return failure("not_member");
 		}
-		if (!reserveDiscordOperation()) return failure("rate_limited");
+
+		const body = route === "connection" ? {} : await readObject(request, MAX_MEME_BYTES);
+		if (closed) return failure("disabled");
+		const person = await member(route, guildId, identity.account.id);
+		if (closed) return failure("disabled");
+		if (!options.isReady()) return failure("discord_unavailable");
+		if (person === "rate_limited") return failure("rate_limited");
+		if (!person || options.guildName(guildId) === undefined) {
+			people.forget(key, guildId);
+			return failure("not_member");
+		}
+		if (!sessions.touch(key, now())) return failure("session_expired");
+		const token = options.connectionToken(guildId);
+		if (!token) return failure("needs_setup");
+
+		switch (route) {
+			case "connection":
+				return json({ guildId, token, wsUrl: publicWsUrl });
+			case "presence":
+				if (typeof body.connectionId !== "string") return failure("invalid_request");
+				return people.identify(body.connectionId, guildId, { person, session: key })
+					? json({ id: person.id })
+					: failure("connection_closed");
+			case "send":
+				return send(guildId, person, body);
+		}
+	}
+
+	/** Handing out the server token always asks Discord. Names and sends accept a recent answer. */
+	async function member(route: GuildRoute, guildId: string, accountId: string) {
+		const key = `${guildId}:${accountId}`;
+		const known = members.get(key);
+		if (route !== "connection" && known && now() < known.expiresAt) return known.person;
+		const perSecond = route === "presence" ? MAX_PRESENCE_CHECKS_PER_SECOND : undefined;
+		if (!reserveDiscordOperation(perSecond)) return "rate_limited";
 		try {
-			const isMember = await provider.isMember(guildId, identity.account.id);
-			if (closed) return failure("disabled");
-			if (!options.isReady()) return failure("discord_unavailable");
-			if (!isMember || options.guildName(guildId) === undefined) return failure("not_member");
-			if (!sessions.touch(key, now())) return failure("session_expired");
-			const token = options.connectionToken(guildId);
-			return token ? json({ guildId, token, wsUrl: publicWsUrl }) : failure("needs_setup");
+			const person = await provider.member(guildId, accountId);
+			if (person) members.set(key, { person, expiresAt: now() + MEMBER_TTL_MS });
+			else members.delete(key);
+			return person;
 		} finally {
 			activeDiscord--;
 		}
+	}
+
+	function send(guildId: string, sender: Person, body: Record<string, unknown>): Response {
+		const meme = DirectMemeSchema.safeParse(body);
+		if (!meme.success) return failure("invalid_request");
+		if (people.isPaused(guildId)) return failure("paused");
+		const event = directEvent(guildId, sender, meme.data, now());
+		if (typeof event === "string") return failure(event);
+		if (!canSend(sender.id)) return failure("rate_limited");
+		return people.send(guildId, meme.data.recipient, event)
+			? new Response(null, { status: 204, headers: HEADERS })
+			: failure("recipient_offline");
 	}
 
 	return {
@@ -349,6 +429,8 @@ export function createDiscordLoginBroker(options: BrokerOptions) {
 			closed = true;
 			authorizations.clear();
 			handoffs.clear();
+			members.clear();
+			sends.clear();
 			sessions.close();
 		},
 	};

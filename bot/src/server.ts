@@ -1,6 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import type { JoinMessage, LeaveMessage, ServerMessage } from "@memeover/shared";
-import { ClientMessageSchema, JOIN_ACK_ERRORS, type SessionRevocationCode } from "@memeover/shared";
+import {
+	ClientMessageSchema,
+	JOIN_ACK_ERRORS,
+	PEOPLE_FEATURE,
+	type SessionRevocationCode,
+} from "@memeover/shared";
 import { Effect, type ManagedRuntime, Redacted } from "effect";
 import { Elysia } from "elysia";
 import { websocket } from "elysia/websocket";
@@ -12,6 +17,7 @@ import {
 import { BotRuntime } from "./runtime";
 import { Heartbeats } from "./services/heartbeats";
 import { MemberCounts } from "./services/member-counts";
+import { PeopleUpdates } from "./services/people-updates";
 import { config } from "./utils/config";
 import { isDiscordGatewayUsable } from "./utils/discord-gateway";
 import { SERVER_FEATURES } from "./utils/features";
@@ -22,7 +28,7 @@ import { schedulePresenceRefresh } from "./utils/presence";
 import { guildRegistry } from "./utils/registry";
 import { stats } from "./utils/stats";
 import { store } from "./utils/store";
-import type { WSConnection } from "./utils/types";
+import type { Identity, WSConnection } from "./utils/types";
 
 const log = logger.child({ module: "server" });
 
@@ -41,17 +47,46 @@ function delivered(ws: WSConnection, payload: string): boolean {
 	}
 }
 
-function broadcastMemberCount(guildId: string): void {
+function updatePeople(guildId: string): void {
+	BotRuntime.runSync(Effect.flatMap(PeopleUpdates, (people) => people.changed(guildId)));
+}
+
+function announceMembership(guildId: string): void {
 	BotRuntime.runSync(Effect.flatMap(MemberCounts, (counts) => counts.changed(guildId)));
+	updatePeople(guildId);
 }
 
 export function broadcastToGuild(guildId: string, event: ServerMessage): number {
 	// Snapshot the Set before iterating — removeClient() mutates the live Set
-	const memberIds = [...store.getGuildMembers(guildId)];
+	return sendToSockets([...store.getGuildMembers(guildId)], event);
+}
+
+/** Puts a verified Discord identity on a connection. False when that connection is gone. */
+export function identifyConnection(
+	connectionId: string,
+	guildId: string,
+	identity: Identity,
+): boolean {
+	if (!store.identify(connectionId, guildId, identity)) return false;
+	updatePeople(guildId);
+	return true;
+}
+
+/** Signing out, or leaving a guild, hides the person. Their overlay keeps receiving its memes. */
+export function forgetDiscordSession(session: string, onlyGuildId?: string): void {
+	for (const guildId of store.forgetSession(session, onlyGuildId)) updatePeople(guildId);
+}
+
+/** Plays an event for one person, on every install they are signed in on. */
+export function sendToPerson(guildId: string, personId: string, event: ServerMessage): boolean {
+	return sendToSockets(store.getPersonSockets(guildId, personId), event) > 0;
+}
+
+function sendToSockets(wsIds: readonly string[], event: ServerMessage): number {
 	const payload = JSON.stringify(event satisfies ServerMessage);
 	let accepted = 0;
 
-	for (const wsId of memberIds) {
+	for (const wsId of wsIds) {
 		const client = store.getClient(wsId);
 		if (!client) continue;
 
@@ -105,7 +140,7 @@ export function evictGuild(
 		}
 	}
 	// The room is now empty: this drops a pending count instead of sending one.
-	broadcastMemberCount(guildId);
+	announceMembership(guildId);
 	log.info(
 		{ ...discordRefLogFields({ guildId }), event: "guild_evicted", code, evicted },
 		"Guild sessions revoked",
@@ -193,7 +228,7 @@ function removeClientSession(wsId: string): void {
 		recordGuildActivitySafely(guildId);
 	}
 	for (const guildId of guilds) {
-		broadcastMemberCount(guildId);
+		announceMembership(guildId);
 	}
 	schedulePresenceRefresh();
 }
@@ -226,7 +261,7 @@ function sendGuildState(ws: WSConnection, guildId: string): boolean {
 	);
 }
 
-function handleJoin(ws: WSConnection, msg: JoinMessage): void {
+function handleJoin(ws: WSConnection, msg: JoinMessage, namesPeople: boolean): void {
 	const wsLog = log.child(discordRefLogFields({ wsId: ws.id, guildId: msg.guild_id }));
 
 	if (!guildRegistry.isRegistered(msg.guild_id)) {
@@ -271,7 +306,8 @@ function handleJoin(ws: WSConnection, msg: JoinMessage): void {
 		type: "JOIN_ACK",
 		guild_id: msg.guild_id,
 		success: true,
-		features: [...SERVER_FEATURES],
+		features: namesPeople ? [...SERVER_FEATURES, PEOPLE_FEATURE] : [...SERVER_FEATURES],
+		connection_id: namesPeople ? store.getClient(ws.id)?.connection_id : undefined,
 	} satisfies ServerMessage);
 
 	// Idempotent: already joined → just ACK
@@ -296,7 +332,7 @@ function handleJoin(ws: WSConnection, msg: JoinMessage): void {
 	recordClientActivitySafely(msg.guild_id, msg.client_id ?? ws.id, ws.id);
 	wsLog.info({ event: "join_success" }, "Client joined guild");
 	stats.joinSuccess();
-	broadcastMemberCount(msg.guild_id);
+	announceMembership(msg.guild_id);
 	schedulePresenceRefresh();
 }
 
@@ -309,7 +345,7 @@ function handleLeave(ws: WSConnection, msg: LeaveMessage): void {
 	log
 		.child(discordRefLogFields({ wsId: ws.id, guildId: msg.guild_id }))
 		.info({ event: "leave" }, "Client left guild");
-	broadcastMemberCount(msg.guild_id);
+	announceMembership(msg.guild_id);
 	schedulePresenceRefresh();
 }
 
@@ -337,6 +373,12 @@ export function createServer(
 				.get("/guilds", ({ request }) => login("guilds", request))
 				.post("/guilds/:guildId/connection", { parse: "none" }, ({ request, params }) =>
 					login("connection", request, params.guildId),
+				)
+				.post("/guilds/:guildId/presence", { parse: "none" }, ({ request, params }) =>
+					login("presence", request, params.guildId),
+				)
+				.post("/guilds/:guildId/send", { parse: "none" }, ({ request, params }) =>
+					login("send", request, params.guildId),
 				)
 				.delete("/session", { parse: "none" }, ({ request }) => login("revoke", request)),
 		)
@@ -485,7 +527,7 @@ export function createServer(
 
 				switch (msg.type) {
 					case "JOIN":
-						handleJoin(conn, msg);
+						handleJoin(conn, msg, discordLogin !== undefined);
 						break;
 					case "LEAVE":
 						handleLeave(conn, msg);

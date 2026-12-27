@@ -1,7 +1,7 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { Alert, AlertDescription } from "@memeover/ui/components/ui/alert";
 import { Skeleton } from "@memeover/ui/components/ui/skeleton";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { MonitorOff, SlidersHorizontal } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -9,17 +9,18 @@ import { toast } from "sonner";
 import { useTauriEventVersion } from "@/hooks/useTauriEvent";
 import type { HistoryItem } from "@/shared/history";
 import { loadHistory, replayHistoryItem } from "@/shared/history";
-import { addMutedAuthor, removeMutedAuthor } from "@/shared/muted-authors";
-import { loadSettings, patchSettings } from "@/shared/settings";
+import { loadSettings } from "@/shared/settings";
 import { useAppStore } from "@/shared/store";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
+import { SendTo } from "../people/send-to";
+import { useMutePerson } from "../people/use-mute-person";
+import { usePeople } from "../people/use-people";
 import { HistoryReel } from "./history-reel";
 
 /** Recent media on the dashboard. Retention and moderation options live in Settings. */
-export function HistoryFeed() {
+export function HistoryFeed({ onSignIn }: { onSignIn: () => void }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
-	const queryClient = useQueryClient();
 	const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: loadSettings });
 	const overlayAlive = useAppStore((s) => s.overlayHealth === "alive");
 	// Stream only: the desktop plays nothing, so nothing is recorded and replays would be dropped.
@@ -41,41 +42,8 @@ export function HistoryFeed() {
 		onError: () => toast.error(t("toast.replayError")),
 	});
 
-	const { mutate: muteAuthor } = useMutation({
-		mutationFn: (item: HistoryItem) =>
-			patchSettings((s) => ({
-				...s,
-				mutedAuthors: addMutedAuthor(
-					s.mutedAuthors,
-					{
-						id: item.author_id,
-						username: item.author_display_name ?? item.author_username,
-						avatarUrl: item.author_avatar_url,
-					},
-					Date.now(),
-				),
-			})),
-		onSuccess: (_settings, item) => {
-			void queryClient.invalidateQueries({ queryKey: ["settings"] });
-			toast.success(
-				t("toast.authorMuted", { name: item.author_display_name ?? item.author_username }),
-				{
-					action: {
-						label: t("toast.undo"),
-						onClick: () => {
-							void patchSettings((s) => ({
-								...s,
-								mutedAuthors: removeMutedAuthor(s.mutedAuthors, item.author_id),
-							}))
-								.then(() => queryClient.invalidateQueries({ queryKey: ["settings"] }))
-								.catch(() => toast.error(t("toast.settingsError")));
-						},
-					},
-				},
-			);
-		},
-		onError: () => toast.error(t("toast.settingsError")),
-	});
+	const { mute } = useMutePerson();
+	const people = usePeople(settings?.wsUrl);
 
 	return (
 		<section aria-labelledby="history-title" className="memo-dashboard-section">
@@ -111,8 +79,27 @@ export function HistoryFeed() {
 				<HistoryReel
 					items={items}
 					disabled={!overlayAlive || streamOnly}
-					onMuteAuthor={muteAuthor}
+					onMuteAuthor={(item) =>
+						mute({
+							id: item.author_id,
+							username: item.author_display_name ?? item.author_username,
+							avatarUrl: item.author_avatar_url,
+						})
+					}
 					onReplay={doReplay}
+					renderSend={
+						people && settings
+							? (item, expired) => (
+									<SendTo
+										item={item}
+										guildId={settings.guildId}
+										people={people}
+										disabled={expired}
+										onSignIn={onSignIn}
+									/>
+								)
+							: undefined
+					}
 				/>
 			)}
 		</section>

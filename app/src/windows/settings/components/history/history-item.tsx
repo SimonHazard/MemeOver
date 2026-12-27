@@ -1,5 +1,4 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
-import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/avatar";
 import { Button } from "@memeover/ui/components/ui/button";
 import {
 	Ban,
@@ -9,10 +8,11 @@ import {
 	ImageIcon,
 	MessageSquare,
 	Play,
+	Send,
 	Sticker,
 	Video,
 } from "lucide-react";
-import { type ComponentType, useState } from "react";
+import { type ComponentType, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDate, formatTime } from "@/shared/helpers";
 import type { HistoryItem } from "@/shared/history";
@@ -22,6 +22,7 @@ import { imageUrl } from "@/windows/overlay/media/image-url";
 import memoGhost from "../../assets/memo-demo-ghost.svg";
 import memoSound from "../../assets/memo-demo-sound.svg";
 import { OverflowName } from "../overflow-name";
+import { PersonAvatar } from "../person-avatar";
 import { RestingImage } from "./resting-image";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -32,9 +33,9 @@ interface HistoryItemCardProps {
 	onMuteAuthor?: (item: HistoryItem) => void;
 	disabled?: boolean;
 	expired: boolean;
+	/** Offers this item to one person, when the bot can reach them. */
+	renderSend?: (item: HistoryItem, expired: boolean) => ReactNode;
 }
-
-const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter() : undefined;
 
 // ─── Media type config ────────────────────────────────────────────────────────
 
@@ -131,13 +132,12 @@ export function HistoryItemCard({
 	onMuteAuthor,
 	disabled = false,
 	expired,
+	renderSend,
 }: HistoryItemCardProps) {
 	const { t } = useTranslation();
 	const anonymous =
 		item.author_id === ANONYMOUS_AUTHOR_ID || (item.type === "MEDIA" && item.anonymous);
 	const displayName = item.author_display_name ?? item.author_username;
-	const firstGrapheme = graphemes?.segment(displayName).containing(0)?.segment;
-	const initials = (firstGrapheme ?? Array.from(displayName)[0] ?? "").toUpperCase();
 
 	return (
 		<div className="memo-projected-item">
@@ -150,10 +150,7 @@ export function HistoryItemCard({
 						</span>
 					) : (
 						<>
-							<Avatar className="size-9 shrink-0 border-2 border-foreground/30" aria-hidden="true">
-								<AvatarImage src={item.author_avatar_url} alt="" />
-								<AvatarFallback className="text-sm font-semibold">{initials}</AvatarFallback>
-							</Avatar>
+							<PersonAvatar name={displayName} url={item.author_avatar_url} />
 							<OverflowName text={displayName} className="text-base leading-tight font-bold" />
 						</>
 					)}
@@ -167,6 +164,12 @@ export function HistoryItemCard({
 						{formatDate(item.recordedAt)} · {formatTime(item.recordedAt)}
 					</time>
 					<MediaTypeBadge item={item} />
+					{item.direct && (
+						<span className="inline-flex items-center gap-1.5 rounded-md bg-secondary-600 px-2 py-0.5 text-xs font-semibold text-white">
+							<Send className="size-3.5" aria-hidden="true" />
+							{t("history.direct")}
+						</span>
+					)}
 				</div>
 				<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 					<NbButton
@@ -179,6 +182,7 @@ export function HistoryItemCard({
 						<Play className="size-4" aria-hidden="true" />
 						{t("history.replay")}
 					</NbButton>
+					{renderSend?.(item, expired)}
 					{onMuteAuthor && canMuteAuthor(item) && (
 						<Button
 							variant="ghost"

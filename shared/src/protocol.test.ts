@@ -31,6 +31,13 @@ const author = {
 for (const msg of [
 	{ ...author, type: "MEDIA", media_url: "url", media_type: "image" },
 	{ type: "MEMBER_COUNT_UPDATE", guild_id: "g", count: 0 },
+	{ ...author, type: "TEXT", text: "hi", direct: true },
+	{
+		type: "PEOPLE_UPDATE",
+		guild_id: "g",
+		people: [{ id: "a", name: "A", avatar_url: "" }],
+		guests: 1,
+	},
 ])
 	test(`server ${msg.type}`, () => expect(ServerMessageSchema.safeParse(msg).success).toBe(true));
 test("a player reads media with and without dimensions, and drops fields it does not know", () => {

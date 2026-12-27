@@ -10,7 +10,7 @@ import { cn } from "@memeover/ui/lib/utils";
 import { useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { type Ref, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Collapsible } from "@/components/motion/collapsible";
@@ -25,6 +25,8 @@ import { memoForVersion } from "../../assets/memo-variants";
 import { useAppVersion } from "../../hooks/use-app-version";
 import { usePageWork } from "../../settings-close";
 import { OverflowName } from "../overflow-name";
+import { PeoplePanel } from "../people/people-panel";
+import { usePeople } from "../people/use-people";
 import { UserCountIndicator } from "../user-count-indicator";
 import { useConnectionCode } from "./connection-code";
 import { ConnectionCredentialsFields } from "./connection-fields";
@@ -38,16 +40,22 @@ import {
 	rememberServerName,
 } from "./use-discord-login";
 
+export interface SetupFormHandle {
+	/** Starts the Discord sign-in where its progress can be followed. */
+	signIn: () => void;
+}
+
 interface SetupFormProps {
 	initialData: Settings;
 	wsStatus: WsStatus;
+	ref?: Ref<SetupFormHandle>;
 }
 
 /**
  * The dashboard's bot connection. A working connection folds into a one-line summary so the
  * history below stays in view; a missing or failing one opens the editor.
  */
-export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
+export function SetupForm({ initialData, wsStatus, ref }: SetupFormProps) {
 	const wsRevokedReason = useAppStore((s) => s.wsRevokedReason);
 	const lastJoinError = useAppStore((s) => s.lastJoinError);
 	const queryClient = useQueryClient();
@@ -152,6 +160,17 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 			? t("connection.viaDiscord")
 			: t("connection.viaCode");
 	const open = !hasConnection || editing;
+	const people = usePeople(initialData.wsUrl);
+	const cardRef = useRef<HTMLDivElement>(null);
+
+	useImperativeHandle(ref, () => ({
+		signIn: () => {
+			// The open editor covers the people, and shows the same sign-in on its Discord tab.
+			if (open) methods.choose("discord");
+			void discord.start();
+			cardRef.current?.scrollIntoView({ block: "nearest" });
+		},
+	}));
 
 	// A first connection only shows its summary once the saved settings come back, so wait for it.
 	useEffect(() => {
@@ -184,7 +203,12 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 				</Collapsible>
 			</header>
 
-			<NbCard className="memo-club" data-editor-open={open || undefined}>
+			<NbCard
+				ref={cardRef}
+				className="memo-club"
+				data-editor-open={open || undefined}
+				data-people={(people !== null && !open) || undefined}
+			>
 				<div className="memo-club-poster">
 					<img
 						className="memo-club-mascot"
@@ -318,6 +342,9 @@ export function SetupForm({ initialData, wsStatus }: SetupFormProps) {
 						</ConnectionMethods>
 					</div>
 				</Collapsible>
+				{people && !open && (
+					<PeoplePanel people={people} discord={discord} mutedAuthors={initialData.mutedAuthors} />
+				)}
 			</NbCard>
 		</section>
 	);

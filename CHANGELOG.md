@@ -8,6 +8,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- App/site (1.25.0): with Discord sign-in, the Dashboard shows who is connected to your server. Hide someone's MemeOvers and reactions on your overlay only, in one click. In the history, Send to… plays an item on one person's overlay, signed with your name. If you connected with a setup code, sign in from the Dashboard without picking your server again. Your name and avatar are then visible to the other people signed in with Discord on that server. Needs the official bot 1.11.0 or later.
+- Bot (1.11.0): list the people signed in with Discord on a server and deliver a MemeOver to one of them. The bot checks server membership and signs each send with the sender's account. Older apps and self-hosted bots without Discord sign-in are unchanged.
+
 - Bot (1.10.0): when someone adds the bot to a server, it now posts a short welcome message that explains the three steps, with a "Set up this server" button for managers and a link to the app. The new `/memeover invite` command, open to everyone, posts a card with buttons to add MemeOver to another server and to get the app. `/memeover help` has the same buttons, and the notice sent after 48 hours without an overlay can set the server up again in one click.
 
 - Bot (1.9.0): the bot's Discord status changes every minute between the overlays connected right now, the number of memes sent through MemeOver and a reminder that memeover.app exists. The meme total starts at zero with this version, counts only memes that reached at least one overlay, and appears in the status from 1,000. Self-hosted bots show their own numbers.

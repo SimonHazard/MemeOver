@@ -90,7 +90,7 @@ test("the French dashboard keeps the code draft and reconnects with a renewed se
 
 	await discordTab.click();
 	await expect(
-		page.getByRole("heading", { name: "Choisissez votre serveur avec Discord" }),
+		page.getByRole("heading", { name: "L’expérience complète avec Discord" }),
 	).toBeVisible();
 	await page.getByRole("button", { name: "Continuer avec Discord", exact: true }).focus();
 	await page.keyboard.press("Enter");
@@ -158,7 +158,9 @@ test("the English assistant leads with Discord and finishes after choosing a ser
 	await offerDiscord(page);
 	await page.goto("/test/browser/settings.html?onboarding");
 	await page.getByRole("button", { name: "Next", exact: true }).click();
-	await expect(page.getByRole("heading", { name: "Pick your server with Discord" })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: "The full experience, with Discord" }),
+	).toBeVisible();
 	const next = page.getByRole("button", { name: "Next", exact: true });
 	await expect(next).toBeHidden();
 	await page.getByRole("tab", { name: "Setup code" }).click();

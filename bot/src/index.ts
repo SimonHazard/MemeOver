@@ -9,8 +9,9 @@ import { createDiscordLoginProvider } from "./discord-login/discord";
 import { openSessionStore } from "./discord-login/session-store";
 import { createShutdownDeadline, lifecycleExitCode, runBot } from "./lifecycle";
 import { BotRuntime } from "./runtime";
-import { createServer } from "./server";
+import { createServer, forgetDiscordSession, identifyConnection, sendToPerson } from "./server";
 import { config } from "./utils/config";
+import { isPausedAt } from "./utils/guild-pause";
 import { rearmAllGuildPauses } from "./utils/guild-pause-timers";
 import { logger } from "./utils/logger";
 import { guildRegistry, resolveDataDir } from "./utils/registry";
@@ -31,6 +32,12 @@ function startDiscordLogin() {
 		isReady: discordLoginGuilds.isReady,
 		guildName: discordLoginGuilds.name,
 		connectionToken: (guildId) => guildRegistry.getConfig(guildId)?.token,
+		people: {
+			identify: identifyConnection,
+			forget: forgetDiscordSession,
+			send: sendToPerson,
+			isPaused: (guildId) => isPausedAt(guildRegistry.getConfig(guildId), Date.now()),
+		},
 		reportFailure: (event) => log.warn({ event }, "Discord login request failed"),
 	});
 	try {

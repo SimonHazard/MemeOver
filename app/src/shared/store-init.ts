@@ -8,6 +8,7 @@ import { toQueueItemSummary } from "./helpers";
 import { toReplayItem } from "./history-expiry";
 import { OVERLAY_SAMPLES, PLAY_OVERLAY_SAMPLE } from "./overlay-samples";
 import { restoreOverlayMonitor } from "./overlay-window";
+import type { PeopleState } from "./people";
 import { loadSettings } from "./settings";
 import { useAppStore } from "./store";
 import { desktopPlaybackEnabled } from "./stream-destination";
@@ -37,6 +38,7 @@ export async function initOverlayStore(): Promise<void> {
 	void emit("local-pause-changed", false);
 	void emit("overlay-displaying-changed", false);
 	void emit("member-count-changed", 0);
+	void emit("people-changed", null);
 	void emit("ws-features-changed", []);
 	void emit("ws-join-error", null);
 	void emit("guild-pause-changed", null);
@@ -79,6 +81,7 @@ export async function initOverlayStore(): Promise<void> {
 
 	await listen("request-queue-snapshot", () => {
 		void emit("queue-snapshot-changed", buildQueueSnapshot());
+		void emit("people-changed", useAppStore.getState().people);
 	});
 
 	await listen<DisplayQueueItem>("replay-item", (event) => {
@@ -133,6 +136,7 @@ export async function initOverlayStore(): Promise<void> {
 	useAppStore.subscribe((state, prevState) => {
 		if (state.guildPausedUntil !== prevState.guildPausedUntil)
 			void emit("guild-pause-changed", state.guildPausedUntil);
+		if (state.people !== prevState.people) void emit("people-changed", state.people);
 		if (state.queue.length !== prevState.queue.length) {
 			void emit("queue-size-changed", state.queue.length);
 		}
@@ -212,6 +216,7 @@ export async function initSettingsStore(): Promise<void> {
 		}),
 		track<boolean>("local-pause-changed", (paused) => store.setLocalPaused(Boolean(paused))),
 		track("member-count-changed", store.setMemberCount),
+		track<PeopleState | null>("people-changed", (people) => useAppStore.setState({ people })),
 		track<boolean>("overlay-displaying-changed", (displaying) => {
 			store.setIsDisplaying(displaying);
 			if (!displaying) store.setCurrentPlayback(null);

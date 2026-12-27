@@ -105,3 +105,62 @@ test("unknown socket join is ignored", () => {
 	store.joinGuild(id, id);
 	expect(store.getGuildMembers(id).size).toBe(0);
 });
+
+const person = (id: string) => ({ id, name: `Name ${id}`, avatar_url: "" });
+function member(guild: string, install?: string, personId?: string, session = "session") {
+	const id = client();
+	store.joinGuild(id, guild);
+	store.setClientId(id, install);
+	if (personId) {
+		const connection = store.getClient(id)?.connection_id ?? "";
+		expect(store.identify(connection, guild, { person: person(personId), session })).toBe(true);
+	}
+	return id;
+}
+test("people are listed once, and only installs without any name count as guests", () => {
+	const guild = crypto.randomUUID();
+	member(guild, "desk", "ana");
+	member(guild, "desk"); // Ana's browser source.
+	member(guild, "laptop", "ana");
+	member(guild, "pc", "bo");
+	member(guild, "guest");
+	member(guild);
+	expect(store.getGuildPeople(guild)).toEqual({ people: [person("ana"), person("bo")], guests: 2 });
+});
+test("a person is reached on each of their installs and nobody else's", () => {
+	const guild = crypto.randomUUID();
+	const overlay = member(guild, "desk", "ana");
+	const source = member(guild, "desk");
+	const laptop = member(guild, "laptop", "ana");
+	member(guild, "pc", "bo");
+	member(guild);
+	// Settings copied to another computer carry the same install id.
+	member(guild, "desk", "bo");
+	expect(store.getPersonSockets(guild, "ana")).toEqual([overlay, source, laptop]);
+	expect(store.getPersonSockets(guild, "unknown")).toEqual([]);
+});
+test("an identity needs a live connection in that guild and ends with it", () => {
+	const guild = crypto.randomUUID();
+	const id = client();
+	const connection = store.getClient(id)?.connection_id ?? "";
+	const identity = { person: person("ana"), session: "s" };
+	expect(store.identify(connection, guild, identity)).toBe(false);
+	store.joinGuild(id, guild);
+	expect(store.identify("unknown", guild, identity)).toBe(false);
+	expect(store.identify(connection, guild, identity)).toBe(true);
+	store.leaveGuild(id, guild);
+	store.joinGuild(id, guild);
+	expect(store.getIdentifiedSockets(guild)).toEqual([]);
+	store.removeClient(id);
+	expect(store.identify(connection, guild, identity)).toBe(false);
+});
+test("signing out removes the names of that session only", () => {
+	const guild = crypto.randomUUID();
+	const other = crypto.randomUUID();
+	member(guild, "desk", "ana", "first");
+	member(other, "desk", "ana", "first");
+	const laptop = member(guild, "laptop", "ana", "second");
+	expect([...store.forgetSession("first", other)]).toEqual([other]);
+	expect([...store.forgetSession("first")]).toEqual([guild]);
+	expect(store.getIdentifiedSockets(guild)).toEqual([laptop]);
+});

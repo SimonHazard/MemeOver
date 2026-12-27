@@ -64,6 +64,33 @@ pub struct Connection {
     ws_url: String,
 }
 
+/// Who the bot recognized behind an overlay connection.
+#[derive(Deserialize, Serialize)]
+pub struct Presence {
+    id: String,
+}
+
+/// A history item for one person. The bot signs it with the sender's Discord identity.
+#[derive(Deserialize, Serialize)]
+#[serde(tag = "type", rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum DirectMeme {
+    Media {
+        recipient: String,
+        media_url: String,
+        media_type: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        width: Option<u32>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        height: Option<u32>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        text: Option<String>,
+    },
+    Text {
+        recipient: String,
+        text: String,
+    },
+}
+
 #[derive(Deserialize)]
 struct BrokerError {
     error: LoginError,
@@ -177,13 +204,8 @@ impl Broker {
         guild_id: String,
         token: &str,
     ) -> Result<Connection, LoginError> {
-        if !(17..=20).contains(&guild_id.len())
-            || !guild_id.bytes().all(|byte| byte.is_ascii_digit())
-        {
-            return Err(LoginError::InvalidRequest);
-        }
         let mut connection: Connection = Self::json(
-            self.request(Method::POST, &format!("/guilds/{guild_id}/connection"))
+            self.guild_request(&guild_id, "connection")?
                 .bearer_auth(token),
         )
         .await?;
@@ -192,6 +214,44 @@ impl Broker {
         }
         connection.ws_url = self.normalize_connection_ws(&connection.ws_url)?;
         Ok(connection)
+    }
+
+    fn guild_request(&self, guild_id: &str, action: &str) -> Result<RequestBuilder, LoginError> {
+        if !(17..=20).contains(&guild_id.len())
+            || !guild_id.bytes().all(|byte| byte.is_ascii_digit())
+        {
+            return Err(LoginError::InvalidRequest);
+        }
+        Ok(self.request(Method::POST, &format!("/guilds/{guild_id}/{action}")))
+    }
+
+    pub async fn presence(
+        &self,
+        guild_id: &str,
+        connection_id: &str,
+        token: &str,
+    ) -> Result<Presence, LoginError> {
+        Self::json(
+            self.guild_request(guild_id, "presence")?
+                .bearer_auth(token)
+                .json(&serde_json::json!({ "connectionId": connection_id })),
+        )
+        .await
+    }
+
+    pub async fn send(
+        &self,
+        guild_id: &str,
+        meme: &DirectMeme,
+        token: &str,
+    ) -> Result<(), LoginError> {
+        Self::response(
+            self.guild_request(guild_id, "send")?
+                .bearer_auth(token)
+                .json(meme),
+        )
+        .await?;
+        Ok(())
     }
 
     pub async fn revoke(&self, token: &str) -> Result<(), LoginError> {
@@ -279,6 +339,27 @@ mod tests {
         assert!(broker
             .normalize_connection_ws("wss://other.example/ws")
             .is_err());
+    }
+
+    #[test]
+    fn direct_memes_keep_the_shape_the_bot_reads() {
+        for (input, output) in [
+            (
+                r#"{"type":"MEDIA","recipient":"1","media_url":"u","media_type":"gif","author_id":"9"}"#,
+                r#"{"type":"MEDIA","recipient":"1","media_url":"u","media_type":"gif"}"#,
+            ),
+            (
+                r#"{"type":"MEDIA","recipient":"1","media_url":"u","media_type":"image","width":2,"height":3,"text":"t"}"#,
+                r#"{"type":"MEDIA","recipient":"1","media_url":"u","media_type":"image","width":2,"height":3,"text":"t"}"#,
+            ),
+            (
+                r#"{"type":"TEXT","recipient":"1","text":"t"}"#,
+                r#"{"type":"TEXT","recipient":"1","text":"t"}"#,
+            ),
+        ] {
+            let meme: DirectMeme = serde_json::from_str(input).unwrap();
+            assert_eq!(serde_json::to_string(&meme).unwrap(), output);
+        }
     }
 
     #[test]

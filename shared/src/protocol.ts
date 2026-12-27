@@ -77,6 +77,8 @@ const MediaEventSchema = z.object({
 	source: EventSourceSchema.optional(),
 	/** When true, the overlay should hide all author metadata — used by /memeover secret. */
 	anonymous: z.boolean().optional(),
+	/** Sent by the author to this person only, from their history. */
+	direct: z.boolean().optional(),
 });
 
 const TextEventSchema = z.object({
@@ -91,6 +93,7 @@ const TextEventSchema = z.object({
 	text: z.string(),
 	timestamp: z.number(),
 	source: EventSourceSchema.optional(),
+	direct: z.boolean().optional(),
 });
 
 const JoinAckMessageSchema = z.object({
@@ -99,6 +102,8 @@ const JoinAckMessageSchema = z.object({
 	success: z.boolean(),
 	error: z.string().optional(),
 	features: z.array(z.string()).optional(),
+	/** Known to this socket alone. A Discord session presents it to put a name on the connection. */
+	connection_id: z.string().optional(),
 });
 
 const ErrorMessageSchema = z.object({
@@ -154,6 +159,42 @@ const SkipCurrentMessageSchema = z.object({
 });
 export type SkipCurrentMessage = z.infer<typeof SkipCurrentMessageSchema>;
 
+/** The bot offers Discord sign-in, so it can name the people connected and send to one of them. */
+export const PEOPLE_FEATURE = "people";
+/** People listed at most, so a crowded server does not send every name to every overlay. */
+export const PEOPLE_LIMIT = 100;
+const PersonSchema = z.object({
+	/** Discord account id: the `author_id` of what this person posts or sends. */
+	id: z.string(),
+	name: z.string(),
+	avatar_url: z.string(),
+});
+/** Sent only to connections a Discord session has identified. */
+const PeopleUpdateMessageSchema = z.object({
+	type: z.literal("PEOPLE_UPDATE"),
+	guild_id: z.string(),
+	people: z.array(PersonSchema),
+	/** Installs connected without Discord sign-in: they have no name and cannot be picked. */
+	guests: z.number().int().nonnegative(),
+});
+export type Person = z.infer<typeof PersonSchema>;
+export type PeopleUpdateMessage = z.infer<typeof PeopleUpdateMessageSchema>;
+
+/** Body of a send to one person. The bot signs it with the sender's Discord identity. */
+export const DirectMemeSchema = z.discriminatedUnion("type", [
+	z.object({
+		type: z.literal("MEDIA"),
+		recipient: z.string(),
+		media_url: z.string().max(2048),
+		media_type: MediaTypeSchema,
+		width: z.number().int().positive().optional(),
+		height: z.number().int().positive().optional(),
+		text: z.string().optional(),
+	}),
+	z.object({ type: z.literal("TEXT"), recipient: z.string(), text: z.string() }),
+]);
+export type DirectMeme = z.infer<typeof DirectMemeSchema>;
+
 export const ServerMessageSchema = z.discriminatedUnion("type", [
 	MediaEventSchema,
 	TextEventSchema,
@@ -164,6 +205,7 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
 	ReactionEventSchema,
 	GuildStateMessageSchema,
 	SkipCurrentMessageSchema,
+	PeopleUpdateMessageSchema,
 ]);
 
 export type MediaEvent = z.infer<typeof MediaEventSchema>;

@@ -43,6 +43,7 @@
     "allow-discord-login-commit",
     "allow-discord-login-guilds",
     "allow-discord-login-connect",
+    "allow-discord-login-send",
     "allow-discord-login-logout",
     "allow-auto-update-stage",
     "allow-auto-update-restart-now"

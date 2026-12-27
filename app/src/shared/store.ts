@@ -2,6 +2,7 @@ import type { SessionRevocationCode } from "@memeover/shared";
 import { create } from "zustand";
 import { isGuildPausedAt } from "./guild-pause";
 import { dropMutedFromQueue, muteDropReason, mutedIdSet } from "./muted-authors";
+import type { PeopleState } from "./people";
 import { canEnqueue } from "./queue-policy";
 import { appendReactionWithinBudget } from "./reaction-budget";
 import { isPurged, purgeTwitchQueue } from "./twitch/purge";
@@ -86,6 +87,8 @@ interface AppStore {
 
 	memberCount: number;
 	setMemberCount: (count: number) => void;
+
+	people: PeopleState | null;
 
 	skipVersion: number;
 	/** The item on screen has been skipped and is leaving. */
@@ -211,6 +214,8 @@ export const useAppStore = create<AppStore>((set) => ({
 
 	memberCount: 0,
 	setMemberCount: (count) => set({ memberCount: count }),
+
+	people: null,
 
 	skipVersion: 0,
 	currentSkipped: false,

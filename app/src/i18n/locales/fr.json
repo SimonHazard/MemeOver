@@ -100,8 +100,11 @@
 		"closed": "Overlay : Hors ligne"
 	},
 	"discordLogin": {
-		"title": "Choisissez votre serveur avec Discord",
-		"officialBot": "Après la connexion, vous verrez les serveurs qui utilisent le bot officiel MemeOver.",
+		"title": "L’expérience complète avec Discord",
+		"benefitServer": "Choisissez votre serveur dans une liste, sans code à copier.",
+		"benefitPeople": "Voyez qui est connecté et masquez quelqu’un pour vous seul.",
+		"benefitSend": "Envoyez un MemeOver à une seule personne.",
+		"visible": "Votre pseudo et votre avatar seront visibles des autres personnes connectées avec Discord sur votre serveur.",
 		"legacySession": "L’adresse du bot officiel a changé. Reconnectez-vous à Discord pour retrouver la liste de vos serveurs.",
 		"continue": "Continuer avec Discord",
 		"checking": "Vérification de la connexion Discord…",
@@ -158,6 +161,7 @@
 		"guildUnregistered": "Ce serveur a été retiré de MemeOver. Exécutez /memeover setup dans Discord, puis collez le nouveau code de configuration.",
 		"methodLabel": "Méthode de connexion",
 		"methodDiscord": "Avec Discord",
+		"recommended": "Recommandé",
 		"methodCode": "Code de configuration",
 		"viaDiscord": "Serveur choisi avec Discord",
 		"viaCode": "Ajouté avec un code de configuration",
@@ -830,6 +834,7 @@
 		"cleanNow": "Nettoyer maintenant",
 		"nothingToPurge": "Aucun média expiré à supprimer",
 		"muteAuthor": "Masquer cet auteur",
+		"direct": "Rien que pour vous",
 		"mutedAuthorsTitle": "Auteurs masqués",
 		"mutedAuthorsHint": "Vos choix s’appliquent au bureau et, après quelques secondes, à la source navigateur ouverte.",
 		"unmute": "Afficher à nouveau",
@@ -841,6 +846,44 @@
 		"emptyHint": "Envoyez un GIF dans un salon surveillé. Une fois affiché sur votre bureau, vous pourrez le rejouer ici.",
 		"settingsTitle": "Historique et modération",
 		"mutedAuthorsEmpty": "Aucun auteur masqué. Pour en masquer un, ouvrez son message dans l’historique du tableau de bord."
+	},
+	"people": {
+		"title": "Personnes connectées",
+		"you": "Vous",
+		"mute": "Masquer",
+		"muteNamed": "Masquer {{name}} pour vous seul",
+		"unmute": "Afficher",
+		"unmuteNamed": "Afficher à nouveau {{name}}",
+		"muted": "MemeOvers masqués",
+		"muteHint": "Cache ses MemeOvers et ses réactions sur votre overlay. Cette personne n’en est pas avertie.",
+		"unmuteHint": "Ses MemeOvers et ses réactions reviennent sur votre overlay.",
+		"alone": "Personne d’autre n’est connecté avec Discord pour l’instant.",
+		"guests_one": "+ {{count}} personne sans Discord",
+		"guests_other": "+ {{count}} personnes sans Discord",
+		"capped": "La liste s’arrête à {{count}} personnes.",
+		"loading": "Chargement des personnes connectées…",
+		"notMember": "Discord n’a pas confirmé votre présence dans ce serveur, donc la liste reste masquée.",
+		"unavailable": "La liste est indisponible pour le moment. MemeOver réessaie tout seul.",
+		"pitch": "Voyez qui est connecté, envoyez un MemeOver à une seule personne et masquez quelqu’un pour vous seul."
+	},
+	"sendTo": {
+		"button": "Envoyer à…",
+		"title": "Envoyer à une personne",
+		"hint": "Le MemeOver s’affiche sur son overlay, signé de votre pseudo.",
+		"signIn": "Connectez-vous avec Discord pour envoyer ce MemeOver à une seule personne.",
+		"send": "Envoyer",
+		"sending": "Envoi…",
+		"sent": "Envoyé",
+		"sentTo": "Envoyé à {{name}}.",
+		"guests_one": "{{count}} personne connectée sans Discord ne peut pas recevoir d’envoi.",
+		"guests_other": "{{count}} personnes connectées sans Discord ne peuvent pas recevoir d’envoi.",
+		"errorOffline": "{{name}} n’est plus en ligne.",
+		"errorMedia": "Ce média n’est plus disponible. Postez-le à nouveau dans Discord.",
+		"errorPaused": "MemeOver est en pause sur ce serveur. Réessayez après la reprise.",
+		"errorBusy": "Trop d’envois d’affilée. Réessayez dans quelques secondes.",
+		"errorSession": "Votre session Discord a expiré. Connectez-vous de nouveau.",
+		"errorNotMember": "Discord n’a pas confirmé votre présence dans ce serveur.",
+		"errorFailed": "L’envoi à {{name}} a échoué. Réessayez."
 	},
 	"memberCount": {
 		"alone": "Seul",
@@ -893,6 +936,14 @@
 		"saveError": "Impossible d’enregistrer votre confirmation. Réessayez.",
 		"close": "C’est noté",
 		"releases": {
+			"1_25": {
+				"title": "Voyez qui est là, envoyez à qui vous voulez",
+				"items": [
+					"Avec Discord, le Tableau de bord affiche les personnes connectées à votre serveur. Elles voient aussi votre pseudo et votre avatar.",
+					"Dans l’historique, « Envoyer à… » affiche un MemeOver sur l’overlay d’une seule personne.",
+					"« Masquer » cache les MemeOvers d’une personne sur votre overlay uniquement. Elle n’en est pas avertie."
+				]
+			},
 			"1_24": {
 				"title": "Vos affichages ne se perdent plus",
 				"items": [
