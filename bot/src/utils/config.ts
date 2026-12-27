@@ -9,6 +9,8 @@ export interface BotConfig {
 	logtailToken: Redacted.Redacted<string> | undefined;
 	metricsToken: Redacted.Redacted<string> | undefined;
 	gifVideoLookup: boolean;
+	/** Off, every connected overlay loads original images, whatever its version. */
+	resizedImages: boolean;
 }
 
 const fields = {
@@ -27,6 +29,7 @@ const fields = {
 		Config.map(Option.getOrUndefined),
 	),
 	gifVideoLookup: Config.Boolean("GIF_VIDEO_LOOKUP").pipe(Config.withDefault(true)),
+	resizedImages: Config.Boolean("RESIZED_IMAGES").pipe(Config.withDefault(true)),
 };
 
 const schema = Config.all(fields);
@@ -38,6 +41,7 @@ const diagnostics: Record<keyof BotConfig, string> = {
 	logtailToken: "Invalid environment variable: LOGTAIL_TOKEN",
 	metricsToken: "Invalid environment variable: METRICS_TOKEN",
 	gifVideoLookup: "GIF_VIDEO_LOOKUP must be true or false",
+	resizedImages: "RESIZED_IMAGES must be true or false",
 };
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): BotConfig {

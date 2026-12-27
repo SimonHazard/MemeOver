@@ -17,12 +17,14 @@ for (const empty of [undefined, ""]) {
 			LOGTAIL_TOKEN: empty,
 			METRICS_TOKEN: empty,
 			GIF_VIDEO_LOOKUP: empty,
+			RESIZED_IMAGES: empty,
 		});
 		expect(config.wsPort).toBe(3001);
 		expect(config.publicWsUrl).toBe(DEFAULT_PUBLIC_WS_URL);
 		expect(config.logtailToken).toBeUndefined();
 		expect(config.metricsToken).toBeUndefined();
 		expect(config.gifVideoLookup).toBe(true);
+		expect(config.resizedImages).toBe(true);
 	});
 	for (const key of ["DISCORD_TOKEN", "DISCORD_CLIENT_ID"]) {
 		test(`required ${key} rejects ${String(empty)}`, () => {
@@ -44,6 +46,14 @@ for (const port of ["65536", "3001x"]) {
 		);
 	});
 }
+
+test("resized images can be turned off, and a typo does not pass for either choice", () => {
+	expect(loadConfig({ ...required, RESIZED_IMAGES: "false" }).resizedImages).toBe(false);
+	expect(loadConfig({ ...required, RESIZED_IMAGES: "true" }).resizedImages).toBe(true);
+	expect(() => loadConfig({ ...required, RESIZED_IMAGES: "non" })).toThrow(
+		"[Config] RESIZED_IMAGES must be true or false",
+	);
+});
 
 for (const url of ["ws://localhost:3001/ws", "wss://bot.example/ws"]) {
 	test(`accepts the existing WebSocket URL prefix ${url}`, () => {
