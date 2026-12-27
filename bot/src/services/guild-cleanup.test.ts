@@ -6,9 +6,11 @@ import { t } from "../i18n";
 import { discordRefLogFields } from "../utils/log-privacy";
 import { logger } from "../utils/logger";
 import { guildRegistry } from "../utils/registry";
+import { store } from "../utils/store";
 import { BackgroundJobs, GuildCleanup, GuildEvictor } from "./guild-cleanup";
 
 const HOUR = 60 * 60 * 1000;
+const STARTUP_DELAY = 5 * 60 * 1000;
 const EPOCH = 1_700_000_000_000;
 let fixtureId = 0;
 
@@ -270,6 +272,66 @@ test("a direct deletion failure rejects, preserves registration and releases the
 	}
 });
 
+test("duplicate ready starts one pass after five minutes then waits exactly one hour after completion", async () => {
+	const f = fixture();
+	let scans = 0;
+	const client = discord(async () => {
+		scans++;
+		return null;
+	});
+	try {
+		f.register();
+		await f.prepare();
+		f.runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.start(client)));
+		await f.adjust(STARTUP_DELAY - 1);
+		expect(scans).toBe(0);
+		expect(guildRegistry.getConfig(f.guildId)).toBeDefined();
+		f.runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.start(client)));
+		await f.adjust(1);
+		expect(scans).toBe(1);
+		expect(f.evictions).toHaveLength(1);
+		f.register();
+		await f.adjust(HOUR - 1);
+		expect(scans).toBe(1);
+		await f.adjust(1);
+		expect(scans).toBe(2);
+		expect(f.evictions).toHaveLength(2);
+	} finally {
+		await f.close();
+	}
+});
+
+test("a restart spares a single-client guild whose overlay rejoins before the first pass", async () => {
+	const f = fixture();
+	const wsId = `${f.guildId}-overlay`;
+	const clock = spyOn(Date, "now").mockReturnValue(EPOCH - 49 * HOUR);
+	try {
+		guildRegistry.register(f.guildId, null);
+		guildRegistry.recordClientActivity(f.guildId, "only");
+	} finally {
+		clock.mockRestore();
+	}
+	try {
+		await f.prepare();
+		f.runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.start(unavailable)));
+		await f.adjust(0);
+		expect(guildRegistry.getConfig(f.guildId)).toBeDefined();
+
+		store.addClient(wsId, {} as never);
+		store.joinGuild(wsId, f.guildId);
+		await f.adjust(STARTUP_DELAY);
+		expect(guildRegistry.getConfig(f.guildId)).toBeDefined();
+		expect(f.evictions).toHaveLength(0);
+
+		store.removeClient(wsId);
+		await f.adjust(HOUR);
+		expect(guildRegistry.getConfig(f.guildId)).toBeUndefined();
+	} finally {
+		store.removeClient(wsId);
+		await f.close();
+	}
+});
+
 test("a slow notice shifts the next pass to one hour after it finishes, without overlap", async () => {
 	const f = fixture();
 	let scans = 0;
@@ -285,6 +347,7 @@ test("a slow notice shifts the next pass to one hour after it finishes, without 
 			return null;
 		});
 		f.runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.start(client)));
+		await f.adjust(STARTUP_DELAY);
 		await f.runtime.runPromise(Deferred.await(entered));
 		await f.adjust(5 * 60 * 1000);
 		await f.run((cleanup) => cleanup.run(client));
@@ -316,7 +379,7 @@ test("scheduled deletion defects log exactly once and retry the next hour", asyn
 			throw failure;
 		});
 		f.runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.start(unavailable)));
-		await f.adjust(0);
+		await f.adjust(STARTUP_DELAY);
 		expect(f.error).toHaveBeenCalledTimes(1);
 		expect(f.error).toHaveBeenCalledWith(
 			{ event: "guild_cleanup_failed", err: failure },
@@ -389,6 +452,7 @@ test("runtime disposal cancels a pending scheduled notice without logging or a l
 				),
 			),
 		);
+		await f.adjust(STARTUP_DELAY);
 		await f.runtime.runPromise(Deferred.await(entered));
 		const clock = f.runtime.runSync(TestClock.testClockWith((clock) => Effect.succeed(clock)));
 		await f.runtime.dispose();
