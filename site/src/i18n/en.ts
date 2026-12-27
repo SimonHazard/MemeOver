@@ -296,6 +296,11 @@ export const en = {
 				access: "Everyone",
 			},
 			{
+				name: "/memeover invite",
+				description: "Post a card to add MemeOver to another server or get the app.",
+				access: "Everyone",
+			},
+			{
 				name: "/memeover help",
 				description: "List available commands.",
 				access: "Everyone",
@@ -380,6 +385,14 @@ export const en = {
 		toggle: "Toggle menu",
 		label: "Main navigation",
 		footerLabel: "Footer navigation",
+	},
+	invite: {
+		title: "Add MemeOver to your server",
+		description:
+			"Post a meme on Discord and it pops up on your friends’ screens, even in the middle of a game. Free for Windows, macOS and Linux.",
+		redirecting: "Discord is about to open. If nothing happens, use the button.",
+		cta: "Add to Discord",
+		download: "Get the app",
 	},
 	notFound: {
 		title: "404",

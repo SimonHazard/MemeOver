@@ -1,0 +1,33 @@
+---
+import { NB_BTN_LG } from "@memeover/ui/lib/nb-classes";
+import { ArrowDownToLine, Bot } from "lucide-react";
+import { getLangFromUrl, getLocalizedPath, getTranslations } from "@/i18n";
+import BaseLayout from "@/layouts/base-layout.astro";
+import { botInviteHref } from "@/lib/bot-invite";
+
+const lang = getLangFromUrl(Astro.url);
+const { invite } = getTranslations(lang);
+const action =
+	"inline-flex max-w-full items-center justify-center gap-2 rounded-lg px-5 py-3 text-center text-sm focus-visible:outline-2 focus-visible:outline-offset-4 max-sm:w-full";
+---
+
+<BaseLayout title={`${invite.title} - MemeOver`} description={invite.description} redirectTo={botInviteHref} noindex>
+	<section class="flex min-h-[80svh] items-center justify-center px-5 pb-16 pt-24">
+		<div class="flex max-w-xl flex-col items-center gap-6 text-center">
+			<img src="/memo-face.svg" alt="" width={76} height={80} class="h-20 w-auto dark:invert" />
+			<h1 class="font-display text-3xl sm:text-4xl">{invite.title}</h1>
+			<p class="text-lg text-muted-foreground">{invite.description}</p>
+			{botInviteHref && <p class="text-sm">{invite.redirecting}</p>}
+			<div class="flex flex-wrap justify-center gap-3 max-sm:w-full">
+				{botInviteHref && (
+					<a href={botInviteHref} class:list={[NB_BTN_LG, action, "bg-primary text-primary-foreground"]}>
+						<Bot size={18} className="shrink-0" aria-hidden="true" />{invite.cta}
+					</a>
+				)}
+				<a href={`${getLocalizedPath(lang, "/")}#download`} class:list={[NB_BTN_LG, action, "bg-card hover:bg-accent"]}>
+					<ArrowDownToLine size={18} className="shrink-0" aria-hidden="true" />{invite.download}
+				</a>
+			</div>
+		</div>
+	</section>
+</BaseLayout>

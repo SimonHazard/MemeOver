@@ -11,7 +11,9 @@ import { logger } from "../utils/logger";
 import { schedulePresenceRefresh } from "../utils/presence";
 import { guildRegistry } from "../utils/registry";
 import { connectionUpdate, notConfiguredUpdate } from "./connection";
+import { SETUP_BUTTON_ID } from "./onboarding";
 import { errorResponse, panelUpdate } from "./response-panel";
+import { handleSetupButton } from "./subcommands/setup";
 
 const log = logger.child({ module: "component-actions" });
 
@@ -188,6 +190,10 @@ async function handleRotateComponent(
 }
 
 export async function handleComponentInteraction(interaction: ButtonInteraction): Promise<boolean> {
+	if (interaction.customId === SETUP_BUTTON_ID) {
+		await handleSetupButton(interaction);
+		return true;
+	}
 	const id = parseComponentId(interaction.customId);
 	if (!id) return false;
 	if (!(await guardComponent(interaction, id))) return true;

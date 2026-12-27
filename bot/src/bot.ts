@@ -26,6 +26,7 @@ import { logger } from "./utils/logger";
 import { attachPresenceClient } from "./utils/presence";
 import { startPresenceRotation } from "./utils/presence-rotation";
 import { resumeThroughMainAddress } from "./utils/resume-address";
+import { postWelcome } from "./utils/welcome";
 
 const log = logger.child({ module: "bot" });
 
@@ -81,6 +82,11 @@ discordClient.on(Events.ClientReady, (c) => {
 	if (hasEveryServer()) startGuildCleanupScheduler(c);
 	else lateCleanupStart = setTimeout(() => startGuildCleanupScheduler(c), LATE_SERVER_CLEANUP_MS);
 	startPresenceRotation();
+});
+
+// discord.js emits GuildCreate for a server that adds the bot, not for those listed at login.
+discordClient.on(Events.GuildCreate, (guild) => {
+	void postWelcome(guild);
 });
 
 // discord.js emits GuildUnavailable for outages and GuildDelete for actual removal.

@@ -84,7 +84,7 @@ MemeOver est une application autonome qui fonctionne sans streamer.
 ## Fonctionnement
 
 1. Invitez le bot MemeOver sur votre serveur Discord.
-2. Lancez `/memeover setup` pour enregistrer le serveur, ou `/memeover setup #salon` pour surveiller un salon précis.
+2. Appuyez sur **Configurer ce serveur** dans son message de bienvenue, ou lancez `/memeover setup` pour enregistrer le serveur, ou `/memeover setup #salon` pour surveiller un salon précis.
 3. Dans le **Tableau de bord** ou l’assistant, choisissez l’onglet **Avec Discord** puis **Continuer avec Discord** pour le bot officiel, ou collez le code fourni par le bot dans l’onglet **Code de configuration**.
 4. Envoyez un média, un message ou une réaction dans un salon surveillé.
 5. Le contenu apparaît sur les overlays connectés.
@@ -211,6 +211,7 @@ le mixeur.
 | `/memeover pause duration:<5m\|15m\|30m\|1h\|2h\|indefinite>` | Gérer le serveur | Met en pause la diffusion; les événements sont ignorés |
 | `/memeover resume` | Gérer le serveur | Reprend la diffusion |
 | `/memeover skip` | Tous | Demande aux overlays connectés de passer le média en cours (MemeOver 1.19+) |
+| `/memeover invite` | Tous | Publie une carte pour ajouter MemeOver à un autre serveur ou obtenir l'app |
 | `/memeover help` | Tous | Liste les commandes disponibles |
 
 ## Développement
@@ -370,7 +371,7 @@ Ce projet est sous licence MIT. Voir [LICENSE](LICENSE).
 ## How It Works
 
 1. Invite the MemeOver bot to your Discord server.
-2. Run `/memeover setup` to register the server, or `/memeover setup #channel` to watch one channel.
+2. Press **Set up this server** in its welcome message, or run `/memeover setup` to register the server, or `/memeover setup #channel` to watch one channel.
 3. In the **Dashboard** or setup wizard, open the **With Discord** tab and click **Continue with Discord** for the official bot, or paste the code from the bot in the **Setup code** tab.
 4. Send media, text or reactions in a watched Discord channel.
 5. The content appears as an overlay on connected screens.
@@ -478,6 +479,7 @@ sound can have its own mixer entry.
 | `/memeover pause duration:<5m\|15m\|30m\|1h\|2h\|indefinite>` | Manage Server | Pause broadcasts; incoming events are dropped |
 | `/memeover resume` | Manage Server | Resume broadcasts |
 | `/memeover skip` | Everyone | Ask connected overlays to skip the current media (MemeOver 1.19+) |
+| `/memeover invite` | Everyone | Post a card to add MemeOver to another server or get the app |
 | `/memeover help` | Everyone | List available commands |
 
 ## Development

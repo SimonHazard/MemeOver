@@ -11,6 +11,8 @@ interface Props {
 	title?: string;
 	description?: string;
 	noindex?: boolean;
+	/** Leaves for this address as soon as the page loads. Link previews still read this page. */
+	redirectTo?: string | null;
 	structuredData?: ReadonlyArray<Record<string, unknown>>;
 }
 
@@ -20,6 +22,7 @@ const {
 	title,
 	description,
 	noindex = false,
+	redirectTo,
 	structuredData: extraStructuredData = [],
 } = Astro.props;
 const pageTitle = title ?? t(lang, "meta.title");
@@ -119,6 +122,8 @@ const structuredData = [...homeStructuredData, ...extraStructuredData];
 				}
 			}
 		</style>
+
+		{redirectTo && <meta http-equiv="refresh" content={`0;url=${redirectTo}`} />}
 
 		<!-- SEO -->
 		<title>{pageTitle}</title>

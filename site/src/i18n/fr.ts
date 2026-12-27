@@ -303,6 +303,12 @@ export const fr: Translations = {
 				access: "Tous",
 			},
 			{
+				name: "/memeover invite",
+				description:
+					"Publie une carte pour ajouter MemeOver à un autre serveur ou obtenir l’application.",
+				access: "Tous",
+			},
+			{
 				name: "/memeover help",
 				description: "Liste les commandes disponibles.",
 				access: "Tous",
@@ -387,6 +393,14 @@ export const fr: Translations = {
 		toggle: "Ouvrir ou fermer le menu",
 		label: "Navigation principale",
 		footerLabel: "Navigation du pied de page",
+	},
+	invite: {
+		title: "Ajoutez MemeOver à votre serveur",
+		description:
+			"Postez un mème sur Discord et il apparaît sur l’écran de vos amis, même en pleine partie. Gratuit sur Windows, macOS et Linux.",
+		redirecting: "Discord va s’ouvrir. Si rien ne se passe, utilisez le bouton.",
+		cta: "Ajouter à Discord",
+		download: "Télécharger l’application",
 	},
 	notFound: {
 		title: "404",
