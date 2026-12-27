@@ -48,7 +48,9 @@ export function useTwitchConnect() {
 		staleTime: 0,
 	});
 	useEffect(() => {
-		if (authVersion > 0) void queryClient.invalidateQueries({ queryKey: ["twitch-auth"] });
+		if (authVersion === 0) return;
+		void queryClient.invalidateQueries({ queryKey: ["twitch-auth"] });
+		void queryClient.invalidateQueries({ queryKey: ["twitch-rewards"] });
 	}, [authVersion, queryClient]);
 	useEffect(() => {
 		mounted.current = true;

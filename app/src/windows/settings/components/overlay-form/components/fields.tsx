@@ -1,10 +1,11 @@
 import { NbSwitch } from "@memeover/ui/components/branded/nb-switch";
+import { Input } from "@memeover/ui/components/ui/input";
 import { Label } from "@memeover/ui/components/ui/label";
 import { Slider } from "@memeover/ui/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@memeover/ui/components/ui/toggle-group";
 import { NB_TOGGLE_ITEM } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_SETTINGS } from "@/shared/types";
 import { ColorPicker } from "../../color-picker";
@@ -76,6 +77,56 @@ export function SliderField({
 				</div>
 			)}
 		</form.Field>
+	);
+}
+
+/** Typed value of a slider: the digits stay as typed, and the range applies on blur or Enter. */
+export function NumberInput({
+	label,
+	min,
+	max,
+	value,
+	fallback,
+	onChange,
+}: {
+	label: string;
+	min: number;
+	max: number;
+	value: number;
+	/** Used when the box is left empty. */
+	fallback: number;
+	onChange: (value: number) => void;
+}) {
+	const [draft, setDraft] = useState<string | null>(null);
+
+	function commit() {
+		if (draft === null) return;
+		const typed = Number.parseInt(draft, 10);
+		onChange(Number.isNaN(typed) ? fallback : Math.max(min, Math.min(max, typed)));
+		setDraft(null);
+	}
+
+	return (
+		<Input
+			type="number"
+			min={min}
+			max={max}
+			step={1}
+			value={draft ?? value}
+			onChange={(event) => {
+				setDraft(event.target.value);
+				// Below the minimum, the number may still be unfinished: "3" on the way to "36".
+				const typed = Number.parseInt(event.target.value, 10);
+				if (typed >= min) onChange(Math.min(max, typed));
+			}}
+			onBlur={commit}
+			onKeyDown={(event) => {
+				if (event.key === "Enter") commit();
+			}}
+			autoComplete="off"
+			className="w-20 text-sm"
+			aria-label={label}
+		/>
 	);
 }
 

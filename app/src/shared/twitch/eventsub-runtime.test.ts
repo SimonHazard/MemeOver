@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { TwitchAuth } from "./auth";
-import { startTwitchRuntime } from "./eventsub-runtime";
+import { renewSavedAuth, startTwitchRuntime } from "./eventsub-runtime";
 import type { TwitchStatus } from "./status";
 
 class FakeSocket {
@@ -570,3 +570,14 @@ for (const [name, end] of [
 			h.runtime.stop();
 		}
 	});
+
+test("renews the saved token on request, once, even with events off", async () => {
+	const h = harness({ expiresAt: 50 });
+	await Promise.all([renewSavedAuth(h.deps, 50), renewSavedAuth(h.deps, 50)]);
+	expect(h.stored()).toMatchObject({ accessToken: "access-new", refreshToken: "refresh-new" });
+	expect(h.saves).toHaveLength(1);
+	// A late request about the replaced token must not spend the new refresh token.
+	await renewSavedAuth(h.deps, 50);
+	expect(h.saves).toHaveLength(1);
+	expect(h.sockets).toHaveLength(0);
+});

@@ -348,7 +348,7 @@
 		"profile_delete_title": "Delete this profile?",
 		"profile_delete_desc": "“{{name}}” will be removed from your local profiles. Your current settings won’t change.",
 		"reactions_enabled": "Show reactions",
-		"reactions_enabled_hint": "Reactions in watched channels appear on screen. Only standard emoji are supported.",
+		"reactions_enabled_hint": "Reactions in watched channels appear on screen. Standard emoji and your server’s custom emoji are displayed.",
 		"reactions_preset": "Motion style",
 		"reactions_preset_serpentine": "Serpentine",
 		"reactions_preset_serpentine_hint": "A smooth upward path with broad rounded curves.",
@@ -647,6 +647,7 @@
 				"empty": "No enabled custom rewards with required text input.",
 				"unavailable": "Channel Points are not available on this channel.",
 				"unauthorized": "Twitch refused access to rewards. Reconnect your Twitch account and try again.",
+				"overlay_closed": "The overlay renews the Twitch connection, and it is closed. Open the overlay, then refresh the list.",
 				"failed": "Could not load Twitch rewards. Refresh the list to try again."
 			},
 			"rewardRedeem": "Enable Twitch events above. Viewers can spend points from the rewards menu in chat and enter text or a supported direct media link to show on the desktop overlay.",

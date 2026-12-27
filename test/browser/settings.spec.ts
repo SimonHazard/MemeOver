@@ -110,6 +110,38 @@ test("switches, select, text inputs, toggles, color controls and save", async ({
 	expect((await settings(page)).textSize).toBe(32);
 });
 
+test("a size can be typed digit by digit, emptied and corrected", async ({ page }) => {
+	await overlay(page);
+	for (const [name, typed, tooSmall, max] of [
+		["Text size", "36", "5", "96"],
+		["Emoji size", "10", "1", "12"],
+	]) {
+		const box = page.getByRole("spinbutton", { name, exact: true });
+		const slider = page.getByRole("slider", { name, exact: true });
+		await box.click();
+		await box.press("ControlOrMeta+a");
+		await box.press("Backspace");
+		await expect(box).toHaveValue("");
+		await box.pressSequentially(typed);
+		await expect(box).toHaveValue(typed);
+		// The slider and the preview follow before leaving the box.
+		await expect(slider).toHaveValue(typed);
+		await box.press("ControlOrMeta+a");
+		await box.pressSequentially("200");
+		await expect(box).toHaveValue("200");
+		await box.blur();
+		await expect(box).toHaveValue(max);
+		await box.fill(tooSmall);
+		await box.press("Enter");
+		await expect(box).toHaveValue(name === "Text size" ? "12" : "3");
+		await box.fill(typed);
+		await box.blur();
+	}
+	await page.getByRole("button", { name: "Save", exact: true }).first().click();
+	await expect.poll(async () => (await settings(page)).textSize).toBe(36);
+	expect((await settings(page)).floatingReactionSize).toBe(10);
+});
+
 test("unsaved dialog supports stay, escape, discard, save and failed save", async ({ page }) => {
 	await overlay(page);
 	const slider = page.locator('[data-slot="slider"] input').first();

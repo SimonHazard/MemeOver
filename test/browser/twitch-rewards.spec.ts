@@ -1,6 +1,7 @@
 import { expect, test, type WebSocketRoute } from "@playwright/test";
 import { TWITCH_CLIENT_ID, TWITCH_SCOPES } from "../../app/src/shared/twitch/config";
-import { installDesktopStub } from "./desktop-stub";
+import { DEFAULT_SETTINGS } from "../../app/src/shared/types";
+import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
 
 test("a streamer selects a reward and its redemption displays on the desktop", async ({
 	page,
@@ -125,4 +126,88 @@ test("a streamer selects a reward and its redemption displays on the desktop", a
 		overlay.getByRole("paragraph").getByText("Redeemed with points", { exact: true }),
 	).toBeVisible();
 	await expect(overlay.getByText("Unselected reward", { exact: true })).toHaveCount(0);
+});
+
+test("rewards load after the Twitch token expired while its events were off", async ({
+	page,
+	context,
+}) => {
+	const sessionId = "00000000-0000-4000-8000-000000000000";
+	const account = (accessToken: string, expiresAt: number) => ({
+		sessionId,
+		[`auth:${sessionId}`]: {
+			login: "streamer",
+			userId: "123",
+			accessToken,
+			refreshToken: `${accessToken}-refresh`,
+			expiresAt,
+			scopes: TWITCH_SCOPES,
+		},
+	});
+	const expired = account("expired", Date.now() - 3_600_000);
+	await page.addInitScript((auth) => {
+		if (!localStorage.getItem("test-store:twitch.json"))
+			localStorage.setItem("test-store:twitch.json", JSON.stringify(auth));
+	}, expired);
+	await page.route("https://api.twitch.tv/helix/channel_points/custom_rewards?*", (route) =>
+		route.request().headers().authorization === "Bearer renewed"
+			? route.fulfill({
+					json: {
+						data: [{ id: "a", title: "Show it", is_enabled: true, is_user_input_required: true }],
+					},
+				})
+			: route.fulfill({ status: 401, json: {} }),
+	);
+
+	// The overlay answers the settings window: it renews the token although events are off.
+	const overlay = await context.newPage();
+	await installDesktopStub(
+		overlay,
+		{ ...DEFAULT_SETTINGS, twitch: { ...DEFAULT_SETTINGS.twitch, enabled: false } },
+		{ "twitch.json": expired },
+	);
+	let refreshes = 0;
+	await overlay.route("https://id.twitch.tv/oauth2/token", (route) => {
+		refreshes++;
+		return route.fulfill({
+			json: {
+				access_token: "renewed",
+				refresh_token: "renewed-refresh",
+				expires_in: 14_400,
+				scope: TWITCH_SCOPES,
+			},
+		});
+	});
+	await overlay.goto("/overlay.html");
+	const answers = () =>
+		overlay.evaluate(() =>
+			(window as unknown as DesktopStubWindow).desktopInvoked
+				.filter(({ args }) => args?.event === "twitch-token-answer")
+				.map(({ args }) => args.payload),
+		);
+	const expiresAt = (expired[`auth:${sessionId}`] as { expiresAt: number }).expiresAt;
+	await expect
+		.poll(async () => {
+			await overlay.evaluate(
+				(payload) =>
+					(window as unknown as DesktopStubWindow).desktopEmit("twitch-token-request", payload),
+				{ expiresAt },
+			);
+			return (await answers()).length;
+		})
+		.toBeGreaterThan(0);
+	expect((await answers())[0]).toBe(true);
+	expect(refreshes).toBeGreaterThan(0);
+
+	await page.goto("/test/browser/settings.html");
+	await page.evaluate(
+		(renewed) => localStorage.setItem("test-twitch-renewal", JSON.stringify(renewed)),
+		account("renewed", Date.now() + 14_400_000),
+	);
+	await page.getByRole("button", { name: "Stream", exact: true }).click();
+	const reward = page.getByRole("combobox", { name: "Custom reward for the desktop overlay" });
+	await expect(reward).toBeEnabled();
+	await expect(page.getByText("Reconnect your Twitch account", { exact: false })).toHaveCount(0);
+	await reward.click();
+	await expect(page.getByRole("option", { name: "Show it" })).toBeVisible();
 });

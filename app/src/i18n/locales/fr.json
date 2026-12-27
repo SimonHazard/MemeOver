@@ -348,7 +348,7 @@
 		"profile_delete_title": "Supprimer ce profil ?",
 		"profile_delete_desc": "“{{name}}” sera retiré de vos profils locaux. Vos réglages actuels ne changeront pas.",
 		"reactions_enabled": "Afficher les réactions",
-		"reactions_enabled_hint": "Les réactions ajoutées dans les salons surveillés apparaissent à l’écran. Seuls les emojis standard sont pris en charge.",
+		"reactions_enabled_hint": "Les réactions ajoutées dans les salons surveillés apparaissent à l’écran. Les emojis standard et les emojis personnalisés du serveur sont affichés.",
 		"reactions_preset": "Style de mouvement",
 		"reactions_preset_serpentine": "Serpentin",
 		"reactions_preset_serpentine_hint": "Une montée douce avec de grands arrondis.",
@@ -647,6 +647,7 @@
 				"empty": "Aucune récompense personnalisée active avec saisie de texte obligatoire.",
 				"unavailable": "Les points de chaîne ne sont pas disponibles sur cette chaîne.",
 				"unauthorized": "Twitch a refusé l’accès aux récompenses. Reconnectez votre compte Twitch et réessayez.",
+				"overlay_closed": "L’overlay renouvelle la connexion Twitch, et il est fermé. Ouvrez l’overlay, puis actualisez la liste.",
 				"failed": "Impossible de charger les récompenses Twitch. Actualisez la liste pour réessayer."
 			},
 			"rewardRedeem": "Activez les événements Twitch ci-dessus. Les spectateurs peuvent dépenser leurs points depuis le menu des récompenses du chat et saisir un texte ou un lien média direct pris en charge pour l’afficher sur l’overlay bureau.",

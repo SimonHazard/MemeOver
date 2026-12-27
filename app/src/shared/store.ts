@@ -1,7 +1,7 @@
 import type { SessionRevocationCode } from "@memeover/shared";
 import { create } from "zustand";
 import { isGuildPausedAt } from "./guild-pause";
-import { dropMutedFromQueue, muteDropReason, mutedIdSet } from "./muted-authors";
+import { muteDropReason, mutedIdSet, newlyHidden } from "./muted-authors";
 import type { PeopleState } from "./people";
 import { canEnqueue } from "./queue-policy";
 import { appendReactionWithinBudget } from "./reaction-budget";
@@ -152,14 +152,13 @@ export const useAppStore = create<AppStore>((set) => ({
 	updateSettings: (partial) =>
 		set((state) => {
 			const settings = { ...state.settings, ...partial };
-			const muted = mutedIdSet(settings.mutedAuthors);
-			const skip =
-				state.currentAuthorId !== null &&
-				muteDropReason({ author_id: state.currentAuthorId }, muted, settings.hideAnonymous) !==
-					null;
+			// Only a mute added by this change hides anything: a replay of someone already muted was
+			// asked for, and an unrelated setting must not cut it.
+			const hides = newlyHidden(state.settings, settings);
+			const skip = state.currentAuthorId !== null && hides({ author_id: state.currentAuthorId });
 			return {
 				settings,
-				queue: dropMutedFromQueue(state.queue, muted, settings.hideAnonymous),
+				queue: state.queue.filter((item) => !hides(item)),
 				skipVersion: state.skipVersion + (skip ? 1 : 0),
 			};
 		}),

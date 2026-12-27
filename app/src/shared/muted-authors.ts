@@ -51,12 +51,20 @@ export function addMutedAuthor(
 export function removeMutedAuthor(list: MutedAuthor[], id: string): MutedAuthor[] {
 	return list.filter((a) => a.id !== id);
 }
-export function dropMutedFromQueue<T extends { author_id: string; anonymous?: boolean }>(
-	queue: T[],
-	muted: ReadonlySet<string>,
-	hideAnonymous: boolean,
-): T[] {
-	return queue.filter((item) => muteDropReason(item, muted, hideAnonymous) === null);
+interface MuteRules {
+	mutedAuthors: MutedAuthor[];
+	hideAnonymous: boolean;
+}
+/** Tells which items a settings change hides that the previous settings allowed. */
+export function newlyHidden(
+	previous: MuteRules,
+	next: MuteRules,
+): (item: { author_id: string; anonymous?: boolean }) => boolean {
+	const before = mutedIdSet(previous.mutedAuthors);
+	const after = mutedIdSet(next.mutedAuthors);
+	return (item) =>
+		muteDropReason(item, after, next.hideAnonymous) !== null &&
+		muteDropReason(item, before, previous.hideAnonymous) === null;
 }
 export function canMuteAuthor(item: { author_id: string; anonymous?: boolean }): boolean {
 	return Boolean(item.author_id) && !item.anonymous && item.author_id !== ANONYMOUS_AUTHOR_ID;

@@ -1,4 +1,3 @@
-import { Input } from "@memeover/ui/components/ui/input";
 import { Label } from "@memeover/ui/components/ui/label";
 import { Slider } from "@memeover/ui/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@memeover/ui/components/ui/toggle-group";
@@ -22,7 +21,13 @@ import { useTranslation } from "react-i18next";
 import { STYLE_RANGES } from "@/shared/overlay-style";
 import type { TextPosition } from "@/shared/types";
 import { DEFAULT_SETTINGS } from "@/shared/types";
-import { ColorField, FieldGroup, SliderField, SwitchField } from "../components/fields";
+import {
+	ColorField,
+	FieldGroup,
+	NumberInput,
+	SliderField,
+	SwitchField,
+} from "../components/fields";
 import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
@@ -45,10 +50,6 @@ const TEXT_POSITIONS: ReadonlyArray<{
 	{ value: "overlay-bottom", icon: PanelBottom, labelKey: "display.textPos_overlay_bottom" },
 	{ value: "overlay-edge", icon: SquareSplitVertical, labelKey: "display.textPos_overlay_edge" },
 ];
-
-function clampTextSize(n: number): number {
-	return Math.max(TEXT_SIZE_MIN, Math.min(TEXT_SIZE_MAX, Math.round(n)));
-}
 
 export function TextSection() {
 	const form = useOverlayFormContext();
@@ -74,25 +75,13 @@ export function TextSection() {
 								onValueChange={(v) => field.handleChange(v ?? DEFAULT_SETTINGS.textSize)}
 								className="flex-1"
 							/>
-							<Input
-								type="number"
+							<NumberInput
+								label={t("display.textSize")}
 								min={TEXT_SIZE_MIN}
 								max={TEXT_SIZE_MAX}
-								step={1}
 								value={field.state.value}
-								onChange={(e) => {
-									const n = Number.parseInt(e.target.value, 10);
-									if (!Number.isNaN(n)) field.handleChange(clampTextSize(n));
-								}}
-								onBlur={(e) => {
-									// Re-clamp on blur so an empty/invalid input recovers cleanly
-									const n = Number.parseInt(e.target.value, 10);
-									field.handleChange(
-										Number.isNaN(n) ? DEFAULT_SETTINGS.textSize : clampTextSize(n),
-									);
-								}}
-								className="w-20 text-sm"
-								aria-label={t("display.textSize")}
+								fallback={DEFAULT_SETTINGS.textSize}
+								onChange={field.handleChange}
 							/>
 						</div>
 					</div>

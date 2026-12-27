@@ -1,20 +1,29 @@
 import { useEffect, useRef } from "react";
-import { useTauriEventVersion } from "@/hooks/useTauriEvent";
+import { useTauriEvent, useTauriEventVersion } from "@/hooks/useTauriEvent";
 import { mutedIdSet } from "@/shared/muted-authors";
 import { emitIfTauri } from "@/shared/platform-events";
 import { useAppStore } from "@/shared/store";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
 import { clearTwitchAuth, loadTwitchAuth, saveTwitchAuth } from "@/shared/twitch/auth-store";
 import { isTwitchConfigured, TWITCH_CLIENT_ID } from "@/shared/twitch/config";
-import { startTwitchRuntime } from "@/shared/twitch/eventsub-runtime";
+import { renewSavedAuth, startTwitchRuntime } from "@/shared/twitch/eventsub-runtime";
 import { routeTwitchEvent } from "@/shared/twitch/route-twitch-event";
 import { nextReconnectDelay } from "../reconnect-backoff";
+
+const ACCOUNT = {
+	fetch,
+	clientId: TWITCH_CLIENT_ID,
+	loadAuth: loadTwitchAuth,
+	saveAuth: saveTwitchAuth,
+	clearAuth: clearTwitchAuth,
+};
 
 /** Mounted only by OverlayApp: the browser source never gets an account or Twitch connection. */
 export function useTwitchEvents(): void {
 	const enabled = useAppStore((state) => state.settings.twitch.enabled);
 	const authVersion = useTauriEventVersion("twitch-auth-changed");
 	const statusRequest = useTauriEventVersion("twitch-status-request");
+	const tokenRequest = useTauriEvent<{ expiresAt: number }>("twitch-token-request");
 	const runtime = useRef<ReturnType<typeof startTwitchRuntime> | null>(null);
 
 	useEffect(() => {
@@ -23,12 +32,8 @@ export function useTwitchEvents(): void {
 			return;
 		}
 		const session = startTwitchRuntime({
-			fetch,
-			clientId: TWITCH_CLIENT_ID,
+			...ACCOUNT,
 			createSocket: (url) => new WebSocket(url),
-			loadAuth: loadTwitchAuth,
-			saveAuth: saveTwitchAuth,
-			clearAuth: clearTwitchAuth,
 			reconnectDelay: nextReconnectDelay,
 			onStatus: (status) => {
 				void emitIfTauri("twitch-status-changed", status).catch(() => {});
@@ -75,4 +80,14 @@ export function useTwitchEvents(): void {
 	useEffect(() => {
 		if (statusRequest > 0) runtime.current?.requestStatus();
 	}, [statusRequest]);
+	useEffect(() => {
+		if (!tokenRequest) return;
+		void renewSavedAuth(ACCOUNT, tokenRequest.expiresAt)
+			.then(
+				() => true,
+				() => false,
+			)
+			.then((renewed) => emitIfTauri("twitch-token-answer", renewed))
+			.catch(() => {});
+	}, [tokenRequest]);
 }
