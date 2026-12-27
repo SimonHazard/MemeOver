@@ -110,6 +110,7 @@ test("notice tries watched channels before deduplicated fallbacks and keeps loca
 		);
 		expect(requests).toEqual(["watched", "rules"]);
 		expect(JSON.stringify(sent)).toContain(t("fr", "cleanup.noticeTitle"));
+		expect(JSON.stringify(sent)).toContain("memeover:setup");
 		expect(f.warn).toHaveBeenCalledWith(
 			{
 				...discordRefLogFields({ guildId: f.guildId, channelId: "watched" }),

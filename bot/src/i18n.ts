@@ -100,6 +100,29 @@ export const translations = {
 
 		"bot.genericError": "An error occurred.",
 
+		"commands.invite.name": "invite",
+		"commands.invite.description": "Post a card to add MemeOver to another server or get the app",
+		"help.invite":
+			"Post a card in this channel with buttons to add MemeOver to another server or get the app.",
+		"invite.title": "Add MemeOver to your server",
+		"invite.description":
+			"Post a meme on Discord and it pops up on your friends’ screens, even in the middle of a game. Free for Windows, macOS and Linux.",
+		"invite.addButton": "Add to my server",
+		"invite.downloadButton": "Get the app",
+
+		"welcome.title": "MemeOver is here!",
+		"welcome.description":
+			"Post a meme on this server and it pops up on your friends’ screens, even in the middle of a game.",
+		"welcome.steps":
+			"**1.** A server manager presses **Set up this server**.\n**2.** Everyone who wants the memes gets the free app, then pastes the code from `/memeover token`.\n**3.** Post an image, a GIF, a video or a sound here.",
+		"welcome.channels":
+			"MemeOver will watch every channel it can see. To choose the channels instead, run `/memeover setup #channel`.",
+		"welcome.setupButton": "Set up this server",
+		"welcome.managerOnlyDescription":
+			"Only a member with the **Manage Server** permission can set up MemeOver.",
+		"welcome.alreadyConfiguredTitle": "This server is already set up",
+
+		"cleanup.setupButton": "Set up again",
 		"cleanup.notice":
 			"MemeOver deleted this server’s configuration: no overlay has been active for 48 hours. A server manager can run `/memeover setup` to configure it again.",
 		"cleanup.noticeTitle": "MemeOver disconnected from this server",
@@ -300,6 +323,30 @@ export const translations = {
 
 		"bot.genericError": "Une erreur est survenue.",
 
+		"commands.invite.name": "invite",
+		"commands.invite.description":
+			"Publier une carte pour ajouter MemeOver à un autre serveur ou obtenir l’app",
+		"help.invite":
+			"Publie dans ce salon une carte avec des boutons pour ajouter MemeOver à un autre serveur ou obtenir l’app.",
+		"invite.title": "Ajoutez MemeOver à votre serveur",
+		"invite.description":
+			"Postez un meme sur Discord et il apparaît sur l’écran de vos amis, même en pleine partie. Gratuit sur Windows, macOS et Linux.",
+		"invite.addButton": "Ajouter à mon serveur",
+		"invite.downloadButton": "Télécharger l’app",
+
+		"welcome.title": "MemeOver est là !",
+		"welcome.description":
+			"Postez un meme sur ce serveur et il apparaît sur l’écran de vos amis, même en pleine partie.",
+		"welcome.steps":
+			"**1.** Un gestionnaire du serveur appuie sur **Configurer ce serveur**.\n**2.** Chaque personne qui veut voir les memes télécharge l’app gratuite, puis y colle le code donné par `/memeover token`.\n**3.** Postez ici une image, un GIF, une vidéo ou un son.",
+		"welcome.channels":
+			"MemeOver écoutera tous les salons qu’il peut voir. Pour choisir les salons, lancez plutôt `/memeover setup #salon`.",
+		"welcome.setupButton": "Configurer ce serveur",
+		"welcome.managerOnlyDescription":
+			"Seul un membre avec la permission **Gérer le serveur** peut configurer MemeOver.",
+		"welcome.alreadyConfiguredTitle": "Ce serveur est déjà configuré",
+
+		"cleanup.setupButton": "Configurer à nouveau",
 		"cleanup.notice":
 			"MemeOver a supprimé la configuration de ce serveur : aucun overlay n’a été actif depuis 48 heures. Un gestionnaire du serveur peut lancer `/memeover setup` pour le reconfigurer.",
 		"cleanup.noticeTitle": "MemeOver déconnecté de ce serveur",

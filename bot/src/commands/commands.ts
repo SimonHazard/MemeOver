@@ -18,6 +18,7 @@ import { handleComponentInteraction } from "./component-actions";
 import { errorResponse } from "./response-panel";
 import { handleBots } from "./subcommands/bots";
 import { handleHelp } from "./subcommands/help";
+import { handleInvite } from "./subcommands/invite";
 import { handlePause } from "./subcommands/pause";
 import { handleRemove } from "./subcommands/remove";
 import { handleResume } from "./subcommands/resume";
@@ -147,6 +148,11 @@ const subcommands: readonly SubcommandDefinition[] = [
 		name: "skip",
 		privileged: false,
 		handle: handleSkip,
+	},
+	{
+		name: "invite",
+		privileged: false,
+		handle: handleInvite,
 	},
 	{
 		name: "help",

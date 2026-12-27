@@ -1,22 +1,24 @@
-import type { ChatInputCommandInteraction } from "discord.js";
+import {
+	type ButtonInteraction,
+	type ChatInputCommandInteraction,
+	PermissionFlagsBits,
+} from "discord.js";
 import { interactionLocale, t } from "../../i18n";
 import { discordRefLogFields, logHash } from "../../utils/log-privacy";
 import { logger } from "../../utils/logger";
 import { schedulePresenceRefresh } from "../../utils/presence";
 import { guildRegistry } from "../../utils/registry";
 import { connectionResponse } from "../connection";
+import { errorResponse } from "../response-panel";
 
 const log = logger.child({ module: "setup" });
 
-export async function handleSetup(
-	interaction: ChatInputCommandInteraction,
+async function register(
+	interaction: ChatInputCommandInteraction | ButtonInteraction,
 	guildId: string,
+	channelId: string | null,
 ): Promise<void> {
 	const locale = interactionLocale(interaction);
-	const channelOption = interaction.options.getChannel("channel");
-	// null → watch all channels; string → add this specific channel to the list
-	const channelId = channelOption?.id ?? null;
-
 	const isUpdate = guildRegistry.isRegistered(guildId);
 	const token = guildRegistry.register(guildId, channelId);
 	log.info(
@@ -40,6 +42,48 @@ export async function handleSetup(
 			token,
 			locale,
 			config: cfg ?? { channel_ids: [], allow_bot_app_sources: false },
+		}),
+	);
+}
+
+export async function handleSetup(
+	interaction: ChatInputCommandInteraction,
+	guildId: string,
+): Promise<void> {
+	// null → watch all channels; string → add this specific channel to the list
+	await register(interaction, guildId, interaction.options.getChannel("channel")?.id ?? null);
+}
+
+/**
+ * The button stays in the channel for good. On a server set up since, it only shows the connection:
+ * registering again without a channel would replace the chosen channels with all of them.
+ */
+export async function handleSetupButton(interaction: ButtonInteraction): Promise<void> {
+	const locale = interactionLocale(interaction);
+	const { guildId } = interaction;
+	if (!guildId || !interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+		await interaction.reply(
+			errorResponse(
+				t(locale, "common.permissionDeniedTitle"),
+				t(locale, "welcome.managerOnlyDescription"),
+			),
+		);
+		return;
+	}
+
+	const cfg = guildRegistry.getConfig(guildId);
+	if (!cfg) {
+		await register(interaction, guildId, null);
+		return;
+	}
+	await interaction.reply(
+		connectionResponse({
+			tone: "info",
+			title: t(locale, "welcome.alreadyConfiguredTitle"),
+			guildId,
+			token: cfg.token,
+			locale,
+			config: cfg,
 		}),
 	);
 }

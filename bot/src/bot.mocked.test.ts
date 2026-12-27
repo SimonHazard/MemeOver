@@ -12,6 +12,7 @@ const LATE = "200000000000000002";
 const ABANDONED = "200000000000000003";
 
 const requests: string[] = [];
+const posted: unknown[] = [];
 let gateway: ServerWebSocket<unknown>;
 let sequence = 0;
 const dispatch = (t: string, d: object) =>
@@ -45,10 +46,14 @@ const sendMessage = (guildId: string, content: string) =>
 const discord = Bun.serve({
 	hostname: "127.0.0.1",
 	port: 0,
-	fetch(request, server) {
+	async fetch(request, server) {
 		if (server.upgrade(request)) return;
 		const { pathname } = new URL(request.url);
 		requests.push(`${request.method} ${pathname}`);
+		if (request.method === "POST") {
+			posted.push(await request.json());
+			return Response.json({ id: "500000000000000001", channel_id: pathname.split("/")[4] });
+		}
 		if (!pathname.endsWith("/gateway/bot")) return Response.json([]);
 		return Response.json({
 			url: `ws://127.0.0.1:${server.port}`,
@@ -166,4 +171,13 @@ test("being ready before a server arrives leaves its registration and channels a
 
 	sendGuild(ABANDONED);
 	await until(discordLoginGuilds.isReady);
+});
+
+test("only a server that adds the bot is welcomed, not those already there at login", async () => {
+	expect(posted).toEqual([]);
+	const added = "200000000000000004";
+	sendGuild(added);
+	await until(() => posted.length === 1);
+	expect(requests[requests.length - 1]).toBe(`POST /api/v10/channels/${added}9/messages`);
+	expect(JSON.stringify(posted[0])).toContain("memeover:setup");
 });

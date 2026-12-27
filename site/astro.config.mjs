@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
 	site: "https://memeover.app",
 	output: "static",
-	integrations: [react(), sitemap()],
+	integrations: [react(), sitemap({ filter: (page) => !page.endsWith("/invite/") })],
 	i18n: {
 		locales: ["en", "fr"],
 		defaultLocale: "en",

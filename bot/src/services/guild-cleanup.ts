@@ -1,6 +1,7 @@
 import type { Client, MessageCreateOptions } from "discord.js";
 import { Cause, Clock, Context, Data, Effect, FiberMap, Layer, Schedule } from "effect";
 import type { Logger } from "pino";
+import { setupButton } from "../commands/onboarding";
 import { publicPanelMessage } from "../commands/response-panel";
 import { resolveBotLocale, t } from "../i18n";
 import { discordRefLogFields } from "../utils/log-privacy";
@@ -82,6 +83,7 @@ function getCleanupNotice(locale: string | null | undefined): MessageCreateOptio
 		tone: "warning",
 		title: t(botLocale, "cleanup.noticeTitle"),
 		description: t(botLocale, "cleanup.notice"),
+		actions: [setupButton(t(botLocale, "cleanup.setupButton"))],
 		suppressNotifications: true,
 	});
 }

@@ -12,6 +12,7 @@ const commandPermissions = [
 	["pause", true],
 	["resume", true],
 	["skip", false],
+	["invite", false],
 	["help", false],
 ] as const;
 const handled: { name: string; guildId: string }[] = [];

@@ -8,6 +8,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Added
 
+- Bot (1.10.0): when someone adds the bot to a server, it now posts a short welcome message that explains the three steps, with a "Set up this server" button for managers and a link to the app. The new `/memeover invite` command, open to everyone, posts a card with buttons to add MemeOver to another server and to get the app. `/memeover help` has the same buttons, and the notice sent after 48 hours without an overlay can set the server up again in one click.
+
 - Bot (1.9.0): the bot's Discord status changes every minute between the overlays connected right now, the number of memes sent through MemeOver and a reminder that memeover.app exists. The meme total starts at zero with this version, counts only memes that reached at least one overlay, and appears in the status from 1,000. Self-hosted bots show their own numbers.
 
 - App/site (1.24.0): applying an overlay profile keeps the display it replaces under Automatic backups, in Overlay profiles. The last three stay there and can be restored in one click. No backup is made when a profile already holds that display.
