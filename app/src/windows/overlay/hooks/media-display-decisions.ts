@@ -3,6 +3,12 @@ export const MEDIA_SAFETY_DELAY_MS = 2_000;
 export const EXIT_RECOVERY_MS = 1_000;
 /** Longest a synced video or audio may stay once playing; `ended` normally comes first. */
 export const SYNCED_MEDIA_MAX_MS = 10 * 60_000;
+export const DOWNLOAD_CHECK_MS = 1_000;
+/**
+ * Silence after which a synced video or audio that ran out of data is given up. TCP doubles the
+ * delay between its attempts: after a 10 s outage, data can take a little over 20 s to come back.
+ */
+export const FROZEN_DOWNLOAD_MS = 25_000;
 export type DisplayTimerReason = "started" | "fallback";
 export function shouldArmDisplayTimer(
 	item: DisplayQueueItem | null,
@@ -27,6 +33,23 @@ export function displayTimerMs(
 		return displayDurationMs(settings);
 	}
 	return SYNCED_MEDIA_MAX_MS;
+}
+/**
+ * How long a player has been waiting for a download that sends nothing, updated at each check.
+ * One that is paused, over, or slow although it has its data does not count. Adding up checks
+ * rather than comparing clocks leaves out the time a computer slept.
+ */
+export function silenceAfterCheck(
+	media: Pick<HTMLMediaElement, "paused" | "ended" | "readyState" | "networkState" | "currentTime">,
+	previous: { silentMs: number; currentTime: number; receivedData: boolean },
+): number {
+	const waiting =
+		!media.paused &&
+		!media.ended &&
+		media.readyState < 4 && // HAVE_ENOUGH_DATA; macOS WebKit can wait for data at 3
+		media.networkState === 2; // NETWORK_LOADING
+	const alive = previous.receivedData || media.currentTime !== previous.currentTime;
+	return waiting && !alive ? previous.silentMs + DOWNLOAD_CHECK_MS : 0;
 }
 export function safetyDelayMs(item: DisplayQueueItem): number {
 	return item.type === "TEXT" ? 0 : MEDIA_SAFETY_DELAY_MS;

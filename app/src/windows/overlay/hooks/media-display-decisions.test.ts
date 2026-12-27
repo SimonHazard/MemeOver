@@ -2,9 +2,11 @@ import { expect, test } from "bun:test";
 import { mediaEventToQueueItem, textEventToQueueItem } from "@/shared/media-factory";
 import {
 	displayTimerMs,
+	FROZEN_DOWNLOAD_MS,
 	SYNCED_MEDIA_MAX_MS,
 	safetyDelayMs,
 	shouldArmDisplayTimer,
+	silenceAfterCheck,
 } from "./media-display-decisions";
 
 const common = {
@@ -44,4 +46,37 @@ test("image display decisions", () => {
 });
 test("text has no safety delay", () => {
 	expect(safetyDelayMs(text)).toBe(0);
+});
+
+const waiting = { paused: false, ended: false, readyState: 2, networkState: 2, currentTime: 7 };
+/** The silence after each second described, starting from a player that just ran out of data. */
+const silence = (seconds: (Partial<typeof waiting> & { receivedData?: boolean })[]) => {
+	let previous = { silentMs: 0, currentTime: 7, receivedData: false };
+	return seconds.map(({ receivedData = false, ...change }) => {
+		const media = { ...waiting, ...change };
+		const silentMs = silenceAfterCheck(media, { ...previous, receivedData });
+		previous = { silentMs, currentTime: media.currentTime, receivedData: false };
+		return silentMs;
+	});
+};
+test("only a player out of data and hearing nothing is getting closer to being given up", () => {
+	for (const readyState of [0, 1, 2, 3])
+		expect(silence(Array(3).fill({ readyState }))).toEqual([1000, 2000, 3000]);
+	for (const alive of [
+		{ receivedData: true },
+		{ currentTime: 7.1 },
+		{ paused: true },
+		{ ended: true },
+		// It has enough data and still does not move: a slow computer, not a frozen download.
+		{ readyState: 4 },
+		// Nothing left to download.
+		{ networkState: 1 },
+	])
+		expect(silence([{}, {}, alive])).toEqual([1000, 2000, 0]);
+	expect(silence([{}, { receivedData: true }, {}])).toEqual([1000, 0, 1000]);
+});
+test("a 10 s outage survives the doubled delays of TCP", () => {
+	const firstRetryMs = 300;
+	expect(FROZEN_DOWNLOAD_MS).toBeGreaterThan(2 * 10_000 + firstRetryMs);
+	expect(FROZEN_DOWNLOAD_MS).toBeLessThan(SYNCED_MEDIA_MAX_MS);
 });
