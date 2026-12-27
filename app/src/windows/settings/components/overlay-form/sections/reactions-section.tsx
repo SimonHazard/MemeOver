@@ -1,5 +1,4 @@
 import { NbSwitch } from "@memeover/ui/components/branded/nb-switch";
-import { Input } from "@memeover/ui/components/ui/input";
 import { Label } from "@memeover/ui/components/ui/label";
 import {
 	Select,
@@ -13,6 +12,7 @@ import { Slider } from "@memeover/ui/components/ui/slider";
 import { useTranslation } from "react-i18next";
 import type { FloatingReactionPreset } from "@/shared/types";
 import { DEFAULT_SETTINGS, FLOATING_REACTION_PRESETS } from "@/shared/types";
+import { NumberInput } from "../components/fields";
 import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
@@ -61,10 +61,6 @@ const REACTION_PRESETS: ReadonlyArray<{
 
 const REACTION_SIZE_MIN = 3;
 const REACTION_SIZE_MAX = 12;
-
-function clampReactionSize(n: number): number {
-	return Math.max(REACTION_SIZE_MIN, Math.min(REACTION_SIZE_MAX, Math.round(n)));
-}
 
 export function ReactionsSection() {
 	const form = useOverlayFormContext();
@@ -205,28 +201,13 @@ export function ReactionsSection() {
 												}
 												className="flex-1"
 											/>
-											<Input
-												type="number"
-												name="floatingReactionSize"
+											<NumberInput
+												label={t("display.reactions_size")}
 												min={REACTION_SIZE_MIN}
 												max={REACTION_SIZE_MAX}
-												step={1}
 												value={field.state.value}
-												onChange={(e) => {
-													const n = Number.parseInt(e.target.value, 10);
-													if (!Number.isNaN(n)) field.handleChange(clampReactionSize(n));
-												}}
-												onBlur={(e) => {
-													const n = Number.parseInt(e.target.value, 10);
-													field.handleChange(
-														Number.isNaN(n)
-															? DEFAULT_SETTINGS.floatingReactionSize
-															: clampReactionSize(n),
-													);
-												}}
-												autoComplete="off"
-												className="w-20 text-sm"
-												aria-label={t("display.reactions_size")}
+												fallback={DEFAULT_SETTINGS.floatingReactionSize}
+												onChange={field.handleChange}
 											/>
 										</div>
 									</div>

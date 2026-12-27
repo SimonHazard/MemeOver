@@ -351,6 +351,13 @@ for (const name of ["browser-source-status-changed", "whats-new-dismissed", "fil
 void listen("browser-source-start-failed", () => {
 	localStorage.setItem("test-source-start-failed", "1");
 });
+// The overlay renews an expired Twitch token; a test provides the account it would save.
+void listen("twitch-token-request", async () => {
+	const renewed = localStorage.getItem("test-twitch-renewal");
+	if (renewed) localStorage.setItem("test-store:twitch.json", renewed);
+	await emit("twitch-token-answer", renewed !== null);
+	if (renewed) await emit("twitch-auth-changed", { connected: true, login: "streamer" });
+});
 await import("../../src/main-settings");
 // This single-page fixture also simulates the persistent overlay's tray and source bridge.
 const { startDesktopBackground } = await import("../../src/desktop-background");

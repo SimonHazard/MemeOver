@@ -29,10 +29,11 @@ interface SocketSession {
 // StrictMode may mount a replacement before an old refresh finishes. Never spend a public
 // client's single-use refresh token twice; finish saving a rotated pair even after disposal.
 const refreshes = new Map<string, Promise<TwitchAuth | null>>();
-function refreshOnce(
-	auth: TwitchAuth,
-	deps: TwitchRuntimeDependencies,
-): Promise<TwitchAuth | null> {
+type RefreshDependencies = Pick<
+	TwitchRuntimeDependencies,
+	"fetch" | "clientId" | "saveAuth" | "clearAuth" | "now"
+>;
+function refreshOnce(auth: TwitchAuth, deps: RefreshDependencies): Promise<TwitchAuth | null> {
 	const existing = refreshes.get(auth.refreshToken);
 	if (existing) return existing;
 	const promise = (async () => {
@@ -47,6 +48,18 @@ function refreshOnce(
 	refreshes.set(auth.refreshToken, promise);
 	void promise.finally(() => refreshes.delete(auth.refreshToken)).catch(() => {});
 	return promise;
+}
+
+/**
+ * Renews the saved account for another window, whether Twitch events are on or off. `expiresAt`
+ * names the token that window tried: a newer one may already be saved.
+ */
+export async function renewSavedAuth(
+	deps: RefreshDependencies & Pick<TwitchRuntimeDependencies, "loadAuth">,
+	expiresAt: number,
+): Promise<void> {
+	const auth = await deps.loadAuth();
+	if (auth?.expiresAt === expiresAt) await refreshOnce(auth, deps);
 }
 
 /** Owns only the desktop's EventSub session. No token crosses the notification/status boundary. */

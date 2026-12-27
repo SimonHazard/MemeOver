@@ -166,6 +166,26 @@ test("replaying a muted author or hidden anonymous meme is queued", () => {
 	useAppStore.getState().enqueue({ ...item("secret"), author_id: "secret", replayOf: "secret-0" });
 	expect(useAppStore.getState().queue.map((q) => q.queueId)).toEqual(["replay", "secret"]);
 });
+test("an unrelated settings change keeps the replay of a muted author", () => {
+	const mutedAuthors = [{ id: "a", username: "A", avatarUrl: "", mutedAt: 1 }];
+	useAppStore.getState().updateSettings({ mutedAuthors, hideAnonymous: true });
+	useAppStore.getState().enqueue(item("waiting"), { isReplay: true });
+	useAppStore.getState().setCurrentAuthorId("a");
+	const skips = () => useAppStore.getState().skipVersion;
+	const before = skips();
+	useAppStore.getState().updateSettings({ volume: 40 });
+	expect(useAppStore.getState().queue.map((q) => q.queueId)).toEqual(["waiting"]);
+	expect(skips()).toBe(before);
+	useAppStore.getState().setCurrentAuthorId("secret");
+	useAppStore.getState().updateSettings({ volume: 50 });
+	expect(skips()).toBe(before);
+	// Muting the person on screen still hides them at once.
+	useAppStore.getState().updateSettings({ mutedAuthors: [] });
+	useAppStore.getState().setCurrentAuthorId("a");
+	useAppStore.getState().updateSettings({ mutedAuthors });
+	expect(skips()).toBe(before + 1);
+	expect(useAppStore.getState().queue).toEqual([]);
+});
 test("guild pause clears waiting items but does not skip the visible item", () => {
 	const store = useAppStore.getState();
 	store.setGuildPausedUntil(null);

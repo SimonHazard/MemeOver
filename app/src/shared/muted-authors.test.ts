@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import {
 	addMutedAuthor,
 	canMuteAuthor,
-	dropMutedFromQueue,
 	muteDropReason,
 	mutedIdSet,
+	newlyHidden,
 	normalizeMutedAuthors,
 	removeMutedAuthor,
 } from "./muted-authors";
@@ -44,10 +44,15 @@ test("sanitization and deduplication", () => {
 		]),
 	).toEqual([{ id: "a", username: "A", avatarUrl: "x", mutedAt: 5 }]);
 });
-test("queue drops muted authors and optional anonymous", () => {
-	const queue = [{ author_id: "a" }, { author_id: "b" }, { author_id: "secret", anonymous: true }];
-	expect(dropMutedFromQueue(queue, mutedIdSet(list), false)).toEqual(queue.slice(1));
-	expect(dropMutedFromQueue(queue, mutedIdSet(list), true)).toEqual([queue[1]]);
+test("a settings change hides newly muted authors and anonymous memes only", () => {
+	const items = [{ author_id: "a" }, { author_id: "b" }, { author_id: "secret", anonymous: true }];
+	const none = { mutedAuthors: [], hideAnonymous: false };
+	const muted = { mutedAuthors: list, hideAnonymous: false };
+	const all = { mutedAuthors: list, hideAnonymous: true };
+	expect(items.filter(newlyHidden(none, muted))).toEqual([items[0]]);
+	expect(items.filter(newlyHidden(none, all))).toEqual([items[0], items[2]]);
+	expect(items.filter(newlyHidden(muted, all))).toEqual([items[2]]);
+	expect(items.filter(newlyHidden(all, all))).toEqual([]);
 });
 test("anonymous identity cannot be individually muted", () => {
 	expect(canMuteAuthor({ author_id: "secret" })).toBe(false);
