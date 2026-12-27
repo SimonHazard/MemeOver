@@ -105,6 +105,32 @@ impl Answer {
     }
 }
 
+/// Sends tiny_http's own answer plus `Connection: close`, a header that `respond` always drops.
+/// When a browser opens six connections at once, tiny_http can queue some behind threads that
+/// each wait on another open one. Closing each after its answer lets those threads move on.
+fn send(request: tiny_http::Request, answer: Answer) -> std::io::Result<()> {
+    let mut response = tiny_http::Response::from_data(answer.body).with_status_code(answer.status);
+    for (name, value) in answer.headers {
+        if let Ok(header) = tiny_http::Header::from_bytes(name, value) {
+            response.add_header(header);
+        }
+    }
+    let mut message = Vec::new();
+    response.raw_print(
+        &mut message,
+        request.http_version().clone(),
+        request.headers(),
+        *request.method() == tiny_http::Method::Head,
+        None,
+    )?;
+    if let Some(end) = message.iter().position(|byte| *byte == b'\n') {
+        message.splice(end + 1..end + 1, *b"Connection: close\r\n");
+    }
+    let mut writer = request.into_writer();
+    writer.write_all(&message)?;
+    writer.flush()
+}
+
 /// Everything except the source page and non-HTML assets is refused.
 fn respond<R: Runtime>(
     resolver: &tauri::AssetResolver<R>,
@@ -309,15 +335,8 @@ pub fn start<R: Runtime>(
                 request.url(),
                 host,
             );
-            let mut response =
-                tiny_http::Response::from_data(answer.body).with_status_code(answer.status);
-            for (name, value) in answer.headers {
-                if let Ok(header) = tiny_http::Header::from_bytes(name, value) {
-                    response.add_header(header);
-                }
-            }
             // A disconnected client must not terminate the server thread.
-            let _ = request.respond(response);
+            let _ = send(request, answer);
         }
     });
     *running = Some(RunningServer { port, session });
@@ -446,6 +465,88 @@ mod tests {
         ] {
             let response = get(port, path);
             assert!(response.starts_with("HTTP/1.1 404"), "{path}: {response}");
+        }
+    }
+
+    /// Requests like a browser: the connection stays open unless the answer asks to close it.
+    fn browser_request(port: u16, method: &str, path: &str) -> (String, Option<TcpStream>) {
+        let mut stream = TcpStream::connect((LOOPBACK, port)).unwrap();
+        write!(
+            stream,
+            "{method} {path} HTTP/1.1\r\nHost: {LOOPBACK}:{port}\r\n\r\n"
+        )
+        .unwrap();
+        let head = read_response_head(&mut stream, Instant::now() + Duration::from_secs(5));
+        let head = String::from_utf8_lossy(&head).into_owned();
+        let closes = head.lines().any(|line| line == "Connection: close");
+        (head, (!closes).then_some(stream))
+    }
+
+    #[test]
+    fn a_first_load_never_waits_behind_its_own_connections() {
+        // Thread timing decides whether a connection gets stuck: several fresh servers make a
+        // server that keeps connections open fail in nearly every run.
+        for round in 1..=12 {
+            let app = app();
+            let port = free_port();
+            start(app.handle(), &BrowserSourceState::default(), port).unwrap();
+            get(port, PAGE_PATH);
+            // Then a browser opens up to six connections at once for the page's scripts.
+            let together = std::sync::Barrier::new(6);
+            let answers: Vec<_> = std::thread::scope(|scope| {
+                let clients: Vec<_> = (0..6)
+                    .map(|_| {
+                        scope.spawn(|| {
+                            together.wait();
+                            browser_request(port, "GET", PAGE_PATH)
+                        })
+                    })
+                    .collect();
+                // Connections left open stay open until the last answer, as in a browser.
+                clients
+                    .into_iter()
+                    .map(|client| client.join().unwrap())
+                    .collect()
+            });
+            for (head, _) in answers {
+                assert!(head.starts_with("HTTP/1.1 200 OK"), "round {round}: {head}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_answer_asks_to_close_its_connection() {
+        let app = app();
+        let port = free_port();
+        start(app.handle(), &BrowserSourceState::default(), port).unwrap();
+        for (method, path, status) in [
+            ("GET", PAGE_PATH, "200 OK"),
+            ("HEAD", PAGE_PATH, "200 OK"),
+            ("GET", "/missing.js", "404 Not Found"),
+            ("POST", PAGE_PATH, "405 Method Not Allowed"),
+        ] {
+            let (head, left_open) = browser_request(port, method, path);
+            assert!(
+                head.starts_with(&format!("HTTP/1.1 {status}\r\n")),
+                "{method} {path}: {head}"
+            );
+            assert!(left_open.is_none(), "{method} {path}: {head}");
+        }
+    }
+
+    #[test]
+    fn unusual_controls_never_break_the_answer() {
+        let app = app();
+        let state = BrowserSourceState::default();
+        let port = free_port();
+        start(app.handle(), &state, port).unwrap();
+        for (controls, sent) in [("é", false), ("🎉", false), ("a\r\nb: c", true)] {
+            *state.page.controls.lock().unwrap() = controls.into();
+            let response = get(port, PAGE_PATH);
+            assert!(response.starts_with("HTTP/1.1 200 OK"), "{response}");
+            assert_eq!(response.contains(CONTROLS_HEADER), sent, "{response}");
+            assert!(!session_header(&response).is_empty());
+            assert!(response.ends_with(std::str::from_utf8(SOURCE_HTML).unwrap()));
         }
     }
 
