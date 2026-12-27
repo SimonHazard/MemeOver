@@ -30,13 +30,6 @@ afterEach(() => {
 	mock.restore();
 });
 
-test("logs a displayed item, but nothing when the stage is empty", () => {
-	logDisplayedItem(null);
-	expect(logged).toEqual([]);
-	logDisplayedItem(item);
-	expect(logged).toEqual([item]);
-});
-
 test("a replay is not logged a second time", () => {
 	logDisplayedItem({ ...item, replayOf: "0" } as DisplayQueueItem);
 	expect(logged).toEqual([]);

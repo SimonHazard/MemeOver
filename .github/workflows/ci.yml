@@ -113,7 +113,8 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chrome, webkit]
-    name: app (${{ matrix.browser }})
+        shard: [1, 2, 3, 4]
+    name: app (${{ matrix.browser }} ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -128,7 +129,7 @@ jobs:
           restore-keys: bun-${{ runner.os }}-
       - run: bun install --frozen-lockfile
       - name: Build app frontend
-        if: matrix.browser == 'chrome'
+        if: matrix.browser == 'chrome' && matrix.shard == 1
         run: bun run --cwd app build
       - id: pw
         if: matrix.browser == 'webkit'
@@ -149,13 +150,13 @@ jobs:
         run: bun run playwright install --with-deps webkit
       - name: Run Playwright (${{ matrix.browser }})
         timeout-minutes: 20
-        run: bun run test:browser --project=${{ matrix.browser }}
+        run: bun run test:browser --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/4
         env:
           BROWSER_PRODUCTION: "1"
       - uses: actions/upload-artifact@v7.0.2
         if: failure()
         with:
-          name: browser-test-failures-${{ matrix.browser }}
+          name: browser-test-failures-${{ matrix.browser }}-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
 

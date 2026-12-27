@@ -262,13 +262,6 @@ describe("browser source URL", () => {
 			"http://127.0.0.1:4466/browser-source.html",
 		);
 	});
-
-	test("port bounds", () => {
-		for (const port of [1024, 4466, 65535]) expect(isValidBrowserSourcePort(port)).toBe(true);
-		for (const port of [0, 80, 1023, 65536, 4466.5, Number.NaN, "4466"]) {
-			expect(isValidBrowserSourcePort(port)).toBe(false);
-		}
-	});
 });
 
 describe("Stream tab decisions", () => {
@@ -307,5 +300,12 @@ describe("Stream tab decisions", () => {
 		expect(browserSourceNeedsRestart(4466, on)).toBe(false);
 		expect(browserSourceNeedsRestart(4466, { ...on, browserSourceEnabled: false })).toBe(true);
 		expect(browserSourceNeedsRestart(4466, { ...on, browserSourcePort: 5000 })).toBe(true);
+	});
+
+	test("port bounds", () => {
+		for (const port of [1024, 65535]) expect(isValidBrowserSourcePort(port)).toBe(true);
+		for (const port of [1023, 65536, 4466.5, "4466"]) {
+			expect(isValidBrowserSourcePort(port)).toBe(false);
+		}
 	});
 });

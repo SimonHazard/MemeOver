@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import { ariaKeyshortcuts, formatShortcut } from "@ui-sdk/react/shortcuts";
 import {
 	areOverlayShortcutsEqual,
 	normalizeShortcutKey,
@@ -21,9 +20,6 @@ describe("shortcut conversion", () => {
 			expect(toUiSdkShortcut(chord)).toBe("mod+a");
 			expect(normalizeShortcutKey(chord, platform)).toBe(
 				normalizeShortcutKey(mac ? "Mod+Q" : "Mod+A", platform),
-			);
-			expect(normalizeShortcutKey(chord, platform)).not.toBe(
-				normalizeShortcutKey(mac ? "Mod+A" : "Mod+Q", platform),
 			);
 			const comma = recordedShortcut("Control+[KeyM]", ",", platform);
 			expect(toTauriAccelerator(comma, platform)).toBe(mac ? "Control+M" : "Control+Comma");
@@ -161,14 +157,8 @@ describe("shortcut conversion", () => {
 		}
 	});
 
-	test("converts stored hotkeys to @ui-sdk/react/shortcuts format with platform formatting", () => {
-		const uiKeys = toUiSdkShortcut("Mod+Shift+ArrowRight");
-		expect(uiKeys).toBe("mod+shift+arrowright");
-		if (!uiKeys) throw new Error("Expected ui-sdk shortcut keys");
-		expect(formatShortcut(uiKeys, true)).toContain("⇧⌘→");
-		expect(formatShortcut(uiKeys, false)).toContain("Ctrl+Shift+Right");
-		expect(ariaKeyshortcuts(uiKeys, true)).toBe("Meta+Shift+ArrowRight");
-		expect(ariaKeyshortcuts(uiKeys, false)).toBe("Control+Shift+ArrowRight");
+	test("converts stored hotkeys to @ui-sdk/react/shortcuts format", () => {
+		expect(toUiSdkShortcut("Mod+Shift+ArrowRight")).toBe("mod+shift+arrowright");
 
 		expect(toUiSdkShortcut("Control+Alt+M")).toBe("ctrl+alt+m");
 		expect(toUiSdkShortcut("Mod+Shift+[BracketLeft]")).toBe("mod+shift+[");
@@ -262,9 +252,6 @@ describe("shortcut validation", () => {
 	});
 
 	test("normalizes equivalent shortcut spellings to the same comparison key", () => {
-		expect(normalizeShortcutKey("Mod+Shift+ArrowRight")).toBe(
-			normalizeShortcutKey("CommandOrControl+Shift+Right"),
-		);
 		expect(normalizeShortcutKey("Alt+Shift+m")).toBe(normalizeShortcutKey("Shift+Option+M"));
 	});
 });

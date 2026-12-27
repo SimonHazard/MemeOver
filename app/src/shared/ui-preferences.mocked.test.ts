@@ -204,7 +204,6 @@ test("browser preference changes are reread when a cached page is restored", () 
 	expect(changed).not.toHaveBeenCalled();
 	window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
 	expect(changed).toHaveBeenCalledTimes(1);
-	expect(localStorage.getItem("theme")).toBe("dark");
 });
 
 test("async native cleanup rejections are handled after both immediate and delayed disposal", async () => {

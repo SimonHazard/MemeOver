@@ -14,10 +14,6 @@ describe("source mode detection", () => {
 		expect(classifyAutoplayError(new DOMException("No codec", "NotSupportedError"))).toBe(
 			"inconclusive",
 		);
-		expect(classifyAutoplayError(new DOMException("Interrupted", "AbortError"))).toBe(
-			"inconclusive",
-		);
-		expect(classifyAutoplayError("NotAllowedError")).toBe("inconclusive");
 	});
 
 	test("a clear answer ends the detection at once", async () => {

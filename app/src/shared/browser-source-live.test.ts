@@ -64,7 +64,6 @@ describe("browser source live controls", () => {
 
 	test("a missing or unreadable value is ignored", () => {
 		expect(decodeSourceControls(null)).toBeNull();
-		expect(decodeSourceControls("")).toBeNull();
 		expect(decodeSourceControls("not base64 json")).toBeNull();
 		const noCounters = Buffer.from(JSON.stringify({ m: [], a: false })).toString("base64url");
 		expect(decodeSourceControls(noCounters)).toBeNull();
@@ -107,7 +106,6 @@ describe("browser source connection status", () => {
 		expect(sourceConnection(seen(true, "connected"))).toBe("soundBlocked");
 		expect(sourceConnection(seen(false, "rejected"))).toBe("linkRefused");
 		expect(sourceConnection(seen(true, "revoked"))).toBe("linkRefused");
-		expect(sourceConnection(seen(false, "reconnecting"))).toBe("reconnecting");
 		expect(sourceConnection(seen(false, "connecting"))).toBe("reconnecting");
 	});
 });

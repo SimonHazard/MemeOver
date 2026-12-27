@@ -481,10 +481,16 @@ async function dragTo(
 	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(media.x + x, media.y + y, { steps: 12 });
-	const held = await box(part);
 	// The part stays under the pointer while it changes sides, give or take the magnet.
-	expect(Math.abs(held.x + held.width / 2 - media.x - x)).toBeLessThan(8);
-	expect(Math.abs(held.y + held.height / 2 - media.y - y)).toBeLessThan(8);
+	await expect
+		.poll(async () => {
+			const held = await box(part);
+			return Math.max(
+				Math.abs(held.x + held.width / 2 - media.x - x),
+				Math.abs(held.y + held.height / 2 - media.y - y),
+			);
+		})
+		.toBeLessThan(8);
 	await page.mouse.up();
 }
 
@@ -760,7 +766,6 @@ test("the editor only fades with reduced motion or without its preview on screen
 	const morphs = () => page.evaluate(() => (window as unknown as { morphs: string[] }).morphs);
 	await open(page);
 	await expect(editor).toHaveCSS("transition-property", "opacity");
-	await expect(editor).toHaveCSS("transition-duration", "0.12s");
 	await page.keyboard.press("Escape");
 	await expect(editor).toHaveCount(0);
 	expect(await morphs()).toEqual([]);

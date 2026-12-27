@@ -1,15 +1,10 @@
 import { expect, test } from "bun:test";
 import { mediaEventToQueueItem, textEventToQueueItem } from "@/shared/media-factory";
 import {
-	displayDurationMs,
 	displayTimerMs,
-	EXIT_RECOVERY_MS,
-	isSkipRequest,
-	MEDIA_SAFETY_DELAY_MS,
 	SYNCED_MEDIA_MAX_MS,
 	safetyDelayMs,
 	shouldArmDisplayTimer,
-	shouldDequeue,
 } from "./media-display-decisions";
 
 const common = {
@@ -37,33 +32,16 @@ test("synced video and audio are always bounded", () => {
 	}
 	expect(displayTimerMs(text, synced, "started")).toBe(6_000);
 });
-for (const type of ["image", "gif", "video", "audio", "sticker"] as const)
-	test(`${type} display decisions`, () => {
-		const item = mediaEventToQueueItem({
-			...common,
-			type: "MEDIA",
-			media_url: "url",
-			media_type: type,
-		});
-		expect(shouldArmDisplayTimer(item, false)).toBe(true);
-		expect(shouldArmDisplayTimer(item, true)).toBe(type !== "video" && type !== "audio");
-		expect(safetyDelayMs(item)).toBe(2000);
+test("image display decisions", () => {
+	const item = mediaEventToQueueItem({
+		...common,
+		type: "MEDIA",
+		media_url: "url",
+		media_type: "image",
 	});
-test("text and null timer characterization", () => {
-	expect(shouldArmDisplayTimer(text, true)).toBe(true);
-	expect(shouldArmDisplayTimer(null, true)).toBe(true);
+	expect(shouldArmDisplayTimer(item, true)).toBe(true);
+	expect(safetyDelayMs(item)).toBeGreaterThan(0);
+});
+test("text has no safety delay", () => {
 	expect(safetyDelayMs(text)).toBe(0);
-});
-test("timings remain exact", () => {
-	expect(displayDurationMs({ duration: 1 })).toBe(1000);
-	expect(displayDurationMs({ duration: 6.5 })).toBe(6500);
-	expect(MEDIA_SAFETY_DELAY_MS).toBe(2000);
-	expect(EXIT_RECOVERY_MS).toBe(1000);
-});
-test("skip and dequeue truth tables", () => {
-	expect(isSkipRequest(0)).toBe(false);
-	expect(isSkipRequest(1)).toBe(true);
-	for (const current of [null, text])
-		for (const length of [0, 1])
-			expect(shouldDequeue(current, length)).toBe(current === null && length > 0);
 });

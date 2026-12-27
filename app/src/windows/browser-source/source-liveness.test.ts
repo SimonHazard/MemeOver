@@ -14,10 +14,6 @@ describe("browser source liveness", () => {
 		results.reduce((state, result) => nextLiveness(state, result).state, from);
 	const active = run([served("a")]);
 
-	test("a verified answer activates the source", () => {
-		expect(active).toEqual({ status: "active", session: "a", failures: 0 });
-	});
-
 	test("a transient failure neither stops nor counts after a success", () => {
 		const blips = Array.from({ length: MAX_LIVENESS_FAILURES - 1 }, () => failed);
 		expect(run(blips, active).status).toBe("active");

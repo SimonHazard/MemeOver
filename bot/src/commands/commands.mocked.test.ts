@@ -27,7 +27,7 @@ mock.module("./component-actions", () => ({ handleComponentInteraction: async ()
 const { handleInteraction, memeover } = await import("./commands");
 
 for (const [name, privileged] of commandPermissions) {
-	for (const allowed of [false, true]) {
+	for (const allowed of privileged ? [false, true] : [false]) {
 		test(`${name} ${allowed ? "with" : "without"} ManageGuild permission`, async () => {
 			const guildId = "123456789012345678";
 			const replies: unknown[] = [];

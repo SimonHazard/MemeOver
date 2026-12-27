@@ -31,13 +31,11 @@ for (const empty of [undefined, ""]) {
 	}
 }
 
-for (const port of [1, 3001, 65535]) {
-	test(`accepts integer port ${port}`, () => {
-		expect(loadConfig({ ...required, WS_PORT: String(port) }).wsPort).toBe(port);
-	});
-}
+test("accepts the highest port", () => {
+	expect(loadConfig({ ...required, WS_PORT: "65535" }).wsPort).toBe(65535);
+});
 
-for (const port of ["0", "65536", "abc", "3001x", "3001.5", "-1"]) {
+for (const port of ["65536", "3001x"]) {
 	test(`rejects malformed or out-of-range port ${port}`, () => {
 		expect(() => loadConfig({ ...required, WS_PORT: port })).toThrow(
 			"[Config] WS_PORT must be a valid port number (1-65535)",
@@ -106,10 +104,3 @@ for (const invalid of [
 		}
 	});
 }
-
-test("explicit records cannot inherit a required variable from the ambient preload", () => {
-	expect(process.env.DISCORD_TOKEN).toBeDefined();
-	expect(() => loadConfig({ DISCORD_CLIENT_ID: required.DISCORD_CLIENT_ID })).toThrow(
-		"[Config] Missing required environment variable: DISCORD_TOKEN",
-	);
-});

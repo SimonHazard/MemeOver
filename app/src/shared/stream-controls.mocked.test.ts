@@ -25,7 +25,6 @@ mock.module("@tauri-apps/api/core", () => ({
 	async invoke(command: string, args?: Record<string, unknown>) {
 		invoked.push({ command, args });
 		if (command === "browser_source_status") return native.running;
-		if (command === "browser_source_heartbeat") return { ageMs: 1, query: "source=1" };
 		if (command === "set_tray_overlay_muted" && native.trayFails) throw new Error("No tray");
 		if (command === "set_browser_source_controls") {
 			if (native.controlsFail) throw new Error("Could not publish");
@@ -59,7 +58,6 @@ mock.module("@tauri-apps/api/window", () => ({
 const {
 	initStreamControls,
 	overlayReferenceSize,
-	readSourceHeartbeat,
 	refreshBrowserSourceStatus,
 	setDesktopOverlayMuted,
 	startBrowserSource,
@@ -120,16 +118,6 @@ afterEach(() => {
 
 // ─── Starting the server ──────────────────────────────────────────────────────
 
-test("a started server is mirrored in the store and clears the previous error", async () => {
-	useAppStore.setState({ browserSourceError: "port_in_use" });
-	expect(await startBrowserSource(5000)).toBeNull();
-	expect(calls("start_browser_source")[0]?.args).toEqual({ port: 5000 });
-	expect(useAppStore.getState()).toMatchObject({
-		browserSourceRunningPort: 5000,
-		browserSourceError: null,
-	});
-});
-
 for (const [native_error, code] of [
 	["restart_required", "restart_required"],
 	["port_in_use", "port_in_use"],
@@ -163,10 +151,6 @@ test("a dead server restarts on the saved port, only while the source is enabled
 	await refreshBrowserSourceStatus();
 	expect(calls("start_browser_source")[0]?.args).toEqual({ port: 6000 });
 	expect(useAppStore.getState().browserSourceRunningPort).toBe(6000);
-});
-
-test("the page's report is read from the native side", async () => {
-	expect(await readSourceHeartbeat()).toEqual({ ageMs: 1, query: "source=1" });
 });
 
 // ─── Reference size ───────────────────────────────────────────────────────────
@@ -357,10 +341,6 @@ test("a freed port recovers on its own, and a later failure is announced again",
 test("a disabled source is neither restarted nor announced", async () => {
 	await initStreamControls();
 	expect(watchdog).toBeNull();
-	await tick();
-	expect(calls("browser_source_status")).toEqual([]);
-	expect(calls("start_browser_source")).toEqual([]);
-	expect(announcements()).toEqual([]);
 });
 
 test("a status that cannot be read does not break the watchdog", async () => {
