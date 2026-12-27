@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../app/src/i18n/locales/fr.json";
+import { buildConnectionCode } from "../../shared/src/setup-code";
 
 test("server startup survives leaving and returning to the route", async ({ page }) => {
 	await page.addInitScript(() => {
@@ -64,4 +65,51 @@ test("only the first highlighted server step is announced as the current one", a
 		"step",
 	);
 	await expect(install).not.toHaveAttribute("aria-current");
+});
+
+test("a repair after a restart keeps the installed port and address, then sends the new ones", async ({
+	page,
+}) => {
+	const saved = {
+		discordClientId: "123456789012345678",
+		wsPort: 4000,
+		publicWsUrl: "ws://203.0.113.7:4000/ws",
+	};
+	await page.addInitScript((config) => {
+		localStorage.setItem("lang", "fr");
+		localStorage.setItem("test-dedicated-server-installed", "1");
+		localStorage.setItem("test-server-saved-config", JSON.stringify(config));
+	}, saved);
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: fr.tabs.server, exact: true }).click();
+	const field = (label: string) =>
+		page.getByText(label, { exact: true }).locator("..").getByRole("textbox");
+	const port = field(fr.server.fields.port);
+	const repair = page.getByRole("button", { name: fr.server.install.repair, exact: true });
+	const sent = () =>
+		page.evaluate(() => JSON.parse(localStorage.getItem("test-server-install") ?? "null"));
+	await expect(port).toHaveValue("4000");
+	await repair.click();
+	await expect.poll(sent).toMatchObject({ ...saved, discordToken: "", repair: true });
+
+	await port.fill("4100");
+	await repair.click();
+	await expect.poll(sent).toMatchObject({ ...saved, wsPort: 4100 });
+
+	await port.fill("4000");
+	await field(fr.server.fields.setupCode).fill(
+		buildConnectionCode({
+			guildId: "123456789012345678",
+			token: "synthetic-guild-token",
+			wsUrl: saved.publicWsUrl,
+		}),
+	);
+	await page.getByRole("button", { name: fr.server.connect.apply, exact: true }).click();
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings?.wsUrl,
+			),
+		)
+		.toBe("ws://localhost:4000/ws");
 });

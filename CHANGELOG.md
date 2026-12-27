@@ -115,6 +115,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- App/site (1.25.7): Repair, on a self-hosted server, uses the address and the port shown in the form. It could write an address nobody can reach, or ignore your change and still announce success. After a restart, the form shows the port, address and Client ID of the installed server, and its other `.env` lines are kept.
 - App/site (1.25.6): the size of the text and of the reactions can be typed on the keyboard. Each digit was corrected at once, so 36 became 96. The Twitch rewards list loads again when you open the app some hours after connecting, instead of asking you to reconnect. Replaying a MemeOver from someone you hid is no longer cut when you change a setting. The reactions text now says that your server's custom emoji are displayed.
 
 - Bot (1.11.2): long captions no longer end in half an emoji, and a media link that ends with a fragment such as `#t=5` is recognized. `/memeover status` no longer says that broadcasting is active on a server that is not set up. The bot shows its Discord status again after Discord opens a new session. For self-hosting, the image's health check follows `WS_PORT`, and the log of a refused Discord sign-in gives the step and the HTTP status, so a wrong client secret can be told from an outage.
