@@ -107,7 +107,7 @@ export function FloatingReactions() {
 	const reduceMotion = useSyncExternalStore(subscribeMotion, reduced);
 
 	return (
-		<div className="fixed inset-0 overflow-hidden pointer-events-none z-10">
+		<div data-overlay-shell className="fixed inset-0 overflow-hidden pointer-events-none z-10">
 			{reactions.map((r) => (
 				<ReactionItem
 					key={r.id}

@@ -38,7 +38,7 @@ function LiveOverlayMedia({
 	// Hide immediately, but leave players attached until useMediaDisplay has paused
 	// them and cleared the current item. Detached media can otherwise keep playing.
 	return (
-		<div hidden={!playbackEnabled}>
+		<div data-overlay-shell hidden={!playbackEnabled}>
 			<MediaPopup {...display} settings={settings} muted={muted || !playbackEnabled} />
 		</div>
 	);

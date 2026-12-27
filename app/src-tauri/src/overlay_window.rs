@@ -1,5 +1,8 @@
 //! Overlay window lifecycle, monitor fitting, native window level, and Tauri commands.
 
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
+
 use tauri::{Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
 // ─── Native overlay level (macOS) ─────────────────────────────────────────────
@@ -85,6 +88,55 @@ fn apply_windows_topmost(win: &tauri::WebviewWindow) {
     }
 }
 
+// ─── Empty overlay (Windows) ──────────────────────────────────────────────────
+
+/// How long a report that the page is empty holds. The page repeats it every 30 s, so one that
+/// crashed, froze or can no longer reach us gets its web view shown again.
+const EMPTY_REPORT_LIFETIME: Duration = Duration::from_secs(90);
+
+/// Last time the page reported that it has nothing to draw, unless it has something since.
+static LAST_EMPTY_REPORT: Mutex<Option<Instant>> = Mutex::new(None);
+
+#[cfg_attr(
+    not(all(target_os = "windows", not(debug_assertions))),
+    allow(dead_code)
+)]
+fn is_page_empty(last_report: Option<Instant>, now: Instant) -> bool {
+    last_report.is_some_and(|at| now.saturating_duration_since(at) < EMPTY_REPORT_LIFETIME)
+}
+
+/// Hides the web view inside the overlay window while its page is empty. Windows otherwise
+/// composes this full-screen transparent surface with every frame of the game below it.
+/// The window itself stays visible, topmost and in place, so it can still be captured.
+/// Must run on the main thread.
+#[cfg(all(target_os = "windows", not(debug_assertions)))]
+fn apply_web_view_visibility(win: &tauri::WebviewWindow) -> tauri::Result<()> {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongW, ShowWindow, GWL_STYLE, SW_HIDE, SW_SHOWNA, WS_CHILD, WS_VISIBLE,
+    };
+
+    win.with_webview(|webview| unsafe {
+        let mut container = HWND::default();
+        if webview.controller().ParentWindow(&mut container).is_err() {
+            return;
+        }
+        let style = GetWindowLongW(container, GWL_STYLE) as u32;
+        // Never the overlay window, should wry stop giving the web view a container of its own.
+        if style & WS_CHILD.0 == 0 {
+            return;
+        }
+        let last_report = *LAST_EMPTY_REPORT
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let hide = is_page_empty(last_report, Instant::now());
+        if hide == (style & WS_VISIBLE.0 != 0) {
+            // Unlike the controller's IsVisible, this leaves the page itself running.
+            let _ = ShowWindow(container, if hide { SW_HIDE } else { SW_SHOWNA });
+        }
+    })
+}
+
 // ─── Unified overlay level helper ─────────────────────────────────────────────
 
 /// Applies always-on-top + the platform-native window level to the overlay.
@@ -122,6 +174,7 @@ fn should_refit(window: Bounds, monitor: Bounds, last_attempt: Option<Bounds>) -
 /// overlay's native window level every 2 seconds and keeps it covering its monitor.
 ///
 /// - Checks `is_visible()` to skip hidden overlays (e.g. after quit_overlay).
+/// - Shows the web view again when the page stops reporting that it is empty (Windows).
 /// - Dispatches the actual platform calls to the main thread via
 ///   `run_on_main_thread`, which is mandatory for Objective-C / Win32 UI APIs.
 #[cfg(not(debug_assertions))]
@@ -178,6 +231,8 @@ pub fn start_watcher(app: tauri::AppHandle) {
                     apply_macos_overlay_level(&win_clone);
                     #[cfg(not(target_os = "macos"))]
                     apply_native_overlay_level(&win_clone);
+                    #[cfg(target_os = "windows")]
+                    let _ = apply_web_view_visibility(&win_clone);
                 });
             }
         })
@@ -377,6 +432,22 @@ pub fn set_overlay_click_through(app: tauri::AppHandle, ignore: bool) -> Result<
     apply_overlay_click_through(&win, ignore).map_err(|e| e.to_string())
 }
 
+/// Record whether the overlay page has anything to draw. Only Windows release builds act on it.
+#[tauri::command]
+pub fn set_overlay_blank(app: tauri::AppHandle, blank: bool) -> Result<(), String> {
+    let win = app
+        .get_webview_window("overlay")
+        .ok_or_else(|| "Overlay window not found".to_string())?;
+    *LAST_EMPTY_REPORT
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = blank.then(Instant::now);
+    #[cfg(all(target_os = "windows", not(debug_assertions)))]
+    apply_web_view_visibility(&win).map_err(|e| e.to_string())?;
+    #[cfg(not(all(target_os = "windows", not(debug_assertions))))]
+    let _ = win;
+    Ok(())
+}
+
 /// Force a JavaScript reload of the overlay window without destroying it.
 #[tauri::command]
 pub fn reload_overlay(app: tauri::AppHandle) -> Result<(), String> {
@@ -515,6 +586,25 @@ mod tests {
     use super::*;
 
     const FULL_HD: Bounds = (0, 0, 1920, 1080);
+
+    #[test]
+    fn page_that_never_reported_or_drew_since_is_not_empty() {
+        assert!(!is_page_empty(None, Instant::now()));
+    }
+
+    #[test]
+    fn empty_report_holds_until_the_page_misses_its_repeats() {
+        let at = Instant::now();
+        assert!(is_page_empty(Some(at), at));
+        assert!(is_page_empty(Some(at), at + Duration::from_secs(31)));
+        assert!(!is_page_empty(Some(at), at + EMPTY_REPORT_LIFETIME));
+    }
+
+    #[test]
+    fn report_made_after_the_clock_was_read_still_holds() {
+        let now = Instant::now();
+        assert!(is_page_empty(Some(now + Duration::from_millis(1)), now));
+    }
 
     #[test]
     fn overlay_covering_its_monitor_is_left_alone() {

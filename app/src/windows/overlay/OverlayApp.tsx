@@ -43,7 +43,11 @@ export function OverlayApp() {
 	const devPreview = useTauriEvent<boolean>("overlay-dev-preview") ?? false;
 
 	return (
-		<div className="fixed inset-0 w-screen h-screen overflow-hidden pointer-events-none bg-transparent">
+		// `data-overlay-shell`: draws nothing by itself. See overlay-content.ts.
+		<div
+			data-overlay-shell
+			className="fixed inset-0 w-screen h-screen overflow-hidden pointer-events-none bg-transparent"
+		>
 			<OverlayStage
 				muted={muted}
 				playbackEnabled={playbackEnabled}

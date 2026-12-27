@@ -82,6 +82,7 @@ pub fn run() {
             overlay_window::set_overlay_click_through,
             overlay_window::ensure_overlay_visible,
             overlay_window::reload_overlay,
+            overlay_window::set_overlay_blank,
             overlay_window::quit_overlay,
             settings_window::settings_snapshot,
             tray::update_tray_labels,
