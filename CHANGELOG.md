@@ -112,6 +112,8 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- App/site (1.25.2): on Windows, the overlay no longer takes the keyboard when MemeOver starts, so what you type stays in the application you were using. MemeOver also no longer uses the processor for every mouse move after it starts or after you close its settings.
+
 - App/site (1.25.1): your overlay profiles, your history and your Twitch connection are now protected like your settings. If their file is damaged, MemeOver restores its last copy at the next launch and tells you. Clearing the history or disconnecting Twitch also erases it from the copy.
 - App/site (1.24.28): a damaged settings file, for example after a power cut, no longer resets the app without a word. MemeOver keeps a copy of your settings after each save, restores it at the next launch and tells you. Without a copy, it says that it starts from the default settings. The damaged file is kept next to the new one.
 - Bot (1.10.1): after `/memeover rotate`, the server always has 48 hours to paste the new code. When its overlays had stayed connected for two days or more, its setup could be deleted within the hour.
