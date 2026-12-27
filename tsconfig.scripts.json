@@ -5,5 +5,5 @@
 		"typeRoots": ["./bot/node_modules/@types", "./bot/node_modules"],
 		"noEmit": true
 	},
-	"include": ["scripts"]
+	"include": ["scripts", "evals"]
 }

@@ -10,6 +10,7 @@
 		"includes": [
 			"test/**",
 			"scripts/**",
+			"evals/**",
 			"bot/src/**",
 			"app/src/**",
 			"shared/src/**",
