@@ -34,6 +34,18 @@ test("the rust filter watches every file its tests embed", () => {
 	for (const path of embedded) expect(watched).toContain(path);
 });
 
+test("the app job builds the frontend whenever the rust job uses a placeholder", () => {
+	const app = filterEntries(".github/workflows/ci.yml", "app");
+	const covered = (path: string) =>
+		app.some((entry) =>
+			entry.endsWith("/**") ? path.startsWith(entry.slice(0, -2)) : entry === path,
+		);
+	const rust = filterEntries(".github/workflows/ci.yml", "rust");
+	expect(rust.length).toBeGreaterThan(0);
+	for (const path of rust)
+		expect({ path, covered: covered(path) }).toEqual({ path, covered: true });
+});
+
 test("the site rebuilds when the files it imports from outside site/ change", () => {
 	const ciSite = filterEntries(".github/workflows/ci.yml", "site");
 	const deployPath = ".github/workflows/site-deploy.yml";
