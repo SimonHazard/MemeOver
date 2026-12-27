@@ -86,3 +86,11 @@ test("only the overlay registers global shortcuts", () => {
 	]);
 	expect(grants(settings.permissions)).toEqual([]);
 });
+
+test("the page policy lets each platform reach the native commands", () => {
+	const { csp } = JSON.parse(read("tauri.conf.json")).app.security;
+	const connect = csp.match(/connect-src ([^;]+)/)[1].split(" ");
+	// Windows serves them over http, macOS and Linux over their own scheme.
+	expect(connect).toContain("http://ipc.localhost");
+	expect(connect).toContain("ipc:");
+});

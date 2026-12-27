@@ -257,6 +257,16 @@ test("Twitch keeps its code when no browser opens, and says when it asks for a n
 	await expect(page.getByRole("button", { name: "Connect Twitch", exact: true })).toBeVisible();
 });
 
+test("a failed update download is not reported as a failed check", async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem("test-update-available", "1"));
+	await page.goto("/test/browser/settings.html");
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	await page.getByRole("button", { name: "Check for updates", exact: true }).click();
+	await page.getByRole("button", { name: "Download & Install", exact: true }).click();
+	await expect(page.getByText("The download did not finish", { exact: true })).toBeVisible();
+	await expect(page.getByText("Error while checking for updates")).toHaveCount(0);
+});
+
 test("closing keeps the page during a server action or once the wizard has input", async ({
 	page,
 }) => {

@@ -327,7 +327,11 @@ mockIPC(
 			localStorage.setItem("test-app-version-requested", "1");
 			return installedVersion;
 		}
-		if (cmd === "plugin:updater|check") return null;
+		if (cmd === "plugin:updater|check") {
+			if (!localStorage.getItem("test-update-available")) return null;
+			return { rid: 1, currentVersion: installedVersion, version: "99.0.0", rawJson: {} };
+		}
+		if (cmd === "plugin:updater|download") throw new Error("Connection lost");
 		if (/^plugin:window\|(destroy|hide|unminimize|show|set_focus)$/.test(cmd)) {
 			windowCalls.push(cmd.replace("plugin:window|", ""));
 			return null;

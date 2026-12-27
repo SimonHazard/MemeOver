@@ -10,6 +10,7 @@ import {
 	downloadManualUpdate,
 	type ManualUpdate,
 	type UpdateMeta,
+	updateFailure,
 	useManualUpdate,
 } from "../manual-update";
 
@@ -72,10 +73,7 @@ export function useUpdater() {
 			setState({ status: "up-to-date" });
 			return { found: false };
 		} catch (err) {
-			setState({
-				status: "error",
-				message: err instanceof Error ? err.message : "Unknown error",
-			});
+			setState(updateFailure("check", err));
 			return { found: false };
 		}
 	}, []);
@@ -92,13 +90,7 @@ export function useUpdater() {
 			await ready.update.install();
 			await relaunch();
 		} catch (err) {
-			useManualUpdate.setState(
-				{
-					status: "error",
-					message: err instanceof Error ? err.message : "Install failed",
-				},
-				true,
-			);
+			useManualUpdate.setState(updateFailure("install", err), true);
 		}
 	}, []);
 
@@ -107,10 +99,7 @@ export function useUpdater() {
 		try {
 			await invoke("auto_update_restart_now");
 		} catch (err) {
-			setState({
-				status: "error",
-				message: err instanceof Error ? err.message : String(err),
-			});
+			setState(updateFailure("install", err));
 		}
 	}, []);
 

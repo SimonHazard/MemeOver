@@ -25,7 +25,7 @@ use tauri_plugin_updater::{Update, UpdaterBuilder, UpdaterExt};
 
 #[cfg(windows)]
 use crate::kept_update::{check_limit, decide, Decision, KeptUpdate, Launch, RETRY_PAUSE};
-use crate::server_creator;
+use crate::{server_creator, tray};
 
 pub struct AutoUpdateState {
     staged: Mutex<Option<StagedPackage>>,
@@ -124,6 +124,7 @@ fn install(app: &AppHandle, update: &Update, bytes: &[u8]) -> tauri_plugin_updat
         kept_update.set_installing(true);
     }
     let result = update.install(bytes);
+    tray::set_visible(app, true);
     if let Some(kept_update) = &kept_update {
         kept_update.set_installing(false);
     }
@@ -181,11 +182,13 @@ fn apply_or_reuse(
 }
 
 /// Installing on Windows exits through `std::process::exit`, which skips `RunEvent::Exit`:
-/// stop the managed bot here instead.
+/// stop the managed bot and remove the tray icon here instead. Not `cleanup_before_exit`, which
+/// also closes what MemeOver needs to carry on when the installer cannot start.
 fn updater_builder(app: &AppHandle) -> UpdaterBuilder {
     let exit_app = app.clone();
     app.updater_builder().on_before_exit(move || {
         server_creator::shutdown(&exit_app.state::<server_creator::ServerCreatorState>());
+        tray::set_visible(&exit_app, false);
     })
 }
 

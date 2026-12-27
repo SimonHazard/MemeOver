@@ -928,7 +928,11 @@
 		"checking": "Vérification…",
 		"upToDate": "Vous avez la dernière version",
 		"available": "Mise à jour v{{version}} disponible",
-		"error": "Erreur lors de la vérification",
+		"errors": {
+			"check": "Erreur lors de la vérification",
+			"download": "Le téléchargement n’a pas abouti",
+			"install": "La mise à jour n’a pas pu être installée"
+		},
 		"retry": "Réessayer",
 		"viewUpdate": "Voir la mise à jour",
 		"viewProgress": "Voir la progression",

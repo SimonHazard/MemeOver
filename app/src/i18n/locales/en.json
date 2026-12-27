@@ -928,7 +928,11 @@
 		"checking": "Checking…",
 		"upToDate": "You have the latest version",
 		"available": "Update v{{version}} available",
-		"error": "Error while checking for updates",
+		"errors": {
+			"check": "Error while checking for updates",
+			"download": "The download did not finish",
+			"install": "The update could not be installed"
+		},
 		"retry": "Retry",
 		"viewUpdate": "View update",
 		"viewProgress": "View progress",
