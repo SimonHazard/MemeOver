@@ -299,7 +299,8 @@ mockIPC(
 				};
 			});
 		}
-		if (cmd === "server_creator_status")
+		if (cmd === "server_creator_status") {
+			if (localStorage.getItem("test-server-status-pending")) return new Promise(() => {});
 			return {
 				platform: "macos",
 				defaultInstallDir: "/test/server",
@@ -317,6 +318,7 @@ mockIPC(
 				localWsUrl: "ws://127.0.0.1:3001/ws",
 				savedConfig: JSON.parse(localStorage.getItem("test-server-saved-config") ?? "null"),
 			};
+		}
 		if (cmd === "server_creator_install") {
 			localStorage.setItem("test-server-install", JSON.stringify(args.request));
 			return { installDir: "/test/server", localWsUrl: "", publicWsUrl: "" };

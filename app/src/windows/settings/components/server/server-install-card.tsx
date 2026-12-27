@@ -36,9 +36,11 @@ export function ServerInstallCard({
 							{t("server.install.desc")}
 						</p>
 					</div>
-					<NbBadge variant={status?.installed ? "default" : "outline"}>
-						{status?.installed ? t("server.status.installed") : t("server.status.notInstalled")}
-					</NbBadge>
+					{status && (
+						<NbBadge variant={status.installed ? "default" : "outline"}>
+							{status.installed ? t("server.status.installed") : t("server.status.notInstalled")}
+						</NbBadge>
+					)}
 				</div>
 				<Separator />
 				<div className="flex flex-wrap gap-2">
@@ -63,7 +65,7 @@ export function ServerInstallCard({
 						{t("server.install.repair")}
 					</NbButton>
 				</div>
-				{!status?.gitAvailable && (
+				{status && !status.gitAvailable && (
 					<Alert variant="destructive">
 						<AlertDescription>{t("server.install.gitMissing")}</AlertDescription>
 					</Alert>

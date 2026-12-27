@@ -26,11 +26,14 @@ export function ServerConnectCard({
 				</div>
 				<Separator />
 				<FieldShell label={t("server.fields.setupCode")}>
-					<Input
-						value={setupCode}
-						onChange={(event) => onSetupCodeChange(event.target.value)}
-						placeholder="memeover://setup?guild_id=..."
-					/>
+					{(id) => (
+						<Input
+							id={id}
+							value={setupCode}
+							onChange={(event) => onSetupCodeChange(event.target.value)}
+							placeholder="memeover://setup?guild_id=..."
+						/>
+					)}
 				</FieldShell>
 				<NbButton
 					disabled={!setupCode}

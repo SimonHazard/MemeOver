@@ -705,6 +705,8 @@
 		"config": {
 			"title": "Local configuration",
 			"desc": "Choose the installation folder and the address your friends will use to connect.",
+			"detectIp": "Detect my public IP",
+			"chooseFolder": "Choose the install folder",
 			"networkHint": "For friends outside your local network, open the chosen TCP port in your firewall and in your router NAT/port-forwarding rules to this machine."
 		},
 		"install": {

@@ -37,18 +37,28 @@ export function ServerStatusCard({
 			</div>
 			<div className="min-w-0 space-y-2">
 				<div className="flex flex-wrap gap-2">
-					<NbBadge variant={status?.bunAvailable ? "default" : "outline"}>
-						Bun {status?.bunAvailable ? t("server.status.ok") : t("server.status.missing")}
-					</NbBadge>
-					<NbBadge variant={status?.gitAvailable ? "default" : "outline"}>
-						Git {status?.gitAvailable ? t("server.status.ok") : t("server.status.missing")}
-					</NbBadge>
-					<NbBadge variant={status?.installed ? "default" : "outline"}>
-						{status?.installed ? t("server.status.installed") : t("server.status.notInstalled")}
-					</NbBadge>
-					<NbBadge variant={status?.configured ? "default" : "outline"}>
-						{status?.configured ? t("server.status.configured") : t("server.status.notConfigured")}
-					</NbBadge>
+					{loading &&
+						["bun", "git", "installed", "configured"].map((name) => (
+							<Skeleton key={name} className="h-6 w-20" />
+						))}
+					{status && (
+						<>
+							<NbBadge variant={status.bunAvailable ? "default" : "outline"}>
+								Bun {status.bunAvailable ? t("server.status.ok") : t("server.status.missing")}
+							</NbBadge>
+							<NbBadge variant={status.gitAvailable ? "default" : "outline"}>
+								Git {status.gitAvailable ? t("server.status.ok") : t("server.status.missing")}
+							</NbBadge>
+							<NbBadge variant={status.installed ? "default" : "outline"}>
+								{status.installed ? t("server.status.installed") : t("server.status.notInstalled")}
+							</NbBadge>
+							<NbBadge variant={status.configured ? "default" : "outline"}>
+								{status.configured
+									? t("server.status.configured")
+									: t("server.status.notConfigured")}
+							</NbBadge>
+						</>
+					)}
 				</div>
 				<p className="break-all font-mono text-xs text-muted-foreground">
 					{status?.localWsUrl ?? `ws://localhost:${wsPort}/ws`}

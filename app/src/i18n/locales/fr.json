@@ -705,6 +705,8 @@
 		"config": {
 			"title": "Configuration locale",
 			"desc": "Choisissez le dossier d’installation et l’adresse que vos amis utiliseront pour se connecter.",
+			"detectIp": "Détecter mon IP publique",
+			"chooseFolder": "Choisir le dossier d’installation",
 			"networkHint": "Pour les amis hors réseau local, ouvrez le port TCP choisi dans votre pare-feu et dans la redirection NAT/PAT de votre box vers cette machine."
 		},
 		"install": {

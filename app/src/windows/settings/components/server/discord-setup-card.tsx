@@ -48,19 +48,25 @@ export function DiscordSetupCard({
 
 				<div className="grid gap-3 md:grid-cols-2">
 					<FieldShell label={t("server.fields.clientId")}>
-						<Input
-							value={discordClientId}
-							onChange={(event) => onDiscordClientIdChange(event.target.value)}
-							placeholder="123456789012345678"
-						/>
+						{(id) => (
+							<Input
+								id={id}
+								value={discordClientId}
+								onChange={(event) => onDiscordClientIdChange(event.target.value)}
+								placeholder="123456789012345678"
+							/>
+						)}
 					</FieldShell>
 					<FieldShell label={t("server.fields.botToken")}>
-						<Input
-							type="password"
-							value={discordToken}
-							onChange={(event) => onDiscordTokenChange(event.target.value)}
-							placeholder="xxxxxxxxxxxxxxxx"
-						/>
+						{(id) => (
+							<Input
+								id={id}
+								type="password"
+								value={discordToken}
+								onChange={(event) => onDiscordTokenChange(event.target.value)}
+								placeholder="xxxxxxxxxxxxxxxx"
+							/>
+						)}
 					</FieldShell>
 				</div>
 

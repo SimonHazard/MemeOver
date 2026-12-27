@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { create } from "zustand";
@@ -39,9 +39,9 @@ function mutationError(error: unknown): string {
 }
 
 interface ServerFormFields {
-	installDir: string;
 	discordToken: string;
-	/** These three are null until edited: the installed server's own values show instead. */
+	/** These four are null until edited: the installed server's own values show instead. */
+	installDir: string | null;
 	discordClientId: string | null;
 	port: string | null;
 	publicWsUrl: string | null;
@@ -59,8 +59,8 @@ const useServerFormStore = create<
 		setField: <K extends keyof ServerFormFields>(key: K, value: ServerFormFields[K]) => void;
 	}
 >((set) => ({
-	installDir: "",
 	discordToken: "",
+	installDir: null,
 	discordClientId: null,
 	port: null,
 	publicWsUrl: null,
@@ -78,12 +78,12 @@ export function useServerPage() {
 	const queryClient = useQueryClient();
 	const startPending = useIsMutating(START_SERVER) > 0;
 	const form = useServerFormStore();
-	const { installDir, discordToken, setupCode, guildId, guildToken, administratorInvite } = form;
+	const { discordToken, setupCode, guildId, guildToken, administratorInvite } = form;
 	const { setField } = form;
 	const setInstallDir = (value: string) => setField("installDir", value);
 	const setPublicWsUrl = (value: string) => setField("publicWsUrl", value);
 
-	const statusKeyInstallDir = installDir.trim() || undefined;
+	const statusKeyInstallDir = form.installDir?.trim() || undefined;
 	// Without an edited port, the native side checks the one the installed server uses.
 	const editedPort = Number.parseInt(form.port ?? "", 10) || undefined;
 
@@ -94,6 +94,7 @@ export function useServerPage() {
 		placeholderData: keepPreviousData,
 	});
 	const saved = status?.savedConfig;
+	const installDir = form.installDir ?? status?.defaultInstallDir ?? "";
 	const discordClientId = form.discordClientId ?? saved?.discordClientId ?? "";
 	const port = form.port ?? String(saved?.wsPort ?? SERVER_CREATOR_DEFAULT_PORT);
 	const wsPort = Number.parseInt(port, 10) || SERVER_CREATOR_DEFAULT_PORT;
@@ -108,12 +109,6 @@ export function useServerPage() {
 		refetchInterval: 2_000,
 		placeholderData: keepPreviousData,
 	});
-
-	useEffect(() => {
-		if (!installDir && status?.defaultInstallDir) {
-			useServerFormStore.setState({ installDir: status.defaultInstallDir });
-		}
-	}, [installDir, status?.defaultInstallDir]);
 
 	const inviteUrl = useMemo(
 		() => createDiscordInviteUrl(discordClientId, administratorInvite),
@@ -280,13 +275,18 @@ export function useServerPage() {
 		}
 
 		const localWsUrl = `ws://localhost:${wsPort}/ws`;
-		await patchSettings((s) => ({
-			...s,
-			wsUrl: localWsUrl,
-			expertMode: true,
-			guildId: parsed.guildId,
-			token: parsed.token,
-		}));
+		try {
+			await patchSettings((s) => ({
+				...s,
+				wsUrl: localWsUrl,
+				expertMode: true,
+				guildId: parsed.guildId,
+				token: parsed.token,
+			}));
+		} catch {
+			toast.error(t("toast.settingsError"));
+			return;
+		}
 		setField("guildId", parsed.guildId);
 		setField("guildToken", parsed.token);
 		void queryClient.invalidateQueries({ queryKey: ["settings"] });
