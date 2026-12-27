@@ -47,6 +47,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 - Bot (1.8.17): large GIF links from imgur and GIPHY play from their much lighter MP4 version, so they start sooner, above all on slow connections. Transparent GIFs, small ones and other sites are unchanged. A GIF link that Discord also previews as a video no longer plays twice. Self-hosted bots can set `GIF_VIDEO_LOOKUP=false` to turn this off.
 - Bot (1.8.18) and App/site (1.24.14): large PNG and JPEG images appear much faster, above all on a slow connection. The overlay, the browser source and the history load a copy sized for your screen instead of the original file, which can weigh several megabytes. They fall back to the original if Discord does not provide that copy, and stop asking for copies for ten minutes. Both the bot and the app need to be up to date. If you host the bot, `RESIZED_IMAGES=false` turns this off for every connected overlay.
 - App/site (1.24.19): GIFs and animated stickers in the Dashboard history stop on their first frame while another app has the focus, and play again as soon as you return to MemeOver. Settings left open beside a game no longer use processor time to animate them.
+- App/site (1.24.20): with the optional Twitch alerts, gifting several subscriptions at once now shows one alert with the gifter and the number of gifts, instead of that alert followed by one for each of the first recipients. Memes sent during a gift bomb reach the screen sooner. A single gift keeps its own alert.
+
+- App/site (1.24.20): the optional Twitch integration stays connected when Twitch does not answer the hourly account check, and repeats the check a minute later. It used to reconnect and miss the events sent in the meantime.
 
 - Bot (1.8.3): show reactions to older messages without first asking Discord for the message. They reach the overlay sooner, and also appear when the bot cannot read the channel's message history.
 

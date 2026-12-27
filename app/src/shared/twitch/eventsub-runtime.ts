@@ -72,9 +72,11 @@ export function startTwitchRuntime(deps: TwitchRuntimeDependencies) {
 	let pending: SocketSession | null = null;
 	let seenMessageIds: string[] = [];
 	let retry: (() => void) | null = null;
+	let recheck: (() => void) | null = null;
 	let attempt = 0;
 	let retriedUnauthorized = false;
 	let rotation: Promise<TwitchAuth | null> | null = null;
+	let renewals = 0;
 	let validation: Promise<void> | null = null;
 	let authChangeVersion = 0;
 	let lastStatus: TwitchStatus = "connecting";
@@ -95,6 +97,8 @@ export function startTwitchRuntime(deps: TwitchRuntimeDependencies) {
 	}
 	function disconnect() {
 		generation++;
+		recheck?.();
+		recheck = null;
 		closeSession(current);
 		closeSession(pending);
 		current = null;
@@ -133,6 +137,7 @@ export function startTwitchRuntime(deps: TwitchRuntimeDependencies) {
 		}, deps.reconnectDelay(attempt++));
 	}
 	async function rotate(previous: TwitchAuth): Promise<TwitchAuth | null> {
+		renewals++;
 		rotation ??= refreshOnce(previous, deps);
 		try {
 			const updated = await rotation;
@@ -295,27 +300,32 @@ export function startTwitchRuntime(deps: TwitchRuntimeDependencies) {
 		if (current && isSilent(current.state, now())) retryConnection();
 		else if (pending && now() - pending.state.lastMessageAt > 25_000) retryConnection();
 	}, 5_000);
-	const stopValidation = every(
-		() => {
-			if (disposed || halted || !auth || !current || validation) return;
-			const expected = generation;
-			const previous = auth;
-			validation = (async () => {
-				try {
-					const candidate = await prepare(false, expected);
-					if (candidate && live(expected) && candidate.accessToken !== previous.accessToken) {
-						disconnect();
-						void connect();
-					}
-				} catch {
-					if (live(expected)) retryConnection();
+	function validateSession() {
+		if (disposed || halted || !auth || !current || validation) return;
+		recheck?.();
+		recheck = null;
+		const expected = generation;
+		const previous = auth;
+		const renewalsBefore = renewals;
+		validation = (async () => {
+			try {
+				const candidate = await prepare(false, expected);
+				if (candidate && live(expected) && candidate.accessToken !== previous.accessToken) {
+					disconnect();
+					void connect();
 				}
-			})().finally(() => {
-				validation = null;
-			});
-		},
-		60 * 60 * 1000,
-	);
+			} catch {
+				if (!live(expected)) return;
+				// No answer about the token says nothing against the live session: keep it and ask again
+				// soon. A failed renewal does, since Twitch rejected the token or it is about to expire.
+				if (renewals === renewalsBefore) recheck = later(validateSession, 60_000);
+				else retryConnection();
+			}
+		})().finally(() => {
+			validation = null;
+		});
+	}
+	const stopValidation = every(validateSession, 60 * 60 * 1000);
 	void connect();
 	return {
 		requestStatus() {
