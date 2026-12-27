@@ -329,6 +329,73 @@ test("a local pause freezes the media and its remaining time without blocking th
 	await expect(next).toHaveCount(0);
 });
 
+/** One author per meme: the queue holds a limited number from each. */
+const memes = (...texts: string[]) =>
+	texts.map((text) => JSON.stringify({ ...textMessage(text), author_id: text }));
+const onScreen = (page: Page, text: string) =>
+	page.getByText(text, { exact: true }).locator("visible=true");
+const skipQuickly = (page: Page, times: number) =>
+	page.evaluate(async (count) => {
+		for (let press = 0; press < count; press++) {
+			(window as unknown as DesktopStubWindow).desktopEmit("skip-current");
+			await new Promise((next) => setTimeout(next, 120));
+		}
+	}, times);
+
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+	test(`each quick skip removes one meme and spares later ones (motion: ${reducedMotion})`, async ({
+		page,
+	}) => {
+		await page.emulateMedia({ reducedMotion });
+		const sockets = await openOverlay(page, { exitMs: 400 }, textMessage("Meme 1"));
+		await expect(onScreen(page, "Meme 1")).toBeVisible();
+		for (const meme of memes("Meme 2", "Meme 3", "Meme 4", "Meme 5", "Meme 6", "Meme 7"))
+			sockets[0]?.send(meme);
+		await skipQuickly(page, 5);
+		await expect(onScreen(page, "Meme 6")).toBeVisible();
+
+		// Two memes are left for four skips.
+		await skipQuickly(page, 4);
+		await expect(onScreen(page, "Meme 7")).toHaveCount(0);
+		sockets[0]?.send(memes("Meme 8")[0] ?? "");
+		await expect(onScreen(page, "Meme 8")).toBeVisible();
+	});
+}
+
+test("quick skips during a local pause count once playback resumes", async ({ page }) => {
+	const sockets = await openOverlay(page, {}, textMessage("Meme 1"));
+	await expect(onScreen(page, "Meme 1")).toBeVisible();
+	for (const meme of memes("Meme 2", "Meme 3", "Meme 4", "Meme 5")) sockets[0]?.send(meme);
+	await emit(page, "toggle-local-pause");
+	await skipQuickly(page, 3);
+	await expect(onScreen(page, "Meme 1")).toHaveCount(0);
+	await emit(page, "toggle-local-pause");
+	await expect(onScreen(page, "Meme 4")).toBeVisible();
+});
+
+test("a skip landing as the previous meme leaves the page removes only the next one", async ({
+	page,
+}) => {
+	const sockets = await openOverlay(page, {}, textMessage("Meme 1"));
+	await expect(onScreen(page, "Meme 1")).toBeVisible();
+	for (const meme of memes("Meme 2", "Meme 3", "Meme 4")) sockets[0]?.send(meme);
+	await page.evaluate(() => {
+		const { desktopEmit } = window as unknown as DesktopStubWindow;
+		const leaving = document.querySelector(".overlay-stage");
+		// Between React removing this meme and admitting the next one.
+		const observer = new MutationObserver(() => {
+			if (leaving?.isConnected) return;
+			observer.disconnect();
+			desktopEmit("skip-current");
+		});
+		observer.observe(document.body, { childList: true, subtree: true });
+		desktopEmit("skip-current");
+	});
+	await expect(onScreen(page, "Meme 3")).toBeVisible();
+	await skipQuickly(page, 1);
+	await expect(onScreen(page, "Meme 4")).toBeVisible();
+});
+
 test("stream-only cuts current desktop playback, drops queued and incoming content, and keeps the socket", async ({
 	page,
 }) => {

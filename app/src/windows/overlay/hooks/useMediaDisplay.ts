@@ -183,7 +183,8 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 	// server events upstream, so only explicit history replays can be admitted while paused.
 	useEffect(() => {
 		if (!canDisplay || localPaused || !shouldDequeue(current, queue.length)) return;
-		const next = queue[0];
+		// A skip may have dropped the head since this render: show what `dequeue` will remove.
+		const next = useAppStore.getState().queue[0];
 		if (!next) return;
 		dequeue();
 		// Media that loads during its exit animation arms a timer the next item must not inherit.
