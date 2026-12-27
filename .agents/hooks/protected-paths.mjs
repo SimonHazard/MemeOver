@@ -3,8 +3,9 @@
 // operands of known write commands and redirections without evaluating anything.
 //   bun protected-paths.mjs path <file> <root>
 //   bun protected-paths.mjs command <command> <cwd> <root>
+//   bun protected-paths.mjs batch (test-hooks.sh only)
 // Exits 2 with a reason on stderr when a protected path would be written.
-import { existsSync, readdirSync, realpathSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
@@ -371,27 +372,20 @@ function analyze(ctx, command, initialCwd) {
 	return cwd;
 }
 
-function fail(message) {
-	console.error(message);
-	process.exit(2);
-}
-
-const [mode, ...args] = process.argv.slice(2);
-if (mode === "path") {
-	const [file, root] = args;
+function pathReason(file, root) {
 	const absolute = resolve(root, file);
 	const path = existsSync(absolute)
 		? real(absolute)
 		: join(real(dirname(absolute)), basename(absolute));
 	const segments = segmentsBelowRoot(path, real(root));
 	if (isProtected(segments)) {
-		fail("Protected project data or personal configuration: edit blocked.");
+		return "Protected project data or personal configuration: edit blocked.";
 	}
-	if (isGeneratedOutput(segments)) {
-		fail("Generated Rust build output: edit blocked.");
-	}
-} else if (mode === "command") {
-	const [command, cwd, root] = args;
+	if (isGeneratedOutput(segments)) return "Generated Rust build output: edit blocked.";
+	return null;
+}
+
+function commandReason(command, cwd, root) {
 	let entries;
 	const ctx = {
 		root: real(root),
@@ -403,14 +397,27 @@ if (mode === "path") {
 		},
 	};
 	analyze(ctx, command, real(resolve(root, cwd)));
-	if (ctx.blocked.length > 0) {
-		const path = ctx.blocked[0];
-		const inside = isAbsolute(path) && !isOutside(relative(ctx.root, path));
-		const shown = inside ? relative(ctx.root, path) || "." : path;
-		fail(
-			`Protected project data or personal configuration: shell write to ${shown} blocked (edit it yourself if needed).`,
-		);
+	if (ctx.blocked.length === 0) return null;
+	const path = ctx.blocked[0];
+	const inside = isAbsolute(path) && !isOutside(relative(ctx.root, path));
+	const shown = inside ? relative(ctx.root, path) || "." : path;
+	return `Protected project data or personal configuration: shell write to ${shown} blocked (edit it yourself if needed).`;
+}
+
+const [mode, ...args] = process.argv.slice(2);
+let reason;
+if (mode === "path") reason = pathReason(...args);
+else if (mode === "command") reason = commandReason(...args);
+else if (mode === "batch") {
+	// Used by test-hooks.sh: NUL-separated kind, value, cwd, root records in, one verdict line each out.
+	const fields = readFileSync(0, "utf8").split("\0").slice(0, -1);
+	for (let i = 0; i < fields.length; i += 4) {
+		const [kind, value, cwd, root] = fields.slice(i, i + 4);
+		const blocked = kind === "file" ? pathReason(value, root) : commandReason(value, cwd, root);
+		console.log(blocked ? 2 : 0);
 	}
-} else {
-	fail(`protected-paths.mjs: unknown mode ${mode ?? "(none)"}`);
+} else reason = `protected-paths.mjs: unknown mode ${mode ?? "(none)"}`;
+if (reason) {
+	console.error(reason);
+	process.exit(2);
 }
