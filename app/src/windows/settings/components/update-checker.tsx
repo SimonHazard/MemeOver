@@ -414,6 +414,7 @@ export function UpdateChecker() {
 			>
 				<DialogContent
 					showCloseButton={state.status !== "downloading"}
+					closeLabel={t("connection.close")}
 					className="sm:max-w-xl gap-5"
 				>
 					{dialogMeta && (

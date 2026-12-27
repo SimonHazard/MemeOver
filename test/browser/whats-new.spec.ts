@@ -169,3 +169,11 @@ for (const source of ["manual", "automatic"] as const) {
 		await expect(notes).toHaveCount(0);
 	});
 }
+
+test("the corner button of a dialog is named in French", async ({ page }) => {
+	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
+	await page.goto("/test/browser/settings.html?whats-new=1.12.4");
+	const notes = page.getByRole("dialog");
+	await notes.getByRole("button", { name: "Fermer", exact: true }).click();
+	await expect(notes).toHaveCount(0);
+});

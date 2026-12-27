@@ -21,7 +21,7 @@ function frameKey(item: HistoryItem) {
 }
 
 function FilmFrame({ item, expired }: { item: HistoryItem; expired: boolean }) {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const { icon: Icon, labelKey } = getMediaConfig(item);
 	const author = item.author_display_name ?? item.author_username;
 	return (
@@ -36,9 +36,9 @@ function FilmFrame({ item, expired }: { item: HistoryItem; expired: boolean }) {
 			<time dateTime={new Date(item.recordedAt).toISOString()}>
 				<span className="sr-only">
 					{author} · {t(labelKey)} · {expired && `${t("history.expired")} · `}
-					{formatDate(item.recordedAt)} ·{" "}
+					{formatDate(item.recordedAt, i18n.language)} ·{" "}
 				</span>
-				{formatTime(item.recordedAt)}
+				{formatTime(item.recordedAt, i18n.language)}
 			</time>
 		</>
 	);
@@ -92,8 +92,9 @@ export function HistoryReel({
 		} else {
 			frameDirection.current = 0;
 		}
-		prevFrame.current = { key: activeKey, index: activeIndex };
 	}
+	// A new item shifts the selected frame without changing its key.
+	prevFrame.current = { key: activeKey, index: activeIndex };
 	const tabStopKey = frames.find((frame) => frame.key === focusKey)?.key ?? activeKey;
 	const nextExpiry = available.reduce(
 		(earliest, frame) => Math.min(earliest, frame.expiresAt ?? Infinity),

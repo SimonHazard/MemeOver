@@ -113,7 +113,7 @@ export function WhatsNewDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="gap-5 sm:max-w-lg">
+			<DialogContent closeLabel={t("connection.close")} className="gap-5 sm:max-w-lg">
 				<DialogHeader className="gap-3">
 					<VersionSticker version={current} />
 					<DialogTitle className="text-lg">{t("whatsNew.title")}</DialogTitle>

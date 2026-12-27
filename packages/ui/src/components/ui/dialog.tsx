@@ -33,15 +33,19 @@ function DialogContent({
 	className,
 	children,
 	showCloseButton = true,
+	closeLabel,
 	keepMounted = false,
 	...props
 }: Omit<React.ComponentProps<typeof DialogPrimitiveContent>, "className" | "children"> & {
 	className?: string;
 	children?: React.ReactNode;
-	showCloseButton?: boolean;
 	/** Keep the closed content in the DOM so its local state survives. */
 	keepMounted?: boolean;
-}) {
+} & (
+		| { showCloseButton: false; closeLabel?: undefined }
+		/** Accessible name of the corner button, in the language of the interface. */
+		| { showCloseButton?: boolean; closeLabel: string }
+	)) {
 	return (
 		<>
 			<DialogOverlay />
@@ -59,7 +63,7 @@ function DialogContent({
 						render={<Button variant="ghost" className="absolute top-4 right-4" size="icon-sm" />}
 					>
 						<XIcon aria-hidden="true" />
-						<span className="sr-only">Close</span>
+						<span className="sr-only">{closeLabel}</span>
 					</DialogClose>
 				)}
 			</DialogPrimitiveContent>
