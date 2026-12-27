@@ -5,7 +5,9 @@ import { logger } from "./logger";
 import {
 	deleteGuild,
 	importLegacyRegistry,
+	incrementMemeCount,
 	openRegistryDatabase,
+	readMemeCount,
 	readRegistry,
 	writeGuild,
 } from "./registry-db";
@@ -194,6 +196,15 @@ export function createGuildRegistry(dataDir: string) {
 
 		isRegistered(guildId: string): boolean {
 			return guildId in registry;
+		},
+
+		/** Total across every server, including those since removed. Only the number is kept. */
+		recordMeme(): void {
+			incrementMemeCount(db);
+		},
+
+		getMemeCount(): number {
+			return readMemeCount(db);
 		},
 
 		/**

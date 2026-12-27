@@ -7,66 +7,69 @@ import { store } from "./store";
 const log = logger.child({ module: "presence" });
 
 const PRESENCE_REFRESH_DEBOUNCE_MS = 15_000;
+/** The total starts at zero with the release that counts it: a tiny number would undersell the bot. */
+const MIN_MEMES_SHOWN = 1_000;
 
 let client: Client | null = null;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSignature: string | null = null;
+let turn = 0;
 
-function plural(count: number, singular: string, pluralLabel = `${singular}s`): string {
-	return `${count} ${count === 1 ? singular : pluralLabel}`;
+interface PresenceCounts {
+	overlays: number;
+	activeGuilds: number;
+	registeredGuilds: number;
+	memes: number;
 }
 
-function buildPresence(): {
-	status: ClientPresenceStatus;
-	activityName: string;
-} {
-	const activeOverlays = store.getJoinedClientCount();
-	const activeGuilds = store.getGuildCount();
-	const registeredGuilds = guildRegistry.getRegisteredCount();
-
-	if (activeOverlays > 0) {
-		return {
-			status: "online",
-			activityName: `${plural(activeOverlays, "overlay")} on ${plural(activeGuilds, "server")}`,
-		};
-	}
-
-	if (registeredGuilds > 0) {
-		return {
-			status: "idle",
-			activityName: `${plural(registeredGuilds, "configured server")}`,
-		};
-	}
-
-	return {
-		status: "idle",
-		activityName: "/memeover setup",
-	};
+function plural(count: number, singular: string): string {
+	return `${count.toLocaleString("en-US")} ${count === 1 ? singular : `${singular}s`}`;
 }
 
-async function refreshPresence(): Promise<void> {
+/** Everyone sees the same presence whatever their language, so these lines stay in English. */
+export function presenceLines({
+	overlays,
+	activeGuilds,
+	registeredGuilds,
+	memes,
+}: PresenceCounts): string[] {
+	const lines: string[] = [];
+	if (overlays > 0) {
+		lines.push(`${plural(overlays, "overlay")} live on ${plural(activeGuilds, "server")}`);
+	} else if (registeredGuilds > 0) {
+		lines.push(`Ready on ${plural(registeredGuilds, "server")}`);
+	} else {
+		lines.push("Start with /memeover setup");
+	}
+	if (memes >= MIN_MEMES_SHOWN) lines.push(`${plural(memes, "meme")} sent`);
+	lines.push("Memes on your screen → memeover.app");
+	return lines;
+}
+
+/** Runs from timers and Discord listeners, where an error would stop the bot. */
+function refreshPresence(): void {
 	if (!client?.user) return;
 
-	const presence = buildPresence();
-	const signature = `${presence.status}:${presence.activityName}`;
-	if (signature === lastSignature) return;
-
-	lastSignature = signature;
-
 	try {
-		await client.user.setPresence({
-			status: presence.status,
-			activities: [
-				{
-					name: presence.activityName,
-					type: ActivityType.Watching,
-				},
-			],
+		const overlays = store.getJoinedClientCount();
+		const status: ClientPresenceStatus = overlays > 0 ? "online" : "idle";
+		const lines = presenceLines({
+			overlays,
+			activeGuilds: store.getGuildCount(),
+			registeredGuilds: guildRegistry.getRegisteredCount(),
+			memes: guildRegistry.getMemeCount(),
 		});
-		log.info(
-			{ event: "presence_updated", status: presence.status, activity: presence.activityName },
-			"Discord presence updated",
-		);
+		const state = lines[turn % lines.length];
+		const signature = `${status}:${state}`;
+		if (signature === lastSignature) return;
+
+		// A custom status shows `state` alone; the other types put a verb such as "Watching" before it.
+		client.user.setPresence({
+			status,
+			activities: [{ name: "MemeOver", type: ActivityType.Custom, state }],
+		});
+		lastSignature = signature;
+		log.debug({ event: "presence_updated", status, activity: state }, "Discord presence updated");
 	} catch (err) {
 		log.warn({ event: "presence_update_failed", err }, "Failed to update Discord presence");
 	}
@@ -74,16 +77,22 @@ async function refreshPresence(): Promise<void> {
 
 export function attachPresenceClient(discordClient: Client): void {
 	client = discordClient;
-	void refreshPresence();
+	refreshPresence();
 	log.info({ event: "presence_attached", version: pkg.version }, "Discord presence attached");
 }
 
+export function showNextPresence(): void {
+	turn++;
+	refreshPresence();
+}
+
+/** Updates the numbers of the line on display, without moving to the next one. */
 export function schedulePresenceRefresh(): void {
 	if (!client?.user) return;
 	if (refreshTimer) return;
 
 	refreshTimer = setTimeout(() => {
 		refreshTimer = null;
-		void refreshPresence();
+		refreshPresence();
 	}, PRESENCE_REFRESH_DEBOUNCE_MS);
 }

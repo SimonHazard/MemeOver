@@ -345,6 +345,35 @@ describe("SQLite persistence", () => {
 		expect(open(dir).getRegisteredCount()).toBe(0);
 	});
 
+	test("the meme total survives a restart and the removal of a server", () => {
+		const dir = dataDir();
+		const first = open(dir);
+		expect(first.getMemeCount()).toBe(0);
+		first.register("guild-1", null);
+		first.recordMeme();
+		first.recordMeme();
+		first.unregister("guild-1");
+		first.close();
+		expect(open(dir).getMemeCount()).toBe(2);
+	});
+
+	test("the meme total is added without locking an older bot out of the database", () => {
+		const dir = dataDir();
+		const first = open(dir);
+		const token = first.register("guild-1", null);
+		first.close();
+		const db = new Database(join(dir, "memeover.db"));
+		// Bots up to 1.8 refuse to open anything above version 2.
+		expect(db.query("PRAGMA user_version").get()).toEqual({ user_version: 2 });
+		db.run("DROP TABLE totals");
+		db.close();
+
+		const upgraded = open(dir);
+		expect(upgraded.verifyToken("guild-1", token)).toBe(true);
+		upgraded.recordMeme();
+		expect(upgraded.getMemeCount()).toBe(1);
+	});
+
 	test("unreadable guilds.json stops startup instead of starting empty", () => {
 		const dir = dataDir();
 		writeFileSync(join(dir, "guilds.json"), "{ truncated");
