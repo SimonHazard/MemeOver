@@ -32,12 +32,16 @@ or a native session.
 The production mode compiles the same components with the app Vite config into an ignored `app/dist-browser/` directory and serves them with Vite preview. Normal app builds do not include these fixtures.
 
 The suite starts its own Vite server and runs on Chrome and WebKit. The port is derived from the
-checkout path, so suites in several worktrees run at the same time without a custom config.
+checkout path, so a temporary config must spread [playwright.config.ts](../../playwright.config.ts).
 Google Chrome must be installed for the `chrome` project.
 
-Locally, Chrome uses 40% of the cores and WebKit always uses one worker. Do not work around that limit
-or run WebKit from two worktrees at once: on macOS, parallel WebKit workers crashed WindowServer, which
-closes the user session and every app in it.
+Locally, [machine-slots.ts](machine-slots.ts) makes the runs of all checkouts share the machine:
+
+- They share 40% of the cores. A run that does not fit waits for its turn, and a wider `--workers` is
+  refused. `BROWSER_SLOTS` changes the budget.
+- Only one run at a time uses WebKit, with one worker. Do not work around that limit: on macOS,
+  parallel WebKit workers crashed WindowServer, which closes the user session and every app in it.
+  Name `--project=chrome` when WebKit is not needed, so the run does not wait for another one.
 
 While iterating, run what the change affects. Before handing off, run the full suite once with
 `BROWSER_PRODUCTION=1`, as CI does: on the dev server, four `discord-login.spec.ts` tests that count
@@ -46,11 +50,15 @@ requests fail even without any change.
 ```sh
 bun run test:browser notifications.spec --project=chrome  # one file, one engine
 bun run test:browser --last-failed                        # only what failed in the previous run
-bun run test:browser --workers=2                          # when other suites already use the machine
+bun run test:browser --workers=2                          # let two checkouts run side by side
 ```
 
 CI splits each engine into four shards of two workers, so tests of one file may run at the same time
-on different machines. Keep each test independent.
+on different machines. Keep each test independent. To replay a CI shard:
+
+```sh
+CI=1 BROWSER_PRODUCTION=1 bun run test:browser --project=webkit --shard=2/4 --workers=1
+```
 
 Coverage includes every overlay slider, keyboard and pointer input, bounds,
 save/reload, switches, selection menus, text and media toggles, color controls,
