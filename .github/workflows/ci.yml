@@ -263,7 +263,8 @@ jobs:
 
   bot-image:
     needs: [changes, status]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.docker == 'true'
+    # Without !cancelled(), a skipped app or rust build upstream of status skips this job too.
+    if: ${{ !cancelled() && needs.status.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.docker == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     # Main runs are parallel: publish one image at a time so `latest` is not written concurrently.
