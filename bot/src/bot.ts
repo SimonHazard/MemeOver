@@ -83,7 +83,16 @@ discordClient.on(Events.ClientReady, (c) => {
 
 // discord.js emits GuildUnavailable for outages and GuildDelete for actual removal.
 discordClient.on(Events.GuildDelete, (guild) => {
-	unregisterRemovedGuild(guild.id);
+	try {
+		unregisterRemovedGuild(guild.id);
+	} catch (err) {
+		// An error escaping a listener exits the process. A server whose removal the disk refused
+		// stays registered: the cleanup deletes it once no overlay has been connected for 48 hours.
+		log.error(
+			{ event: "guild_unregister_failed", err, ...discordRefLogFields({ guildId: guild.id }) },
+			"Could not unregister a removed guild",
+		);
+	}
 });
 
 // New messages — include text caption
