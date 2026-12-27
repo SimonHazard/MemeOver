@@ -51,6 +51,7 @@ describe("applying live controls to a loaded page", () => {
 			queue: [item("a", "1"), item("b", "2"), item("c", "secret", true)],
 			skipVersion: 0,
 			isDisplaying: true,
+			currentPlayback: null,
 			currentAuthorId: null,
 			settings: DEFAULT_SETTINGS,
 		});
@@ -95,6 +96,41 @@ describe("applying live controls to a loaded page", () => {
 		apply(batch("sc"), batch("sccs"));
 		expect(queued()).toEqual([]);
 		expect(state().skipVersion).toBe(2);
+	});
+
+	/** The player keeps a skipped item as the current one until its exit animation ends. */
+	const showing = (queueId: string) =>
+		useAppStore.setState({ currentPlayback: { queueId, type: "TEXT", authorName: "Author" } });
+
+	test("a skip read while the skipped item is still leaving passes the next one", () => {
+		showing("first");
+		apply(base, batch("s"));
+		expect(queued()).toEqual(["a", "b", "c"]);
+		apply(batch("s"), batch("ss"));
+		expect(queued()).toEqual(["b", "c"]);
+		apply(batch("ss"), batch("ssss"));
+		expect(queued()).toEqual([]);
+		// The item leaving is told only once.
+		expect(state().skipVersion).toBe(1);
+	});
+
+	test("a clear read while the skipped item is still leaving preserves the next one", () => {
+		showing("second");
+		apply(base, batch("s"));
+		apply(batch("s"), batch("sc"));
+		expect(queued()).toEqual(["a"]);
+		apply(batch("sc"), batch("scs"));
+		expect(queued()).toEqual([]);
+	});
+
+	test("once the skipped item has left, a skip passes the one that replaced it", () => {
+		showing("third");
+		apply(base, batch("s"));
+		showing("a");
+		useAppStore.setState({ queue: [item("b", "2")] });
+		apply(batch("s"), batch("ss"));
+		expect(state().skipVersion).toBe(2);
+		expect(queued()).toEqual(["b"]);
 	});
 
 	test("skips with no visible player consume waiting items without skipping a future meme", () => {

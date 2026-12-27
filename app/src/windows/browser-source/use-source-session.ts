@@ -11,12 +11,12 @@ import { applySourceControls } from "./source-controls";
 import {
 	INITIAL_LIVENESS,
 	type LivenessResult,
+	nextCheckDelay,
 	nextLiveness,
 	type SourceStatus,
 } from "./source-liveness";
 import { sourcePreviewStatus } from "./source-preview-status";
 
-const CHECK_INTERVAL_MS = 1000;
 const CHECK_TIMEOUT_MS = 3000;
 
 /** Stop sound before React detaches the elements, even if a player keeps a pending reference. */
@@ -44,6 +44,7 @@ export function useSourceSession(
 		let disposed = false;
 		let liveness = INITIAL_LIVENESS;
 		let controls: SourceControls | null = null;
+		let appliedHeader: string | null = null;
 		let nextCheck: ReturnType<typeof setTimeout> | undefined;
 		let controller: AbortController | undefined;
 
@@ -83,6 +84,7 @@ export function useSourceSession(
 		}
 
 		async function check() {
+			nextCheck = undefined;
 			const result = await request();
 			if (disposed) return;
 			const next = nextLiveness(liveness, result);
@@ -92,9 +94,11 @@ export function useSourceSession(
 			}
 			if (next.state.status === "stopped" && liveness.status !== "stopped") silencePlayers();
 			// Before the stage mounts on the first check, so nothing muted gets through.
-			if (next.state.status === "active") {
+			const header = result.controls ?? null;
+			if (next.state.status === "active" && header !== appliedHeader) {
+				appliedHeader = header;
 				const previous = controls;
-				controls = applySourceControls(previous, result.controls ?? null);
+				controls = applySourceControls(previous, header);
 				if (
 					controls?.profile &&
 					JSON.stringify(controls.profile) !== JSON.stringify(previous?.profile)
@@ -103,12 +107,21 @@ export function useSourceSession(
 			}
 			liveness = next.state;
 			setStatus(liveness.status);
-			nextCheck = setTimeout(() => void check(), CHECK_INTERVAL_MS);
+			const playing = useAppStore.getState().isDisplaying;
+			nextCheck = setTimeout(() => void check(), nextCheckDelay(liveness, playing));
 		}
 
 		void check();
+		const unsubscribe = useAppStore.subscribe((state, previous) => {
+			// A new meme cuts a resting page's wait short, unless a check is already under way.
+			if (!state.isDisplaying || previous.isDisplaying) return;
+			if (nextCheck === undefined || liveness.failures > 0) return;
+			clearTimeout(nextCheck);
+			void check();
+		});
 		return () => {
 			disposed = true;
+			unsubscribe();
 			clearTimeout(nextCheck);
 			controller?.abort();
 		};

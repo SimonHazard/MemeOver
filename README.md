@@ -166,7 +166,8 @@ le mixeur.
   du serveur, collez le nouveau code dans le Tableau de bord, puis copiez le nouveau lien.
 - Avec **Réglages actuels**, la source suit les changements d’affichage automatiquement. Si vous avez déjà une source, remplacez son lien une fois pour activer ce suivi. Les profils enregistrés et les réglages par défaut gardent leur apparence. Après un changement de connexion, remplacez le lien.
 - Passer un meme, vider la file, masquer un auteur et le choix sur les memes anonymes agissent
-  aussi sur une source déjà chargée en une ou deux secondes, tant que MemeOver est lancé.
+  aussi sur une source déjà chargée, presque aussitôt quand un meme est affiché, tant que
+  MemeOver est lancé.
   La pause et le retrait d’un élément de la file agissent uniquement sur le bureau. La connexion de la source ne confirme pas la lecture.
   « Passer » reste disponible lorsqu'une source est chargée, même si l'overlay du bureau est
   fermé ou vide. Les passages successifs et les vidages de file gardent leur ordre ; si une
