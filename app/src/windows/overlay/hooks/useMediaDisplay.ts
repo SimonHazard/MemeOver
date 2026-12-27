@@ -8,6 +8,7 @@ import {
 	displayTimerMs,
 	EXIT_RECOVERY_MS,
 	isSkipRequest,
+	itemToPreload,
 	safetyDelayMs,
 	shouldArmDisplayTimer,
 	shouldDequeue,
@@ -16,10 +17,22 @@ import {
 
 const EARLY_START_POLL_MS = 250;
 
+/**
+ * The players on screen. One still loading for its turn never plays, and `pause()` would stop the
+ * `autoplay` attribute it gets later from starting it.
+ */
+const playersOnScreen = () =>
+	document.querySelectorAll<HTMLMediaElement>(":is(video, audio):not([data-preload] *)");
+
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 interface UseMediaDisplayReturn {
 	current: DisplayQueueItem | null;
+	/** The next item, to load out of sight. */
+	preload: DisplayQueueItem | null;
+	/** Call when the current item no longer needs the connection. */
+	onLoaded: () => void;
+	onPreloadError: (queueId: string) => void;
 	isVisible: boolean;
 	/** Call when the exit animation has fully completed */
 	onExitComplete: () => void;
@@ -47,6 +60,13 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 
 	const [current, setCurrent] = useState<DisplayQueueItem | null>(null);
 	const [isVisible, setIsVisible] = useState(false);
+	const [loadedId, setLoadedId] = useState<string | null>(null);
+	const [failedId, setFailedId] = useState<string | null>(null);
+	const preloadingIdRef = useRef<string | null>(null);
+	const preload = canDisplay
+		? itemToPreload(queue, { current, loadedId, preloadingId: preloadingIdRef.current, failedId })
+		: null;
+	preloadingIdRef.current = preload?.queueId ?? null;
 
 	// Primary display timer
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -122,6 +142,7 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 	);
 	// DOM handlers pass an event argument, which must not become the timer reason.
 	const startTimer = useCallback(() => armTimer("started"), [armTimer]);
+	const onLoaded = useCallback(() => setLoadedId(currentRef.current?.queueId ?? null), []);
 
 	// `autoplay` waits until the whole file is expected to play through. On a slow connection, a heavy
 	// video would stay a still image until it leaves, with seconds of it already downloaded.
@@ -153,9 +174,7 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 
 	useEffect(() => {
 		if (!canDisplay) {
-			document.querySelectorAll("video, audio").forEach((el) => {
-				(el as HTMLMediaElement).pause();
-			});
+			for (const player of playersOnScreen()) player.pause();
 			setCurrent(null);
 			hide();
 		}
@@ -164,9 +183,7 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 	// Pause/resume active video/audio elements and suspend/restore the display timer.
 	useEffect(() => {
 		if (localPaused) {
-			document.querySelectorAll("video, audio").forEach((el) => {
-				(el as HTMLMediaElement).pause();
-			});
+			for (const player of playersOnScreen()) player.pause();
 			if (timerRef.current !== null && timerDeadlineRef.current !== null) {
 				clearTimeout(timerRef.current);
 				timerRef.current = null;
@@ -176,9 +193,7 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 			return;
 		}
 		if (!canDisplay) return;
-		document.querySelectorAll("video, audio").forEach((el) => {
-			void (el as HTMLMediaElement).play().catch(() => {});
-		});
+		for (const player of playersOnScreen()) void player.play().catch(() => {});
 		if (pausedRemainingMsRef.current !== null && currentRef.current !== null) {
 			const remaining = pausedRemainingMsRef.current;
 			pausedRemainingMsRef.current = null;
@@ -260,6 +275,9 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 
 	return {
 		current,
+		preload,
+		onLoaded,
+		onPreloadError: setFailedId,
 		isVisible,
 		onExitComplete,
 		onVideoEnd,

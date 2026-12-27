@@ -1,4 +1,11 @@
-import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+	type CSSProperties,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 import type { MediaQueueItem } from "@/shared/types";
 import { copiesPaused, imageUrl, loadCopy } from "../media/image-url";
 
@@ -15,6 +22,8 @@ interface OverlayImageProps {
 	boxVmin: number;
 	/** `maxWidth` and `maxHeight` shrink the image. A smaller one keeps its natural size. */
 	style: CSSProperties;
+	/** The element drawn, once its file is chosen. Must be a stable function. */
+	onElement: (image: HTMLImageElement) => void;
 	/** The size is known, maybe long before the picture. Must be a stable function. */
 	onSized: () => void;
 	onLoad: () => void;
@@ -29,6 +38,7 @@ export function OverlayImage({
 	item,
 	boxVmin,
 	style,
+	onElement,
 	onSized,
 	onLoad,
 	onError,
@@ -61,7 +71,14 @@ export function OverlayImage({
 
 	// A copy has another natural size, so the box of the original is rebuilt from its dimensions.
 	const [boxed, setBoxed] = useState(!src);
-	const image = useRef<HTMLImageElement>(null);
+	const image = useRef<HTMLImageElement | null>(null);
+	const watch = useCallback(
+		(element: HTMLImageElement | null) => {
+			image.current = element;
+			if (element) onElement(element);
+		},
+		[onElement],
+	);
 	// That box is known at once. The short wait lets the author enter along with a quick picture.
 	useEffect(() => {
 		const poll = setInterval(() => {
@@ -82,7 +99,7 @@ export function OverlayImage({
 	if (!src) return <div style={box} />;
 	return (
 		<img
-			ref={image}
+			ref={watch}
 			src={src}
 			alt=""
 			onLoad={() => {

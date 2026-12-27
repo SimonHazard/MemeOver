@@ -110,6 +110,12 @@ sees of a connection too slow for it. It checks when the overlay starts it anywa
 display time runs, nor when the video can still be seen whole. Chrome only, since Apple's player
 waits by itself.
 
+`overlay-preload.spec.ts` serves media from a local HTTP server to check what the overlay downloads and
+when: the next item loads out of sight once the current one has, stays silent and at its start, and appears
+from the same element without a second download. Items that leave the screen or the queue stop
+downloading. A preload that fails, stops halfway or gets no answer is tried again on its turn, and a waiting player whose
+sound is switched loads again right away.
+
 `overlay-parity.spec.ts` opens the real `overlay.html` and `browser-source.html`, sends both the same
 message with the same display settings, and compares their stylesheets, boxes and every computed
 property. At different viewport sizes, it checks that every box and font size keeps the desktop's

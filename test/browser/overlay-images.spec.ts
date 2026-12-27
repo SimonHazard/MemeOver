@@ -151,7 +151,7 @@ async function openSource(page: Page, settings: object, referenceSize: number) {
 	return send;
 }
 
-const image = (page: Page) => page.locator(".overlay-media img");
+const image = (page: Page) => page.locator(".overlay-media img:not([data-preload] *)");
 
 /** Which file is drawn, from the color of its pixels. */
 async function drawnColor(page: Page) {
@@ -469,6 +469,101 @@ test("a player that grows gets a sharper copy without going blank, one that shri
 	await page.waitForTimeout(500);
 	expect(requests.copies).toEqual(["480x270", "720x405", "1080x608"]);
 	expect(requests.originals).toBe(0);
+});
+
+for (const { file, copy, drawn, originals } of [
+	{ file: "copy", copy: answerCopy, drawn: "copy", originals: 0 },
+	{
+		file: "original, its copy being refused",
+		copy: (route: Route) => route.fulfill({ status: 404 }),
+		drawn: "original",
+		originals: 1,
+	},
+]) {
+	test(`the next heavy image loads its ${file}, out of sight`, async ({ page }) => {
+		const requests = await serveDiscord(page, large, { copy });
+		const send = await openDesktop(page);
+		await send(message({}, { type: "TEXT", message_id: "0", text: "On screen" }));
+		await send(message(large));
+		const waiting = page.locator("[data-preload] .overlay-media img");
+		await expect
+			.poll(() => waiting.getAttribute("src"))
+			.toContain(drawn === "copy" ? "=webp" : original);
+		await expect
+			.poll(() => waiting.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0))
+			.toBe(true);
+		await waiting.evaluate((element) => Object.assign(element, { preloaded: true }));
+		await expect(page.getByText("On screen").last()).toBeVisible();
+		await page.waitForTimeout(300);
+		const loaded = { copies: ["480x270"], originals, headers: 1 };
+		expect(requests).toEqual(loaded);
+
+		await send({ type: "SKIP_CURRENT", guild_id: guildId, timestamp: 1 });
+		await expect(page.getByText("Example caption")).toBeVisible();
+		await expect.poll(() => drawnColor(page)).toBe(drawn);
+		expect(await image(page).evaluate((element) => "preloaded" in element)).toBe(true);
+		expect(requests).toEqual(loaded);
+	});
+}
+
+for (const { reason, before, extra, answer } of [
+	{ reason: "replaces its copy", before: "nothing", extra: [animation], answer: answerCopy },
+	{
+		reason: "loads because its copy is refused",
+		before: "nothing",
+		extra: [],
+		answer: (route: Route) => route.fulfill({ status: 404 }),
+	},
+]) {
+	test(`the next media waits for an original that ${reason}`, async ({ page }) => {
+		const requests = await serveDiscord(page, large, {
+			extra,
+			copy: async (route, body) => {
+				await expect.poll(() => requests.headers).toBe(1);
+				await page.waitForTimeout(200);
+				await answer(route, body);
+			},
+		});
+		let finish = () => {};
+		const slow = new Promise<void>((resolve) => {
+			finish = resolve;
+		});
+		await page.route(original, async (route) => {
+			if (!route.request().headers().range) await slow;
+			await route.fallback();
+		});
+		const send = await openDesktop(page);
+		await send(message(large));
+		await send(message({}, { message_id: "2", media_url: original.replace("meme", "next") }));
+		await page.waitForTimeout(1_000);
+		expect(await drawnColor(page)).toBe(before);
+		await expect(page.locator("[data-preload]")).toHaveCount(0);
+		finish();
+		await expect(image(page)).toHaveAttribute("src", original);
+		await expect(page.locator("[data-preload]")).toHaveCount(1);
+	});
+}
+
+test("skipping an original that replaces a refused copy stops its download", async ({
+	page,
+	browserName,
+}) => {
+	test.skip(browserName === "webkit", "WebKit offers no way to stop an image it has started.");
+	await serveDiscord(page, large, { copy: (route) => route.fulfill({ status: 404 }) });
+	const stopped: string[] = [];
+	page.on("requestfailed", (request) => stopped.push(request.url()));
+	let asked = false;
+	await page.route(original, async (route) => {
+		if (route.request().headers().range) return route.fallback();
+		asked = true;
+	});
+	const send = await openDesktop(page);
+	await send(message(large));
+	await expect.poll(() => asked).toBe(true);
+	await page.waitForTimeout(300);
+	await send({ type: "SKIP_CURRENT", guild_id: guildId, timestamp: 1 });
+	await expect(image(page)).toHaveCount(0);
+	await expect.poll(() => stopped).toContain(original);
 });
 
 test("history thumbnails load copies, and originals when Discord refuses", async ({ page }) => {
