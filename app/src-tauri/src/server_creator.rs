@@ -16,6 +16,9 @@ use tauri::{AppHandle, Manager};
 const REPO_URL: &str = "https://github.com/SimonHazard/MemeOver";
 // Keep aligned with package.json's packageManager and Dockerfile.bot.
 const MIN_BUN_VERSION: &str = "1.4.5";
+/// Host of the form's default public address. Keep aligned with server-creator.ts.
+const PUBLIC_HOST_PLACEHOLDER: &str = "YOUR_PUBLIC_IP";
+const DEFAULT_WS_PORT: u16 = 3001;
 const LOG_LIMIT: usize = 500;
 const TOOL_PROBE_TTL: Duration = Duration::from_secs(30);
 const INSTALL_METADATA_FILE: &str = ".memeover-server-creator.json";
@@ -98,6 +101,17 @@ pub struct ServerCreatorStatus {
     healthy: bool,
     health_url: String,
     local_ws_url: String,
+    saved_config: Option<SavedServerConfig>,
+}
+
+/// What the installed bot's `.env` says, so the form shows it after an app restart.
+/// The token is left out on purpose: no window needs it.
+#[derive(Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedServerConfig {
+    discord_client_id: Option<String>,
+    ws_port: Option<u16>,
+    public_ws_url: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -461,39 +475,102 @@ fn validate_install_request(req: &ServerInstallRequest) -> Result<(), String> {
     {
         return Err("Discord Client ID must be a Discord snowflake".to_string());
     }
+    if !is_public_url_configured(&req.public_ws_url) {
+        return Err("Enter the public WebSocket URL your friends will use".to_string());
+    }
     validate_runtime_request(req)
 }
 
+fn env_value(content: &str, key: &str) -> Option<String> {
+    content
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .rfind(|(name, _)| name.trim() == key)
+        .map(|(_, value)| value.trim().trim_matches(['"', '\'']).to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn saved_config(root: &Path) -> Option<SavedServerConfig> {
+    let content = fs::read_to_string(env_path(root)).ok()?;
+    Some(SavedServerConfig {
+        discord_client_id: env_value(&content, "DISCORD_CLIENT_ID"),
+        ws_port: env_value(&content, "WS_PORT").and_then(|port| port.parse().ok()),
+        public_ws_url: env_value(&content, "PUBLIC_WS_URL"),
+    })
+}
+
+/// A repair keeps every value the form leaves out: after an app restart the token only lives
+/// in the written `.env`, and the placeholder address was never a choice.
+fn complete_repair(root: &Path, req: &mut ServerInstallRequest) -> Result<(), String> {
+    if !req.repair || !env_path(root).exists() {
+        return Ok(());
+    }
+    let content = fs::read_to_string(env_path(root)).map_err(|e| e.to_string())?;
+    let keep = |field: &mut String, key: &str| {
+        if let Some(saved) = env_value(&content, key) {
+            *field = saved;
+        }
+    };
+    if req.discord_token.trim().is_empty() {
+        keep(&mut req.discord_token, "DISCORD_TOKEN");
+    }
+    if req.discord_client_id.trim().is_empty() {
+        keep(&mut req.discord_client_id, "DISCORD_CLIENT_ID");
+    }
+    if !is_public_url_configured(&req.public_ws_url) {
+        keep(&mut req.public_ws_url, "PUBLIC_WS_URL");
+    }
+    Ok(())
+}
+
+fn is_public_url_configured(url: &str) -> bool {
+    !url.trim().is_empty() && !url.contains(PUBLIC_HOST_PLACEHOLDER)
+}
+
+/// Replaces the four values of the form and keeps the other lines of an existing file.
 fn write_env(root: &Path, req: &ServerInstallRequest) -> Result<(), String> {
-    let bot = bot_dir(root);
-    fs::create_dir_all(&bot).map_err(|e| e.to_string())?;
-    let content = format!(
-        "DISCORD_TOKEN={}\nDISCORD_CLIENT_ID={}\nWS_PORT={}\nPUBLIC_WS_URL={}\n",
-        req.discord_token.trim(),
-        req.discord_client_id.trim(),
-        req.ws_port,
-        req.public_ws_url.trim()
-    );
-    fs::write(env_path(root), content).map_err(|e| e.to_string())
+    fs::create_dir_all(bot_dir(root)).map_err(|e| e.to_string())?;
+    let values = [
+        ("DISCORD_TOKEN", req.discord_token.trim().to_string()),
+        (
+            "DISCORD_CLIENT_ID",
+            req.discord_client_id.trim().to_string(),
+        ),
+        ("WS_PORT", req.ws_port.to_string()),
+        ("PUBLIC_WS_URL", req.public_ws_url.trim().to_string()),
+    ];
+    let path = env_path(root);
+    let existing = if path.exists() {
+        fs::read_to_string(&path).map_err(|e| e.to_string())?
+    } else {
+        String::new()
+    };
+    let mut lines: Vec<String> = existing.lines().map(String::from).collect();
+    for (key, value) in values {
+        let line = format!("{key}={value}");
+        let current = lines.iter_mut().rfind(|line| {
+            line.split_once('=')
+                .is_some_and(|(name, _)| name.trim() == key)
+        });
+        match current {
+            Some(current) => *current = line,
+            None => lines.push(line),
+        }
+    }
+    let content = lines.join("\n") + "\n";
+    fs::write(path, content).map_err(|e| e.to_string())
 }
 
 fn install_sync(
     app: &AppHandle,
     state: &ServerCreatorState,
-    req: ServerInstallRequest,
+    mut req: ServerInstallRequest,
 ) -> Result<ServerInstallResult, String> {
     invalidate_tool_probe(state)?;
     let root = normalize_install_dir(app, Some(req.install_dir.clone()))?;
 
-    // Repair must work after an app restart, when the token only lives in
-    // the already-written .env: keep it instead of demanding it again.
-    let keep_existing_env =
-        req.repair && env_path(&root).exists() && req.discord_token.trim().is_empty();
-    if keep_existing_env {
-        validate_runtime_request(&req)?;
-    } else {
-        validate_install_request(&req)?;
-    }
+    complete_repair(&root, &mut req)?;
+    validate_install_request(&req)?;
 
     let source = source_dir(&root);
     let bot = bot_dir(&root);
@@ -528,12 +605,8 @@ fn install_sync(
         push_log(state, "MemeOver source already installed");
     }
 
-    if keep_existing_env {
-        push_log(state, "Keeping existing server configuration");
-    } else {
-        write_env(&root, &req)?;
-        push_log(state, "Server configuration saved");
-    }
+    write_env(&root, &req)?;
+    push_log(state, "Server configuration saved");
 
     // Only the bot workspace (and the shared package it links) is needed;
     // skip the app's heavy frontend dependencies.
@@ -583,7 +656,10 @@ fn status_sync(
 ) -> Result<ServerCreatorStatus, String> {
     let default_root = app_default_install_dir(app)?;
     let root = normalize_install_dir(app, install_dir)?;
-    let ws_port = port.unwrap_or(3001);
+    let saved_config = saved_config(&root);
+    let ws_port = port
+        .or_else(|| saved_config.as_ref()?.ws_port)
+        .unwrap_or(DEFAULT_WS_PORT);
     let running = prune_child(state)?;
     let tools = detect_tools(state)?;
 
@@ -604,6 +680,7 @@ fn status_sync(
         healthy: health_check(ws_port),
         health_url: format!("http://localhost:{ws_port}/health"),
         local_ws_url: format!("ws://localhost:{ws_port}/ws"),
+        saved_config,
     })
 }
 
@@ -1167,6 +1244,88 @@ mod tests {
         );
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    fn write_saved_env(root: &Path, content: &str) {
+        fs::create_dir_all(bot_dir(root)).unwrap();
+        fs::write(env_path(root), content).unwrap();
+    }
+
+    const SAVED_ENV: &str = "# mine\nDISCORD_TOKEN=saved-token\nLOGTAIL_TOKEN=kept\nDISCORD_CLIENT_ID=123456789012345678\nWS_PORT=4000\nPUBLIC_WS_URL=ws://203.0.113.7:4000/ws\n";
+
+    #[test]
+    fn repair_without_a_token_applies_the_form_and_keeps_the_rest() {
+        let root = unique_temp_root("repair-blank-token");
+        write_saved_env(&root, SAVED_ENV);
+        let mut req = ServerInstallRequest {
+            discord_token: " ".into(),
+            discord_client_id: String::new(),
+            ws_port: 4100,
+            public_ws_url: "wss://new.example/ws".into(),
+            repair: true,
+            ..request()
+        };
+
+        complete_repair(&root, &mut req).unwrap();
+        validate_install_request(&req).unwrap();
+        write_env(&root, &req).unwrap();
+
+        assert_eq!(
+            fs::read_to_string(env_path(&root)).unwrap(),
+            "# mine\nDISCORD_TOKEN=saved-token\nLOGTAIL_TOKEN=kept\nDISCORD_CLIENT_ID=123456789012345678\nWS_PORT=4100\nPUBLIC_WS_URL=wss://new.example/ws\n"
+        );
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn repair_with_a_new_token_never_writes_the_placeholder_address() {
+        let root = unique_temp_root("repair-placeholder");
+        write_saved_env(&root, SAVED_ENV);
+        let mut req = ServerInstallRequest {
+            discord_token: "new-token".into(),
+            ws_port: 4000,
+            public_ws_url: "ws://YOUR_PUBLIC_IP:3001/ws".into(),
+            repair: true,
+            ..request()
+        };
+        assert!(validate_install_request(&req).is_err());
+
+        complete_repair(&root, &mut req).unwrap();
+        validate_install_request(&req).unwrap();
+        assert_eq!(req.public_ws_url, "ws://203.0.113.7:4000/ws");
+        assert_eq!(req.discord_token, "new-token");
+
+        // A first installation keeps nothing from a file already there.
+        let mut install = ServerInstallRequest {
+            discord_token: String::new(),
+            ..request()
+        };
+        complete_repair(&root, &mut install).unwrap();
+        assert!(install.discord_token.is_empty());
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn status_shares_the_saved_configuration_without_the_token() {
+        let root = unique_temp_root("saved-config");
+        assert_eq!(saved_config(&root), None);
+        write_saved_env(&root, SAVED_ENV);
+        let json = serde_json::to_string(&saved_config(&root)).unwrap();
+        assert_eq!(
+            json,
+            r#"{"discordClientId":"123456789012345678","wsPort":4000,"publicWsUrl":"ws://203.0.113.7:4000/ws"}"#
+        );
+        write_saved_env(
+            &root,
+            "WS_PORT=oops\nPUBLIC_WS_URL=\"wss://quoted.example/ws\"\n",
+        );
+        let config = saved_config(&root).unwrap();
+        assert_eq!(config.ws_port, None);
+        assert_eq!(
+            config.public_ws_url.as_deref(),
+            Some("wss://quoted.example/ws")
+        );
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

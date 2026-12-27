@@ -20,6 +20,12 @@ export interface ServerCreatorStatus {
 	healthy: boolean;
 	healthUrl: string;
 	localWsUrl: string;
+	/** Read from the installed bot's `.env`; the token stays on the native side. */
+	savedConfig: {
+		discordClientId: string | null;
+		wsPort: number | null;
+		publicWsUrl: string | null;
+	} | null;
 }
 
 export interface ServerInstallRequest {
@@ -37,6 +43,7 @@ export interface ServerInstallResult {
 	publicWsUrl: string;
 }
 
+// Keep aligned with server_creator.rs.
 const PUBLIC_HOST_PLACEHOLDER = "YOUR_PUBLIC_IP";
 
 export function createPublicWsUrl(ipOrHost: string, port: number): string {

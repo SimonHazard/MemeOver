@@ -306,7 +306,12 @@ mockIPC(
 				healthy: serverRunning,
 				healthUrl: "http://127.0.0.1:3001/health",
 				localWsUrl: "ws://127.0.0.1:3001/ws",
+				savedConfig: JSON.parse(localStorage.getItem("test-server-saved-config") ?? "null"),
 			};
+		if (cmd === "server_creator_install") {
+			localStorage.setItem("test-server-install", JSON.stringify(args.request));
+			return { installDir: "/test/server", localWsUrl: "", publicWsUrl: "" };
+		}
 		if (cmd === "plugin:app|version") {
 			localStorage.setItem("test-app-version-requested", "1");
 			return installedVersion;

@@ -41,9 +41,10 @@ function mutationError(error: unknown): string {
 interface ServerFormFields {
 	installDir: string;
 	discordToken: string;
-	discordClientId: string;
-	port: string;
-	publicWsUrl: string;
+	/** These three are null until edited: the installed server's own values show instead. */
+	discordClientId: string | null;
+	port: string | null;
+	publicWsUrl: string | null;
 	setupCode: string;
 	guildId: string;
 	guildToken: string;
@@ -60,9 +61,9 @@ const useServerFormStore = create<
 >((set) => ({
 	installDir: "",
 	discordToken: "",
-	discordClientId: "",
-	port: String(SERVER_CREATOR_DEFAULT_PORT),
-	publicWsUrl: createPublicWsUrl("YOUR_PUBLIC_IP", SERVER_CREATOR_DEFAULT_PORT),
+	discordClientId: null,
+	port: null,
+	publicWsUrl: null,
 	setupCode: "",
 	guildId: "",
 	guildToken: "",
@@ -76,30 +77,30 @@ export function useServerPage() {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const startPending = useIsMutating(START_SERVER) > 0;
-	const {
-		installDir,
-		discordToken,
-		discordClientId,
-		port,
-		publicWsUrl,
-		setupCode,
-		guildId,
-		guildToken,
-		administratorInvite,
-		setField,
-	} = useServerFormStore();
+	const form = useServerFormStore();
+	const { installDir, discordToken, setupCode, guildId, guildToken, administratorInvite } = form;
+	const { setField } = form;
 	const setInstallDir = (value: string) => setField("installDir", value);
 	const setPublicWsUrl = (value: string) => setField("publicWsUrl", value);
 
-	const wsPort = Number.parseInt(port, 10) || SERVER_CREATOR_DEFAULT_PORT;
 	const statusKeyInstallDir = installDir.trim() || undefined;
+	// Without an edited port, the native side checks the one the installed server uses.
+	const editedPort = Number.parseInt(form.port ?? "", 10) || undefined;
 
 	const { data: status, isLoading: statusLoading } = useQuery({
-		queryKey: ["serverCreatorStatus", statusKeyInstallDir, wsPort],
-		queryFn: () => serverCreatorStatus(statusKeyInstallDir, wsPort),
+		queryKey: ["serverCreatorStatus", statusKeyInstallDir, editedPort],
+		queryFn: () => serverCreatorStatus(statusKeyInstallDir, editedPort),
 		refetchInterval: 2_000,
 		placeholderData: keepPreviousData,
 	});
+	const saved = status?.savedConfig;
+	const discordClientId = form.discordClientId ?? saved?.discordClientId ?? "";
+	const port = form.port ?? String(saved?.wsPort ?? SERVER_CREATOR_DEFAULT_PORT);
+	const wsPort = Number.parseInt(port, 10) || SERVER_CREATOR_DEFAULT_PORT;
+	const publicWsUrl =
+		form.publicWsUrl ??
+		saved?.publicWsUrl ??
+		createPublicWsUrl("YOUR_PUBLIC_IP", SERVER_CREATOR_DEFAULT_PORT);
 
 	const { data: logs = [], isLoading: logsLoading } = useQuery({
 		queryKey: ["serverCreatorLogs"],
