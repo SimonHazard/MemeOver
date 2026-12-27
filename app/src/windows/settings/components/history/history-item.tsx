@@ -22,6 +22,7 @@ import { imageUrl } from "@/windows/overlay/media/image-url";
 import memoGhost from "../../assets/memo-demo-ghost.svg";
 import memoSound from "../../assets/memo-demo-sound.svg";
 import { OverflowName } from "../overflow-name";
+import { RestingImage } from "./resting-image";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -79,8 +80,9 @@ export function HistoryItemImage({ item, boxPx }: { item: HistoryItem; boxPx: nu
 		(candidate) => !failedUrls.includes(candidate),
 	);
 	if (["image", "gif", "sticker"].includes(item.media_type) && url) {
+		const Picture = item.media_type === "image" ? "img" : RestingImage;
 		return (
-			<img
+			<Picture
 				src={url}
 				alt=""
 				loading="lazy"
