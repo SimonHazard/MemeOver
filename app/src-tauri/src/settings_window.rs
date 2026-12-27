@@ -78,7 +78,7 @@ pub fn setup(app: &tauri::App) {
         "update-staged",
         "browser-source-status-changed",
         "whats-new-dismissed",
-        "settings-recovered",
+        "files-recovered",
     ] {
         let handle = app.handle().clone();
         app.listen_any(name, move |event| {

@@ -31,7 +31,7 @@ mock.module("@tauri-apps/api/core", () => ({
 			"update-staged": staged,
 			"update-available": false,
 			"browser-source-status-changed": { port: 5000, error: null },
-			"settings-recovered": "backup",
+			"files-recovered": { settings: "backup" },
 		};
 	},
 }));
@@ -52,7 +52,7 @@ test("reopening restores status silently, preserves concurrent changes and resum
 		stagedUpdate: staged,
 		updateAvailable: true,
 		browserSourceRunningPort: 5000,
-		settingsRecovered: "backup",
+		filesRecovered: { settings: "backup" },
 	});
 	expect(notify).not.toHaveBeenCalled();
 	events.get("ws-status-changed")?.({ payload: "connected" });

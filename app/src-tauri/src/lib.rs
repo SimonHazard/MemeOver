@@ -7,8 +7,8 @@ mod browser_source;
 mod discord_login;
 mod overlay_window;
 mod server_creator;
-mod settings_backup;
 mod settings_window;
+mod store_backup;
 mod tray;
 
 const AUTOSTART_ARG: &str = "--autostart";
@@ -122,7 +122,7 @@ pub fn run() {
             }
 
             settings_window::setup(app);
-            settings_backup::setup(app);
+            store_backup::setup(app);
             overlay_window::setup(app)?;
 
             #[cfg(target_os = "macos")]

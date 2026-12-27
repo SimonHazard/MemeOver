@@ -489,11 +489,28 @@
 		"undo": "Undo",
 		"profileUndo": "Undo"
 	},
-	"settingsRecovered": {
-		"backupTitle": "Settings restored",
-		"backupDescription": "The settings file was damaged. MemeOver went back to its last copy: check your latest changes.",
-		"defaultsTitle": "Settings reset",
-		"defaultsDescription": "The settings file was damaged and MemeOver had no copy of it. Connect to the bot again and redo your settings."
+	"filesRecovered": {
+		"backupDescription": "The file was damaged. MemeOver went back to its last copy: check your latest changes.",
+		"settings": {
+			"backupTitle": "Settings restored",
+			"defaultsTitle": "Settings reset",
+			"defaultsDescription": "The settings file was damaged and MemeOver had no copy of it. Connect to the bot again and redo your settings."
+		},
+		"profiles": {
+			"backupTitle": "Overlay profiles restored",
+			"defaultsTitle": "Overlay profiles lost",
+			"defaultsDescription": "The profiles file was damaged and MemeOver had no copy of it. Create or import your profiles again."
+		},
+		"history": {
+			"backupTitle": "History restored",
+			"defaultsTitle": "History lost",
+			"defaultsDescription": "The history file was damaged and MemeOver had no copy of it. New memes will appear there again."
+		},
+		"twitch": {
+			"backupTitle": "Twitch connection restored",
+			"defaultsTitle": "Twitch disconnected",
+			"defaultsDescription": "The Twitch file was damaged and MemeOver had no copy of it. Connect your account again in the Stream tab."
+		}
 	},
 	"tray": {
 		"show": "Show settings",

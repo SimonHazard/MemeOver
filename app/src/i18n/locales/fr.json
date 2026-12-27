@@ -489,11 +489,28 @@
 		"undo": "Annuler",
 		"profileUndo": "Annuler"
 	},
-	"settingsRecovered": {
-		"backupTitle": "Réglages restaurés",
-		"backupDescription": "Le fichier de réglages était abîmé. MemeOver a repris sa dernière copie : vérifiez vos derniers changements.",
-		"defaultsTitle": "Réglages remis à zéro",
-		"defaultsDescription": "Le fichier de réglages était abîmé et MemeOver n’en avait pas de copie. Reconnectez-vous au bot et refaites vos réglages."
+	"filesRecovered": {
+		"backupDescription": "Le fichier était abîmé. MemeOver a repris sa dernière copie : vérifiez vos derniers changements.",
+		"settings": {
+			"backupTitle": "Réglages restaurés",
+			"defaultsTitle": "Réglages remis à zéro",
+			"defaultsDescription": "Le fichier de réglages était abîmé et MemeOver n’en avait pas de copie. Reconnectez-vous au bot et refaites vos réglages."
+		},
+		"profiles": {
+			"backupTitle": "Profils d’overlay restaurés",
+			"defaultsTitle": "Profils d’overlay perdus",
+			"defaultsDescription": "Le fichier des profils était abîmé et MemeOver n’en avait pas de copie. Recréez ou réimportez vos profils."
+		},
+		"history": {
+			"backupTitle": "Historique restauré",
+			"defaultsTitle": "Historique perdu",
+			"defaultsDescription": "Le fichier de l’historique était abîmé et MemeOver n’en avait pas de copie. Les prochains memes s’y ajouteront."
+		},
+		"twitch": {
+			"backupTitle": "Connexion Twitch restaurée",
+			"defaultsTitle": "Twitch déconnecté",
+			"defaultsDescription": "Le fichier de Twitch était abîmé et MemeOver n’en avait pas de copie. Reconnectez votre compte dans l’onglet Stream."
+		}
 	},
 	"tray": {
 		"show": "Afficher les paramètres",
