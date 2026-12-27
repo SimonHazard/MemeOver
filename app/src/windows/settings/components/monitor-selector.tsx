@@ -37,8 +37,9 @@ export function MonitorSelector() {
 	};
 
 	const handleSelect = async (index: number) => {
-		// Guard: already on this monitor — avoid a pointless hide/move/show cycle.
-		if (isActive(index)) return;
+		// Already on this monitor: no pointless hide/move/show cycle. When the saved one is unplugged,
+		// choosing the primary one still has to save it.
+		if (isActive(index) && !savedMonitorDisconnected) return;
 		if (pending !== null) return;
 		const monitor = monitors[index];
 		if (!monitor) return;

@@ -18,7 +18,7 @@ import { ENTRANCE_TIMING, STYLE_RANGES, type StyleRange } from "@/shared/overlay
 import type { TextPosition } from "@/shared/types";
 import { Hint, HintLabel, SwitchRow } from "../components/hint";
 import type { OverlaySettingsValues } from "../schema";
-import { movedWith, parts } from "./geometry";
+import { movedWith, moveParts, parts } from "./geometry";
 
 const VISIBILITY = {
 	avatar: "avatarVisible",
@@ -156,13 +156,11 @@ export function Properties({
 							(value, merge) => {
 								const delta = value - style[key];
 								if (!linked || caption) return place({ [key]: value }, merge);
-								const overlayLayout = { ...values.overlayLayout };
-								for (const part of movedWith(overlayLayout, selected, linked))
-									overlayLayout[part] = {
-										...overlayLayout[part],
-										[key]: Math.round((overlayLayout[part][key] + delta) * 10) / 10,
-									};
-								change({ overlayLayout }, merge);
+								const [dx, dy] = key === "dx" ? [delta, 0] : [0, delta];
+								change(
+									{ overlayLayout: moveParts(values.overlayLayout, selected, dx, dy, linked) },
+									merge,
+								);
 							},
 						)}
 					</div>

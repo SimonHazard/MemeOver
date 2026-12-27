@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
 	buildBoxPartStyle,
+	buildCaptionStyle,
 	buildGroupOffset,
-	buildTextPartStyle,
 	buildTextPartWidth,
 	OVERLAY_LIVE_UNITS,
 	type OverlayLayout,
@@ -380,7 +380,7 @@ export function MediaStage({
 					...alongMedia(captionPart.atX, "center"),
 					...outlineStyle(settings.captionOutline, settings.captionOutlineColor),
 					...buildTextPartWidth(captionPart, captionWidth),
-					...buildTextPartStyle(captionPart, units),
+					...buildCaptionStyle(captionPart, units),
 				}}
 			>
 				<InlineText text={item.text ?? ""} />

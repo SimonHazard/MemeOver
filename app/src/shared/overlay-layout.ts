@@ -262,6 +262,16 @@ export function buildTextPartStyle(part: PartStyle, units: OverlayLayoutUnits): 
 	return style;
 }
 
+/**
+ * Same for the caption, which hides the lines past its limit. That would cut a shadow of the
+ * letters at the edge of the box, so this one is drawn around the finished caption.
+ */
+export function buildCaptionStyle(part: PartStyle, units: OverlayLayoutUnits): CSSProperties {
+	const style = buildTextPartStyle({ ...part, shadow: 0 }, units);
+	if (part.shadow > 0) style.filter = `drop-shadow(${dropShadow(part, units)})`;
+	return style;
+}
+
 /** A width or an alignment needs a fixed box: the text otherwise hugs its content. */
 export function buildTextPartWidth(part: PartStyle, width: string): CSSProperties {
 	if (part.width === 100 && part.align === "inherit") return {};

@@ -63,6 +63,10 @@ test("normalizeProfile trims and truncates names to 48 UTF-16 units", () => {
 	expect(normalizeProfile({ ...base, name: `  ${"a".repeat(60)}  ` })?.name).toBe("a".repeat(48));
 	// Emoji count as two UTF-16 code units: 30 emoji (60 units) truncate to 24 (48 units).
 	expect(normalizeProfile({ ...base, name: "🎉".repeat(30) })?.name).toBe("🎉".repeat(24));
+	// A cut in the middle of an emoji drops it instead of leaving half of it.
+	expect(normalizeProfile({ ...base, name: `a${"🎉".repeat(30)}` })?.name).toBe(
+		`a${"🎉".repeat(23)}`,
+	);
 	// Inner whitespace is preserved, only the edges are trimmed.
 	expect(normalizeProfile({ ...base, name: " a  b " })?.name).toBe("a  b");
 });

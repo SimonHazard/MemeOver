@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { emojiUrl, parseInlineEmojis } from "@/shared/helpers";
-import { buildTextPartStyle, OVERLAY_LIVE_UNITS, withoutOffsets } from "@/shared/overlay-layout";
+import { buildCaptionStyle, OVERLAY_LIVE_UNITS, withoutOffsets } from "@/shared/overlay-layout";
 import type { Settings } from "@/shared/types";
 import { outlineStyle } from "./overlay-author";
 
@@ -55,7 +55,7 @@ export function TextDisplay({ text, width, settings }: TextDisplayProps) {
 	const { textColor, captionOutline, captionOutlineColor, overlayLayout } = settings;
 	const part = withoutOffsets(overlayLayout).caption;
 	const textSize = (settings.textSize * part.scale) / 100;
-	const lettering = buildTextPartStyle(part, OVERLAY_LIVE_UNITS);
+	const lettering = buildCaptionStyle(part, OVERLAY_LIVE_UNITS);
 	const containerRef = useRef<HTMLDivElement>(null);
 	const measureRef = useRef<HTMLSpanElement>(null);
 	const [fontSize, setFontSize] = useState<number>(textSize);

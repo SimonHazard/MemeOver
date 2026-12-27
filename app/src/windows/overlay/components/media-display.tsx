@@ -1,7 +1,7 @@
 import type React from "react";
 import { useCallback, useRef, useState } from "react";
 import {
-	buildTextPartStyle,
+	buildCaptionStyle,
 	defaultPartStyle,
 	OVERLAY_LIVE_UNITS,
 	withoutOffsets,
@@ -170,7 +170,7 @@ export function MediaDisplay({
 								fontSize: layout.captionSize,
 								...outlineStyle(settings.captionOutline, settings.captionOutlineColor),
 								width: `${caption.width}%`,
-								...buildTextPartStyle(caption, OVERLAY_LIVE_UNITS),
+								...buildCaptionStyle(caption, OVERLAY_LIVE_UNITS),
 								// Readable even when the player around it is hidden.
 								visibility: settings.overlayLayout.media.hidden ? "visible" : undefined,
 							}}

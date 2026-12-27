@@ -628,6 +628,17 @@ test("the preview sample follows the draft before it is saved", async ({ page })
 	await slider(en.display.offsetY).press("End");
 	await expect.poll(async () => (await place()).y - centered.y).toBeCloseTo(0.2, 1);
 	await expect(offscreen).toBeVisible();
+	for (const [theme, color] of [
+		["light", "rgb(255, 255, 255)"],
+		["dark", "rgb(0, 0, 0)"],
+	]) {
+		await page.evaluate(
+			(dark) => document.documentElement.classList.toggle("dark", dark),
+			theme === "dark",
+		);
+		await expect(offscreen).toHaveCSS("color", color);
+	}
+	await page.evaluate(() => document.documentElement.classList.remove("dark"));
 	await button(en.display.reset_offset).click();
 	await expect(offscreen).toBeHidden();
 

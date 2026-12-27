@@ -1177,6 +1177,30 @@ test("monitor selection and failed connection saves stay usable", async ({ page 
 	await expect(page.getByText("Failed to save settings", { exact: true })).toBeVisible();
 });
 
+test("the overlay screen gives the pixel sizes, and the primary one can replace an unplugged one", async ({
+	page,
+}) => {
+	const screen = (size: string) => page.getByText(`screen ${size}`);
+	await overlay(page);
+	await expect(screen("1920×1080")).toBeVisible();
+	await page.getByRole("button", { name: /Second display/ }).click();
+	await expect(screen("2560×1440")).toBeVisible();
+
+	await page.evaluate(() => {
+		const key = "test-store:settings.json";
+		const store = JSON.parse(localStorage.getItem(key) ?? "{}");
+		store.settings.overlayMonitor = { x: -1280, y: 0 };
+		localStorage.setItem(key, JSON.stringify(store));
+	});
+	await overlay(page);
+	await expect(screen("1920×1080")).toBeVisible();
+	const unplugged = page.getByText(/Previously selected screen is no longer connected/);
+	await expect(unplugged).toBeVisible();
+	await page.getByRole("button", { name: /Test display/ }).click();
+	await expect(unplugged).toHaveCount(0);
+	expect((await settings(page)).overlayMonitor).toEqual({ x: 0, y: 0 });
+});
+
 test("classic connection keeps keyboard focus and the draft after a delayed save fails", async ({
 	page,
 }) => {
@@ -1603,8 +1627,22 @@ test("the surprise offer leaves once the effect is on", async ({ page }) => {
 	await overlay(page);
 	const offer = page.getByRole("button", { name: "Give it a try" });
 	await expect(offer).toBeVisible();
+	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
+	await offer.click();
+	await expect(page.getByText("Failed to save settings", { exact: true })).toHaveCount(1);
+	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
+	await page.reload();
+	await page.getByRole("button", { name: "Overlay", exact: true }).click();
+	await expect(offer).toBeVisible();
 	await page.getByRole("button", { name: "Overlay profiles", exact: true }).click();
-	await page.getByRole("button", { name: "Apply profile Surprise effect" }).click();
+	const apply = page.getByRole("button", { name: "Apply profile Surprise effect" });
+	await page.evaluate(() => localStorage.setItem("test-fail-save", "1"));
+	await apply.click();
+	await expect(page.getByText("Could not apply this profile", { exact: true })).toBeVisible();
+	// Read at once: a second message for the same failure would leave by itself.
+	expect(await page.getByText("Failed to save settings", { exact: true }).count()).toBe(0);
+	await page.evaluate(() => localStorage.removeItem("test-fail-save"));
+	await apply.click();
 	await expect.poll(async () => (await settings(page)).authorStyle).toBe("lettering");
 	await page.reload();
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();

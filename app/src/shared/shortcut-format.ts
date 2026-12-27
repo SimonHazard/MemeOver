@@ -237,6 +237,9 @@ function resolveKeyMapping(rawToken: string, platform: HotkeyPlatform): KeyMappi
 		if (platform === "linux") return null;
 		if (platform === "windows") return KEY_MAPPINGS.enter;
 	}
+	// They would register E on Windows and F1 on X11.
+	if (physical.tauri === "NumpadEqual" && platform === "windows") return null;
+	if (physical.tauri === "NumLock" && platform === "linux") return null;
 	if (!labeled) return physical;
 	const typed = resolvePhysicalKey(labeled[2]);
 	if (physical.uiSdk.length !== 1 || typed?.uiSdk.length !== 1) return null;
