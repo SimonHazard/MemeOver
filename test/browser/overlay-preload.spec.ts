@@ -154,6 +154,9 @@ for (const kind of ["image", "video", "audio"] as const) {
 		page,
 	}) => {
 		const send = await openOverlay(page);
+		// Without a gesture, a player could not start with its sound on. Muted from the start: Linux
+		// WebKit downloads a waiting video again when its sound is switched.
+		await emit(page, "settings-changed", { ...settings, desktopOverlayMuted: true });
 		send("image", "slow-first");
 		send(kind, "second");
 		send("image", "third");
@@ -174,8 +177,6 @@ for (const kind of ["image", "video", "audio"] as const) {
 		await expect(page.getByText("From second")).toBeHidden();
 		await expect(page.getByText("From slow-first")).toBeVisible();
 
-		// Reaches the waiting player too: without a gesture, it could not start with its sound on.
-		await emit(page, "settings-changed", { ...settings, desktopOverlayMuted: true });
 		// Resuming plays the media on screen, not the one behind it.
 		await emit(page, "toggle-local-pause");
 		await emit(page, "toggle-local-pause");
@@ -208,11 +209,11 @@ for (const kind of ["image", "video", "audio"] as const) {
 for (const kind of ["video", "audio"] as const) {
 	test(`the next ${kind} plays when a pause came while it was loading`, async ({ page }) => {
 		const send = await openOverlay(page);
-		// Without a gesture, it could not start with its sound on.
-		await emit(page, "settings-changed", { ...settings, desktopOverlayMuted: true });
 		send("image", "first");
 		send(kind, "held");
 		await expect.poll(() => server.requests).toContain("held");
+		// Reaches the waiting player too: without a gesture, it could not start with its sound on.
+		await emit(page, "settings-changed", { ...settings, desktopOverlayMuted: true });
 		await emit(page, "toggle-local-pause");
 		await page.waitForTimeout(200);
 		await emit(page, "toggle-local-pause");
