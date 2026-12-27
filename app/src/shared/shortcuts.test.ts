@@ -89,6 +89,17 @@ describe("shortcut conversion", () => {
 		}
 	});
 
+	test("rejects the named keys that one platform binds to another key", () => {
+		for (const [key, refused] of [
+			["NumpadEqual", "windows"], // VK_E
+			["NumLock", "linux"], // F1
+		] as const)
+			for (const platform of ["mac", "windows", "linux"] as const)
+				expect(toTauriAccelerator(`Control+[${key}]`, platform)).toBe(
+					platform === refused ? null : `Control+${key}`,
+				);
+	});
+
 	test("registers the typed letter, digit or layout-independent key outside macOS", () => {
 		for (const [chord, key, accelerator] of [
 			// AZERTY.

@@ -51,11 +51,9 @@ export function useOverlayForm(initialData: Settings) {
 			await persistOverlayValues(values);
 			return undoBackup;
 		},
+		// Each caller reports a failure in its own words.
 		onSuccess: () => {
 			void queryClient.invalidateQueries({ queryKey: ["settings"] });
-		},
-		onError: () => {
-			toast.error(t("toast.settingsError"));
 		},
 	});
 
@@ -121,9 +119,8 @@ export function useOverlayForm(initialData: Settings) {
 	}
 
 	function acceptSurprise() {
-		// The mutation already reports a failure.
-		saveAndApplyValues(resolveOverlayProfileSettings(SURPRISE_LOOK, form.state.values)).catch(
-			() => {},
+		saveAndApplyValues(resolveOverlayProfileSettings(SURPRISE_LOOK, form.state.values)).catch(() =>
+			toast.error(t("toast.settingsError")),
 		);
 	}
 

@@ -285,6 +285,16 @@ describe("overlay renderers", () => {
 			/>,
 		);
 	}
+
+	test("the caption shadow goes around the box that hides extra lines", () => {
+		const overlayLayout = layoutWith("caption", { shadow: 15, shadowColor: "#334455" });
+		const audio = { ...sampleItem, media_type: "audio" as const };
+		for (const item of [message, sampleItem, audio]) {
+			const html = live({ overlayLayout }, item);
+			expect(html).toContain("filter:drop-shadow(0 3px 15px #334455)");
+			expect(html).not.toContain("--part-shadow");
+		}
+	});
 	function preview(
 		settings: Partial<Settings>,
 		props: Partial<Parameters<typeof PositionPreview>[0]> = {},

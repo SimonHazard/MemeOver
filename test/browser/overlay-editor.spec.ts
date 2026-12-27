@@ -37,6 +37,25 @@ test("closing the settings window includes the open editor draft", async ({ page
 	await editor.getByRole("button", { name: "Name", exact: true }).click();
 	await expect(editor.getByRole("slider", { name: "Horizontal offset" })).toHaveValue("-1");
 });
+test("the avatar stops at the limit when the name brings it along", async ({ page }) => {
+	const editor = await open(page);
+	const offset = editor.getByRole("slider", { name: "Horizontal offset" });
+	const field = editor
+		.locator("div.grid")
+		.filter({ has: page.getByRole("slider", { name: "Horizontal offset" }) })
+		.last();
+	const linked = editor.getByRole("switch", { name: "Keep the name and avatar together" });
+	await editor.getByRole("button", { name: "Avatar", exact: true }).click();
+	await linked.click();
+	await offset.press("End");
+	await expect(offset).toHaveValue("100");
+	await linked.click();
+	await editor.getByRole("button", { name: "Name", exact: true }).click();
+	await offset.press("End");
+	// The range input would cap the value it shows, but not the draft or its preview.
+	await editor.getByRole("button", { name: "Avatar", exact: true }).click();
+	await expect(field).toContainText("100%");
+});
 test("portrait caption width changes smoothly from the default", async ({ page }) => {
 	const editor = await open(page);
 	await editor.getByRole("button", { name: "Caption", exact: true }).click();

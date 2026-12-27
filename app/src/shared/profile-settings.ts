@@ -27,7 +27,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export const MAX_PROFILE_NAME_LENGTH = 48;
 
 export function sanitizeProfileName(name: string): string {
-	return name.trim().slice(0, MAX_PROFILE_NAME_LENGTH);
+	// The cut can fall in the middle of an emoji.
+	return name
+		.trim()
+		.slice(0, MAX_PROFILE_NAME_LENGTH)
+		.replace(/[\uD800-\uDBFF]$/, "");
 }
 
 export function pickOverlayProfileSettings(settings: unknown): OverlayProfileSettings {

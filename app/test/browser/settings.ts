@@ -230,7 +230,15 @@ mockIPC(
 			return null;
 		}
 		if (cmd === "plugin:window|available_monitors")
-			return [monitor, { ...monitor, name: "Second display", position: { x: 1920, y: 0 } }];
+			return [
+				monitor,
+				{
+					...monitor,
+					name: "Second display",
+					position: { x: 1920, y: 0 },
+					size: { width: 2560, height: 1440 },
+				},
+			];
 		if (cmd === "plugin:window|current_monitor" || cmd === "plugin:window|primary_monitor")
 			return monitor;
 		if (cmd === "plugin:autostart|is_enabled")

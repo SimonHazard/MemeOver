@@ -251,7 +251,7 @@ export function PositionPreview({
 							}}
 							className={cn(
 								"absolute top-1.5 right-1.5 flex items-center gap-1",
-								"bg-destructive text-destructive-foreground rounded px-1.5 py-0.5",
+								"bg-destructive text-white dark:text-black rounded px-1.5 py-0.5",
 								"text-[10px] font-medium tracking-wide uppercase shadow-sm",
 							)}
 						>
