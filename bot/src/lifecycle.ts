@@ -1,4 +1,4 @@
-import { Data, Effect, Exit } from "effect";
+import { Data, Effect, Exit, Schedule } from "effect";
 
 type Release = () => void | Promise<void>;
 
@@ -41,6 +41,19 @@ export function lifecycleExitCode(exit: Exit.Exit<unknown, unknown>): 0 | 1 {
 	return Exit.hasFails(exit) || Exit.hasDies(exit) ? 1 : 0;
 }
 
+// @discordjs/rest already repeats a 5xx three times without pausing and waits out a 429 itself.
+const REGISTER_RETRY = Schedule.min([
+	Schedule.exponential("5 seconds"),
+	Schedule.spaced("5 minutes"),
+]);
+
+/** Discord did not answer or answered 5xx. A refusal (4xx) or a bug in the bot is not an outage. */
+function isDiscordOutage(cause: unknown): boolean {
+	const { status, code, name } = (cause ?? {}) as Record<string, unknown>;
+	if (typeof status === "number") return status >= 500;
+	return name === "AbortError" || typeof code === "string";
+}
+
 export function runBot(steps: BotLifecycleSteps): Effect.Effect<never, BotStartError> {
 	const release = (action: Release, event: string, message: string) =>
 		Effect.tryPromise({ try: () => Promise.resolve().then(action), catch: (error) => error }).pipe(
@@ -50,6 +63,20 @@ export function runBot(steps: BotLifecycleSteps): Effect.Effect<never, BotStartE
 		Effect.try({ try: action, catch: (cause) => new BotStartError({ cause }) });
 	const startupPromise = (action: () => Promise<void>) =>
 		Effect.tryPromise({ try: action, catch: (cause) => new BotStartError({ cause }) });
+	// Memes already flow when this runs: an outage of this one call must not restart the bot.
+	const registerCommands = startupPromise(steps.registerCommands).pipe(
+		Effect.tapError(({ cause }) =>
+			Effect.sync(() => {
+				if (!isDiscordOutage(cause)) return;
+				steps.logFailure(
+					"commands_register_retry",
+					cause,
+					"Discord is unavailable; slash command registration will be retried",
+				);
+			}),
+		),
+		Effect.retry({ schedule: REGISTER_RETRY, while: ({ cause }) => isDiscordOutage(cause) }),
+	);
 
 	return Effect.scoped(
 		Effect.uninterruptibleMask((restore) =>
@@ -91,7 +118,7 @@ export function runBot(steps: BotLifecycleSteps): Effect.Effect<never, BotStartE
 						Effect.gen(function* () {
 							yield* startup(steps.rearmPauses);
 							yield* startupPromise(steps.loginDiscord);
-							yield* startupPromise(steps.registerCommands);
+							yield* registerCommands;
 						}),
 					);
 				});

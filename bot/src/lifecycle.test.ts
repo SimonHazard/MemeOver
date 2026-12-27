@@ -1,5 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
-import { Cause, Effect, Exit, Fiber } from "effect";
+import { DiscordAPIError, HTTPError } from "discord.js";
+import { Cause, Effect, Exit, Fiber, ManagedRuntime } from "effect";
+import { TestClock } from "effect/testing";
 import {
 	type BotLifecycleSteps,
 	BotStartError,
@@ -97,6 +99,112 @@ for (const phase of ["login", "register"] as const) {
 		expect(f.failures).toEqual([{ event: "bot_start_failed", error, message: error.message }]);
 		expect(lifecycleExitCode(exit)).toBe(1);
 		expect(Exit.isFailure(exit) && Cause.squash(exit.cause)).toBeInstanceOf(BotStartError);
+	});
+}
+
+function registerFixture(outcomes: Array<Error | "hang" | undefined>) {
+	const f = fixture();
+	const runtime = ManagedRuntime.make(TestClock.layer());
+	const attempts: number[] = [];
+	let elapsed = 0;
+	f.steps.registerCommands = async () => {
+		const outcome = outcomes[attempts.length];
+		attempts.push(elapsed);
+		if (outcome === "hang") await new Promise(() => {});
+		if (outcome instanceof Error) throw outcome;
+	};
+	const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+	return {
+		...f,
+		attempts,
+		async start() {
+			const fiber = runtime.runFork(runBot(f.steps));
+			await settle();
+			return fiber;
+		},
+		async advance(seconds: number, step = 1) {
+			for (let i = 0; i < seconds; i += step) {
+				elapsed += step;
+				await runtime.runPromise(TestClock.adjust(step * 1000));
+				await settle();
+			}
+		},
+		dispose: () => runtime.dispose(),
+	};
+}
+
+const commandsUrl = "https://discord.com/api/v10/applications/1/commands";
+const unavailable = () =>
+	new HTTPError(503, "Service Unavailable", "PUT", commandsUrl, { body: [], files: undefined });
+const unreachable = () => Object.assign(new TypeError("getaddrinfo"), { code: "ENOTFOUND" });
+const timedOut = () => new DOMException("The operation was aborted.", "AbortError");
+
+test("a Discord outage during command registration is retried less and less often, without a restart", async () => {
+	const f = registerFixture([
+		unavailable(),
+		unreachable(),
+		timedOut(),
+		...Array.from({ length: 5 }, unavailable),
+		undefined,
+	]);
+	const fiber = await f.start();
+	try {
+		await f.advance(2000, 5);
+		expect(f.attempts).toEqual([0, 5, 15, 35, 75, 155, 315, 615, 915]);
+		expect(f.failures.map(({ event }) => event)).toEqual(Array(8).fill("commands_register_retry"));
+		expect(f.events).not.toContain("destroy");
+		await Effect.runPromise(Fiber.interrupt(fiber));
+		expect(f.events.slice(-cleanup.length)).toEqual(cleanup);
+	} finally {
+		await f.dispose();
+	}
+});
+
+test("a refused registration stops the bot, even after an outage", async () => {
+	const refused = new DiscordAPIError(
+		{ message: "401: Unauthorized", code: 0 },
+		0,
+		401,
+		"PUT",
+		commandsUrl,
+		{ body: [], files: undefined },
+	);
+	for (const outcomes of [[refused], [unavailable(), refused]]) {
+		const f = registerFixture(outcomes);
+		const fiber = await f.start();
+		try {
+			await f.advance(5);
+			const exit = await Effect.runPromise(Fiber.await(fiber));
+			expect(f.attempts).toHaveLength(outcomes.length);
+			expect(f.failures.slice(-1)).toEqual([
+				{ event: "bot_start_failed", error: refused, message: refused.message },
+			]);
+			expect(f.events.slice(-cleanup.length)).toEqual(cleanup);
+			expect(lifecycleExitCode(exit)).toBe(1);
+		} finally {
+			await f.dispose();
+		}
+	}
+});
+
+for (const [phase, outcomes] of [
+	["wait before a retry", [unavailable()]],
+	["pending retry", [unavailable(), "hang"]],
+] as const) {
+	test(`shutdown during a ${phase} is immediate and clean`, async () => {
+		const f = registerFixture([...outcomes]);
+		const fiber = await f.start();
+		try {
+			await f.advance(outcomes.length === 1 ? 4 : 5);
+			fiber.interruptUnsafe();
+			const exit = await Effect.runPromise(Fiber.await(fiber));
+			expect(lifecycleExitCode(exit)).toBe(0);
+			expect(f.events.slice(-cleanup.length)).toEqual(cleanup);
+			await f.advance(60);
+			expect(f.attempts).toHaveLength(outcomes.length);
+		} finally {
+			await f.dispose();
+		}
 	});
 }
 
