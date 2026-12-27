@@ -227,6 +227,10 @@ describe("shared caption and attachment helpers", () => {
 			expect(normalizeCaption(raw)).toBeUndefined();
 		expect(normalizeCaption("a".repeat(CAPTION_MAX_LENGTH))).toBe("a".repeat(CAPTION_MAX_LENGTH));
 	});
+	test("line breaks and tabs still separate the words around them", () => {
+		expect(normalizeCaption("line one\nline two")).toBe("line one line two");
+		expect(normalizeCaption("a\r\n\r\n- b\tc\n")).toBe("a - b c");
+	});
 	test("preserves format characters and removes URLs before control filtering", () => {
 		expect(normalizeCaption("a\u200bb\u202ec")).toBe("a\u200bb\u202ec");
 		expect(extractText(makeMessage({ content: " before https://x/a\u0000tail after " }))).toBe(

@@ -14,6 +14,7 @@ import { CAPTION_MAX_LENGTH } from "../media/extractor";
 import { config } from "../utils/config";
 import { PAUSE_CHOICES } from "../utils/guild-pause";
 import { logger } from "../utils/logger";
+import { WATCHABLE_CHANNEL_TYPES } from "../utils/watchable-channels";
 import { handleComponentInteraction } from "./component-actions";
 import { errorResponse } from "./response-panel";
 import { handleBots } from "./subcommands/bots";
@@ -54,6 +55,7 @@ const subcommands: readonly SubcommandDefinition[] = [
 					.setName(en("commands.setup.channel.name"))
 					.setDescription(en("commands.setup.channel.description"))
 					.setDescriptionLocalizations(fr("commands.setup.channel.description"))
+					.addChannelTypes(...WATCHABLE_CHANNEL_TYPES)
 					.setRequired(false),
 			),
 	},

@@ -60,8 +60,12 @@ export function detectAttachmentMediaType(
 }
 
 export function normalizeCaption(raw: string | null | undefined): string | undefined {
-	// Keep emoji joiners when filtering control and unassigned code points.
-	const text = raw?.replace(/[\p{Cc}\p{Cn}]/gu, "").trim();
+	const text = raw
+		// Line breaks and tabs are control characters too, but they separate words.
+		?.replace(/[\t-\r\x85]+/g, " ")
+		// Keep emoji joiners when filtering control and unassigned code points.
+		.replace(/[\p{Cc}\p{Cn}]/gu, "")
+		.trim();
 	if (!text) return undefined;
 	return text.length > CAPTION_MAX_LENGTH
 		? `${text.slice(0, CAPTION_MAX_LENGTH).trimEnd()}…`

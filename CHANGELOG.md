@@ -108,6 +108,9 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- Bot (1.10.1): after `/memeover rotate`, the server always has 48 hours to paste the new code. When its overlays had stayed connected for two days or more, its setup could be deleted within the hour.
+- Bot (1.10.1): `/memeover setup` no longer accepts a category or a forum. MemeOver confirmed the choice, then stopped showing every meme of the server. If this happened to you, run `/memeover setup` without a channel to watch all of them again.
+- Bot (1.10.1): words on separate lines of a Discord message are no longer stuck together on the overlay.
 - App/site (1.24.5): on a slow computer, the scroll gesture that moves the preview beside the settings no longer also scrolls the settings away.
 - Bot (1.8.13): keep a server’s registration for 48 hours after its last overlay leaves, even when only one MemeOver install uses it. People using MemeOver alone used to lose their setup soon after closing the app.
 

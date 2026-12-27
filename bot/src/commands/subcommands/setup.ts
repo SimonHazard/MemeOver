@@ -8,6 +8,7 @@ import { discordRefLogFields, logHash } from "../../utils/log-privacy";
 import { logger } from "../../utils/logger";
 import { schedulePresenceRefresh } from "../../utils/presence";
 import { guildRegistry } from "../../utils/registry";
+import { isWatchableChannelType } from "../../utils/watchable-channels";
 import { connectionResponse } from "../connection";
 import { errorResponse } from "../response-panel";
 
@@ -50,8 +51,20 @@ export async function handleSetup(
 	interaction: ChatInputCommandInteraction,
 	guildId: string,
 ): Promise<void> {
+	const channel = interaction.options.getChannel("channel");
+	// Discord clients can still offer every channel until they refresh the command.
+	if (channel && !isWatchableChannelType(channel.type)) {
+		const locale = interactionLocale(interaction);
+		await interaction.reply(
+			errorResponse(
+				t(locale, "setup.unsupportedChannelTitle"),
+				t(locale, "setup.unsupportedChannelDescription"),
+			),
+		);
+		return;
+	}
 	// null → watch all channels; string → add this specific channel to the list
-	await register(interaction, guildId, interaction.options.getChannel("channel")?.id ?? null);
+	await register(interaction, guildId, channel?.id ?? null);
 }
 
 /**
