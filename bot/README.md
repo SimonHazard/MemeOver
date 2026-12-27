@@ -13,6 +13,7 @@ a lightweight WebSocket server.
 - Keeps running when Discord is unavailable while slash commands are being registered, and retries after 5 seconds, then less and less often, up to every 5 minutes. A refused registration (invalid token or application ID) stops the bot.
 - Supports anonymous media pushes with `/memeover secret`.
 - Exposes `/health` and optional bearer-protected `/metrics` HTTP endpoints. `/health` returns 503 once Discord closes the gateway for good (invalid token or intents); fix the cause, then restart.
+- Goes back to Discord's main address when the address given for reconnecting has not answered for about 10 seconds, and logs `resume_address_unreachable`.
 - Removes disconnected server registrations after 48 hours without overlay activity; also removes them as soon as the bot is removed from the server. After a restart, the first check waits five minutes so overlays can reconnect.
 
 ## Discord Commands

@@ -60,7 +60,7 @@
     },
     "bot": {
       "name": "@memeover/bot",
-      "version": "1.8.15",
+      "version": "1.8.16",
       "dependencies": {
         "@logtail/pino": "^0.6.1",
         "@memeover/shared": "workspace:*",

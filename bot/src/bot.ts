@@ -24,6 +24,7 @@ import {
 import { discordRefLogFields } from "./utils/log-privacy";
 import { logger } from "./utils/logger";
 import { attachPresenceClient } from "./utils/presence";
+import { resumeThroughMainAddress } from "./utils/resume-address";
 
 const log = logger.child({ module: "bot" });
 
@@ -61,6 +62,7 @@ const discordClient = new Client({
 		messages: { interval: 5 * 60, lifetime: 30 * 60 },
 	},
 });
+resumeThroughMainAddress(discordClient);
 
 const hasEveryServer = () => discordClient.guilds.cache.every((guild) => guild.available);
 
