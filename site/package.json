@@ -1,7 +1,7 @@
 {
 	"name": "@memeover/site",
 	"type": "module",
-	"version": "1.25.9",
+	"version": "1.25.10",
 	"private": true,
 	"scripts": {
 		"dev": "astro dev",

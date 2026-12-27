@@ -8,8 +8,9 @@ import { useAppStore } from "@/shared/store";
 
 const TOASTER_ID = "overlay-connections";
 
+/** For the bot connection: its changes leave the browser source alert on screen. */
 export function dismissConnectionNotification() {
-	dismissConnectionToasts(TOASTER_ID);
+	dismissConnectionToasts(TOASTER_ID, true);
 }
 
 export function showConnectionNotification(count: number, messageKey?: string) {
@@ -29,8 +30,9 @@ export function ConnectionNotifications() {
 
 	// Clear toasts on server changes, when hidden/disabled, and on unmount.
 	useEffect(() => {
-		if (!enabled || health === "closed" || !guildId) dismissConnectionNotification();
-		return dismissConnectionNotification;
+		const dismissAll = () => dismissConnectionToasts(TOASTER_ID);
+		if (!enabled || health === "closed" || !guildId) dismissAll();
+		return dismissAll;
 	}, [enabled, health, guildId]);
 
 	return <ConnectionNotificationToaster id={TOASTER_ID} position={position} />;

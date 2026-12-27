@@ -178,10 +178,10 @@ export async function initSettingsStore(): Promise<void> {
 			useAppStore.setState({ serverFeatures }),
 		),
 		track("guild-pause-changed", store.setGuildPausedUntil),
-		track<SessionRevocationCode>("ws-session-revoked", (reason) => {
-			if (!isSessionRevocationCode(reason)) return;
+		track<SessionRevocationCode | null>("ws-session-revoked", (reason) => {
+			if (reason !== null && !isSessionRevocationCode(reason)) return;
 			store.setWsRevokedReason(reason);
-			if (hydrated) toast.error(i18n.t("toast.sessionRevoked"));
+			if (reason && hydrated) toast.error(i18n.t("toast.sessionRevoked"));
 		}),
 		track<WsStatus>("ws-status-changed", (status) => {
 			if (status === "connected") {

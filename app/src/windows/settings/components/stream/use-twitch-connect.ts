@@ -62,6 +62,18 @@ export function useTwitchConnect() {
 			operation.current?.abort();
 		};
 	}, []);
+	const openPage = useCallback(
+		async (uri: string) => {
+			try {
+				await openUrl(uri);
+			} catch {
+				if (!mounted.current) return;
+				const { host, pathname } = new URL(uri);
+				toast.error(t("stream.twitch.openFailed", { address: host + pathname }));
+			}
+		},
+		[t],
+	);
 	const cancel = useCallback(() => {
 		operation.current?.abort();
 		operation.current = null;
@@ -85,7 +97,8 @@ export function useTwitchConnect() {
 				userCode: flow.userCode,
 				verificationUri: flow.verificationUri,
 			});
-			await openUrl(flow.verificationUri);
+			// The code stays valid: it can be typed on another device, or the page opened again.
+			await openPage(flow.verificationUri);
 			let interval = flow.intervalS * 1000;
 			while (active()) {
 				await waitForPoll(
@@ -145,7 +158,7 @@ export function useTwitchConnect() {
 		} finally {
 			if (operation.current === controller) operation.current = null;
 		}
-	}, []);
+	}, [openPage]);
 	const disconnect = useCallback(async () => {
 		if (!mounted.current || disconnecting) return;
 		cancel();
@@ -170,6 +183,7 @@ export function useTwitchConnect() {
 		loading,
 		state,
 		connect,
+		openPage,
 		cancel,
 		disconnect,
 		disconnecting,

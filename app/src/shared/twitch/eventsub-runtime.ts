@@ -130,9 +130,16 @@ export function startTwitchRuntime(deps: TwitchRuntimeDependencies) {
 			requests.delete(controller);
 		}
 	}
+	/** Twitch refused the account, which `authChanged` would otherwise report as a sign-out. */
+	let refused = false;
+	const clearRefused: typeof deps.clearAuth = (previous) => {
+		refused = true;
+		return deps.clearAuth(previous);
+	};
 	async function reauth(previous: TwitchAuth | null) {
 		if (disposed) return;
 		halted = true;
+		refused = true;
 		deps.onAccountCleared();
 		disconnect();
 		retry?.();
@@ -151,7 +158,7 @@ export function startTwitchRuntime(deps: TwitchRuntimeDependencies) {
 	}
 	async function rotate(previous: TwitchAuth): Promise<TwitchAuth | null> {
 		renewals++;
-		rotation ??= refreshOnce(previous, deps);
+		rotation ??= refreshOnce(previous, { ...deps, clearAuth: clearRefused });
 		try {
 			const updated = await rotation;
 			if (!disposed) auth = updated;
@@ -356,7 +363,7 @@ export function startTwitchRuntime(deps: TwitchRuntimeDependencies) {
 				retry = null;
 				auth = null;
 				halted = true;
-				status("signed_out");
+				status(refused ? "reauth_required" : "signed_out");
 				return;
 			}
 			if (rotation) await rotation.catch(() => {});
@@ -370,6 +377,7 @@ export function startTwitchRuntime(deps: TwitchRuntimeDependencies) {
 			if (auth && auth.userId !== loaded?.userId) deps.onAccountCleared();
 			auth = loaded;
 			halted = false;
+			refused = false;
 			retriedUnauthorized = false;
 			if (loaded) void connect();
 			else status("signed_out");

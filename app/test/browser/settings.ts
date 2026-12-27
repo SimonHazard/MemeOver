@@ -226,6 +226,7 @@ mockIPC(
 			return null;
 		}
 		if (cmd === "plugin:opener|open_url") {
+			if (localStorage.getItem("test-fail-open-url")) throw new Error("No browser");
 			localStorage.setItem("test-opened-url", String(args.url));
 			return null;
 		}

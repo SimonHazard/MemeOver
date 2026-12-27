@@ -598,6 +598,7 @@
 			"disconnect": "Déconnecter",
 			"connected": "Connecté en tant que {{login}}",
 			"enterCode": "Saisissez ce code sur la page Twitch qui vient de s’ouvrir.",
+			"openFailed": "La page n’a pas pu s’ouvrir. Allez sur {{address}} et saisissez le code.",
 			"openAgain": "Ouvrir à nouveau la page",
 			"cancel": "Annuler",
 			"retry": "Réessayer",

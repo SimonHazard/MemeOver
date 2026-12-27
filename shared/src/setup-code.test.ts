@@ -29,6 +29,21 @@ describe("setup code", () => {
 		});
 	});
 
+	test("keeps the bot address of a code pasted with what surrounds it", () => {
+		const code = `memeover://setup?guild_id=${guildId}&token=${token}&ws_url=wss%3A%2F%2Fexample.com%2Fws`;
+		for (const pasted of [
+			`App setup code ${code}`,
+			`\`${code}\``,
+			`\`\`\`${code}\`\`\``,
+			`MemeOver\nServer ID: ${guildId}\nToken: ${token}\n\`\`\`\n${code}\n\`\`\`\nPaste it in the app.`,
+		])
+			expect(parseConnectionCode(pasted)).toEqual({
+				guildId,
+				token,
+				wsUrl: "wss://example.com/ws",
+			});
+	});
+
 	test("parses setup URL camelCase aliases", () => {
 		expect(
 			parseConnectionCode(

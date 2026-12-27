@@ -59,6 +59,11 @@ test("reopening restores status silently, preserves concurrent changes and resum
 	events.get("ws-status-changed")?.({ payload: "connected" });
 	expect(notify).toHaveBeenCalledTimes(1);
 	expect(useAppStore.getState().wsRevokedReason).toBeNull();
+	// New credentials end a revocation: their own answer is the one to show.
+	events.get("ws-session-revoked")?.({ payload: "GUILD_UNREGISTERED" });
+	events.get("ws-session-revoked")?.({ payload: null });
+	expect(useAppStore.getState().wsRevokedReason).toBeNull();
+	expect(notify).toHaveBeenCalledTimes(2);
 	// An event missing from the native list would silently never be restored.
 	const rust = readFileSync(
 		new URL("../../src-tauri/src/settings_window.rs", import.meta.url),

@@ -2,10 +2,14 @@ import { MEDIA_CDN_HOSTS, type MediaEvent, tryParseUrl } from "@memeover/shared"
 export type TwitchMediaType = MediaEvent["media_type"];
 export const TWITCH_MEDIA_HOSTS: ReadonlySet<string> = MEDIA_CDN_HOSTS;
 export function cleanTwitchText(text: string): string {
-	return text
-		.replace(/[\p{Cc}\p{Cn}]/gu, "")
-		.trim()
-		.slice(0, 140);
+	return (
+		text
+			.replace(/[\p{Cc}\p{Cn}]/gu, "")
+			.trim()
+			.slice(0, 140)
+			// The cut can fall in the middle of an emoji.
+			.replace(/[\uD800-\uDBFF]$/, "")
+	);
 }
 const MEDIA_TYPE_PATTERNS: ReadonlyArray<readonly [RegExp, TwitchMediaType]> = [
 	[/\.gif$/i, "gif"],

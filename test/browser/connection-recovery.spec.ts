@@ -1,6 +1,6 @@
 import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { CURRENT_SCHEMA_VERSION, DEFAULT_SETTINGS } from "../../app/src/shared/types";
-import { installDesktopStub } from "./desktop-stub";
+import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
 
 // The bot connection when the network fails without closing the socket. Time is simulated: a real
 // bot pings every 30 s and drops a client whose PONG is 10 s late.
@@ -51,22 +51,30 @@ async function mockBot(page: Page, answerJoin = accept): Promise<Bot> {
 	return bot;
 }
 
+const savedSettings = {
+	...DEFAULT_SETTINGS,
+	schemaVersion: CURRENT_SCHEMA_VERSION,
+	guildId,
+	token: "recovery-test-token",
+	wsUrl,
+	clientId: "recovery-install-id",
+};
+
 async function openOverlay(page: Page, answerJoin?: Bot["answerJoin"]) {
 	const bot = await mockBot(page, answerJoin);
-	await installDesktopStub(page, {
-		...DEFAULT_SETTINGS,
-		schemaVersion: CURRENT_SCHEMA_VERSION,
-		guildId,
-		token: "recovery-test-token",
-		wsUrl,
-		clientId: "recovery-install-id",
-	});
+	await installDesktopStub(page, savedSettings);
 	await page.goto("/overlay.html");
 	await expect.poll(() => bot.joined.length).toBe(1);
 	// React StrictMode may have opened and retired a first socket.
 	bot.attempts = 1;
 	return bot;
 }
+
+const emit = (page: Page, event: string, payload?: unknown) =>
+	page.evaluate(
+		([name, data]) => (window as unknown as DesktopStubWindow).desktopEmit(String(name), data),
+		[event, payload],
+	);
 
 /** Lets `seconds` pass in steps, as the page's timers would see them. */
 async function pass(page: Page, seconds: number) {
@@ -195,6 +203,34 @@ test("a rejected or revoked session stays idle", async ({ page }) => {
 	await page.evaluate(() => window.dispatchEvent(new Event("online")));
 	await pass(page, 60);
 	expect(bot.attempts).toBe(1);
+});
+
+test("new credentials replace the reason of a revoked session", async ({ page }) => {
+	const bot = await openOverlay(page);
+	const revoked = () =>
+		page.evaluate(() =>
+			(window as unknown as DesktopStubWindow).desktopInvoked
+				.filter(({ args }) => args.event === "ws-session-revoked" && "payload" in args)
+				.map(({ args }) => args.payload),
+		);
+	bot.joined[0]?.send(
+		JSON.stringify({ type: "ERROR", code: "GUILD_UNREGISTERED", message: "Removed" }),
+	);
+	await expect.poll(revoked).toEqual(["GUILD_UNREGISTERED"]);
+	await emit(page, "settings-changed", { ...savedSettings, token: "another-test-token" });
+	await expect.poll(revoked).toEqual(["GUILD_UNREGISTERED", null]);
+});
+
+test("a lost bot connection leaves the browser source alert on screen", async ({ page }) => {
+	const bot = await openOverlay(page);
+	await emit(page, "settings-changed", { ...savedSettings, connectionNotificationDuration: 10 });
+	await emit(page, "browser-source-start-failed");
+	const alert = page.getByText(/The browser source could not start/);
+	await expect(alert).toBeVisible();
+	bot.network = "refused";
+	await bot.joined[0]?.close();
+	await expect.poll(() => bot.attempts).toBeGreaterThan(1);
+	await expect(alert).toBeVisible();
 });
 
 test("the network coming back shortens the wait without hammering the bot", async ({ page }) => {
