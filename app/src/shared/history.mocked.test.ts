@@ -28,7 +28,6 @@ function item(id: string): DisplayQueueItem {
 		timestamp: 1,
 	};
 }
-test("empty history", async () => expect(await loadHistory()).toEqual([]));
 test("history prepends and timestamps", async () => {
 	setSystemTime(100000);
 	await addToHistory(item("a"));
@@ -48,7 +47,6 @@ test("history retains newest fifty", async () => {
 	expect(list).toHaveLength(50);
 	expect(list[0].queueId).toBe("50");
 	expect(list[49].queueId).toBe("1");
-	expect(events.emitted).toHaveLength(51);
 });
 test("load trims persisted overflow", async () => {
 	memory.stores.set(

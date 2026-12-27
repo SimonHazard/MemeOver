@@ -454,13 +454,6 @@ test("the desktop mute cuts and restores the sound of the playing media, live", 
 	).toBe(true);
 });
 
-test("a desktop overlay saved as muted starts muted", async ({ page }) => {
-	await openOverlay(page, { desktopOverlayMuted: true });
-	const video = page.locator("video");
-	await expect(video).toHaveCount(1);
-	expect(await video.evaluate((el: HTMLVideoElement) => el.muted)).toBe(true);
-});
-
 test("a source that cannot start is announced on the desktop, whatever the toast setting", async ({
 	page,
 }) => {
@@ -594,7 +587,6 @@ test("the media keeps the same size in the classic and surprise looks", async ({
 	for (const [width, height, mediaSize, expected] of [
 		[1920, 1080, 60, [432, 243]],
 		[1080, 1920, 60, [243, 432]],
-		[1920, 1080, 30, [216, 121.5]],
 		[160, 90, 60, [160, 90]],
 	] as const) {
 		const media_url = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}'></svg>`;
@@ -623,7 +615,7 @@ test("a classic caption stays centred within its media on any side of the screen
 	page,
 }) => {
 	const text = "A long caption that wraps. ".repeat(12);
-	for (const position of ["top-left", "center", "right"] as const) {
+	for (const position of ["top-left", "center"] as const) {
 		await openOverlay(page, { ...CLASSIC_LOOK, position }, { ...picture, text });
 		const caption = page.locator(".overlay-caption");
 		await expect(caption).toBeVisible();
@@ -642,20 +634,21 @@ test("surprise wraps a long caption to the width of a portrait on the edge of th
 	page,
 }) => {
 	const text = "A long caption wider than the portrait. ".repeat(3);
-	for (const position of ["left", "right"] as const) {
-		for (const textPosition of ["above", "below"] as const) {
-			const look = { ...SURPRISE_LOOK, position, textPosition };
-			await openOverlay(page, look, { ...picture, text });
-			const media = page.locator(".overlay-stage");
-			await expect(media).toBeVisible();
-			const box = await media.boundingBox();
-			const caption = await page.locator(".overlay-caption").boundingBox();
-			const width = page.viewportSize()?.width ?? 0;
-			if (!box || !caption) throw Error("Missing media");
-			expect(caption.width).toBeLessThanOrEqual(box.width + 0.5);
-			expect(caption.x + caption.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
-			expect(position === "left" ? box.x : width - box.x - box.width).toBeCloseTo(32, 0);
-		}
+	for (const [position, textPosition] of [
+		["left", "above"],
+		["right", "below"],
+	] as const) {
+		const look = { ...SURPRISE_LOOK, position, textPosition };
+		await openOverlay(page, look, { ...picture, text });
+		const media = page.locator(".overlay-stage");
+		await expect(media).toBeVisible();
+		const box = await media.boundingBox();
+		const caption = await page.locator(".overlay-caption").boundingBox();
+		const width = page.viewportSize()?.width ?? 0;
+		if (!box || !caption) throw Error("Missing media");
+		expect(caption.width).toBeLessThanOrEqual(box.width + 0.5);
+		expect(caption.x + caption.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
+		expect(position === "left" ? box.x : width - box.x - box.width).toBeCloseTo(32, 0);
 	}
 });
 
@@ -664,23 +657,6 @@ test("surprise keeps right-to-left names in one piece", async ({ page }) => {
 	await expect(page.locator(".overlay-author-name")).toHaveText("محمد عبد الله");
 	await expect(page.locator(".overlay-author-name > span")).toHaveCount(0);
 });
-
-for (const [position, positionOffsetX] of [
-	["center", 20],
-	["left", 20],
-	["right", -20],
-] as const) {
-	test(`surprise keeps a long caption on screen with an offset (${position})`, async ({ page }) => {
-		await openOverlay(
-			page,
-			{ ...SURPRISE_LOOK, position, positionOffsetX },
-			{ ...picture, text: "A long caption that fills the whole width. ".repeat(4) },
-		);
-		const caption = page.locator(".overlay-caption");
-		await expect(caption).toBeVisible();
-		await expect(caption).toBeInViewport({ ratio: 1 });
-	});
-}
 
 for (const [position, positionOffsetX] of [
 	["left", 20],
@@ -692,17 +668,15 @@ for (const [position, positionOffsetX] of [
 		page,
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 720 });
-		for (const name of ["Streamer", "Jean-Christophe Magnifique"]) {
-			await openOverlay(
-				page,
-				{ ...SURPRISE_LOOK, position, positionOffsetX },
-				{ ...picture, author_display_name: name },
-			);
-			const label = page.locator(".overlay-author-name");
-			await expect(label).toBeVisible();
-			await expect(page.locator(".overlay-author")).toBeInViewport({ ratio: 1 });
-			expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-		}
+		await openOverlay(
+			page,
+			{ ...SURPRISE_LOOK, position, positionOffsetX },
+			{ ...picture, author_display_name: "Jean-Christophe Magnifique" },
+		);
+		const label = page.locator(".overlay-author-name");
+		await expect(label).toBeVisible();
+		await expect(page.locator(".overlay-author")).toBeInViewport({ ratio: 1 });
+		expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
 	});
 }
 

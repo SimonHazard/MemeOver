@@ -131,10 +131,11 @@ export function usePreviewHero() {
 		const grid = ref.current;
 		function aside(start: number) {
 			let last = start;
+			let moving = true;
 			const limit = window.setTimeout(end, MAX_HOLD_MS);
 			function hold(event: WheelEvent) {
 				if (!scrollsPage(event)) return;
-				if (event.timeStamp - last > GESTURE_GAP_MS) {
+				if (!moving && event.timeStamp - last > GESTURE_GAP_MS) {
 					end();
 					return;
 				}
@@ -151,6 +152,7 @@ export function usePreviewHero() {
 			// pause in the gesture, so the gap counts from the first frame after it.
 			requestAnimationFrame(() =>
 				requestAnimationFrame(() => {
+					moving = false;
 					last = Math.max(last, performance.now());
 				}),
 			);

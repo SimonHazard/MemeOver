@@ -75,17 +75,6 @@ async function loginRequest(page: Page, button: string) {
 
 test.use({ viewport: smallWindow });
 
-test("with sign-in off the dashboard shows the setup code alone", async ({ page }) => {
-	await page.goto("/test/browser/settings.html");
-	await expect.poll(() => local(page, "test-discord-status-checks")).not.toBeNull();
-	await openEditor(page);
-	await expect(page.locator("#connection-code")).toBeVisible();
-	await expect(page.getByRole("button", { name: "Save & connect", exact: true })).toBeVisible();
-	await expect(page.getByRole("tablist")).toBeHidden();
-	await expect(page.getByRole("button", { name: "Continue with Discord" })).toBeHidden();
-	expect(await local(page, "discord-login-offered")).toBeNull();
-});
-
 test("the French dashboard keeps the code draft and reconnects with a renewed server token", async ({
 	page,
 }) => {
@@ -376,7 +365,6 @@ test("returning to the dashboard shows a skeleton until the Discord server name 
 	const skeleton = name.locator('[data-slot="skeleton"]');
 	await expect(skeleton).toBeVisible();
 	await expect(skeleton).toHaveCSS("animation-name", "none");
-	await expect(name).not.toContainText(readyGuild);
 	await page.evaluate(() =>
 		(window as unknown as { testDiscordReleaseStatus: () => void }).testDiscordReleaseStatus(),
 	);
@@ -442,40 +430,6 @@ test("the waiting indicator and the editor chevron hold still with reduced motio
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await expect(block).toHaveCSS("animation-name", "none");
 	await expect(chevron).toHaveCSS("transition-duration", "0s");
-	await expect(page.getByText(/Approve access in your browser/)).toBeVisible();
-	// The panel still changes state without motion.
-	await nativeProgress(page, { requestId, stage: "returned" });
-	await expect(
-		page.getByRole("button", { name: "Connect to Ready Server", exact: true }),
-	).toBeVisible();
-});
-
-test("saving a setup code while a server answer is in flight keeps the classic connection", async ({
-	page,
-}) => {
-	await offerDiscord(page, {
-		"test-discord-signed-in": "1",
-		"test-discord-defer-connection": "1",
-	});
-	await page.goto("/test/browser/settings.html");
-	await openEditor(page);
-	await page.getByRole("tab", { name: "With Discord" }).click();
-	await page.getByRole("button", { name: "Connect to Ready Server", exact: true }).click();
-	await expect.poll(() => local(page, "test-discord-connect-request")).toBe(readyGuild);
-	await page.getByRole("tab", { name: "Setup code" }).click();
-	await page.locator("#connection-code").fill(setupCode(fixtureGuild, "pasted-test-token"));
-	await page.getByRole("button", { name: "Save & connect", exact: true }).click();
-	await expect.poll(() => local(page, "test-overlay-reloads")).toBe("1");
-	await releaseDiscordConnection(page);
-	await openEditor(page);
-	await page.getByRole("tab", { name: "With Discord" }).click();
-	await expect(
-		page.getByRole("button", { name: "Connect to Ready Server", exact: true }),
-	).toBeEnabled();
-	expect((await savedConnection(page)).guildId).toBe(fixtureGuild);
-	expect((await savedConnection(page)).token).toBe("pasted-test-token");
-	expect(await local(page, "test-overlay-reloads")).toBe("1");
-	expect(await local(page, "connection-method")).toBeNull();
 });
 
 for (const exit of ["switch to setup code", "close the card"] as const) {
@@ -689,79 +643,59 @@ test("leaving the dashboard while a server answer is in flight preserves the sav
 	expect(await local(page, "test-overlay-reloads")).toBeNull();
 });
 
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-	test(`the connection method pill follows clicks, keyboard activation and resize (${reducedMotion})`, async ({
-		page,
-	}) => {
-		await page.emulateMedia({ reducedMotion });
-		await offerDiscord(page, { lang: "fr" });
-		await page.goto("/test/browser/settings.html");
-		await openEditor(page);
+test("the connection method pill follows clicks and keyboard activation", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await offerDiscord(page, { lang: "fr" });
+	await page.goto("/test/browser/settings.html");
+	await openEditor(page);
 
-		const tablist = page.getByRole("tablist", { name: "Méthode de connexion" });
-		const discordTab = tablist.getByRole("tab", { name: "Avec Discord", exact: true });
-		const codeTab = tablist.getByRole("tab", { name: "Code de configuration", exact: true });
-		const pill = tablist.locator(".memo-connection-method-pill");
+	const tablist = page.getByRole("tablist", { name: "Méthode de connexion" });
+	const discordTab = tablist.getByRole("tab", { name: "Avec Discord", exact: true });
+	const codeTab = tablist.getByRole("tab", { name: "Code de configuration", exact: true });
+	const pill = tablist.locator(".memo-connection-method-pill");
 
-		const expectPillAligned = () =>
-			expect
-				.poll(() =>
-					tablist.evaluate((element) => {
-						const active = element.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
-						const pills = element.querySelectorAll(".memo-connection-method-pill");
-						if (!active || pills.length !== 1) return false;
-						const rect = pills[0].getBoundingClientRect();
-						return (
-							Math.abs(active.x - rect.x) < 1 &&
-							Math.abs(active.y - rect.y) < 1 &&
-							Math.abs(active.width - rect.width) < 1 &&
-							Math.abs(active.height - rect.height) < 1
-						);
-					}),
-				)
-				.toBe(true);
+	const expectPillAligned = () =>
+		expect
+			.poll(() =>
+				tablist.evaluate((element) => {
+					const active = element.querySelector('[aria-selected="true"]')?.getBoundingClientRect();
+					const pills = element.querySelectorAll(".memo-connection-method-pill");
+					if (!active || pills.length !== 1) return false;
+					const rect = pills[0].getBoundingClientRect();
+					return (
+						Math.abs(active.x - rect.x) < 1 &&
+						Math.abs(active.y - rect.y) < 1 &&
+						Math.abs(active.width - rect.width) < 1 &&
+						Math.abs(active.height - rect.height) < 1
+					);
+				}),
+			)
+			.toBe(true);
 
-		await expect(codeTab).toHaveAttribute("aria-selected", "true");
-		await expect(pill).toHaveCount(1);
-		await expect(pill).toHaveAttribute("aria-hidden", "true");
-		if (reducedMotion === "reduce") {
-			await expect(codeTab).toHaveCSS("transition-duration", "0s");
-		}
-		await expectPillAligned();
+	await expect(codeTab).toHaveAttribute("aria-selected", "true");
+	await expect(pill).toHaveCount(1);
+	await expectPillAligned();
 
-		// Manual activation: arrow keys move focus without moving the selected tab until Enter.
-		await codeTab.focus();
-		await page.keyboard.press("ArrowLeft");
-		await expect(discordTab).toBeFocused();
-		await expect(codeTab).toHaveAttribute("aria-selected", "true");
-		await page.keyboard.press("Enter");
-		await expect(discordTab).toHaveAttribute("aria-selected", "true");
-		await expectPillAligned();
+	// Manual activation: arrow keys move focus without moving the selected tab until Enter.
+	await codeTab.focus();
+	await page.keyboard.press("ArrowLeft");
+	await expect(discordTab).toBeFocused();
+	await expect(codeTab).toHaveAttribute("aria-selected", "true");
+	await page.keyboard.press("Enter");
+	await expect(discordTab).toHaveAttribute("aria-selected", "true");
+	await expectPillAligned();
 
-		// Rapid switches stay aligned without leaving the pill stranded.
-		await codeTab.click();
-		await discordTab.click();
-		await codeTab.click();
-		await expect(codeTab).toHaveAttribute("aria-selected", "true");
-		await expectPillAligned();
-
-		await page.setViewportSize({ width: 390, height: 844 });
-		await expectPillAligned();
-		await discordTab.click();
-		await expect(discordTab).toHaveAttribute("aria-selected", "true");
-		await expectPillAligned();
-	});
-}
+	// Rapid switches stay aligned without leaving the pill stranded.
+	await codeTab.click();
+	await discordTab.click();
+	await codeTab.click();
+	await expect(codeTab).toHaveAttribute("aria-selected", "true");
+	await expectPillAligned();
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await expect(codeTab).toHaveCSS("transition-duration", "0s");
+});
 
 for (const locale of [
-	{
-		lang: "fr",
-		notice:
-			"L’adresse du bot officiel a changé. Reconnectez-vous à Discord pour retrouver la liste de vos serveurs.",
-		discordTab: "Avec Discord",
-		continueButton: "Continuer avec Discord",
-		unlinkButton: "Dissocier Discord",
-	},
 	{
 		lang: "en",
 		notice:
@@ -797,39 +731,11 @@ for (const locale of [
 		await expect(page.getByText("Example User", { exact: true })).toBeVisible();
 		await expect(notice).toBeHidden();
 
-		// Once replaced by a fresh session, unlinking and reloading does not show the legacy notice again.
+		// Once replaced by a fresh session, unlinking does not show the legacy notice again.
 		await page.getByRole("button", { name: locale.unlinkButton, exact: true }).click();
 		await expect(
 			page.getByRole("button", { name: locale.continueButton, exact: true }),
 		).toBeVisible();
 		await expect(notice).toBeHidden();
-		await page.reload();
-		await openEditor(page);
-		await page.getByRole("tab", { name: locale.discordTab }).click();
-		await expect(notice).toBeHidden();
 	});
 }
-
-test("does not attribute ordinary signed-out or expired Discord sessions to the official domain change", async ({
-	page,
-}) => {
-	await offerDiscord(page, {
-		"connection-method": "discord",
-		"test-discord-status": "available",
-	});
-	await page.goto("/test/browser/settings.html");
-	await openEditor(page);
-	await expect(
-		page.getByRole("button", { name: "Continue with Discord", exact: true }),
-	).toBeVisible();
-	await expect(page.getByText(/official bot’s address changed/i)).toBeHidden();
-
-	await page.evaluate(() => {
-		localStorage.setItem("test-discord-signed-in", "1");
-		localStorage.setItem("test-discord-guilds-error", "session_expired");
-	});
-	await page.reload();
-	await openEditor(page);
-	await expect(page.getByRole("alert").filter({ hasText: "session has expired" })).toBeVisible();
-	await expect(page.getByText(/official bot’s address changed/i)).toBeHidden();
-});

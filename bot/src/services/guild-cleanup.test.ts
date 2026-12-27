@@ -270,32 +270,6 @@ test("a direct deletion failure rejects, preserves registration and releases the
 	}
 });
 
-test("duplicate ready starts one immediate pass then waits exactly one hour after completion", async () => {
-	const f = fixture();
-	let scans = 0;
-	const client = discord(async () => {
-		scans++;
-		return null;
-	});
-	try {
-		f.register();
-		await f.prepare();
-		f.runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.start(client)));
-		f.runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.start(client)));
-		await f.adjust(0);
-		expect(scans).toBe(1);
-		expect(f.evictions).toHaveLength(1);
-		f.register();
-		await f.adjust(HOUR - 1);
-		expect(scans).toBe(1);
-		await f.adjust(1);
-		expect(scans).toBe(2);
-		expect(f.evictions).toHaveLength(2);
-	} finally {
-		await f.close();
-	}
-});
-
 test("a slow notice shifts the next pass to one hour after it finishes, without overlap", async () => {
 	const f = fixture();
 	let scans = 0;

@@ -28,10 +28,7 @@ const discordGuilds = [
 ];
 const query = new URLSearchParams(location.search);
 const data = query.get("data");
-if (
-	import.meta.env.DEV &&
-	(data === "demo" || data === "worst" || data === "empty" || data === "one")
-) {
+if (import.meta.env.DEV && (data === "demo" || data === "worst" || data === "empty")) {
 	const fixture = dashboardData[data];
 	const guildId = discordGuilds[0].id;
 	if (fixture.server) discordGuilds[0].name = fixture.server;

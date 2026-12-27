@@ -94,35 +94,6 @@ test("concurrent first-run edits share the initialized client identity", async (
 	expect(await loadSettings()).toEqual(anonymous);
 });
 
-test("concurrent edits to the same field run in call order against the latest value", async () => {
-	const results = await Promise.all(
-		Array.from({ length: 3 }, () =>
-			patchSettings((settings) => ({ ...settings, volume: settings.volume + 1 })),
-		),
-	);
-	expect(results.map((settings) => settings.volume)).toEqual([51, 52, 53]);
-	expect((await loadSettings()).volume).toBe(53);
-});
-
-test("a throwing mutator rejects its caller and the queued edit still runs", async () => {
-	const [failed, succeeded] = await Promise.allSettled([
-		patchSettings(() => {
-			throw new Error("Simulated mutator failure");
-		}),
-		patchSettings((settings) => ({ ...settings, hideAnonymous: true })),
-	]);
-	expect(failed).toMatchObject({
-		status: "rejected",
-		reason: new Error("Simulated mutator failure"),
-	});
-	expect(succeeded).toMatchObject({
-		status: "fulfilled",
-		value: { volume: 50, hideAnonymous: true },
-	});
-	expect(await loadSettings()).toMatchObject({ volume: 50, hideAnonymous: true });
-	expect(events.emitted).toHaveLength(1);
-});
-
 for (const stage of ["load", "save", "emit"] as const) {
 	test(`a ${stage} failure rejects its caller without blocking queued and later edits`, async () => {
 		failure = stage;

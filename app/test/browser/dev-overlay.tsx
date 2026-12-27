@@ -10,7 +10,6 @@ import "../../src/App.css";
 
 if (import.meta.env.DEV) {
 	const { default: OverlayTestControls } = await import("../../src/dev/overlay-test-controls");
-	const { saveTheme } = await import("../../src/shared/theme");
 	const language = new URLSearchParams(location.search).get("lang") === "fr" ? "fr" : "en";
 	localStorage.setItem("lang", language);
 	await i18n.changeLanguage(language);
@@ -71,9 +70,6 @@ if (import.meta.env.DEV) {
 								}
 							>
 								Disable notifications
-							</button>
-							<button type="button" onClick={() => saveTheme("dark")}>
-								Use dark theme
 							</button>
 						</div>
 					</div>

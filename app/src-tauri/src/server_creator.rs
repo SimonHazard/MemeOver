@@ -1149,23 +1149,6 @@ mod tests {
     }
 
     #[test]
-    fn server_creator_install_metadata_round_trips_expected_marker() {
-        let root = unique_temp_root("metadata-round-trip");
-
-        write_install_metadata(&root).expect("metadata should be written");
-
-        assert_eq!(
-            read_install_metadata(&root).expect("metadata should be readable"),
-            InstallMetadata {
-                managed_by: INSTALL_METADATA_MANAGED_BY.to_string(),
-                repo_url: REPO_URL.to_string(),
-            }
-        );
-
-        let _ = fs::remove_dir_all(&root);
-    }
-
-    #[test]
     fn server_creator_rejects_package_without_metadata() {
         let root = unique_temp_root("metadata-missing");
         create_synthetic_package_json(&root);

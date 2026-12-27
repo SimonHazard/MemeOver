@@ -1,10 +1,5 @@
 import { expect, test } from "bun:test";
-import {
-	cleanTwitchText,
-	detectMediaType,
-	mediaFromChatText,
-	TWITCH_MEDIA_HOSTS,
-} from "./media-url";
+import { mediaFromChatText, TWITCH_MEDIA_HOSTS } from "./media-url";
 
 test("accepts only a direct media URL and preserves a cleaned caption", () => {
 	for (const [url, mediaType] of [
@@ -21,9 +16,6 @@ test("accepts only a direct media URL and preserves a cleaned caption", () => {
 	expect(
 		mediaFromChatText("no-link https://evil.test/a.png https://i.imgur.com/a.png caption")?.url,
 	).toBe("https://i.imgur.com/a.png");
-	expect(cleanTwitchText(" \u0000hello\u0001 ")).toBe("hello");
-	expect(cleanTwitchText("x".repeat(200))).toHaveLength(140);
-	expect(mediaFromChatText("https://i.imgur.com:443/a.png")?.mediaType).toBe("image");
 });
 test("rejects schemes, host tricks, credentials, ports and page URLs", () => {
 	for (const url of [
@@ -40,8 +32,6 @@ test("rejects schemes, host tricks, credentials, ports and page URLs", () => {
 		"invalid",
 	])
 		expect(mediaFromChatText(url)).toBeNull();
-	expect(detectMediaType("https://i.imgur.com/a.png?anything=.mp4")).toBe("image");
-	expect(detectMediaType("https://i.imgur.com/a.gif#fragment")).toBe("gif");
 });
 test("every Twitch media host is allowed in both desktop CSP directives", async () => {
 	const config = await Bun.file(

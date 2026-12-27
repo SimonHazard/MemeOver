@@ -32,5 +32,4 @@ export const dashboardData = {
 		history: [item("long", longAuthorName), item("rtl", rtlAuthorName), item("cjk", "示例用户")],
 	},
 	empty: { server: undefined, count: 0, history: [] },
-	one: { server: "J", count: 1, history: [item("one", "Jo")] },
 };

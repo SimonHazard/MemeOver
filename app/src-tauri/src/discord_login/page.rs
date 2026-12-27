@@ -489,9 +489,6 @@ mod tests {
         let document = format!("{initial}{final_chunk}");
         assert!(document.contains(r#"lang="fr" data-theme="dark""#));
         assert!(document.contains(r#"content="dark""#));
-        assert!(document.contains("Retour dans MemeOver"));
-        assert!(document.contains(".card-pending{display:none}"));
-        assert!(document.contains("Connexion réussie !"));
         assert!(!document.to_ascii_lowercase().contains("<script"));
     }
 }

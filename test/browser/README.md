@@ -38,6 +38,10 @@ Google Chrome must be installed for the `chrome` project. To run one engine:
 bun run test:browser --project=webkit
 ```
 
+CI splits each engine into four shards of two workers, so tests of one file may run at the same time
+on different machines. Keep each test independent. Leave parallel WebKit to CI: on macOS, several
+local WebKit workers can crash the user session.
+
 Coverage includes every overlay slider, keyboard and pointer input, bounds,
 save/reload, switches, selection menus, text and media toggles, color controls,
 accordion panels, tab activation, dialog focus/escape, button hover/reduced motion, disabled controls,
@@ -65,7 +69,7 @@ HEAD response, and the request reports the page's state. In production mode, one
 page under `tauri.conf.json`'s CSP with the nonce Tauri adds, since no other test sends that header.
 
 The source page must stay fully transparent outside memes (checked on real screenshot pixels), and
-both real autoplay policies run in Chrome without a stub. `source-flow.spec.ts` follows the whole
+the real autoplay refusal runs in Chrome without a stub (production mode). `source-flow.spec.ts` follows the whole
 feature on the real pages: enable the source, copy the link, load it, then skip, mute and clear from
 the desktop. `desktop-overlay.spec.ts` runs the real `overlay.html` on the stub of `desktop-stub.ts`:
 live desktop mute, the start-failure notice and history logging.
