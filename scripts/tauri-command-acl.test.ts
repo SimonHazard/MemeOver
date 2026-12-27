@@ -48,6 +48,7 @@ test("the overlay is limited to player, tray, stream, presence and background up
 			"allow-ensure-overlay-visible",
 			"allow-quit-overlay",
 			"allow-reload-overlay",
+			"allow-set-overlay-blank",
 			"allow-set-overlay-click-through",
 			"allow-move-overlay-to-monitor",
 			"allow-update-tray-labels",

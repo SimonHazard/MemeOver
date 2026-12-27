@@ -2,6 +2,7 @@ const COMMANDS: &[&str] = &[
     "set_overlay_click_through",
     "ensure_overlay_visible",
     "reload_overlay",
+    "set_overlay_blank",
     "quit_overlay",
     "settings_snapshot",
     "update_tray_labels",

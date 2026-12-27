@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Browser, expect, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { checkVideoStyleChange, lookOf, timedVideo } from "./video-style";
+import { visiblePixels } from "./visible-pixels";
 
 const guildId = "123456789012345678";
 const token = "source-test-token";
@@ -693,26 +694,6 @@ function mediaMessage(author: string, url = `${videoUrl}?from=${author}`, type =
 	});
 }
 
-/** The promise of the feature: over any scene, only the memes themselves cover the picture. */
-function countVisiblePixels(page: Page, screenshot: Buffer) {
-	return page.evaluate(async (data) => {
-		const image = new Image();
-		image.src = `data:image/png;base64,${data}`;
-		await image.decode();
-		const canvas = document.createElement("canvas");
-		canvas.width = image.naturalWidth;
-		canvas.height = image.naturalHeight;
-		const context = canvas.getContext("2d") as CanvasRenderingContext2D;
-		context.drawImage(image, 0, 0);
-		const { data: pixels } = context.getImageData(0, 0, canvas.width, canvas.height);
-		let visible = 0;
-		for (let alpha = 3; alpha < pixels.length; alpha += 4) {
-			if ((pixels[alpha] ?? 0) > 0) visible++;
-		}
-		return visible;
-	}, screenshot.toString("base64"));
-}
-
 test("the page is fully transparent until a meme shows, and again after", async ({ page }) => {
 	const imageUrl = "https://media.source.test/meme.svg";
 	await page.route(imageUrl, (route) =>
@@ -727,8 +708,8 @@ test("the page is fully transparent until a meme shows, and again after", async 
 		overrides: { p: base64Json({ duration: 1 }) },
 	});
 	await expect.poll(() => source.joins.length).toBe(1);
-	const visible = async () =>
-		countVisiblePixels(page, await page.screenshot({ omitBackground: true }));
+	// The promise of the feature: over any scene, only the memes themselves cover the picture.
+	const visible = () => visiblePixels(page);
 	expect(await visible()).toBe(0);
 
 	source.sockets[source.sockets.length - 1]?.send(mediaMessage("2", imageUrl, "image"));

@@ -94,6 +94,9 @@ feature on the real pages: enable the source, copy the link, load it, then skip,
 the desktop. `desktop-overlay.spec.ts` runs the real `overlay.html` on the stub of `desktop-stub.ts`:
 live desktop mute, the start-failure notice and history logging.
 
+`overlay-blank.spec.ts` goes through everything the desktop overlay can draw. On Windows the web view
+is hidden while the page reports that it is empty, so a new kind of content belongs in its list.
+
 Nothing here runs the packaged app, the native server or streaming software: `browser_source.rs`
 tests the server, and the checks needing real software stay manual.
 
