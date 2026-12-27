@@ -138,18 +138,13 @@ const textLink =
 </section>
 
 <script>
-	// Flags the card matching the visitor's OS; phones and tablets get no recommendation.
+	import { visitorPlatform } from "@/lib/visitor-platform";
+
 	const nav = navigator as Navigator & { userAgentData?: { platform: string } };
-	const platform = (nav.userAgentData?.platform || navigator.userAgent).toLowerCase();
-	const isMobile = /android|iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase());
-	const detected = isMobile
-		? null
-		: platform.includes("win")
-			? "windows"
-			: platform.includes("mac")
-				? "macos"
-				: platform.includes("linux")
-					? "linux"
-					: null;
+	const detected = visitorPlatform({
+		userAgent: nav.userAgent,
+		platform: nav.userAgentData?.platform,
+		maxTouchPoints: nav.maxTouchPoints,
+	});
 	if (detected) document.querySelector(`[data-platform="${detected}"]`)?.setAttribute("data-detected", "");
 </script>

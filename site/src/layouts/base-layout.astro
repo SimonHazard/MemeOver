@@ -4,8 +4,8 @@ import socialCard from "@/assets/memeover-social-card.png";
 import Footer from "@/components/footer.astro";
 import Navbar from "@/components/navbar.astro";
 import { getAlternateLocalePath, getLangFromUrl, getTranslations, t } from "@/i18n";
+import { publishedVersion } from "@/lib/latest-release";
 import { buildFaqSchema } from "@/lib/structured-data";
-import appPackage from "../../../app/package.json";
 
 interface Props {
 	title?: string;
@@ -50,7 +50,7 @@ const homeStructuredData = isHome
 				description: pageDescription,
 				applicationCategory: "MultimediaApplication",
 				operatingSystem: "Windows, macOS, Linux",
-				softwareVersion: appPackage.version,
+				softwareVersion: await publishedVersion(),
 				isAccessibleForFree: true,
 				license: "https://github.com/SimonHazard/MemeOver/blob/main/LICENSE",
 				downloadUrl: releaseUrl,
