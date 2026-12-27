@@ -127,7 +127,7 @@ export function MediaDisplay({
 					className={
 						settings.bgEnabled
 							? "flex flex-col items-center gap-3"
-							: "rounded-xl bg-black/70 backdrop-blur-lg p-6 flex flex-col items-center gap-3"
+							: "rounded-xl bg-black/70 p-6 flex flex-col items-center gap-3"
 					}
 				>
 					<div style={{ zoom: layout.scale }}>

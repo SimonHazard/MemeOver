@@ -51,6 +51,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 - App/site (1.24.20): the optional Twitch integration stays connected when Twitch does not answer the hourly account check, and repeats the check a minute later. It used to reconnect and miss the events sent in the meantime.
 - App/site (1.24.21): when you are signed in with Discord, the Dashboard shows your server's name as soon as you come back to it, instead of a grey placeholder until the server list loads. The list is still checked at every visit and corrects the name.
+- App/site (1.24.22): the card shown for a sound takes less work to draw, mostly in browser sources without hardware acceleration. It looks the same.
 
 - Bot (1.8.3): show reactions to older messages without first asking Discord for the message. They reach the overlay sooner, and also appear when the bot cannot read the channel's message history.
 
