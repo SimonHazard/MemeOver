@@ -166,6 +166,21 @@ test("a display that a profile already holds needs no backup", async () => {
 	expect(await sizes()).toEqual([20]);
 });
 
+test("saving profiles tells Rust to copy the file, once it is written", async () => {
+	const saved: unknown[] = [];
+	const { emit } = events.module;
+	events.module.emit = async (event: string, payload?: unknown) => {
+		if (event === "overlay-profiles-saved") saved.push(memory.saves.get("overlay-profiles.json"));
+		await emit(event, payload);
+	};
+	try {
+		await createOverlayProfile("Mine", classic);
+	} finally {
+		events.module.emit = emit;
+	}
+	expect(saved).toEqual([1]);
+});
+
 test("undoing a profile puts the former backups back", async () => {
 	await backupDisplay({ ...classic, mediaSize: 20 }, surprise);
 	const undo = await backupDisplay({ ...classic, mediaSize: 30 }, surprise);

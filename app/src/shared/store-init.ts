@@ -15,6 +15,7 @@ import { desktopPlaybackEnabled } from "./stream-destination";
 import type {
 	BrowserSourceStartError,
 	DisplayQueueItem,
+	FilesRecovered,
 	OverlayHealth,
 	QueueSnapshot,
 	Settings,
@@ -233,8 +234,8 @@ export async function initSettingsStore(): Promise<void> {
 		track<boolean>("whats-new-dismissed", (whatsNewDismissed) =>
 			useAppStore.setState({ whatsNewDismissed }),
 		),
-		track<"backup" | "defaults" | null>("settings-recovered", (settingsRecovered) =>
-			useAppStore.setState({ settingsRecovered }),
+		track<FilesRecovered>("files-recovered", (filesRecovered) =>
+			useAppStore.setState({ filesRecovered }),
 		),
 	]);
 	try {

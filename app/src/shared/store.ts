@@ -10,6 +10,7 @@ import type { TwitchPurgeAction } from "./twitch/route-twitch-event";
 import type {
 	BrowserSourceStartError,
 	DisplayQueueItem,
+	FilesRecovered,
 	FloatingReaction,
 	FloatingReactionAnimation,
 	OverlayHealth,
@@ -116,8 +117,8 @@ interface AppStore {
 	/** Closed without acknowledging: the notes stay quiet until the next launch. */
 	whatsNewDismissed: boolean;
 
-	/** The settings file was damaged at launch: what replaced it, until the notice is closed. */
-	settingsRecovered: "backup" | "defaults" | null;
+	/** Files found damaged at launch and what replaced them, until each notice is closed. */
+	filesRecovered: FilesRecovered;
 }
 
 export const useAppStore = create<AppStore>((set) => ({
@@ -267,5 +268,5 @@ export const useAppStore = create<AppStore>((set) => ({
 	browserSourceError: null,
 
 	whatsNewDismissed: false,
-	settingsRecovered: null,
+	filesRecovered: {},
 }));

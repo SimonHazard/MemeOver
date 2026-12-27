@@ -1,3 +1,4 @@
+import { emit } from "@tauri-apps/api/event";
 import { Store } from "@tauri-apps/plugin-store";
 import { BEFORE_SURPRISE_PROFILE_ID, withBuiltInProfiles } from "./built-in-profiles";
 import {
@@ -28,6 +29,8 @@ async function saveProfiles(key: string, profiles: OverlayProfile[]): Promise<vo
 	const store = await Store.load(PROFILE_STORE);
 	await store.set(key, profiles);
 	await store.save();
+	// store_backup.rs keeps a copy of what was just saved.
+	await emit("overlay-profiles-saved");
 }
 
 export function loadOverlayProfiles(): Promise<OverlayProfile[]> {

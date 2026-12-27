@@ -63,6 +63,11 @@ export interface QueueSnapshot {
 
 export type WsStatus = "disconnected" | "connecting" | "connected" | "error";
 
+/** Reported by store_backup.rs. "defaults" means that no usable copy was left. */
+export type FilesRecovered = Partial<
+	Record<"settings" | "profiles" | "history" | "twitch", "backup" | "defaults">
+>;
+
 /** Release downloaded and verified by `auto_update_stage`, applied on the next launch. */
 export interface StagedUpdate {
 	version: string;
