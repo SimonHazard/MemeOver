@@ -11,7 +11,10 @@ import {
 	safetyDelayMs,
 	shouldArmDisplayTimer,
 	shouldDequeue,
+	shouldStartEarly,
 } from "./media-display-decisions";
+
+const EARLY_START_POLL_MS = 250;
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
@@ -120,6 +123,21 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 	// DOM handlers pass an event argument, which must not become the timer reason.
 	const startTimer = useCallback(() => armTimer("started"), [armTimer]);
 
+	// `autoplay` waits until the whole file is expected to play through. On a slow connection, a heavy
+	// video would stay a still image until it leaves, with seconds of it already downloaded.
+	const startEarly = useCallback(() => {
+		// There is no deadline while paused, nor once the item leaves.
+		if (
+			timerDeadlineRef.current === null ||
+			!shouldArmDisplayTimer(currentRef.current, syncMediaDurationRef.current)
+		)
+			return;
+		const leftMs = timerDeadlineRef.current - Date.now();
+		document.querySelectorAll<HTMLMediaElement>(":is(video, audio)[autoplay]").forEach((player) => {
+			if (shouldStartEarly(player, leftMs)) void player.play().catch(() => {});
+		});
+	}, []);
+
 	// Skip the broken item — immediately triggers hide → onExitComplete → next
 	const onMediaError = useCallback(() => {
 		console.warn("[MediaDisplay] Media failed to load, skipping item");
@@ -198,19 +216,25 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 	useEffect(() => {
 		if (current === null) return;
 
+		let earlyStartPoll: ReturnType<typeof setInterval> | undefined;
 		const delay = safetyDelayMs(current);
 		safetyTimerRef.current = setTimeout(() => {
 			safetyTimerRef.current = null;
 			armTimer("fallback");
+			if (current.type !== "MEDIA") return;
+			// The display time now runs without the media: start it with what it has.
+			startEarly();
+			earlyStartPoll = setInterval(startEarly, EARLY_START_POLL_MS);
 		}, delay);
 
 		return () => {
+			clearInterval(earlyStartPoll);
 			if (safetyTimerRef.current !== null) {
 				clearTimeout(safetyTimerRef.current);
 				safetyTimerRef.current = null;
 			}
 		};
-	}, [current, armTimer]);
+	}, [current, armTimer, startEarly]);
 
 	// Advance the queue even if the exit animation never calls onExitComplete.
 	useEffect(() => {

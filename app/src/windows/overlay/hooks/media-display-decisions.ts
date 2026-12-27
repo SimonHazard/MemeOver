@@ -54,6 +54,21 @@ export function silenceAfterCheck(
 export function safetyDelayMs(item: DisplayQueueItem): number {
 	return item.type === "TEXT" ? 0 : MEDIA_SAFETY_DELAY_MS;
 }
+/**
+ * Whether the display time would end before this player even if it started now. A shorter one can
+ * still wait for a smooth start and be seen whole.
+ */
+export function shouldStartEarly(
+	{
+		paused,
+		ended,
+		loop,
+		duration,
+	}: Pick<HTMLMediaElement, "paused" | "ended" | "loop" | "duration">,
+	leftMs: number,
+): boolean {
+	return paused && !ended && (loop || duration * 1_000 >= leftMs);
+}
 export function isSkipRequest(skipVersion: number): boolean {
 	return skipVersion !== 0;
 }
