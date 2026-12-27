@@ -25,15 +25,24 @@ export function sameMonitorPosition(a: OverlayMonitor, b: OverlayMonitor): boole
 	return a.x === b.x && a.y === b.y;
 }
 
-export function formatTime(timestamp: number): string {
-	return new Date(timestamp).toLocaleTimeString(undefined, {
+const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter() : undefined;
+
+/** First letter of a name for an avatar placeholder. An emoji stays whole. */
+export function nameInitial(name: string): string {
+	const first = graphemes?.segment(name).containing(0)?.segment ?? Array.from(name)[0] ?? "";
+	return first.toUpperCase();
+}
+
+/** `language` is the one chosen in the app: the computer may use another. */
+export function formatTime(timestamp: number, language: string): string {
+	return new Date(timestamp).toLocaleTimeString(language, {
 		hour: "2-digit",
 		minute: "2-digit",
 	});
 }
 
-export function formatDate(timestamp: number): string {
-	return new Date(timestamp).toLocaleDateString(undefined, {
+export function formatDate(timestamp: number, language: string): string {
+	return new Date(timestamp).toLocaleDateString(language, {
 		day: "numeric",
 		month: "short",
 	});

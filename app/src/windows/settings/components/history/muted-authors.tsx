@@ -4,13 +4,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { formatDate } from "@/shared/helpers";
+import { formatDate, nameInitial } from "@/shared/helpers";
 import { removeMutedAuthor } from "@/shared/muted-authors";
 import { patchSettings } from "@/shared/settings";
 import type { Settings } from "@/shared/types";
 
 export function MutedAuthors({ settings }: { settings: Settings }) {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const queryClient = useQueryClient();
 	const { mutate: unmute, isPending } = useMutation({
 		mutationFn: (id: string) =>
@@ -43,12 +43,12 @@ export function MutedAuthors({ settings }: { settings: Settings }) {
 						<li key={a.id} className="flex items-center gap-3">
 							<Avatar className="h-8 w-8">
 								<AvatarImage src={a.avatarUrl} alt="" />
-								<AvatarFallback>{a.username.charAt(0)}</AvatarFallback>
+								<AvatarFallback>{nameInitial(a.username)}</AvatarFallback>
 							</Avatar>
 							<div className="min-w-0 flex-1">
 								<p className="truncate font-display text-sm">{a.username || a.id}</p>
 								<p className="text-xs text-muted-foreground">
-									{t("history.mutedOn", { date: formatDate(a.mutedAt) })}
+									{t("history.mutedOn", { date: formatDate(a.mutedAt, i18n.language) })}
 								</p>
 							</div>
 							<NbButton

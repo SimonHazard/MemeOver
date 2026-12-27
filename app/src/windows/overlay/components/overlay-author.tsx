@@ -1,5 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/avatar";
 import type { CSSProperties } from "react";
+import { nameInitial } from "@/shared/helpers";
 import {
 	buildBoxPartStyle,
 	buildTextPartStyle,
@@ -161,7 +162,7 @@ export function OverlayAuthor({
 							fontSize: `${0.8 * avatar}em`,
 						}}
 					>
-						{name.charAt(0).toUpperCase()}
+						{nameInitial(name)}
 					</AvatarFallback>
 				</Avatar>
 			)}

@@ -54,7 +54,7 @@ function App() {
 				</Accordion>
 				<Dialog>
 					<DialogTrigger render={<Button />}>Open dialog</DialogTrigger>
-					<DialogContent>
+					<DialogContent closeLabel="Close">
 						<DialogTitle>Test dialog</DialogTitle>
 						<DialogDescription>Description</DialogDescription>
 						<Input aria-label="Dialog input" />

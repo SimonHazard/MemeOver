@@ -34,6 +34,8 @@ export function HistoryFeed({ onSignIn }: { onSignIn: () => void }) {
 		// Keep previous data visible while the new query is loading to avoid
 		// a skeleton flash on every history update.
 		placeholderData: keepPreviousData,
+		// The version restarts at 0 when this page comes back: its cached list may be an old one.
+		staleTime: 0,
 	});
 
 	const { mutate: doReplay } = useMutation({

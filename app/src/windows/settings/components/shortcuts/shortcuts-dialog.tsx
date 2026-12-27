@@ -38,7 +38,7 @@ export function ShortcutsDialog({ open, onOpenChange }: ShortcutsDialogProps) {
 
 	return (
 		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogContent className="sm:max-w-xl">
+			<DialogContent closeLabel={t("connection.close")} className="sm:max-w-xl">
 				<DialogHeader>
 					<div className="flex items-center gap-3">
 						<div

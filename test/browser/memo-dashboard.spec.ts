@@ -177,6 +177,48 @@ test("the dashboard keeps its projection and focus coherent as history changes",
 	await expect(reel.locator('[tabindex="-1"]')).toBeFocused();
 });
 
+test("the dashboard shows new media after a tab switch and slides from the right side", async ({
+	page,
+}) => {
+	const seed = (items: typeof history) =>
+		page.evaluate(
+			(items) =>
+				localStorage.setItem("test-store:history.json", JSON.stringify({ history: items })),
+			items,
+		);
+	const emitUpdate = () =>
+		page.evaluate(() =>
+			(window as unknown as { testEmit: (name: string) => Promise<void> }).testEmit(
+				"history-updated",
+			),
+		);
+	await page.addInitScript((items) => {
+		if (!localStorage.getItem("test-store:history.json"))
+			localStorage.setItem("test-store:history.json", JSON.stringify({ history: items }));
+	}, history);
+	await page.goto("/test/browser/settings.html");
+	const reel = page.getByRole("region", { name: "History", exact: true });
+	const first = reel.getByRole("button", { name: /^Alex/ });
+	await expect(first).toHaveAttribute("aria-pressed", "true");
+
+	const taylor = { ...history[0], message_id: "m3", author_username: "Taylor" };
+	await seed([taylor, ...history]);
+	await emitUpdate();
+	const newest = reel.getByRole("button", { name: /^Taylor/ });
+	await newest.click();
+	await expect(newest).toHaveAttribute("aria-pressed", "true");
+	await expect(reel.locator('[style*="--frame-dir"]')).toHaveAttribute(
+		"style",
+		/--frame-dir: -6px/,
+	);
+
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	await expect(reel).toHaveCount(0);
+	await seed([{ ...taylor, message_id: "m4", author_username: "Robin" }, taylor, ...history]);
+	await page.getByRole("button", { name: "Dashboard", exact: true }).click();
+	await expect(reel.getByRole("button", { name: /^Robin/ })).toBeVisible();
+});
+
 test("expired frames remain selectable for moderation while replay is blocked", async ({
 	page,
 }) => {

@@ -134,7 +134,7 @@ export function HistoryItemCard({
 	expired,
 	renderSend,
 }: HistoryItemCardProps) {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const anonymous =
 		item.author_id === ANONYMOUS_AUTHOR_ID || (item.type === "MEDIA" && item.anonymous);
 	const displayName = item.author_display_name ?? item.author_username;
@@ -161,7 +161,8 @@ export function HistoryItemCard({
 						dateTime={new Date(item.recordedAt).toISOString()}
 					>
 						<CalendarClock className="size-4 shrink-0" aria-hidden="true" />
-						{formatDate(item.recordedAt)} · {formatTime(item.recordedAt)}
+						{formatDate(item.recordedAt, i18n.language)} ·{" "}
+						{formatTime(item.recordedAt, i18n.language)}
 					</time>
 					<MediaTypeBadge item={item} />
 					{item.direct && (

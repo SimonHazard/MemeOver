@@ -115,6 +115,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Fixed
 
+- App/site (1.25.8): history dates and times follow the language chosen in the app. The dashboard shows the latest media again after a quick change of tab, and its preview slides from the right side. A name that starts with an emoji keeps it whole in the avatar placeholder. In French, the corner button of a dialog is announced as “Fermer”.
 - App/site (1.25.7): Repair, on a self-hosted server, uses the address and the port shown in the form. It could write an address nobody can reach, or ignore your change and still announce success. After a restart, the form shows the port, address and Client ID of the installed server, and its other `.env` lines are kept.
 - App/site (1.25.6): the size of the text and of the reactions can be typed on the keyboard. Each digit was corrected at once, so 36 became 96. The Twitch rewards list loads again when you open the app some hours after connecting, instead of asking you to reconnect. Replaying a MemeOver from someone you hid is no longer cut when you change a setting. The reactions text now says that your server's custom emoji are displayed.
 

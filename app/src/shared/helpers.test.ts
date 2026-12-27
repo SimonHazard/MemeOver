@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 import {
 	emojiUrl,
 	enabledTypesToList,
+	formatDate,
+	formatTime,
 	listToEnabledTypes,
+	nameInitial,
 	parseInlineEmojis,
 	sameMonitorPosition,
 } from "./helpers";
@@ -30,4 +33,17 @@ test("adjacent and boundary emojis", () =>
 test("type list conversion ignores unknown names", () => {
 	const types = listToEnabledTypes(["image", "text", "alien"]);
 	expect(enabledTypesToList(types)).toEqual(["image", "text"]);
+});
+test("dates and times follow the language of the app, not of the computer", () => {
+	const evening = new Date(2026, 11, 24, 21, 5).getTime();
+	expect(formatDate(evening, "fr")).toBe("24 déc.");
+	expect(formatTime(evening, "fr")).toBe("21:05");
+	expect(formatDate(evening, "en")).toBe("Dec 24");
+	expect(formatTime(evening, "en")).toMatch(/^09:05\sPM$/);
+});
+test("an avatar placeholder keeps an emoji whole", () => {
+	expect(nameInitial("🐸 Pepe")).toBe("🐸");
+	expect(nameInitial("👨‍👩‍👧 Famille")).toBe("👨‍👩‍👧");
+	expect(nameInitial("élodie")).toBe("É");
+	expect(nameInitial("")).toBe("");
 });
