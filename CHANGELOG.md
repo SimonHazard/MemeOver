@@ -47,6 +47,7 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ### Changed
 
+- Bot (1.10.2): the bot's Discord status no longer shows the "Memes on your screen → memeover.app" line. It keeps the overlays connected right now and, from 1,000, the number of memes sent.
 - Bot (1.8.14): when many overlays connect to or leave the same server together, such as after a bot restart, send the number of connected overlays at most every 250 ms instead of once per overlay. Bots with around 1,000 overlays on one server recover much faster; a single arrival or departure is still reported immediately.
 - Bot (1.8.17): large GIF links from imgur and GIPHY play from their much lighter MP4 version, so they start sooner, above all on slow connections. Transparent GIFs, small ones and other sites are unchanged. A GIF link that Discord also previews as a video no longer plays twice. Self-hosted bots can set `GIF_VIDEO_LOOKUP=false` to turn this off.
 - Bot (1.8.18) and App/site (1.24.14): large PNG and JPEG images appear much faster, above all on a slow connection. The overlay, the browser source and the history load a copy sized for your screen instead of the original file, which can weigh several megabytes. They fall back to the original if Discord does not provide that copy, and stop asking for copies for ten minutes. Both the bot and the app need to be up to date. If you host the bot, `RESIZED_IMAGES=false` turns this off for every connected overlay.
