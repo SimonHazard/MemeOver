@@ -347,7 +347,7 @@
 		scale: 0.96;
 	}
 
-	.memo-projected-stage .memo-projection > *,
+	.memo-projected-stage .memo-projection > :not(canvas),
 	.memo-projected-stage .memo-frame-caption {
 		animation: memo-frame-enter 160ms var(--ease-out) backwards;
 	}
@@ -380,20 +380,30 @@
 }
 
 .memo-film-image {
+	position: relative;
 	aspect-ratio: 1.95;
 	border-radius: 0.16rem;
 }
 
-.memo-film-image img,
-.memo-projection img {
+.memo-film-image :is(img, canvas),
+.memo-projection :is(img, canvas) {
 	width: 100%;
 	height: 100%;
 	min-height: 0;
 	object-fit: contain;
 }
 
-.memo-film-image img {
+.memo-film-image :is(img, canvas) {
 	object-fit: cover;
+}
+
+/* The still copy lies over its image. A press that brings the focus back must not land on it:
+   the copy is gone before the release, and the browser would drop the click. */
+.memo-film-image > canvas,
+.memo-projection > canvas {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
 }
 
 .memo-film-image[data-expired] {
