@@ -54,7 +54,6 @@ export const JOIN_ACK_ERRORS = {
 	unknownGuild: "Unknown guild — run /memeover setup in your Discord server first",
 	invalidToken: "Invalid token",
 } as const;
-export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
 
 // ─── Server → Client schemas (messages sent by the bot to app clients) ────────
 
@@ -149,7 +148,6 @@ const GuildStateMessageSchema = z.object({
 	guild_id: z.string(),
 	paused_until: z.number().int().nullable(),
 });
-export type GuildStateMessage = z.infer<typeof GuildStateMessageSchema>;
 
 export const SKIP_CURRENT_FEATURE = "skip_current";
 const SkipCurrentMessageSchema = z.object({
@@ -178,7 +176,6 @@ const PeopleUpdateMessageSchema = z.object({
 	guests: z.number().int().nonnegative(),
 });
 export type Person = z.infer<typeof PersonSchema>;
-export type PeopleUpdateMessage = z.infer<typeof PeopleUpdateMessageSchema>;
 
 /** Body of a send to one person. The bot signs it with the sender's Discord identity. */
 export const DirectMemeSchema = z.discriminatedUnion("type", [
@@ -210,10 +207,7 @@ export const ServerMessageSchema = z.discriminatedUnion("type", [
 
 export type MediaEvent = z.infer<typeof MediaEventSchema>;
 export type TextEvent = z.infer<typeof TextEventSchema>;
-export type JoinAckMessage = z.infer<typeof JoinAckMessageSchema>;
 export type ErrorMessage = z.infer<typeof ErrorMessageSchema>;
-export type PingMessage = z.infer<typeof PingMessageSchema>;
-export type MemberCountUpdateMessage = z.infer<typeof MemberCountUpdateMessageSchema>;
 export type ReactionEvent = z.infer<typeof ReactionEventSchema>;
 export type ServerMessage = z.infer<typeof ServerMessageSchema>;
 
@@ -245,7 +239,6 @@ export const ClientMessageSchema = z.discriminatedUnion("type", [
 
 export type JoinMessage = z.infer<typeof JoinMessageSchema>;
 export type LeaveMessage = z.infer<typeof LeaveMessageSchema>;
-export type PongMessage = z.infer<typeof PongMessageSchema>;
 export type ClientMessage = z.infer<typeof ClientMessageSchema>;
 
 export const SESSION_REVOCATION_CODES = ["TOKEN_ROTATED", "GUILD_UNREGISTERED"] as const;

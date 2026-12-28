@@ -340,14 +340,6 @@ export function toUiSdkShortcut(
 	return [...parsed.modifiers.map((mod) => UISDK_MODIFIER_MAP[mod]), parsed.uiSdkKey].join("+");
 }
 
-/** Canonical comparison key so equivalent spellings (e.g. `Mod+Shift+Right` and `CommandOrControl+Shift+ArrowRight`) match. */
-export function normalizeShortcutKey(
-	shortcut: string | null | undefined,
-	platform: HotkeyPlatform = detectPlatform(),
-): string | null {
-	return toTauriAccelerator(shortcut, platform)?.toLowerCase() ?? null;
-}
-
 /**
  * True when a chord has a modifier that never types, so a global shortcut cannot hijack typing.
  * On macOS, Option types characters such as `{` or `@`.
@@ -383,12 +375,10 @@ export function validateOverlayShortcut(
 		...parsed.modifiers.map((mod) => TAURI_MODIFIER_MAP[mod]),
 		parsed.tauriKey,
 	].join("+");
-	const candidateKey = accelerator.toLowerCase();
 
 	for (const otherAction of OVERLAY_SHORTCUT_ACTIONS) {
 		if (otherAction === action) continue;
-		const existing = normalizeShortcutKey(currentShortcuts[otherAction], platform);
-		if (existing && existing === candidateKey) {
+		if (toTauriAccelerator(currentShortcuts[otherAction], platform) === accelerator) {
 			return { ok: false, code: "duplicate", conflictAction: otherAction };
 		}
 	}

@@ -2,7 +2,6 @@ import { DISCORD_SNOWFLAKE_REGEX, normalizeOfficialBotWsUrl } from "@memeover/sh
 import { BROWSER_SOURCE_HEARTBEAT_PREFIX, BROWSER_SOURCE_PATH } from "./browser-source-contract";
 import { normalizeMutedAuthors } from "./muted-authors";
 import {
-	defaultOverlayLayout,
 	defaultPartStyle,
 	isDefaultPartStyle,
 	OVERLAY_PARTS,
@@ -70,7 +69,7 @@ interface BrowserSourceUrlInput {
 	language: BrowserSourceLanguage;
 }
 
-/** Loopback only: the plugin is bound to 127.0.0.1, never to the LAN. */
+/** Loopback only: the server is bound to 127.0.0.1, never to the LAN. */
 export function browserSourceOrigin(port: number): string {
 	return `http://127.0.0.1:${port}`;
 }
@@ -201,12 +200,7 @@ function parseLanguage(value: string | null): BrowserSourceLanguage | null {
 
 /** Returns null when the link lacks valid credentials; unreadable optional parts are only ignored. */
 export function parseBrowserSourceFragment(hash: string): BrowserSourceConfig | null {
-	let params: URLSearchParams;
-	try {
-		params = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
-	} catch {
-		return null;
-	}
+	const params = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
 	const guildId = params.get("g") ?? "";
 	const token = params.get("t") ?? "";
 	const rawWsUrl = params.get("w") ?? "";
@@ -346,7 +340,7 @@ export function scalePixelSettings(settings: Settings, scale: number): Settings 
 		bgBorderWidth: settings.bgBorderWidth * scale,
 		bgBorderRadius: settings.bgBorderRadius * scale,
 		bgPadding: settings.bgPadding * scale,
-		overlayLayout: scaleOverlayLayoutPixels(settings.overlayLayout ?? defaultOverlayLayout, scale),
+		overlayLayout: scaleOverlayLayoutPixels(settings.overlayLayout, scale),
 	};
 }
 
@@ -374,7 +368,7 @@ export function resolveBrowserSourceProfile(
 }
 
 /**
- * The plugin cannot stop or rebind: a server running this session only goes away,
+ * The local server cannot stop or rebind while the app runs: it only goes away,
  * or moves to a new port, after a restart.
  */
 export function browserSourceNeedsRestart(

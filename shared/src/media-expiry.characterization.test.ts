@@ -20,6 +20,7 @@ for (const [url, discord] of [
 
 for (const [url, expired] of [
 	["https://cdn.discordapp.com/a?ex=3e7", true],
+	["https://cdn.discordapp.com/a?ex=3e8", false],
 	["https://cdn.discordapp.com/a?ex=3e9", false],
 	["https://cdn.discordapp.com/a", false],
 	["https://cdn.discordapp.com/a?ex=xyz", false],

@@ -4,7 +4,6 @@ import { renewSavedAuth, startTwitchRuntime } from "./eventsub-runtime";
 import type { TwitchStatus } from "./status";
 
 class FakeSocket {
-	onopen: WebSocket["onopen"] = null;
 	onmessage: WebSocket["onmessage"] = null;
 	onclose: WebSocket["onclose"] = null;
 	onerror: WebSocket["onerror"] = null;

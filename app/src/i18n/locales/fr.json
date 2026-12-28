@@ -86,7 +86,6 @@
 		"after": "À droite du média"
 	},
 	"app": {
-		"title": "MemeOver",
 		"subtitle": "Connectez l'overlay à votre serveur Discord."
 	},
 	"status": {
@@ -463,7 +462,6 @@
 		"wsError": "Connexion WebSocket perdue",
 		"wsConnected": "Connecté au bot !",
 		"settingsError": "Échec de la sauvegarde",
-		"connectionImported": "Configuration Discord importée",
 		"connectionImportError": "Code de configuration invalide",
 		"replayQueued": "Média remis en file",
 		"replayError": "Impossible de rejouer le média",
@@ -665,7 +663,6 @@
 		}
 	},
 	"server": {
-		"title": "Serveur self-hosted",
 		"subtitle": "Pour que vos amis reçoivent les mèmes, laissez le serveur en marche sur cet ordinateur.",
 		"progress": "Progression",
 		"copy": "Copier",

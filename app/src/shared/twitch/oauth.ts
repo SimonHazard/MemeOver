@@ -167,7 +167,6 @@ export async function validateToken(
 			userId: string;
 			login: string;
 			scopes: string[];
-			expiresInS: number;
 	  }
 > {
 	const response = await request(deps, "validate", {
@@ -182,7 +181,6 @@ export async function validateToken(
 		userId: parsed.data.user_id,
 		login: parsed.data.login,
 		scopes: parsed.data.scopes,
-		expiresInS: parsed.data.expires_in,
 	};
 }
 
