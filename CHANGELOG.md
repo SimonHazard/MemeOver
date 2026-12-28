@@ -10,6 +10,7 @@ Each heading is a published version of the app. Bot changes are listed under the
 
 ### Changed
 
+- App/site (1.25.17): no behavior change. Shared components lose the variants and styles that no screen used.
 - App/site (1.25.16): no behavior change. The switches of the settings window save through one shared path.
 - App/site (1.25.15), bot (1.11.5): no behavior change. Saved settings are checked by shorter code, compared with the previous version on 250,000 inputs, and unused shared code is gone.
 - App/site (1.25.14): no behavior change. The overlay window has a single creation path and the code left from the mobile template is gone.
