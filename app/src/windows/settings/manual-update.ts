@@ -6,7 +6,6 @@ export interface UpdateMeta {
 	version: string;
 	currentVersion: string;
 	body: string | null;
-	date: string | null;
 }
 
 /** Tells what failed: each phase has its own message in `updater.errors`. */

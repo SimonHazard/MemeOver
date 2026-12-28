@@ -1,33 +1,24 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import { NbSwitch } from "@memeover/ui/components/branded/nb-switch";
 import { Avatar, AvatarFallback, AvatarImage } from "@memeover/ui/components/ui/avatar";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { formatDate, nameInitial } from "@/shared/helpers";
 import { removeMutedAuthor } from "@/shared/muted-authors";
 import { patchSettings } from "@/shared/settings";
 import type { Settings } from "@/shared/types";
+import { useSettingsMutation } from "@/windows/settings/hooks/use-settings-mutation";
 
 export function MutedAuthors({ settings }: { settings: Settings }) {
 	const { t, i18n } = useTranslation();
-	const queryClient = useQueryClient();
-	const { mutate: unmute, isPending } = useMutation({
-		mutationFn: (id: string) =>
+	const { mutate: unmute, isPending } = useSettingsMutation(
+		(id: string) =>
 			patchSettings((s) => ({ ...s, mutedAuthors: removeMutedAuthor(s.mutedAuthors, id) })),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["settings"] });
-			toast.success(t("toast.authorUnmuted"));
-		},
-		onError: () => toast.error(t("toast.settingsError")),
-	});
-	const { mutate: hideAnonymous, isPending: isSaving } = useMutation({
-		mutationFn: (hideAnonymous: boolean) => patchSettings((s) => ({ ...s, hideAnonymous })),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["settings"] });
-		},
-		onError: () => toast.error(t("toast.settingsError")),
-	});
+		() => toast.success(t("toast.authorUnmuted")),
+	);
+	const { mutate: hideAnonymous, isPending: isSaving } = useSettingsMutation(
+		(hideAnonymous: boolean) => patchSettings((s) => ({ ...s, hideAnonymous })),
+	);
 
 	return (
 		<div className="space-y-3">

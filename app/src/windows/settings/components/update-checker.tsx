@@ -14,7 +14,7 @@ import { ScrollArea } from "@memeover/ui/components/ui/scroll-area";
 import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
 import { NB_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
 	ArrowRight,
@@ -34,11 +34,9 @@ import { AutoHeight } from "@/components/motion/auto-height";
 import { Collapsible } from "@/components/motion/collapsible";
 import { loadSettings, patchSettings } from "@/shared/settings";
 import { RegisterSection } from "@/windows/settings/components/register-section";
-import {
-	stageUpdateInBackground,
-	type UpdateMeta,
-	useUpdater,
-} from "@/windows/settings/hooks/useUpdater";
+import { useSettingsMutation } from "@/windows/settings/hooks/use-settings-mutation";
+import { stageUpdateInBackground, useUpdater } from "@/windows/settings/hooks/useUpdater";
+import type { UpdateMeta } from "@/windows/settings/manual-update";
 
 // ─── Markdown components (styled to match the NB design) ─────────────────────
 
@@ -115,7 +113,6 @@ function UpdateDialogContent({
 				<DialogTitle>{t("updater.dialogTitle", { version: meta.version })}</DialogTitle>
 			</DialogHeader>
 
-			{/* Version comparison */}
 			<div className="flex items-center gap-3">
 				<VersionChip label={t("updater.currentLabel")} version={meta.currentVersion} />
 				<div>
@@ -124,7 +121,6 @@ function UpdateDialogContent({
 				<VersionChip label={t("updater.newLabel")} version={meta.version} highlight />
 			</div>
 
-			{/* Changelog */}
 			{meta.body && (
 				<div className="space-y-2">
 					<p className="text-xs uppercase tracking-widest text-muted-foreground font-display">
@@ -138,7 +134,6 @@ function UpdateDialogContent({
 				</div>
 			)}
 
-			{/* Download progress */}
 			<Collapsible open={isDownloading || isReady}>
 				<div className="space-y-2 pt-1">
 					<Progress
@@ -159,7 +154,6 @@ function UpdateDialogContent({
 					</DialogClose>
 				)}
 
-				{/* Primary action */}
 				{isReady ? (
 					<NbButton size="sm" onClick={onInstall}>
 						<Rocket className="size-3.5" aria-hidden="true" />
@@ -184,16 +178,13 @@ function UpdateDialogContent({
 
 function AutoUpdateToggle() {
 	const { t } = useTranslation();
-	const queryClient = useQueryClient();
 	const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: loadSettings });
-	const { mutate: setAutoUpdate, isPending } = useMutation({
-		mutationFn: (autoUpdate: boolean) => patchSettings((s) => ({ ...s, autoUpdate })),
-		onSuccess: (updated) => {
-			void queryClient.invalidateQueries({ queryKey: ["settings"] });
+	const { mutate: setAutoUpdate, isPending } = useSettingsMutation(
+		(autoUpdate: boolean) => patchSettings((s) => ({ ...s, autoUpdate })),
+		(updated) => {
 			if (updated.autoUpdate && import.meta.env.PROD) void stageUpdateInBackground();
 		},
-		onError: () => toast.error(t("toast.settingsError")),
-	});
+	);
 
 	return (
 		<div className="flex items-center gap-3">
@@ -228,21 +219,6 @@ export function UpdateChecker() {
 		}
 	}
 
-	function handleStartDownload() {
-		if (
-			state.status !== "available" &&
-			state.status !== "downloading" &&
-			state.status !== "ready-to-install"
-		)
-			return;
-		void startDownload({
-			version: state.version,
-			currentVersion: state.currentVersion,
-			body: state.body,
-			date: state.date,
-		});
-	}
-
 	// Extract meta for the dialog from the "rich" states
 	const dialogMeta: UpdateMeta | null =
 		state.status === "available" ||
@@ -253,7 +229,6 @@ export function UpdateChecker() {
 					version: state.version,
 					currentVersion: state.currentVersion,
 					body: state.body,
-					date: state.date,
 				}
 			: null;
 
@@ -264,7 +239,6 @@ export function UpdateChecker() {
 					<AutoUpdateToggle />
 				</div>
 				<div className="memo-register-detail">
-					{/* ── Status row ── */}
 					<AutoHeight className="-m-1.5" contentClassName="p-1.5">
 						<AnimatePresence mode="popLayout" initial={false}>
 							<motion.div
@@ -278,7 +252,6 @@ export function UpdateChecker() {
 								exit={{ opacity: 0, transition: { duration: DURATION.exit, ease: EASE_OUT } }}
 								className="flex items-center gap-3 min-h-8"
 							>
-								{/* idle */}
 								{state.status === "idle" && (
 									<NbButton variant="outline" className="flex-1" onClick={() => void handleCheck()}>
 										<RefreshCw className="size-3.5" aria-hidden="true" />
@@ -286,7 +259,6 @@ export function UpdateChecker() {
 									</NbButton>
 								)}
 
-								{/* checking */}
 								{state.status === "checking" && (
 									<NbButton variant="outline" className="flex-1" disabled>
 										<Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -294,7 +266,6 @@ export function UpdateChecker() {
 									</NbButton>
 								)}
 
-								{/* up-to-date */}
 								{state.status === "up-to-date" && (
 									<div className="flex flex-1 items-center justify-between gap-3">
 										<span className="flex items-center gap-2 text-sm font-text text-muted-foreground">
@@ -313,7 +284,6 @@ export function UpdateChecker() {
 									</div>
 								)}
 
-								{/* available */}
 								{state.status === "available" && (
 									<div className="flex flex-1 items-center justify-between gap-3">
 										<span className="text-sm font-text">
@@ -326,7 +296,6 @@ export function UpdateChecker() {
 									</div>
 								)}
 
-								{/* downloading */}
 								{state.status === "downloading" && (
 									<div className="flex flex-1 flex-col gap-2">
 										<div className="flex items-center justify-between">
@@ -349,7 +318,6 @@ export function UpdateChecker() {
 									</div>
 								)}
 
-								{/* ready-to-install */}
 								{state.status === "ready-to-install" && (
 									<div className="flex flex-1 items-center justify-between gap-3">
 										<span className="flex items-center gap-2 text-sm font-text">
@@ -377,7 +345,6 @@ export function UpdateChecker() {
 									</div>
 								)}
 
-								{/* error */}
 								{state.status === "error" && (
 									<div className="flex flex-1 items-center justify-between gap-3">
 										<span className="flex items-center gap-2 text-sm font-text text-destructive">
@@ -403,7 +370,6 @@ export function UpdateChecker() {
 				</div>
 			</RegisterSection>
 
-			{/* ── Update dialog ── */}
 			<Dialog
 				open={dialogOpen && dialogMeta !== null}
 				onOpenChange={(open) => {
@@ -423,7 +389,7 @@ export function UpdateChecker() {
 							isDownloading={state.status === "downloading"}
 							progress={state.status === "downloading" ? state.progress : 0}
 							isReady={state.status === "ready-to-install" || state.status === "staged"}
-							onDownload={handleStartDownload}
+							onDownload={() => void startDownload(dialogMeta)}
 							onInstall={() =>
 								void (state.status === "staged" ? restartWithStaged() : installAndRelaunch())
 							}

@@ -1,29 +1,24 @@
 import { NbCard } from "@memeover/ui/components/branded/nb-card";
 import { NbSwitch } from "@memeover/ui/components/branded/nb-switch";
 import { Label } from "@memeover/ui/components/ui/label";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Info, TriangleAlert, Volume2, VolumeX } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { loadSettings } from "@/shared/settings";
 import { setDesktopOverlayMuted } from "@/shared/stream-controls";
 import { desktopPlaybackEnabled } from "@/shared/stream-destination";
+import { useSettingsMutation } from "@/windows/settings/hooks/use-settings-mutation";
 
 /** One switch, mirrored by the tray's "Mute overlay" check item. No motion: it is a frequent toggle. */
 export function DesktopMuteCard() {
 	const { t } = useTranslation();
-	const queryClient = useQueryClient();
 	// Always refetch on mount: the tray may have changed the mute while another tab was open.
 	const { data: settings } = useQuery({
 		queryKey: ["settings"],
 		queryFn: loadSettings,
 		staleTime: 0,
 	});
-	const { mutate, isPending } = useMutation({
-		mutationFn: (muted: boolean) => setDesktopOverlayMuted(muted),
-		onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["settings"] }),
-		onError: () => toast.error(t("toast.settingsError")),
-	});
+	const { mutate, isPending } = useSettingsMutation(setDesktopOverlayMuted);
 	if (!settings) return null;
 
 	const muted = settings.desktopOverlayMuted;

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { downloadManualUpdate, useManualUpdate } from "./manual-update";
 import { closeSettingsWindow, requestSettingsClose, settingsCloseRequests } from "./settings-close";
 
-const meta = { version: "2", currentVersion: "1", body: null, date: null };
+const meta = { version: "2", currentVersion: "1", body: null };
 
 test("manual download survives native close and confirmed form closure until installation", async () => {
 	const actions: string[] = [];

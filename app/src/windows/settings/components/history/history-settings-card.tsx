@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { ConfirmActionButton } from "@/components/confirm-action-button";
 import { clearHistory, purgeExpiredHistory } from "@/shared/history";
 import { loadSettings, patchSettings } from "@/shared/settings";
+import { useSettingsMutation } from "@/windows/settings/hooks/use-settings-mutation";
 import { RegisterSection } from "../register-section";
 import { MutedAuthors } from "./muted-authors";
 
@@ -16,17 +17,13 @@ export function HistorySettingsCard() {
 	const queryClient = useQueryClient();
 	const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: loadSettings });
 
-	const { mutate: setAutoPurge, isPending: isSavingPurge } = useMutation({
-		mutationFn: async (historyAutoPurge: boolean) => {
+	const { mutate: setAutoPurge, isPending: isSavingPurge } = useSettingsMutation(
+		async (historyAutoPurge: boolean) => {
 			await patchSettings((settings) => ({ ...settings, historyAutoPurge }));
 			if (historyAutoPurge) await purgeExpiredHistory();
 		},
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["settings"] });
-			void queryClient.invalidateQueries({ queryKey: ["history"] });
-		},
-		onError: () => toast.error(t("toast.settingsError")),
-	});
+		() => void queryClient.invalidateQueries({ queryKey: ["history"] }),
+	);
 	const { mutate: cleanNow, isPending: isCleaning } = useMutation({
 		mutationFn: () => purgeExpiredHistory(),
 		onSuccess: (count) => {

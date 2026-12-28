@@ -8,15 +8,15 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@memeover/ui/components/ui/select";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { toast } from "sonner";
 import { useTauriEvent } from "@/hooks/useTauriEvent";
 import { emitIfTauri } from "@/shared/platform-events";
 import { loadSettings, patchSettings } from "@/shared/settings";
 import { TWITCH_ROLES, type TwitchOptions, type TwitchRole } from "@/shared/twitch/options";
 import type { TwitchStatus } from "@/shared/twitch/status";
+import { useSettingsMutation } from "@/windows/settings/hooks/use-settings-mutation";
 import { TwitchRewards } from "./twitch-rewards";
 
 const SWITCHES = ["enabled", "emoteReactions", "mediaCommand", "textCommand", "alerts"] as const;
@@ -29,19 +29,15 @@ export function TwitchOptionsPanel({
 	account: { login: string; userId: string };
 }) {
 	const { t } = useTranslation();
-	const queryClient = useQueryClient();
 	const { data: settings } = useQuery({
 		queryKey: ["settings"],
 		queryFn: loadSettings,
 		staleTime: 0,
 	});
 	const status = useTauriEvent<TwitchStatus>("twitch-status-changed");
-	const { mutate, isPending } = useMutation({
-		mutationFn: (patch: Partial<TwitchOptions>) =>
-			patchSettings((saved) => ({ ...saved, twitch: { ...saved.twitch, ...patch } })),
-		onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["settings"] }),
-		onError: () => toast.error(t("toast.settingsError")),
-	});
+	const { mutate, isPending } = useSettingsMutation((patch: Partial<TwitchOptions>) =>
+		patchSettings((saved) => ({ ...saved, twitch: { ...saved.twitch, ...patch } })),
+	);
 	useEffect(() => {
 		void emitIfTauri("twitch-status-request").catch(() => {});
 	}, []);

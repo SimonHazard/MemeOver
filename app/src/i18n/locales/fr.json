@@ -484,8 +484,7 @@
 		"historyPurged": "{{count}} média(s) expiré(s) supprimé(s)",
 		"authorMuted": "{{name}} masqué sur votre overlay",
 		"authorUnmuted": "Auteur affiché à nouveau",
-		"undo": "Annuler",
-		"profileUndo": "Annuler"
+		"undo": "Annuler"
 	},
 	"filesRecovered": {
 		"backupDescription": "Le fichier était abîmé. MemeOver a repris sa dernière copie : vérifiez vos derniers changements.",

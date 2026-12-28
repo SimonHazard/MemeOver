@@ -7,6 +7,7 @@ import { resolveOverlayProfileSettings } from "@/shared/profile-settings";
 import { backupDisplay } from "@/shared/profiles";
 import { patchSettings } from "@/shared/settings";
 import { OVERLAY_PROFILE_FIELDS, type OverlayProfileSettings, type Settings } from "@/shared/types";
+import { useSettingsMutation } from "@/windows/settings/hooks/use-settings-mutation";
 import { useAppForm } from "./form-hook";
 import { extractDefaults, type OverlaySettingsValues } from "./schema";
 
@@ -31,18 +32,10 @@ export function useOverlayForm(initialData: Settings) {
 		}));
 	}
 
-	const { mutateAsync: save, isPending: isSavePending } = useMutation({
-		mutationFn: async (values: OverlaySettingsValues) => {
-			await persistOverlayValues(values);
-		},
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["settings"] });
-			toast.success(t("toast.displaySaved"));
-		},
-		onError: () => {
-			toast.error(t("toast.settingsError"));
-		},
-	});
+	const { mutateAsync: save, isPending: isSavePending } = useSettingsMutation(
+		persistOverlayValues,
+		() => toast.success(t("toast.displaySaved")),
+	);
 
 	const { mutateAsync: apply, isPending: isApplyPending } = useMutation({
 		mutationFn: async (values: OverlaySettingsValues) => {
@@ -58,8 +51,8 @@ export function useOverlayForm(initialData: Settings) {
 	});
 
 	// Not `apply`: it would keep the undone profile as a backup.
-	const { mutateAsync: undoApply, isPending: isUndoPending } = useMutation({
-		mutationFn: async ({
+	const { mutateAsync: undoApply, isPending: isUndoPending } = useSettingsMutation(
+		async ({
 			saved,
 			undoBackup,
 		}: {
@@ -69,14 +62,8 @@ export function useOverlayForm(initialData: Settings) {
 			await persistOverlayValues(saved);
 			await undoBackup?.();
 		},
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ["settings"] });
-			void queryClient.invalidateQueries({ queryKey: ["displayBackups"] });
-		},
-		onError: () => {
-			toast.error(t("toast.settingsError"));
-		},
-	});
+		() => void queryClient.invalidateQueries({ queryKey: ["displayBackups"] }),
+	);
 
 	const form = useAppForm({
 		defaultValues: baseValues,
@@ -96,11 +83,9 @@ export function useOverlayForm(initialData: Settings) {
 		}
 	}
 
-	const { mutate: declineSurprise, isPending: isDeclining } = useMutation({
-		mutationFn: () => patchSettings((s) => ({ ...s, offerSurpriseOverlay: false })),
-		onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["settings"] }),
-		onError: () => toast.error(t("toast.settingsError")),
-	});
+	const { mutate: declineSurprise, isPending: isDeclining } = useSettingsMutation(() =>
+		patchSettings((s) => ({ ...s, offerSurpriseOverlay: false })),
+	);
 
 	async function saveAndApplyValues(values: OverlayProfileSettings) {
 		const next = values as OverlaySettingsValues;

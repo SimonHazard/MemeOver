@@ -14,8 +14,6 @@ import {
 	useManualUpdate,
 } from "../manual-update";
 
-export type { UpdateMeta } from "../manual-update";
-
 export type UpdaterState =
 	| { status: "idle" }
 	| { status: "checking" }
@@ -26,10 +24,6 @@ export type UpdaterState =
 	| { status: "up-to-date" };
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
-
-function stagedMeta(staged: StagedUpdate): UpdateMeta {
-	return { ...staged, date: null };
-}
 
 function publishAvailability(available: boolean) {
 	useAppStore.getState().setUpdateAvailable(available);
@@ -44,14 +38,13 @@ export function useUpdater() {
 
 	/**
 	 * Checks GitHub for a newer version using the endpoint in tauri.conf.json.
-	 * Returns true + the version string if an update is available.
 	 */
 	const checkForUpdates = useCallback(async (): Promise<
 		{ found: true; version: string } | { found: false }
 	> => {
 		const alreadyStaged = useAppStore.getState().stagedUpdate;
 		if (alreadyStaged) {
-			setState({ status: "staged", ...stagedMeta(alreadyStaged) });
+			setState({ status: "staged", ...alreadyStaged });
 			return { found: false };
 		}
 		setState({ status: "checking" });
@@ -65,7 +58,6 @@ export function useUpdater() {
 					version: update.version,
 					currentVersion: update.currentVersion,
 					body: update.body ?? null,
-					date: update.date ?? null,
 				});
 				return { found: true, version: update.version };
 			}
@@ -112,7 +104,7 @@ export function useUpdater() {
 	// A background stage can finish while the update card is already open.
 	const effectiveState: UpdaterState =
 		staged && (state.status === "idle" || state.status === "up-to-date")
-			? { status: "staged", ...stagedMeta(staged) }
+			? { status: "staged", ...staged }
 			: state;
 
 	return {
