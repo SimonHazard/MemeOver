@@ -44,7 +44,6 @@ fn setup_macos_dock_icon() {
 
 // ─── Entry point ──────────────────────────────────────────────────────────────
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let autostart = tauri_plugin_autostart::Builder::new().arg(AUTOSTART_ARG);
     // Keep using the LaunchAgent installed before the macOS display name changed.
@@ -54,9 +53,9 @@ pub fn run() {
         .app_name("memeover");
     // Windows only: tao would otherwise handle every mouse move and key press made while one of
     // our windows, not the page inside it, has the keyboard. Nothing here reads these events.
-    let builder = tauri::Builder::default().device_event_filter(tauri::DeviceEventFilter::Always);
-    #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+    let builder = tauri::Builder::default()
+        .device_event_filter(tauri::DeviceEventFilter::Always)
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build());
     #[cfg(all(feature = "native-e2e", debug_assertions))]
     let builder = if std::env::var_os("TAURI_WEBDRIVER_PORT").is_some() {
         builder.plugin(tauri_plugin_wdio_webdriver::init())
@@ -128,7 +127,7 @@ pub fn run() {
 
             settings_window::setup(app);
             store_backup::setup(app);
-            overlay_window::setup(app)?;
+            overlay_window::create_overlay_window(app.handle())?;
 
             #[cfg(target_os = "macos")]
             setup_macos_dock_icon();
@@ -141,7 +140,6 @@ pub fn run() {
                 settings_window::show(app.handle());
             }
 
-            // Start the background watcher that reasserts the window level every 2 s.
             #[cfg(not(debug_assertions))]
             overlay_window::start_watcher(app.handle().clone());
 

@@ -12,7 +12,6 @@ import {
 	memoVariantForVersion,
 } from "./src/windows/settings/assets/memo-variant-selection.ts";
 
-const host = process.env.TAURI_DEV_HOST;
 const sourceSessionHeaders = { [BROWSER_SOURCE_SESSION_HEADER]: randomUUID() };
 const defaultMemoVariantsPath = normalizePath(
 	fileURLToPath(new URL("./src/windows/settings/assets/memo-variants.ts", import.meta.url)),
@@ -77,7 +76,6 @@ export function createAppConfig(options: { bundleAllMemoVariants?: boolean } = {
 				"@memeover/ui": fileURLToPath(new URL("../packages/ui/src", import.meta.url)),
 			},
 		},
-		envPrefix: ["VITE_", "TAURI_ENV_"],
 		// Keep Rust errors visible when the dev server refreshes.
 		clearScreen: false,
 		// Tauri expects a fixed port.
@@ -85,14 +83,6 @@ export function createAppConfig(options: { bundleAllMemoVariants?: boolean } = {
 			headers: sourceSessionHeaders,
 			port: 1420,
 			strictPort: true,
-			host: host || false,
-			hmr: host
-				? {
-						protocol: "ws",
-						host,
-						port: 1421,
-					}
-				: undefined,
 			watch: {
 				ignored: ["**/src-tauri/**"],
 			},

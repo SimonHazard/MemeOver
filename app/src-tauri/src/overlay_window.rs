@@ -33,20 +33,16 @@ fn apply_macos_overlay_level(win: &tauri::WebviewWindow) {
         // ns_view is a NonNull<c_void> pointing to the NSView backing the webview.
         let ns_view = appkit.ns_view.as_ptr() as *mut AnyObject;
 
-        // Retrieve the NSWindow that owns this view.
         let ns_win: *mut AnyObject = msg_send![ns_view, window];
         if ns_win.is_null() {
             return;
         }
 
-        // Float above fullscreen apps (NSStatusWindowLevel = 25).
         let level: i64 = msg_send![ns_win, level];
         if level != 25 {
             let _: () = msg_send![ns_win, setLevel: 25i64];
         }
 
-        // Allow the window to follow the user across all Spaces, including
-        // fullscreen Spaces (bit 0 = CanJoinAllSpaces, bit 8 = FullScreenAuxiliary).
         let behavior: u64 = msg_send![ns_win, collectionBehavior];
         if behavior != 257 {
             let _: () = msg_send![ns_win, setCollectionBehavior: 257u64];
@@ -73,7 +69,6 @@ fn apply_windows_topmost(win: &tauri::WebviewWindow) {
         return;
     };
 
-    // Construct the typed HWND from the raw isize value.
     let hwnd = HWND(w32.hwnd.get() as *mut core::ffi::c_void);
     unsafe {
         let _ = SetWindowPos(
@@ -274,11 +269,12 @@ fn fit_overlay_to_current_monitor(win: &tauri::WebviewWindow) -> tauri::Result<(
 
 // ─── Window creation & close notification ─────────────────────────────────────
 
-/// Create the overlay window with the correct URL depending on the build mode.
+/// Create the overlay window with the correct URL depending on the build mode, attach its
+/// close handler and apply its native level (production only).
 /// In dev, Tauri does NOT resolve relative paths against `devUrl`, so we must
 /// supply the full `http://localhost:1420/overlay.html` URL explicitly.
 /// In production, `WebviewUrl::App` resolves against `frontendDist` as usual.
-fn create_overlay_window(app: &tauri::AppHandle) -> tauri::Result<()> {
+pub fn create_overlay_window(app: &tauri::AppHandle) -> tauri::Result<()> {
     // Native smoke builds embed the production frontend without a Vite server.
     #[cfg(all(debug_assertions, not(feature = "native-e2e")))]
     let url = WebviewUrl::External(
@@ -331,11 +327,15 @@ fn create_overlay_window(app: &tauri::AppHandle) -> tauri::Result<()> {
         .background_color(tauri::window::Color(0, 0, 0, 0))
         .focusable(false);
 
-    #[cfg_attr(debug_assertions, allow(unused_variables))]
     let win = builder.build()?;
 
     #[cfg(not(debug_assertions))]
     fit_overlay_to_current_monitor(&win)?;
+
+    // The builder sets always_on_top(true) but only at NSFloatingWindowLevel;
+    // apply_native_overlay_level elevates to NSStatusWindowLevel on macOS.
+    apply_native_overlay_level(&win);
+    attach_overlay_close_handler(&win);
 
     Ok(())
 }
@@ -378,28 +378,6 @@ fn attach_overlay_close_handler(win: &tauri::WebviewWindow) {
         }
         _ => {}
     });
-}
-
-fn setup_overlay_close_notification(app: &tauri::App) {
-    if let Some(win) = app.get_webview_window("overlay") {
-        attach_overlay_close_handler(&win);
-    }
-}
-
-/// Create the overlay window, apply its production native level, and attach close handlers.
-pub fn setup(app: &tauri::App) -> tauri::Result<()> {
-    create_overlay_window(app.handle())?;
-
-    // Apply the native window level immediately after creation (prod only).
-    // The builder sets always_on_top(true) but only at NSFloatingWindowLevel;
-    // apply_native_overlay_level elevates to NSStatusWindowLevel on macOS.
-    #[cfg(not(debug_assertions))]
-    if let Some(overlay) = app.get_webview_window("overlay") {
-        apply_native_overlay_level(&overlay);
-    }
-
-    setup_overlay_close_notification(app);
-    Ok(())
 }
 
 // The two synchronous Tauri commands calling this function run on the UI thread.
@@ -487,12 +465,8 @@ pub fn ensure_overlay_visible(app: tauri::AppHandle) -> Result<(), String> {
         }
         None => {
             // Safety fallback: window was unexpectedly destroyed — recreate it.
+            // main-overlay.tsx calls show() after the page loads; no show() here.
             create_overlay_window(&app).map_err(|e| e.to_string())?;
-            if let Some(win) = app.get_webview_window("overlay") {
-                attach_overlay_close_handler(&win);
-                apply_native_overlay_level(&win);
-                // main-overlay.tsx calls show() after the page loads; no show() here.
-            }
         }
     }
     app.emit("overlay-health-changed", "alive")
@@ -507,9 +481,6 @@ pub fn ensure_overlay_visible(app: tauri::AppHandle) -> Result<(), String> {
 /// (repositioned → resized) from being visible to the user.
 /// `win.hide()` does not trigger the CloseRequested handler, so no
 /// `overlay-health-changed` event is emitted and the webview keeps running.
-///
-/// Sequence: hide (if visible) → set_position → set_size (full monitor bounds) →
-/// re-apply native level → show (if was visible).
 #[tauri::command]
 pub fn move_overlay_to_monitor(app: tauri::AppHandle, monitor_index: usize) -> Result<(), String> {
     let win = app
