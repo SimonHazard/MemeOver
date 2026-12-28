@@ -1,13 +1,11 @@
 import {
+	OVERLAY_PARTS,
 	type OverlayLayout,
 	type OverlayPart,
 	type PartAtX,
 	type PartAtY,
-	OVERLAY_PARTS as parts,
 } from "@/shared/overlay-layout";
 import type { TextPosition } from "@/shared/types";
-
-export { parts };
 
 export type AttachedPart = Exclude<OverlayPart, "media">;
 export interface Box {
@@ -158,7 +156,7 @@ export function attach({
 }
 
 export function hitPart(root: Element, x: number, y: number) {
-	for (const part of [...parts].reverse()) {
+	for (const part of [...OVERLAY_PARTS].reverse()) {
 		const element = root.querySelector(`[data-overlay-part="${part}"]`);
 		if (!element) continue;
 		const box = element.getBoundingClientRect();

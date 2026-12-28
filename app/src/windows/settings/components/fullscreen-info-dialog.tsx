@@ -13,8 +13,6 @@ import { NB_SHADOW_SM } from "@memeover/ui/lib/nb-classes";
 import { Gamepad2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-// ─── Component ─────────────────────────────────────────────────────────────────
-
 /** Opens the fullscreen compatibility notice on demand in Settings. */
 export function FullscreenInfoDialog() {
 	const { t } = useTranslation();

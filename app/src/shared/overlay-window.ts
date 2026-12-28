@@ -40,17 +40,12 @@ export async function restoreOverlayMonitor(saved: OverlayMonitor): Promise<void
 	}
 }
 
-// Callers already have the monitor list; reuse its identifier instead of querying again.
-export async function moveOverlayToMonitor(
-	monitorIndex: number,
-	identifier: OverlayMonitor,
-): Promise<OverlayMonitor | null> {
+export async function moveOverlayToMonitor(monitorIndex: number): Promise<void> {
 	try {
 		await invoke("move_overlay_to_monitor", { monitorIndex });
-		return identifier;
 	} catch (e) {
 		console.warn("[Monitor] Could not move overlay:", e);
-		return null;
+		throw e;
 	}
 }
 

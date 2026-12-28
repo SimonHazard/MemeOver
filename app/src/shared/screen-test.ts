@@ -316,7 +316,7 @@ export interface ScreenTestSenderDeps {
 }
 
 export interface ScreenTestSender {
-	sync: (settings: Settings, item: DisplayQueueItem, enabled: boolean, replayKey: number) => void;
+	sync: (settings: Settings, item: DisplayQueueItem, replayKey: number) => void;
 	resync: () => void;
 	suspend: () => void;
 	resume: () => void;
@@ -401,14 +401,7 @@ export function createScreenTestSender(deps: ScreenTestSenderDeps): ScreenTestSe
 		});
 	}
 
-	function sync(settings: Settings, item: DisplayQueueItem, enabled: boolean, replayKey: number) {
-		if (!enabled) {
-			latest = null;
-			suspended = false;
-			stopActiveSession();
-			return;
-		}
-
+	function sync(settings: Settings, item: DisplayQueueItem, replayKey: number) {
 		const sanitizedItem = sanitizeScreenTestItem(item);
 		if (!sanitizedItem) {
 			latest = null;

@@ -18,7 +18,7 @@ import {
 	dismissConnectionToasts,
 	showConnectionToast,
 } from "@/components/connection-notification-toast";
-import { CONNECTION_NOTIFICATION_POSITIONS, DEFAULT_SETTINGS } from "@/shared/types";
+import { CONNECTION_NOTIFICATION_POSITIONS } from "@/shared/types";
 import { OverlaySection } from "../components/overlay-section";
 import { useOverlayFormContext } from "../form-hook";
 
@@ -84,9 +84,7 @@ export function NotificationsSection() {
 											max={30}
 											step={1}
 											value={field.state.value}
-											onValueChange={(value) =>
-												field.handleChange(value ?? DEFAULT_SETTINGS.connectionNotificationDuration)
-											}
+											onValueChange={(value) => field.handleChange(value)}
 										/>
 									</div>
 								)}

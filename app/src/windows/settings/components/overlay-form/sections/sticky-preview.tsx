@@ -44,16 +44,6 @@ function loadEditor() {
 const preloadEditor = () => void loadEditor().catch(() => {});
 
 const FALLBACK_MONITOR_HEIGHT = 1080;
-const ANIMATED = [
-	"entrance",
-	"entranceMs",
-	"entranceScale",
-	"exitMs",
-	"nameWave",
-	"waveMs",
-	"waveHeight",
-	"waveDelay",
-] as const satisfies readonly (keyof OverlaySettingsValues)[];
 /** What the preview has to hold until it replays: changing it would start the entrance at once. */
 const entering = ({
 	entrance,
@@ -197,7 +187,7 @@ export function StickyPreview({
 							<PreviewOnScreen values={values} aspect={previewAspect} replay={replay} />
 						)}
 						<ReplayOnChange
-							settings={JSON.stringify(ANIMATED.map((name) => values[name]))}
+							settings={JSON.stringify([entering(values), values.exitMs])}
 							onReplay={play}
 						/>
 						<div

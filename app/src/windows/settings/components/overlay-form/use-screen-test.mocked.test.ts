@@ -1,6 +1,4 @@
 import { afterEach, describe, expect, mock, test } from "bun:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import {
 	type ActiveScreenTest,
 	OVERLAY_SCREEN_TEST_READY,
@@ -46,7 +44,7 @@ mock.module("@tauri-apps/api/event", () => ({
 	},
 }));
 
-const { createTauriScreenTestBridge, useScreenTest } = await import("./use-screen-test");
+const { createTauriScreenTestBridge } = await import("./use-screen-test");
 const { subscribeOverlayScreenTest } = await import(
 	"@/windows/overlay/components/screen-test-overlay"
 );
@@ -86,16 +84,7 @@ afterEach(() => {
 	inTauri = true;
 });
 
-function ScreenTestHookProbe() {
-	useScreenTest(secretSettings, localSample, true, 0);
-	return null;
-}
-
-describe("useScreenTest and overlay screen-test bridge", () => {
-	test("useScreenTest renders safely outside effects", () => {
-		expect(renderToStaticMarkup(createElement(ScreenTestHookProbe))).toBe("");
-	});
-
+describe("overlay screen-test bridge", () => {
 	test("does nothing outside Tauri", () => {
 		inTauri = false;
 		const bridge = createTauriScreenTestBridge();
@@ -117,7 +106,7 @@ describe("useScreenTest and overlay screen-test bridge", () => {
 		await flushMicrotasks();
 
 		try {
-			bridge.sender.sync(secretSettings, localSample, true, 0);
+			bridge.sender.sync(secretSettings, localSample, 0);
 			const last = observed[observed.length - 1];
 			expect(last).not.toBeNull();
 			expect(last?.profile.mediaSize).toBe(64);
@@ -136,7 +125,7 @@ describe("useScreenTest and overlay screen-test bridge", () => {
 
 			// Replay changes the rendered queueId immediately.
 			const initialQueueId = last?.item.queueId;
-			bridge.sender.sync(secretSettings, localSample, true, 1);
+			bridge.sender.sync(secretSettings, localSample, 1);
 			const replayed = observed[observed.length - 1];
 			expect(replayed?.item.queueId).not.toBe(initialQueueId);
 			expect(replayed?.replayKey).toBe(1);
@@ -171,7 +160,7 @@ describe("useScreenTest and overlay screen-test bridge", () => {
 
 		try {
 			// 1. Settings hidden while pageWork is active (win.hide()).
-			bridge.sender.sync(secretSettings, localSample, true, 0);
+			bridge.sender.sync(secretSettings, localSample, 0);
 			expect(current).not.toBeNull();
 			pageWork.add(() => true);
 			let hidden = false;

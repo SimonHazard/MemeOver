@@ -233,7 +233,6 @@ export function PositionPreview({
 					</div>
 				</div>
 
-				{/* Off-screen badge — floats in the top-right corner of the preview */}
 				<AnimatePresence>
 					{offscreen && (
 						<motion.div
