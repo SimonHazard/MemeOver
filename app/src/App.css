@@ -217,9 +217,6 @@
 	width: max-content;
 	font-family: "Poppins", sans-serif;
 }
-.overlay-author .overlay-avatar {
-	flex-shrink: 0;
-}
 .overlay-author .overlay-avatar > * {
 	border-radius: inherit;
 }
@@ -272,7 +269,6 @@
 	width: max-content;
 	font-family: "Poppins", sans-serif;
 	font-weight: 700;
-	text-align: center;
 	text-wrap: balance;
 	overflow-wrap: anywhere;
 	/* Fits the descenders and outline of line two, and keeps line three out of the bottom padding. */
@@ -280,7 +276,6 @@
 	padding: 0.12em 0.12em 0.05em;
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
 	overflow: hidden;
 }
 .overlay-caption[data-inside] {

@@ -55,7 +55,6 @@
 	--radius-xl: calc(var(--radius) + 4px);
 	--radius-2xl: calc(var(--radius) + 8px);
 	--radius-3xl: calc(var(--radius) + 12px);
-	--radius-4xl: calc(var(--radius) + 16px);
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
 	--color-card: var(--card);
@@ -72,23 +71,9 @@
 	--color-accent-foreground: var(--accent-foreground);
 	--color-destructive: var(--destructive);
 	--color-success: var(--success);
-	--color-info: var(--info);
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
-	--color-chart-1: var(--chart-1);
-	--color-chart-2: var(--chart-2);
-	--color-chart-3: var(--chart-3);
-	--color-chart-4: var(--chart-4);
-	--color-chart-5: var(--chart-5);
-	--color-sidebar: var(--sidebar);
-	--color-sidebar-foreground: var(--sidebar-foreground);
-	--color-sidebar-primary: var(--sidebar-primary);
-	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-	--color-sidebar-accent: var(--sidebar-accent);
-	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-	--color-sidebar-border: var(--sidebar-border);
-	--color-sidebar-ring: var(--sidebar-ring);
 }
 
 /* ─── Default theme ───────────────────────────────────────────────────────── */
@@ -159,20 +144,7 @@
 	--border: var(--base-200);
 	--input: var(--base-300);
 	--ring: var(--primary-400);
-	--chart-1: var(--primary-400);
-	--chart-2: var(--secondary-500);
-	--chart-3: var(--primary-400);
-	--chart-4: var(--secondary-300);
-	--chart-5: var(--primary-300);
 	--radius: 1rem;
-	--sidebar: var(--color-white);
-	--sidebar-foreground: var(--base-800);
-	--sidebar-primary: var(--primary-400);
-	--sidebar-primary-foreground: var(--color-black);
-	--sidebar-accent: var(--base-50);
-	--sidebar-accent-foreground: var(--base-800);
-	--sidebar-border: var(--base-200);
-	--sidebar-ring: var(--primary-400);
 }
 
 .dark {
@@ -185,10 +157,6 @@
 	--card-foreground: var(--base-200);
 	--popover: var(--base-900);
 	--popover-foreground: var(--base-200);
-	--primary: var(--primary-400);
-	--primary-foreground: var(--color-black);
-	--secondary: var(--secondary-500);
-	--secondary-foreground: var(--color-white);
 	--muted: var(--base-800);
 	--muted-foreground: var(--base-300);
 	--accent: var(--base-800);
@@ -196,20 +164,8 @@
 	--destructive: oklch(0.704 0.191 22.216);
 	--border: var(--base-800);
 	--input: var(--base-700);
+	/* Also applies to a toaster nested in the settings window, which has its own ring. */
 	--ring: var(--primary-400);
-	--chart-1: var(--primary-400);
-	--chart-2: var(--secondary-500);
-	--chart-3: var(--primary-400);
-	--chart-4: var(--secondary-300);
-	--chart-5: var(--primary-300);
-	--sidebar: var(--base-900);
-	--sidebar-foreground: var(--base-200);
-	--sidebar-primary: var(--primary-400);
-	--sidebar-primary-foreground: var(--color-black);
-	--sidebar-accent: var(--base-800);
-	--sidebar-accent-foreground: var(--base-200);
-	--sidebar-border: var(--base-800);
-	--sidebar-ring: var(--primary-400);
 }
 
 @layer base {
@@ -240,7 +196,6 @@
 @theme static {
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-	--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* Sonner keeps its stacking and gestures; surfaces follow MemeOver's theme. */
@@ -263,27 +218,4 @@
 	border: 2px solid var(--foreground);
 	background: var(--primary);
 	color: var(--primary-foreground);
-}
-
-[data-sonner-toaster].toaster [data-sonner-toast][data-type="error"] [data-icon] {
-	background: var(--destructive);
-	color: var(--background);
-}
-
-[data-sonner-toaster].toaster [data-sonner-toast][data-styled="true"] [data-description] {
-	color: var(--muted-foreground);
-}
-
-[data-sonner-toaster].toaster [data-sonner-toast][data-styled="true"] [data-button] {
-	border: 2px solid var(--foreground);
-	border-radius: 0;
-	background: var(--primary);
-	color: var(--primary-foreground);
-}
-
-[data-sonner-toaster].toaster [data-sonner-toast][data-styled="true"] [data-close-button] {
-	border: 2px solid var(--foreground);
-	border-radius: 0;
-	background: var(--popover);
-	color: var(--popover-foreground);
 }

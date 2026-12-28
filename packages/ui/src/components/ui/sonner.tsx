@@ -8,14 +8,7 @@ import {
 } from "lucide-react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-type Theme = "light" | "dark" | "system";
-
-const Toaster = ({
-	theme = "system",
-	className,
-	style,
-	...props
-}: ToasterProps & { theme?: Theme }) => {
+const Toaster = ({ theme = "system", className, ...props }: ToasterProps) => {
 	return (
 		<Sonner
 			theme={theme}
@@ -27,15 +20,6 @@ const Toaster = ({
 				error: <OctagonXIcon className="size-4" />,
 				loading: <Loader2Icon className="size-4 animate-spin" />,
 			}}
-			style={
-				{
-					"--normal-bg": "var(--popover)",
-					"--normal-text": "var(--popover-foreground)",
-					"--normal-border": "var(--foreground)",
-					"--border-radius": "0px",
-					...style,
-				} as React.CSSProperties
-			}
 			{...props}
 		/>
 	);

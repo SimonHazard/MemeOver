@@ -150,7 +150,6 @@ export function ConnectionMethods({
 			{/* Without Discord sign-in there is nothing to choose: the setup code sits in the card as
 			    is. The tree stays the same either way so a typed code survives the switch. */}
 			<NbTabsFrame
-				firstTabActive={discord}
 				className={cn(
 					discord ? "memo-connection-discord bg-secondary-600 text-white" : "bg-background",
 					discord && methods.discord.status === "signed_in" && "memo-signed-in",

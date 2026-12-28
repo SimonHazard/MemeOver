@@ -270,7 +270,6 @@
 
 .memo-connection-method-pill {
 	pointer-events: none;
-	border-radius: 0.5rem;
 	background: var(--memo-pill);
 }
 
@@ -416,11 +415,6 @@
 		scale 150ms var(--ease-out);
 }
 
-.memo-film-frame[aria-disabled="true"] {
-	color: #cbbfce;
-	cursor: not-allowed;
-}
-
 .memo-film-frame[aria-pressed="true"] {
 	border-color: #ffe07b;
 	color: #ffe07b;
@@ -431,12 +425,12 @@
 	outline-offset: 1px;
 }
 
-.memo-film-frame:not([aria-disabled="true"]):hover {
+.memo-film-frame:hover {
 	background: #553c63;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.memo-film-frame:not([aria-disabled="true"]):active {
+	.memo-film-frame:active {
 		scale: 0.96;
 	}
 
@@ -620,10 +614,6 @@
 	}
 
 	.memo-club-name {
-		font-size: clamp(1.3rem, 4.7cqi, 2rem);
-	}
-
-	.memo-club-name-fallback {
 		font-size: clamp(1.3rem, 4.7cqi, 2rem);
 	}
 
