@@ -10,6 +10,7 @@ Each heading is a published version of the app. Bot changes are listed under the
 
 ### Changed
 
+- App/site (1.25.14): no behavior change. The overlay window has a single creation path and the code left from the mobile template is gone.
 - Bot (1.11.4): no behavior change. The server, the server registry, the Discord sign-in and the command panels are written with less code.
 
 ## [1.25.13]
