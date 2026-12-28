@@ -27,7 +27,13 @@ type SetupFormApi = ReactFormExtendedApi<
 	unknown
 >;
 
-type FieldName = "wsUrl" | "guildId" | "token";
+interface ConnectionField {
+	name: "wsUrl" | "guildId" | "token";
+	label: string;
+	placeholder: string;
+	type?: "password";
+	hint?: string;
+}
 
 interface ConnectionFieldsProps {
 	form: SetupFormApi;
@@ -36,13 +42,7 @@ interface ConnectionFieldsProps {
 	saving: boolean;
 	defaultWsUrl: string;
 	inputClassName: string;
-	wsUrlPlaceholder?: string;
-	renderFieldShell?: (children: ReactNode, fieldName: FieldName) => ReactNode;
 	expertModeFirst?: boolean;
-}
-
-function defaultFieldShell(children: ReactNode): ReactNode {
-	return <div className="flex flex-col gap-2">{children}</div>;
 }
 
 function fieldError(errors: unknown[]): ReactNode {
@@ -63,28 +63,34 @@ function changeAndRevalidate(field: RevalidatedField, value: string): void {
 	if (field.state.meta.errorMap.onBlur) field.validate("blur");
 }
 
-function validateSetupField(
-	schema: z.ZodType,
-	value: string,
-	translate: (key: string) => string,
-): string | undefined {
-	const result = schema.safeParse(value);
-	return result.success ? undefined : translate(result.error.issues[0]?.message ?? "");
-}
-
 export function ConnectionCredentialsFields({
 	form,
 	code,
 	saving,
 	defaultWsUrl,
 	inputClassName,
-	wsUrlPlaceholder = defaultWsUrl,
-	renderFieldShell = defaultFieldShell,
 	expertModeFirst = false,
 }: ConnectionFieldsProps) {
 	const { t } = useTranslation();
-	const validateField = (schema: z.ZodType, value: string): string | undefined =>
-		validateSetupField(schema, value, t);
+	const validateField = (schema: z.ZodType, value: string): string | undefined => {
+		const result = schema.safeParse(value);
+		return result.success ? undefined : t(result.error.issues[0]?.message ?? "");
+	};
+	const fields: ConnectionField[] = [
+		{ name: "wsUrl", label: t("connection.wsUrl"), placeholder: defaultWsUrl },
+		{
+			name: "guildId",
+			label: t("connection.guildId"),
+			placeholder: "123456789012345678",
+			hint: t("connection.guildId_hint"),
+		},
+		{
+			name: "token",
+			label: t("connection.token"),
+			placeholder: "••••••••••••••••",
+			type: "password",
+		},
+	];
 	const expertSwitch = (
 		<form.Field name="expertMode">
 			{(field) => (
@@ -123,96 +129,38 @@ export function ConnectionCredentialsFields({
 						</div>
 						<div className="memo-connection-pane" inert={!expertMode}>
 							<div className="flex flex-col gap-4">
-								<form.Field
-									name="wsUrl"
-									validators={{
-										onBlur: ({ value }) => validateField(SetupSchema.shape.wsUrl, value),
-										onSubmit: ({ value }) => validateField(SetupSchema.shape.wsUrl, value),
-									}}
-								>
-									{(field) =>
-										renderFieldShell(
-											<>
+								{fields.map((entry) => (
+									<form.Field
+										key={entry.name}
+										name={entry.name}
+										validators={{
+											// A submission runs it too.
+											onBlur: ({ value }) => validateField(SetupSchema.shape[entry.name], value),
+										}}
+									>
+										{(field) => (
+											<div className="flex flex-col gap-2">
 												<Label htmlFor={field.name} className="font-display tracking-wide text-xs">
-													{t("connection.wsUrl")}
+													{entry.label}
 												</Label>
 												<Input
 													id={field.name}
-													placeholder={wsUrlPlaceholder}
+													type={entry.type}
+													placeholder={entry.placeholder}
 													value={field.state.value}
 													readOnly={saving}
 													onBlur={field.handleBlur}
 													onChange={(e) => changeAndRevalidate(field, e.target.value)}
 													className={inputClassName}
 												/>
+												{entry.hint && (
+													<p className="text-xs text-muted-foreground">{entry.hint}</p>
+												)}
 												{field.state.meta.isTouched && fieldError(field.state.meta.errors)}
-											</>,
-											"wsUrl",
-										)
-									}
-								</form.Field>
-
-								<form.Field
-									name="guildId"
-									validators={{
-										onBlur: ({ value }) => validateField(SetupSchema.shape.guildId, value),
-										onSubmit: ({ value }) => validateField(SetupSchema.shape.guildId, value),
-									}}
-								>
-									{(field) =>
-										renderFieldShell(
-											<>
-												<Label htmlFor={field.name} className="font-display tracking-wide text-xs">
-													{t("connection.guildId")}
-												</Label>
-												<Input
-													id={field.name}
-													placeholder="123456789012345678"
-													value={field.state.value}
-													readOnly={saving}
-													onBlur={field.handleBlur}
-													onChange={(e) => changeAndRevalidate(field, e.target.value)}
-													className={inputClassName}
-												/>
-												<p className="text-xs text-muted-foreground">
-													{t("connection.guildId_hint")}
-												</p>
-												{field.state.meta.isTouched && fieldError(field.state.meta.errors)}
-											</>,
-											"guildId",
-										)
-									}
-								</form.Field>
-
-								<form.Field
-									name="token"
-									validators={{
-										onBlur: ({ value }) => validateField(SetupSchema.shape.token, value),
-										onSubmit: ({ value }) => validateField(SetupSchema.shape.token, value),
-									}}
-								>
-									{(field) =>
-										renderFieldShell(
-											<>
-												<Label htmlFor={field.name} className="font-display tracking-wide text-xs">
-													{t("connection.token")}
-												</Label>
-												<Input
-													id={field.name}
-													type="password"
-													placeholder="••••••••••••••••"
-													value={field.state.value}
-													readOnly={saving}
-													onBlur={field.handleBlur}
-													onChange={(e) => changeAndRevalidate(field, e.target.value)}
-													className={inputClassName}
-												/>
-												{field.state.meta.isTouched && fieldError(field.state.meta.errors)}
-											</>,
-											"token",
-										)
-									}
-								</form.Field>
+											</div>
+										)}
+									</form.Field>
+								))}
 							</div>
 						</div>
 					</div>

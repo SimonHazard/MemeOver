@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { parseConnectionCode } from "@memeover/shared";
 import {
 	createFriendSetupCode,
 	createPublicWsUrl,
 	isPublicWsUrlConfigured,
-	parseServerSetupCode,
+	PUBLIC_HOST_PLACEHOLDER,
 } from "./server-creator";
 
 const guildId = "123456789012345678";
@@ -11,17 +12,8 @@ const token = "synthetic-friend-token";
 const wsUrl = "wss://friend.example/ws";
 
 describe("server creator helpers", () => {
-	test("builds public WebSocket URLs from trimmed hostnames", () => {
-		expect(createPublicWsUrl("  example.com  ", 3001)).toBe("ws://example.com:3001/ws");
-	});
-
-	test("preserves existing WebSocket URLs", () => {
-		expect(createPublicWsUrl("ws://localhost:3001/ws", 3001)).toBe("ws://localhost:3001/ws");
-		expect(createPublicWsUrl("wss://example.com/ws", 3001)).toBe("wss://example.com/ws");
-	});
-
-	test("returns a placeholder public WebSocket URL for blank input", () => {
-		expect(createPublicWsUrl("  ", 3001)).toBe("ws://YOUR_PUBLIC_IP:3001/ws");
+	test("builds public WebSocket URLs from a host and a port", () => {
+		expect(createPublicWsUrl("example.com", 3001)).toBe("ws://example.com:3001/ws");
 	});
 
 	test("returns null when setup code fields are blank", () => {
@@ -31,7 +23,7 @@ describe("server creator helpers", () => {
 	});
 
 	test("the placeholder public URL is not shared or installed", () => {
-		const placeholder = createPublicWsUrl("", 3001);
+		const placeholder = createPublicWsUrl(PUBLIC_HOST_PLACEHOLDER, 3001);
 		expect(isPublicWsUrlConfigured(placeholder)).toBe(false);
 		expect(isPublicWsUrlConfigured("  ")).toBe(false);
 		expect(isPublicWsUrlConfigured(createPublicWsUrl("203.0.113.7", 3001))).toBe(true);
@@ -44,7 +36,7 @@ describe("server creator helpers", () => {
 
 		expect(setupCode).not.toBeNull();
 		expect(setupCode?.startsWith("memeover://setup?")).toBe(true);
-		expect(parseServerSetupCode(setupCode ?? "")).toEqual({
+		expect(parseConnectionCode(setupCode ?? "")).toEqual({
 			guildId,
 			token,
 			wsUrl,

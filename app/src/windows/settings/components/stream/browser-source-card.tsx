@@ -23,13 +23,14 @@ import { DURATION, EASE_OUT } from "@memeover/ui/lib/motion";
 import { NB_TOGGLE_ITEM } from "@memeover/ui/lib/nb-classes";
 import { useQuery } from "@tanstack/react-query";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Eye, EyeOff, Info, MonitorPlay, RotateCcw, TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Collapsible } from "@/components/motion/collapsible";
 import { CopyButton } from "@/components/motion/copy-button";
+import { IconSwap } from "@/components/motion/icon-swap";
 import {
 	type BrowserSourceProfileChoice,
 	browserSourceNeedsRestart,
@@ -99,7 +100,6 @@ function SourceConnectionNotice({
 
 function BrowserSourceLink({ settings, runningPort }: { settings: Settings; runningPort: number }) {
 	const { t, i18n } = useTranslation();
-	const reduced = useReducedMotion() === true;
 	const [revealed, setRevealed] = useState(false);
 	const [choice, setChoice] = useState<BrowserSourceProfileChoice>("current");
 	const { surprise, classic, own } = useOverlayProfiles();
@@ -162,28 +162,9 @@ function BrowserSourceLink({ settings, runningPort }: { settings: Settings; runn
 						)}
 						onClick={() => setRevealed((value) => !value)}
 					>
-						<span className="relative size-4" aria-hidden="true">
-							<AnimatePresence mode="popLayout" initial={false}>
-								<motion.span
-									key={revealed ? "hide" : "show"}
-									className="inline-flex items-center justify-center"
-									initial={{
-										opacity: 0,
-										scale: reduced ? 1 : 0.8,
-										filter: reduced ? "none" : "blur(2px)",
-									}}
-									animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
-									exit={{
-										opacity: 0,
-										scale: reduced ? 1 : 0.8,
-										filter: reduced ? "none" : "blur(2px)",
-									}}
-									transition={{ type: "spring", duration: 0.18, bounce: 0 }}
-								>
-									{revealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-								</motion.span>
-							</AnimatePresence>
-						</span>
+						<IconSwap id={revealed ? "hide" : "show"}>
+							{revealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+						</IconSwap>
 					</NbButton>
 				</div>
 			</div>

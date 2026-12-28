@@ -66,9 +66,6 @@ export function DiscordPanel({
 	if (arrival.view !== view) {
 		setArrival({ view, staggered: arrival.view === "waiting" && view === "signedIn" });
 	}
-	// The message stays readable while its alert fades out.
-	const [shownError, setShownError] = useState(discord.error);
-	if (discord.error && discord.error !== shownError) setShownError(discord.error);
 
 	return (
 		<AutoHeight className="font-text" contentClassName="flex flex-col gap-3">
@@ -81,7 +78,7 @@ export function DiscordPanel({
 						exit={{ opacity: 0, transition: { duration: DURATION.exit, ease: EASE_OUT } }}
 					>
 						<Alert variant="destructive" className="border-2 border-foreground">
-							<AlertDescription>{t(discordErrorKey(shownError))}</AlertDescription>
+							<AlertDescription>{t(discordErrorKey(discord.error))}</AlertDescription>
 						</Alert>
 					</motion.div>
 				)}

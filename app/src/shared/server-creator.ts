@@ -1,9 +1,8 @@
-import { buildConnectionCode, parseConnectionCode } from "@memeover/shared";
+import { buildConnectionCode } from "@memeover/shared";
 import { invoke } from "@tauri-apps/api/core";
 
 export const SERVER_CREATOR_DEFAULT_PORT = 3001;
 export const DISCORD_DEVELOPER_PORTAL_URL = "https://discord.com/developers/applications";
-export { createDiscordInviteUrl, DISCORD_INVITE_PERMISSIONS } from "@memeover/shared";
 
 export interface ServerCreatorStatus {
 	defaultInstallDir: string;
@@ -37,12 +36,9 @@ export interface ServerInstallResult {
 }
 
 // Keep aligned with server_creator.rs.
-const PUBLIC_HOST_PLACEHOLDER = "YOUR_PUBLIC_IP";
+export const PUBLIC_HOST_PLACEHOLDER = "YOUR_PUBLIC_IP";
 
-export function createPublicWsUrl(ipOrHost: string, port: number): string {
-	const host = ipOrHost.trim();
-	if (!host) return `ws://${PUBLIC_HOST_PLACEHOLDER}:${port}/ws`;
-	if (host.startsWith("ws://") || host.startsWith("wss://")) return host;
+export function createPublicWsUrl(host: string, port: number): string {
 	return `ws://${host}:${port}/ws`;
 }
 
@@ -66,10 +62,6 @@ export function createFriendSetupCode({
 }): string | null {
 	if (!guildId || !token || !isPublicWsUrlConfigured(wsUrl)) return null;
 	return buildConnectionCode({ guildId, token, wsUrl });
-}
-
-export function parseServerSetupCode(raw: string) {
-	return parseConnectionCode(raw);
 }
 
 export function serverCreatorStatus(installDir?: string, port?: number) {
