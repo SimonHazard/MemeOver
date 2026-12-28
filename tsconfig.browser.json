@@ -4,15 +4,7 @@
 		"typeRoots": [
 			"./app/node_modules/@types",
 			"./app/node_modules"
-		],
-		"paths": {
-			"@/*": [
-				"./app/src/*"
-			],
-			"@memeover/ui/*": [
-				"./packages/ui/src/*"
-			]
-		}
+		]
 	},
 	"include": [
 		"test/browser",

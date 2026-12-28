@@ -56,7 +56,10 @@ export function checkVersions(root = dirname(dirname(fileURLToPath(import.meta.u
 	return errors;
 }
 
-/** Every place that names the Bun version must agree with package.json's packageManager. */
+/**
+ * The Bun versions used by the bot, its installer and the types must agree with package.json's
+ * packageManager. Versions written in displayed text are not checked.
+ */
 export function checkBunVersions(
 	root = dirname(dirname(fileURLToPath(import.meta.url))),
 ): string[] {
@@ -64,8 +67,8 @@ export function checkBunVersions(
 	const expected = JSON.parse(read("package.json")).packageManager?.match(/^bun@(.+)$/)?.[1];
 	if (!expected) return ["package.json: packageManager must be bun@<version>"];
 	const errors: string[] = [];
-	const expectAll = (path: string, found: string[], minimum: number) => {
-		if (found.length < minimum) errors.push(`${path}: Bun version not found`);
+	const expectAll = (path: string, found: string[]) => {
+		if (found.length === 0) errors.push(`${path}: Bun version not found`);
 		for (const value of found) {
 			if (value !== expected) errors.push(`${path}: expected Bun ${expected}, found ${value}`);
 		}
@@ -73,20 +76,18 @@ export function checkBunVersions(
 	expectAll(
 		"Dockerfile.bot",
 		[...read("Dockerfile.bot").matchAll(/^FROM oven\/bun:([\d.]+)/gm)].map((m) => m[1]),
-		1,
 	);
 	expectAll(
 		"app/src-tauri/src/server_creator.rs",
 		[
 			...read("app/src-tauri/src/server_creator.rs").matchAll(/MIN_BUN_VERSION: &str = "([^"]+)"/g),
 		].map((m) => m[1]),
-		1,
 	);
 	const bot = JSON.parse(read("bot/package.json"));
 	const app = JSON.parse(read("app/package.json"));
-	expectAll("bot/package.json engines.bun", [String(bot.engines?.bun ?? "").replace(/^>=/, "")], 1);
-	expectAll("bot/package.json bun-types", [bot.devDependencies?.["bun-types"] ?? ""], 1);
-	expectAll("app/package.json bun-types", [app.devDependencies?.["bun-types"] ?? ""], 1);
+	expectAll("bot/package.json engines.bun", [String(bot.engines?.bun ?? "").replace(/^>=/, "")]);
+	expectAll("bot/package.json bun-types", [bot.devDependencies?.["bun-types"] ?? ""]);
+	expectAll("app/package.json bun-types", [app.devDependencies?.["bun-types"] ?? ""]);
 	return errors;
 }
 
