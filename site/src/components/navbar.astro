@@ -1,6 +1,6 @@
 ---
 import type { Locale } from "@/i18n";
-import { getAlternateLocalePath, getLocalizedPath, t } from "@/i18n";
+import { getAlternateLocalePath, getLocalizedPath, getTranslations } from "@/i18n";
 import MobileMenu from "./mobile-menu.tsx";
 import ThemeToggle from "./theme-toggle.tsx";
 
@@ -9,6 +9,7 @@ interface Props {
 }
 
 const { lang } = Astro.props;
+const { nav, menu } = getTranslations(lang);
 const otherLang: Locale = lang === "en" ? "fr" : "en";
 const otherLangPath = getAlternateLocalePath(Astro.url.pathname);
 const homePath = getLocalizedPath(lang, "/");
@@ -18,17 +19,16 @@ const isHomePage = normalizedPathname === normalizedHomePath;
 const homeAnchorHref = (hash: string) => (isHomePage ? hash : `${homePath}${hash}`);
 
 const links = [
-	{ href: homeAnchorHref("#how-it-works"), label: t(lang, "nav.howItWorks") },
-	{ href: homeAnchorHref("#use-cases"), label: t(lang, "nav.useCases") },
-	{ href: homeAnchorHref("#features"), label: t(lang, "nav.features") },
-	{ href: homeAnchorHref("#download"), label: t(lang, "nav.download"), download: true },
-	{ href: "https://github.com/SimonHazard/MemeOver", label: t(lang, "nav.github") },
+	{ href: homeAnchorHref("#how-it-works"), label: nav.howItWorks },
+	{ href: homeAnchorHref("#use-cases"), label: nav.useCases },
+	{ href: homeAnchorHref("#features"), label: nav.features },
+	{ href: homeAnchorHref("#download"), label: nav.download, download: true },
+	{ href: "https://github.com/SimonHazard/MemeOver", label: nav.github },
 ];
 ---
 
 <header class="site-header fixed left-0 right-0 top-0 z-30 border-b-2 border-foreground bg-background">
 	<div class="max-w-6xl mx-auto px-4 h-[var(--site-header-height)] flex items-center justify-between">
-		<!-- Logo -->
 		<a
 			href={getLocalizedPath(lang, "/")}
 			class="group flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden font-display text-base tracking-wide transition-[color,opacity] duration-150 ease-out hover:text-primary-600 active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:text-xl md:flex-none"
@@ -37,8 +37,7 @@ const links = [
 			<span class="min-w-0 truncate">MemeOver</span>
 		</a>
 
-		<!-- Desktop nav -->
-		<nav class="hidden items-center gap-4 lg:flex xl:gap-5" aria-label={t(lang, "menu.label")}>
+		<nav class="hidden items-center gap-4 lg:flex xl:gap-5" aria-label={menu.label}>
 			{links.map((link) => (
 				<a
 					href={link.href}
@@ -53,26 +52,23 @@ const links = [
 			))}
 		</nav>
 
-		<!-- Actions -->
 		<div class="ml-2 flex shrink-0 items-center gap-2 sm:ml-3 sm:gap-3">
-			<!-- Language switch -->
 			<a
 				href={otherLangPath}
 				class="site-nb-action inline-flex size-11 items-center justify-center rounded-lg border-2 border-foreground bg-background font-display text-xs uppercase tracking-wide shadow-[2px_2px_0px_0px_var(--nb-shadow)] hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 				hreflang={otherLang}
-				aria-label={t(lang, "menu.language")}
+				aria-label={menu.language}
 			>
 				{otherLang.toUpperCase()}
 			</a>
 
-			<ThemeToggle client:load label={t(lang, "menu.theme")} />
+			<ThemeToggle client:load label={menu.theme} />
 
-			<!-- Mobile menu -->
 			<MobileMenu
 				client:load
 				links={links}
-				menuLabel={t(lang, "menu.label")}
-				toggleLabel={t(lang, "menu.toggle")}
+				menuLabel={menu.label}
+				toggleLabel={menu.toggle}
 			/>
 		</div>
 	</div>

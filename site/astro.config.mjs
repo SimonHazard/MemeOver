@@ -36,7 +36,6 @@ export default defineConfig({
 		resolve: {
 			alias: {
 				"@": fileURLToPath(new URL("./src", import.meta.url)),
-				"@memeover/ui": fileURLToPath(new URL("../packages/ui/src", import.meta.url)),
 			},
 		},
 	},

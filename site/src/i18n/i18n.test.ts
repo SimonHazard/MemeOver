@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { en } from "./en";
 import { fr } from "./fr";
-import { getAlternateLocalePath, getLangFromUrl, getLocalizedPath, t } from "./index";
+import { getAlternateLocalePath, getLangFromUrl, getLocalizedPath } from "./index";
 
 function leaves(value: unknown, prefix = ""): Record<string, string> {
 	if (typeof value === "string") return { [prefix]: value };
@@ -41,5 +41,3 @@ for (const [path, other] of [
 	["/foo", "/fr/foo/"],
 ])
 	test(`alternate ${path}`, () => expect(getAlternateLocalePath(path)).toBe(other));
-test("unknown locale falls back to English", () =>
-	expect(t("de", "nav.download")).toBe(en.nav.download));

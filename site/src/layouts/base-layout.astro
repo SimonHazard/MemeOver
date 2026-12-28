@@ -3,7 +3,7 @@ import "@/styles/global.css";
 import socialCard from "@/assets/memeover-social-card.png";
 import Footer from "@/components/footer.astro";
 import Navbar from "@/components/navbar.astro";
-import { getAlternateLocalePath, getLangFromUrl, getTranslations, t } from "@/i18n";
+import { getAlternateLocalePath, getLangFromUrl, getTranslations } from "@/i18n";
 import { publishedVersion } from "@/lib/latest-release";
 import { buildFaqSchema } from "@/lib/structured-data";
 
@@ -25,12 +25,12 @@ const {
 	redirectTo,
 	structuredData: extraStructuredData = [],
 } = Astro.props;
-const pageTitle = title ?? t(lang, "meta.title");
-const pageDescription = description ?? t(lang, "meta.description");
+const pageTitle = title ?? dict.meta.title;
+const pageDescription = description ?? dict.meta.description;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
 const alternateLocaleUrl = new URL(getAlternateLocalePath(Astro.url.pathname), Astro.site);
 const ogImage = new URL(socialCard.src, Astro.site);
-const ogImageAlt = t(lang, "meta.imageAlt");
+const ogImageAlt = dict.meta.imageAlt;
 const siteUrl = new URL("/", Astro.site);
 const englishUrl = lang === "en" ? canonicalUrl : alternateLocaleUrl;
 const frenchUrl = lang === "fr" ? canonicalUrl : alternateLocaleUrl;
