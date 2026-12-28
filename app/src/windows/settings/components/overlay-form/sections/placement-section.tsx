@@ -30,7 +30,6 @@ export function PlacementSection() {
 
 	return (
 		<OverlaySection name="placement">
-			{/* Position grid */}
 			<form.Field name="position">
 				{(field) => (
 					<div className="space-y-3">
@@ -40,7 +39,6 @@ export function PlacementSection() {
 				)}
 			</form.Field>
 
-			{/* Media size — slider + pixel readout grounded in the current monitor */}
 			<form.Field name="mediaSize">
 				{(field) => {
 					const boxPx = Math.round((field.state.value * minSide) / 100);
@@ -56,7 +54,7 @@ export function PlacementSection() {
 								max={90}
 								step={1}
 								value={field.state.value}
-								onValueChange={(v) => field.handleChange(v ?? DEFAULT_SETTINGS.mediaSize)}
+								onValueChange={(v) => field.handleChange(v)}
 							/>
 							<p className="text-[11px] font-mono text-muted-foreground" aria-live="polite">
 								{t("display.size_readout", {
@@ -93,7 +91,7 @@ export function PlacementSection() {
 										max={20}
 										step={1}
 										value={field.state.value}
-										onValueChange={(v) => field.handleChange(v ?? DEFAULT_SETTINGS.positionOffsetX)}
+										onValueChange={(v) => field.handleChange(v)}
 									/>
 								</div>
 							)}
@@ -117,7 +115,7 @@ export function PlacementSection() {
 										max={20}
 										step={1}
 										value={field.state.value}
-										onValueChange={(v) => field.handleChange(v ?? DEFAULT_SETTINGS.positionOffsetY)}
+										onValueChange={(v) => field.handleChange(v)}
 									/>
 								</div>
 							)}

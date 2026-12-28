@@ -49,7 +49,6 @@ function getContrastColor(hex: string): string {
 	return luminance > 0.5 ? "#000000" : "#ffffff";
 }
 
-// Shared Neo-brutalist swatch button classes
 const swatchBase =
 	"relative rounded-sm border-2 border-foreground transition-[scale,box-shadow,border-color] duration-150 ease-out hover:scale-110 hover:shadow-[2px_2px_0px_0px_var(--nb-shadow)] active:scale-95 active:shadow-none motion-reduce:transition-[box-shadow,border-color] motion-reduce:hover:scale-100 motion-reduce:active:scale-100";
 const swatchSelected = "shadow-[2px_2px_0px_0px_var(--nb-shadow)] scale-105 hover:scale-110";
@@ -57,7 +56,7 @@ const swatchSelected = "shadow-[2px_2px_0px_0px_var(--nb-shadow)] scale-105 hove
 export interface ColorPickerProps {
 	value: string;
 	onChange: (color: string) => void;
-	onReset?: () => void;
+	onReset: () => void;
 }
 
 export function ColorPicker({ value, onChange, onReset }: ColorPickerProps) {
@@ -111,7 +110,6 @@ export function ColorPicker({ value, onChange, onReset }: ColorPickerProps) {
 					);
 				})}
 
-				{/* Custom color button */}
 				<Tooltip>
 					<TooltipTrigger
 						render={
@@ -177,31 +175,28 @@ export function ColorPicker({ value, onChange, onReset }: ColorPickerProps) {
 					tabIndex={-1}
 				/>
 
-				{/* Reset button */}
-				{onReset && (
-					<Tooltip>
-						<TooltipTrigger
-							render={
-								<Button
-									type="button"
-									variant="outline"
-									size="icon-sm"
-									onClick={onReset}
-									className={cn(
-										swatchBase,
-										"text-muted-foreground hover:text-foreground hover:bg-transparent",
-									)}
-									aria-label={t("display.color_reset")}
-								/>
-							}
-						>
-							<RotateCcw className="size-3.5" />
-						</TooltipTrigger>
-						<TooltipContent side="top" sideOffset={6}>
-							<span className="font-mono">{t("display.color_reset")}</span>
-						</TooltipContent>
-					</Tooltip>
-				)}
+				<Tooltip>
+					<TooltipTrigger
+						render={
+							<Button
+								type="button"
+								variant="outline"
+								size="icon-sm"
+								onClick={onReset}
+								className={cn(
+									swatchBase,
+									"text-muted-foreground hover:text-foreground hover:bg-transparent",
+								)}
+								aria-label={t("display.color_reset")}
+							/>
+						}
+					>
+						<RotateCcw className="size-3.5" />
+					</TooltipTrigger>
+					<TooltipContent side="top" sideOffset={6}>
+						<span className="font-mono">{t("display.color_reset")}</span>
+					</TooltipContent>
+				</Tooltip>
 			</div>
 		</TooltipProvider>
 	);

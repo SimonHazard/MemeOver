@@ -34,18 +34,14 @@ export function UserCountIndicator({ wsStatus }: UserCountIndicatorProps) {
 	return (
 		<div
 			className={cn(
-				// Base layout
 				"inline-flex items-center gap-2 px-3 py-1.5 rounded-lg",
-				// Neo-brutalist borders & shadow
 				"border-2 border-foreground",
 				NB_SHADOW_MD,
-				// State-driven background
 				liveState === "active" && "bg-emerald-400 text-black",
 				liveState === "alone" && "bg-amber-300 text-black",
 				liveState === "offline" && "bg-background text-muted-foreground",
 			)}
 		>
-			{/* ── Live dot ── */}
 			<span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
 				<span
 					className={cn(
@@ -57,7 +53,6 @@ export function UserCountIndicator({ wsStatus }: UserCountIndicatorProps) {
 				/>
 			</span>
 
-			{/* ── Icon ── */}
 			<Users className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
 
 			{liveState === "active" && (

@@ -2013,6 +2013,11 @@ test("shortcuts can be recorded with the mouse from the playback dock", async ({
 	});
 	await skip.click();
 	await expect(skip).toHaveAttribute("aria-pressed", "true");
+	// Escape only leaves the recording: the dialog stays for the next key press.
+	await page.keyboard.press("Escape");
+	await expect(skip).toHaveAttribute("aria-pressed", "false");
+	await expect(dialog).toBeVisible();
+	await skip.click();
 	await page.keyboard.press("Control+Shift+K");
 	await expect(skip).toContainText("K");
 	await expect.poll(async () => (await settings(page)).shortcuts.skipCurrent).toMatch(/\[KeyK\]$/);

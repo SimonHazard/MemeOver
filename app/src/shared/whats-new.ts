@@ -23,13 +23,9 @@ export type WhatsNewDecision =
 	| { show: true; since: string | null };
 
 /** A newer installed version may announce new notes. Onboarding greets a fresh install. */
-export function decideWhatsNew(
-	current: string,
-	seen: string | null,
-	existingInstall: boolean,
-): WhatsNewDecision {
+export function decideWhatsNew(current: string, seen: string | null): WhatsNewDecision {
 	const now = parseVersion(current);
-	if (!now || !existingInstall) return { show: false };
+	if (!now) return { show: false };
 	const before = seen === null ? null : parseVersion(seen);
 	if (!before) return { show: true, since: null };
 	return compareVersions(now, before) > 0 ? { show: true, since: seen } : { show: false };

@@ -484,8 +484,7 @@
 		"historyPurged": "Removed {{count}} expired media",
 		"authorMuted": "{{name}} hidden on your overlay",
 		"authorUnmuted": "Author shown again",
-		"undo": "Undo",
-		"profileUndo": "Undo"
+		"undo": "Undo"
 	},
 	"filesRecovered": {
 		"backupDescription": "The file was damaged. MemeOver went back to its last copy: check your latest changes.",

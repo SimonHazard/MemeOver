@@ -1,3 +1,4 @@
+import { createDiscordInviteUrl, parseConnectionCode } from "@memeover/shared";
 import {
 	keepPreviousData,
 	useIsMutating,
@@ -7,17 +8,15 @@ import {
 } from "@tanstack/react-query";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { create } from "zustand";
 import {
-	createDiscordInviteUrl,
 	createFriendSetupCode,
 	createPublicWsUrl,
 	DISCORD_DEVELOPER_PORTAL_URL,
 	isPublicWsUrlConfigured,
-	parseServerSetupCode,
+	PUBLIC_HOST_PLACEHOLDER,
 	SERVER_CREATOR_DEFAULT_PORT,
 	serverCreatorInstall,
 	serverCreatorInstallBun,
@@ -101,7 +100,7 @@ export function useServerPage() {
 	const publicWsUrl =
 		form.publicWsUrl ??
 		saved?.publicWsUrl ??
-		createPublicWsUrl("YOUR_PUBLIC_IP", SERVER_CREATOR_DEFAULT_PORT);
+		createPublicWsUrl(PUBLIC_HOST_PLACEHOLDER, SERVER_CREATOR_DEFAULT_PORT);
 
 	const { data: logs = [], isLoading: logsLoading } = useQuery({
 		queryKey: ["serverCreatorLogs"],
@@ -110,37 +109,12 @@ export function useServerPage() {
 		placeholderData: keepPreviousData,
 	});
 
-	const inviteUrl = useMemo(
-		() => createDiscordInviteUrl(discordClientId, administratorInvite),
-		[administratorInvite, discordClientId],
-	);
-	const friendSetupCode = useMemo(
-		() => createFriendSetupCode({ guildId, token: guildToken, wsUrl: publicWsUrl }),
-		[guildId, guildToken, publicWsUrl],
-	);
-	const progress = useMemo(() => {
-		const checks = [
-			!!discordToken && !!inviteUrl,
-			!!installDir && isPublicWsUrlConfigured(publicWsUrl),
-			!!status?.installed && !!status?.configured,
-			!!status?.running || !!status?.healthy,
-			!!guildId && !!guildToken,
-			!!friendSetupCode,
-		];
-		return (checks.filter(Boolean).length / checks.length) * 100;
-	}, [
-		discordToken,
-		friendSetupCode,
+	const inviteUrl = createDiscordInviteUrl(discordClientId, administratorInvite);
+	const friendSetupCode = createFriendSetupCode({
 		guildId,
-		guildToken,
-		installDir,
-		inviteUrl,
-		publicWsUrl,
-		status?.configured,
-		status?.healthy,
-		status?.installed,
-		status?.running,
-	]);
+		token: guildToken,
+		wsUrl: publicWsUrl,
+	});
 
 	const steps: ServerStep[] = [
 		{
@@ -174,6 +148,7 @@ export function useServerPage() {
 			state: friendSetupCode ? "done" : guildId && guildToken ? "active" : "idle",
 		},
 	];
+	const progress = (steps.filter(({ state }) => state === "done").length / steps.length) * 100;
 
 	const invalidateServer = (refetchInactive = false) => {
 		const status = queryClient.invalidateQueries({
@@ -268,7 +243,7 @@ export function useServerPage() {
 	}
 
 	async function applySetupCode() {
-		const parsed = parseServerSetupCode(setupCode);
+		const parsed = parseConnectionCode(setupCode);
 		if (!parsed) {
 			toast.error(t("toast.connectionImportError"));
 			return;

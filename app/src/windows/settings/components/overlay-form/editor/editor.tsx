@@ -74,12 +74,7 @@ export default function Editor({
 		const { avatar, name } = values.overlayLayout;
 		return avatar.atX === name.atX && avatar.atY === name.atY;
 	});
-	const [index, setIndex] = useState(() =>
-		Math.max(
-			0,
-			editorSamples.findIndex((s) => s.aspect === aspect),
-		),
-	);
+	const [index, setIndex] = useState(() => editorSamples.findIndex((s) => s.aspect === aspect));
 	const [cycle, setCycle] = useState(false);
 	const [author, setAuthor] = useState("Camille");
 	const [caption, setCaption] = useState(t("display.preview_caption"));

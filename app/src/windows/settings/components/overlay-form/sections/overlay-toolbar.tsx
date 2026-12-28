@@ -46,7 +46,7 @@ export function OverlayToolbar({
 				{children}
 			</div>
 			<div className="memo-overlay-bar-pause">
-				<PauseIndicator inline />
+				<PauseIndicator />
 			</div>
 		</div>
 	);

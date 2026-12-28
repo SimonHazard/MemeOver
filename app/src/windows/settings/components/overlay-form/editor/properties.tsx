@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { CLASSIC_LOOK, PART_FIELDS, SURPRISE_LOOK } from "@/shared/built-in-profiles";
 import {
 	defaultPartStyle,
+	OVERLAY_PARTS,
 	type OverlayPart,
 	PART_ALIGNS,
 	PART_AT_X,
@@ -18,7 +19,7 @@ import { ENTRANCE_TIMING, STYLE_RANGES, type StyleRange } from "@/shared/overlay
 import type { TextPosition } from "@/shared/types";
 import { Hint, HintLabel, SwitchRow } from "../components/hint";
 import type { OverlaySettingsValues } from "../schema";
-import { movedWith, moveParts, parts } from "./geometry";
+import { movedWith, moveParts } from "./geometry";
 
 const VISIBILITY = {
 	avatar: "avatarVisible",
@@ -306,7 +307,7 @@ export function Properties({
 	return (
 		<div className="editor-properties space-y-3">
 			<div className="grid grid-cols-2 gap-2">
-				{parts.map((part) => (
+				{OVERLAY_PARTS.map((part) => (
 					<NbButton
 						key={part}
 						type="button"

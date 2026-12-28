@@ -1,7 +1,6 @@
 import { type PointerEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { OverlayPart, PartAtX } from "@/shared/overlay-layout";
-import type { TextPosition } from "@/shared/types";
 import {
 	type AttachedPart,
 	attach,
@@ -331,7 +330,7 @@ export function Canvas({
 		}
 		const next = { ...layout };
 		for (const key of parts) next[key] = { ...next[key], atX: at.atX, atY: at.atY };
-		commit({ overlayLayout: next, textPosition: at.textPosition as TextPosition });
+		commit({ overlayLayout: next, textPosition: at.textPosition });
 	}
 	function end() {
 		drag.current = null;

@@ -89,13 +89,11 @@ export function useScreenTest(
 		bridgeRef.current = bridge;
 		return () => {
 			bridge?.cleanup();
-			if (bridgeRef.current === bridge) {
-				bridgeRef.current = null;
-			}
+			bridgeRef.current = null;
 		};
 	}, [enabled]);
 
 	useEffect(() => {
-		bridgeRef.current?.sender.sync(settings, item, enabled, replayKey);
+		if (enabled) bridgeRef.current?.sender.sync(settings, item, replayKey);
 	}, [settings, item, enabled, replayKey]);
 }

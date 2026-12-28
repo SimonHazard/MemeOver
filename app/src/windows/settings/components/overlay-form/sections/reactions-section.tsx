@@ -53,12 +53,6 @@ const REACTION_PRESET_COPY: Record<
 	},
 };
 
-const REACTION_PRESETS: ReadonlyArray<{
-	value: (typeof FLOATING_REACTION_PRESETS)[number];
-	labelKey: string;
-	descriptionKey: string;
-}> = FLOATING_REACTION_PRESETS.map((value) => ({ value, ...REACTION_PRESET_COPY[value] }));
-
 const REACTION_SIZE_MIN = 3;
 const REACTION_SIZE_MAX = 12;
 
@@ -98,9 +92,9 @@ export function ReactionsSection() {
 											{t("display.reactions_preset")}
 										</Label>
 										<Select
-											items={REACTION_PRESETS.map((preset) => ({
-												value: preset.value,
-												label: t(preset.labelKey),
+											items={FLOATING_REACTION_PRESETS.map((value) => ({
+												value,
+												label: t(REACTION_PRESET_COPY[value].labelKey),
 											}))}
 											value={field.state.value}
 											onValueChange={(value) => {
@@ -112,19 +106,16 @@ export function ReactionsSection() {
 											</SelectTrigger>
 											<SelectContent>
 												<SelectGroup>
-													{REACTION_PRESETS.map((preset) => (
-														<SelectItem key={preset.value} value={preset.value}>
-															{t(preset.labelKey)}
+													{FLOATING_REACTION_PRESETS.map((value) => (
+														<SelectItem key={value} value={value}>
+															{t(REACTION_PRESET_COPY[value].labelKey)}
 														</SelectItem>
 													))}
 												</SelectGroup>
 											</SelectContent>
 										</Select>
 										<p className="text-xs text-muted-foreground">
-											{t(
-												REACTION_PRESETS.find((preset) => preset.value === field.state.value)
-													?.descriptionKey ?? "display.reactions_preset_straight_hint",
-											)}
+											{t(REACTION_PRESET_COPY[field.state.value].descriptionKey)}
 										</p>
 									</div>
 								)}
@@ -147,9 +138,7 @@ export function ReactionsSection() {
 											max={10}
 											step={1}
 											value={field.state.value}
-											onValueChange={(v) =>
-												field.handleChange(v ?? DEFAULT_SETTINGS.floatingReactionDuration)
-											}
+											onValueChange={(v) => field.handleChange(v)}
 										/>
 									</div>
 								)}
@@ -170,9 +159,7 @@ export function ReactionsSection() {
 											max={100}
 											step={1}
 											value={field.state.value}
-											onValueChange={(v) =>
-												field.handleChange(v ?? DEFAULT_SETTINGS.floatingReactionOpacity)
-											}
+											onValueChange={(v) => field.handleChange(v)}
 										/>
 									</div>
 								)}
@@ -196,9 +183,7 @@ export function ReactionsSection() {
 												max={REACTION_SIZE_MAX}
 												step={1}
 												value={field.state.value}
-												onValueChange={(v) =>
-													field.handleChange(v ?? DEFAULT_SETTINGS.floatingReactionSize)
-												}
+												onValueChange={(v) => field.handleChange(v)}
 												className="flex-1"
 											/>
 											<NumberInput

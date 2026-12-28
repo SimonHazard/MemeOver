@@ -378,22 +378,22 @@ describe("createScreenTestSender", () => {
 	test("sends leading update immediately, throttles rapid edits, and guarantees final value", () => {
 		const { sender, updates, stops } = createSender();
 		const item = makeLocalImage();
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 40 }), item, true, 0);
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 40 }), item, 0);
 		expect(updates).toHaveLength(1);
 		expect(updates[0]?.profile.mediaSize).toBe(40);
 		expect("token" in (updates[0]?.profile ?? {})).toBe(false);
 
 		// Identical re-render produces zero emits.
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 40 }), { ...item }, true, 0);
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 40 }), { ...item }, 0);
 		expect(updates).toHaveLength(1);
 
 		// Rapid drag within 50ms window coalesces to the final value.
 		jest.advanceTimersByTime(10);
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 45 }), item, true, 0);
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 45 }), item, 0);
 		jest.advanceTimersByTime(10);
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 55 }), item, true, 0);
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 55 }), item, 0);
 		jest.advanceTimersByTime(10);
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 70 }), item, true, 0);
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 70 }), item, 0);
 		expect(updates).toHaveLength(1);
 
 		jest.advanceTimersByTime(20);
@@ -403,7 +403,7 @@ describe("createScreenTestSender", () => {
 
 		// Replay flushes immediately even inside the throttle window.
 		jest.advanceTimersByTime(5);
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 70 }), item, true, 1);
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 70 }), item, 1);
 		expect(updates).toHaveLength(3);
 		expect(updates[2]?.replayKey).toBe(1);
 
@@ -413,13 +413,13 @@ describe("createScreenTestSender", () => {
 		expect(updates[3]?.seq).toBe(4);
 		expect(updates[3]?.replayKey).toBe(1);
 
-		// Disabling cancels pending throttle + heartbeat timers and emits stop once.
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 75 }), item, true, 1);
+		// Disposing cancels pending throttle + heartbeat timers and emits stop once.
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 75 }), item, 1);
 		expect(updates).toHaveLength(5);
 		jest.advanceTimersByTime(10);
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 80 }), item, true, 1);
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 80 }), item, 1);
 		expect(updates).toHaveLength(5);
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 80 }), item, false, 1);
+		sender.dispose();
 		expect(stops).toEqual([{ sessionId: "session-1" }]);
 		expect(jest.getTimerCount()).toBe(0);
 		jest.advanceTimersByTime(5_000);
@@ -429,7 +429,7 @@ describe("createScreenTestSender", () => {
 	test("suspend stops immediately on window hide/close and resume recovers with a new session", () => {
 		const { sender, updates, stops } = createSender();
 		const item = makeLocalImage();
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 50 }), item, true, 0);
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 50 }), item, 0);
 		expect(updates).toHaveLength(1);
 
 		sender.suspend();
@@ -437,7 +437,7 @@ describe("createScreenTestSender", () => {
 		expect(jest.getTimerCount()).toBe(0);
 
 		// Edits while hidden do not emit.
-		sender.sync(makeSettingsWithSecrets({ mediaSize: 60 }), item, true, 0);
+		sender.sync(makeSettingsWithSecrets({ mediaSize: 60 }), item, 0);
 		jest.advanceTimersByTime(5_000);
 		expect(updates).toHaveLength(1);
 

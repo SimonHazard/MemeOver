@@ -1,7 +1,7 @@
 import { detectPlatform } from "@tanstack/react-hotkeys";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Info } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ConfirmActionButton } from "@/components/confirm-action-button";
@@ -37,12 +37,7 @@ const SHORTCUT_GROUPS: ReadonlyArray<{
 	},
 ];
 
-interface ShortcutsListProps {
-	/** Notifies parent containers (such as ShortcutsDialog) when a row is actively recording. */
-	onRecordingStateChange?: (recording: boolean) => void;
-}
-
-export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
+export function ShortcutsList() {
 	const { t } = useTranslation();
 	const queryClient = useQueryClient();
 	const storeShortcuts = useAppStore((s) => s.settings.shortcuts);
@@ -51,34 +46,18 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 	const [activeRecordingAction, setActiveRecordingAction] = useState<OverlayShortcutAction | null>(
 		null,
 	);
-	const pausedRef = useRef(false);
+	const isRecording = activeRecordingAction !== null;
 	const platform = detectPlatform();
 
 	const shortcuts: OverlayShortcuts = settings?.shortcuts ?? storeShortcuts;
 	const hasAnyShortcut = OVERLAY_SHORTCUT_ACTIONS.some((action) => shortcuts[action] !== null);
 
+	// Shortcuts already set must reach the recorder instead of running their action.
 	useEffect(() => {
-		const isRecording = activeRecordingAction !== null;
-		onRecordingStateChange?.(isRecording);
-
-		if (isRecording && !pausedRef.current) {
-			pausedRef.current = true;
-			void pauseGlobalShortcuts();
-		} else if (!isRecording && pausedRef.current) {
-			pausedRef.current = false;
-			void resumeGlobalShortcuts();
-		}
-	}, [activeRecordingAction, onRecordingStateChange]);
-
-	useEffect(() => {
-		return () => {
-			if (pausedRef.current) {
-				pausedRef.current = false;
-				void resumeGlobalShortcuts();
-			}
-			onRecordingStateChange?.(false);
-		};
-	}, [onRecordingStateChange]);
+		if (!isRecording) return;
+		void pauseGlobalShortcuts();
+		return () => void resumeGlobalShortcuts();
+	}, [isRecording]);
 
 	const { mutate: saveShortcuts, isPending: isSaving } = useMutation({
 		mutationFn: async (next: OverlayShortcuts) => {
@@ -99,23 +78,19 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 		},
 	});
 
-	const handleRecordingChange = useCallback((action: OverlayShortcutAction, recording: boolean) => {
+	function handleRecordingChange(action: OverlayShortcutAction, recording: boolean) {
 		setActiveRecordingAction((current) => {
 			if (recording) return action;
 			return current === action ? null : current;
 		});
-	}, []);
+	}
 
-	const handleShortcutChange = useCallback(
-		(action: OverlayShortcutAction, shortcut: string | null) => {
-			const next: OverlayShortcuts = { ...shortcuts, [action]: shortcut };
-			saveShortcuts(next);
-		},
-		[shortcuts, saveShortcuts],
-	);
+	function handleShortcutChange(action: OverlayShortcutAction, shortcut: string | null) {
+		saveShortcuts({ ...shortcuts, [action]: shortcut });
+	}
 
-	const handleResetAll = useCallback(() => {
-		if (activeRecordingAction !== null) return;
+	function handleResetAll() {
+		if (isRecording) return;
 		saveShortcuts(
 			{ ...DEFAULT_OVERLAY_SHORTCUTS },
 			{
@@ -124,7 +99,7 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 				},
 			},
 		);
-	}, [activeRecordingAction, saveShortcuts, t]);
+	}
 
 	return (
 		<div className="divide-y divide-border">
@@ -142,9 +117,6 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 							value={shortcuts[action]}
 							allShortcuts={shortcuts}
 							runtimeError={runtimeErrors[action]}
-							isAnotherRowRecording={
-								activeRecordingAction !== null && activeRecordingAction !== action
-							}
 							disabled={isSaving}
 							onRecordingChange={handleRecordingChange}
 							onChange={handleShortcutChange}
@@ -168,7 +140,7 @@ export function ShortcutsList({ onRecordingStateChange }: ShortcutsListProps) {
 					title={t("shortcuts.resetAllTitle")}
 					description={t("shortcuts.resetAllDesc")}
 					confirmLabel={t("shortcuts.resetAllConfirm")}
-					disabled={!hasAnyShortcut || isSaving || activeRecordingAction !== null}
+					disabled={!hasAnyShortcut || isSaving || isRecording}
 					onConfirm={handleResetAll}
 					className="shrink-0"
 				/>

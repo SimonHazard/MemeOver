@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { sameMonitorPosition } from "@/shared/helpers";
-import { useAvailableMonitors } from "@/shared/hooks/useAvailableMonitors";
+import { type AvailableMonitor, useAvailableMonitors } from "@/shared/hooks/useAvailableMonitors";
 import { moveOverlayToMonitor } from "@/shared/overlay-window";
 import { loadSettings, patchSettings } from "@/shared/settings";
 
@@ -16,7 +16,7 @@ export function MonitorSelector() {
 	const queryClient = useQueryClient();
 	const monitors = useAvailableMonitors();
 	const { data: settings } = useQuery({ queryKey: ["settings"], queryFn: loadSettings });
-	const [pending, setPending] = useState<number | null>(null);
+	const [pending, setPending] = useState(false);
 
 	// Hide when there's only one screen — no choice to make
 	if (monitors.length <= 1) return null;
@@ -26,9 +26,7 @@ export function MonitorSelector() {
 	const savedMonitorDisconnected =
 		!!savedMonitor && !monitors.some((m) => sameMonitorPosition(m.position, savedMonitor));
 
-	const isActive = (index: number) => {
-		const m = monitors[index];
-		if (!m) return false;
+	const isActive = (m: AvailableMonitor) => {
 		// No saved preference, or saved monitor is gone → OS put overlay on primary.
 		if (!savedMonitor || savedMonitorDisconnected) {
 			return m.isPrimary;
@@ -36,28 +34,22 @@ export function MonitorSelector() {
 		return sameMonitorPosition(m.position, savedMonitor);
 	};
 
-	const handleSelect = async (index: number) => {
+	const handleSelect = async (monitor: AvailableMonitor, index: number) => {
 		// Already on this monitor: no pointless hide/move/show cycle. When the saved one is unplugged,
 		// choosing the primary one still has to save it.
-		if (isActive(index) && !savedMonitorDisconnected) return;
-		if (pending !== null) return;
-		const monitor = monitors[index];
-		if (!monitor) return;
-		setPending(index);
+		if (isActive(monitor) && !savedMonitorDisconnected) return;
+		if (pending) return;
+		setPending(true);
 		try {
-			const identifier = await moveOverlayToMonitor(index, monitor.position);
-			if (identifier) {
-				await patchSettings((s) => ({ ...s, overlayMonitor: identifier }));
-				void queryClient.invalidateQueries({ queryKey: ["settings"] });
-				const label = monitor.name ?? t("display.monitor_screen", { number: index + 1 });
-				toast.success(t("toast.monitorSwitched", { name: label }));
-			} else {
-				toast.error(t("toast.monitorError"));
-			}
+			await moveOverlayToMonitor(index);
+			await patchSettings((s) => ({ ...s, overlayMonitor: monitor.position }));
+			void queryClient.invalidateQueries({ queryKey: ["settings"] });
+			const label = monitor.name ?? t("display.monitor_screen", { number: index + 1 });
+			toast.success(t("toast.monitorSwitched", { name: label }));
 		} catch {
 			toast.error(t("toast.monitorError"));
 		} finally {
-			setPending(null);
+			setPending(false);
 		}
 	};
 
@@ -69,9 +61,7 @@ export function MonitorSelector() {
 			</div>
 			<div className="flex flex-wrap gap-2">
 				{monitors.map((monitor, index) => {
-					const active = isActive(index);
-					const loading = pending === index;
-					const isDisabled = loading || pending !== null;
+					const active = isActive(monitor);
 					const label = monitor.name ?? t("display.monitor_screen", { number: index + 1 });
 					const res = `${monitor.logicalSize.width}x${monitor.logicalSize.height}`;
 
@@ -79,8 +69,8 @@ export function MonitorSelector() {
 						<button
 							key={`${monitor.position.x},${monitor.position.y}`}
 							type="button"
-							onClick={() => void handleSelect(index)}
-							disabled={isDisabled}
+							onClick={() => void handleSelect(monitor, index)}
+							disabled={pending}
 							className={cn(
 								NB_BTN_SM,
 								"flex items-center gap-1.5 px-3 py-1.5 rounded-none",

@@ -30,11 +30,7 @@ function ConfiguredTwitchCard() {
 	useEffect(() => {
 		void emitIfTauri("twitch-status-request").catch(() => {});
 	}, []);
-	const viewKey = account
-		? "connected"
-		: state.phase === "awaiting_user"
-			? "awaiting_user"
-			: state.phase;
+	const viewKey = account ? "connected" : state.phase;
 
 	return (
 		<NbCard>

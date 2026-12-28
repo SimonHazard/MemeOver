@@ -18,21 +18,9 @@ interface ShortcutRecorderRowProps {
 	value: string | null;
 	allShortcuts: OverlayShortcuts;
 	runtimeError?: ShortcutRegistrationError;
-	isAnotherRowRecording: boolean;
 	disabled?: boolean;
 	onRecordingChange: (action: OverlayShortcutAction, recording: boolean) => void;
 	onChange: (action: OverlayShortcutAction, shortcut: string | null) => void;
-}
-
-function decodeValidationMessage(message: string | undefined): ShortcutValidationError {
-	if (message === "modifier_required" || message === "reserved") return { code: message };
-	if (message?.startsWith("duplicate:")) {
-		return {
-			code: "duplicate",
-			conflictAction: message.slice("duplicate:".length) as OverlayShortcutAction,
-		};
-	}
-	return { code: "unsupported_key" };
 }
 
 export function ShortcutRecorderRow({
@@ -40,7 +28,6 @@ export function ShortcutRecorderRow({
 	value,
 	allShortcuts,
 	runtimeError,
-	isAnotherRowRecording,
 	disabled = false,
 	onRecordingChange,
 	onChange,
@@ -66,9 +53,8 @@ export function ShortcutRecorderRow({
 				action,
 				allShortcuts,
 			);
-			if (result.ok) return true;
-			if (result.code === "duplicate") return `duplicate:${result.conflictAction}`;
-			return result.code;
+			if (!result.ok) setLocalError(result);
+			return result.ok;
 		},
 		onRecord: (hotkey, { event }) => {
 			setLocalError(null);
@@ -84,25 +70,12 @@ export function ShortcutRecorderRow({
 			onRecordingChange(action, false);
 			onChange(action, null);
 		},
-		onReject: (rejection) => {
-			setLocalError(decodeValidationMessage(rejection.message));
+		onReject: ({ reason }) => {
+			if (reason !== "validation") setLocalError({ code: "unsupported_key" });
 		},
 	});
 
-	const { isRecording, startRecording, cancelRecording, stopRecording } = recorder;
-
-	useEffect(() => {
-		if (isAnotherRowRecording && isRecording) {
-			setLocalError(null);
-			stopRecording();
-		}
-	}, [isAnotherRowRecording, isRecording, stopRecording]);
-
-	useEffect(() => {
-		return () => {
-			stopRecording();
-		};
-	}, [stopRecording]);
+	const { isRecording, startRecording, cancelRecording } = recorder;
 
 	// The dock's dialog can cover this row and closing may only hide the window: neither may leave
 	// it listening, with global shortcuts suspended.
@@ -132,10 +105,6 @@ export function ShortcutRecorderRow({
 
 	const handleClear = () => {
 		setLocalError(null);
-		if (isRecording) {
-			stopRecording();
-			onRecordingChange(action, false);
-		}
 		onChange(action, null);
 		buttonRef.current?.focus();
 	};

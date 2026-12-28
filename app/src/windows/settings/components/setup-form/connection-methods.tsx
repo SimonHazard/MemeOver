@@ -100,6 +100,15 @@ export function ConnectionMethods({
 	const recommendedId = useId();
 	const reducedMotion = useReducedMotion() === true;
 	const discord = methods.method === "discord";
+	const pill = (
+		<motion.span
+			layoutId="connection-method-pill"
+			transition={reducedMotion ? { duration: 0 } : PILL_SPRING}
+			className="memo-connection-method-pill absolute inset-0"
+			style={{ borderRadius: 8 }}
+			aria-hidden="true"
+		/>
+	);
 
 	return (
 		<Tabs
@@ -113,15 +122,7 @@ export function ConnectionMethods({
 				<LayoutGroup id={tabGroupId}>
 					<NbTabsList aria-label={t("connection.methodLabel")}>
 						<NbTabsTrigger value="discord" disabled={saving} aria-describedby={recommendedId}>
-							{discord && (
-								<motion.span
-									layoutId="connection-method-pill"
-									transition={reducedMotion ? { duration: 0 } : PILL_SPRING}
-									className="memo-connection-method-pill absolute inset-0"
-									style={{ borderRadius: 8 }}
-									aria-hidden="true"
-								/>
-							)}
+							{discord && pill}
 							<span className="memo-connection-method-content relative z-10">
 								<DiscordMark />
 								{t("connection.methodDiscord")}
@@ -137,15 +138,7 @@ export function ConnectionMethods({
 							</span>
 						</NbTabsTrigger>
 						<NbTabsTrigger value="code" disabled={saving}>
-							{!discord && (
-								<motion.span
-									layoutId="connection-method-pill"
-									transition={reducedMotion ? { duration: 0 } : PILL_SPRING}
-									className="memo-connection-method-pill absolute inset-0"
-									style={{ borderRadius: 8 }}
-									aria-hidden="true"
-								/>
-							)}
+							{!discord && pill}
 							<span className="memo-connection-method-content relative z-10">
 								<KeyRound aria-hidden="true" />
 								{t("connection.methodCode")}

@@ -4,13 +4,14 @@ import { Label } from "@memeover/ui/components/ui/label";
 import { Separator } from "@memeover/ui/components/ui/separator";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Download, Import, Save, Upload } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { ConfirmActionButton } from "@/components/confirm-action-button";
 import { AnimatedList } from "@/components/motion/animated-list";
 import { isProfileInUse } from "@/shared/built-in-profiles";
 import {
+	MAX_PROFILE_NAME_LENGTH,
 	pickOverlayProfileSettings,
 	resolveOverlayProfileSettings,
 	serializeOverlayProfile,
@@ -27,8 +28,6 @@ import type { OverlayProfile, OverlayProfileSettings } from "@/shared/types";
 import { useOverlayProfiles } from "@/windows/settings/hooks/useOverlayProfiles";
 import { OverlayDialog } from "../components/overlay-dialog";
 import { useOverlayFormContext } from "../form-hook";
-
-const PROFILE_NAME_MAX = 48;
 
 interface ProfilesSectionProps {
 	onApplyProfile: (settings: OverlayProfileSettings) => Promise<() => Promise<void>>;
@@ -126,8 +125,7 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 	});
 
 	const createMutation = useMutation({
-		mutationFn: async () =>
-			createOverlayProfile(profileName, pickOverlayProfileSettings(currentSettings)),
+		mutationFn: () => createOverlayProfile(profileName, currentSettings),
 		onSuccess: (profile) => {
 			setProfileName("");
 			void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
@@ -137,8 +135,7 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 	});
 
 	const updateMutation = useMutation({
-		mutationFn: async (profile: OverlayProfile) =>
-			updateOverlayProfile(profile, pickOverlayProfileSettings(currentSettings)),
+		mutationFn: (profile: OverlayProfile) => updateOverlayProfile(profile, currentSettings),
 		onSuccess: (profile) => {
 			void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
 			if (profile) toast.success(t("toast.profileUpdated", { name: profile.name }));
@@ -156,7 +153,7 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 	});
 
 	const importMutation = useMutation({
-		mutationFn: importOverlayProfile,
+		mutationFn: async (file: File) => importOverlayProfile(await file.text()),
 		onSuccess: (profile) => {
 			void queryClient.invalidateQueries({ queryKey: ["overlayProfiles"] });
 			toast.success(t("toast.profileImported", { name: profile.name }));
@@ -176,7 +173,7 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 				toast.success(t("toast.profileApplied", { name: profile.name }), {
 					duration: 10_000,
 					action: {
-						label: t("toast.profileUndo"),
+						label: t("toast.undo"),
 						// The mutation behind it already reports a failure.
 						onClick: () => void undo().catch(() => {}),
 					},
@@ -194,26 +191,6 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 		deleteMutation.isPending ||
 		importMutation.isPending ||
 		applyMutation.isPending;
-
-	const updatedLabel = useMemo(() => t("display.profile_updated"), [t]);
-
-	async function handleImport(file: File | undefined) {
-		if (!file) return;
-		try {
-			const text = await file.text();
-			// Event handlers use mutate so errors are handled by onError, without
-			// creating an unhandled rejected promise. Reset even after a bad import
-			// so choosing the same file again triggers another change event.
-			importMutation.mutate(text, {
-				onSettled: () => {
-					if (importInputRef.current) importInputRef.current.value = "";
-				},
-			});
-		} catch {
-			toast.error(t("toast.profileImportError"));
-			if (importInputRef.current) importInputRef.current.value = "";
-		}
-	}
 
 	return (
 		<div className="flex flex-col gap-5">
@@ -284,7 +261,7 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 						id="profile-name"
 						name="profileName"
 						autoComplete="off"
-						maxLength={PROFILE_NAME_MAX}
+						maxLength={MAX_PROFILE_NAME_LENGTH}
 						placeholder={t("display.profile_name_placeholder")}
 						value={profileName}
 						onChange={(e) => setProfileName(e.target.value)}
@@ -311,7 +288,12 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 						accept="application/json,.json"
 						aria-label={t("display.profile_import")}
 						className="hidden"
-						onChange={(e) => void handleImport(e.target.files?.[0])}
+						onChange={(e) => {
+							const file = e.target.files?.[0];
+							// Choosing the same file again, even after a bad import, must trigger another change.
+							e.target.value = "";
+							if (file) importMutation.mutate(file);
+						}}
 					/>
 				</div>
 			</form>
@@ -335,7 +317,7 @@ function ProfilesList({ currentSettings, onApplyProfile, onApplied }: ProfilesLi
 						<div className="min-w-0">
 							<p className="truncate font-medium">{profile.name}</p>
 							<p className="text-xs text-muted-foreground">
-								{updatedLabel}{" "}
+								{t("display.profile_updated")}{" "}
 								<span className="font-mono tabular-nums" translate="no">
 									{formatProfileDate(i18n.language, profile.updatedAt)}
 								</span>
