@@ -7,8 +7,7 @@ import { CURRENT_SCHEMA_VERSION, DEFAULT_SETTINGS } from "../../app/src/shared/t
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
 import { checkVideoStyleChange, lookOf, timedVideo } from "./video-style";
 
-// The desktop side of the browser source feature, on the real overlay.html: what the stream's
-// sound controls and failure notice do on the streamer's own screen.
+// The desktop overlay on the real overlay.html, with a simulated native side and bot.
 
 const guildId = "123456789012345678";
 const wsUrl = "ws://desktop.test/ws";
@@ -180,15 +179,7 @@ const reactionMessage = {
 test("an unparsable bot URL does not blank the overlay", async ({ page }) => {
 	const errors: Error[] = [];
 	page.on("pageerror", (error) => errors.push(error));
-	await page.routeWebSocket(wsUrl, (ws) => {
-		ws.onMessage((raw) => {
-			if (JSON.parse(String(raw)).type !== "JOIN") return;
-			ws.send(JSON.stringify({ type: "JOIN_ACK", guild_id: guildId, success: true }));
-			ws.send(JSON.stringify(textMessage("Recovered after correcting the URL")));
-		});
-	});
-	await installDesktopStub(page, savedSettings({ wsUrl: "ws://" }));
-	await page.goto("/overlay.html");
+	await openOverlay(page, { wsUrl: "ws://" }, textMessage("Recovered after correcting the URL"));
 	await expect
 		.poll(() =>
 			page.evaluate(() =>
@@ -528,7 +519,6 @@ test("a source that cannot start is announced on the desktop, whatever the toast
 	await openOverlay(page, { connectionNotificationsEnabled: false }, null);
 	const notice = page.getByText("The browser source could not start: see the Stream tab.");
 	await expect(notice).toHaveCount(0);
-	await expect(page.locator("#root")).toBeAttached();
 	await expect
 		.poll(async () => {
 			await emit(page, "browser-source-start-failed");

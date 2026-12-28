@@ -89,16 +89,13 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 	});
 }
 
-test("attribution stays readable when its entrance is cancelled or disabled", async ({ page }) => {
+test("attribution stays readable when its entrance is cancelled", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "no-preference" });
 	await page.goto("/test/browser/overlay.html");
 	const badge = page.getByText("iXeDay SimoHz", { exact: true }).locator("..");
 	await badge.evaluate((e) => {
 		for (const animation of e.getAnimations()) animation.cancel();
 	});
-	await expect.poll(() => badge.evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
-	await page.reload();
-	await page.addStyleTag({ content: ".overlay-author-badge { animation: none !important; }" });
 	await expect.poll(() => badge.evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
 });
 

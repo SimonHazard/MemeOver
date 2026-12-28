@@ -80,7 +80,7 @@ test.describe("local development overlay", () => {
 
 	test("fixed media survives its duration and applies settings without history writes", async ({
 		page,
-	}, testInfo) => {
+	}) => {
 		const errors: string[] = [];
 		page.on("pageerror", (error) => errors.push(error.message));
 		page.on("console", (message) => {
@@ -105,7 +105,6 @@ test.describe("local development overlay", () => {
 		await expect(page.locator('[data-dev-overlay-sample="text"]')).toContainText(
 			"This text stays on screen.",
 		);
-		await page.screenshot({ path: testInfo.outputPath("local-overlay-test-bench.png") });
 		await page.getByRole("button", { name: "Hide sample", exact: true }).click();
 		await expect(page.locator("[data-dev-overlay-sample]")).toBeEmpty();
 		await page.getByRole("button", { name: "Stop simulation" }).click();

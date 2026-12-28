@@ -102,17 +102,10 @@ async function openSource(
 			ws.send(JSON.stringify({ type: "JOIN_ACK", guild_id: message.guild_id, success: true }));
 			if (!mediaOnJoin) return;
 			ws.send(
-				JSON.stringify({
-					type: "MEDIA",
+				mediaMessage("2", {
 					guild_id: message.guild_id,
-					channel_id: "1",
-					message_id: "1",
-					author_id: "2",
-					author_username: "Streamer",
-					author_avatar_url: "",
 					media_url: mediaUrl ?? `${videoUrl}?join=${joins.length}`,
 					media_type: mediaType,
-					timestamp: Date.now(),
 				}),
 			);
 		});
@@ -214,46 +207,40 @@ test("media requests carry no referrer", async ({ page }) => {
 	expect(referrers.every((referrer) => referrer === undefined)).toBe(true);
 });
 
-const credentialChanges: { name: string; values: Record<string, string> }[] = [
-	{ name: "guild", values: { g: "223456789012345678" } },
-];
-for (const change of credentialChanges) {
-	test(`changing the link's ${change.name} starts a fresh session and discards old media`, async ({
-		page,
-	}) => {
-		const source = await openSource(page, { autoplay: true });
-		await expect(page.locator("video")).toHaveAttribute("src", `${videoUrl}?join=1`);
-		source.sockets[source.sockets.length - 1]?.send(
-			JSON.stringify({
-				type: "TEXT",
-				guild_id: guildId,
-				channel_id: "1",
-				message_id: "queued-old-session",
-				author_id: "2",
-				author_username: "Streamer",
-				author_avatar_url: "",
-				text: "Queued by the old session",
-				timestamp: Date.now(),
-			}),
-		);
-		await page.evaluate((hash) => {
+test("changing the link's guild starts a fresh session and discards old media", async ({
+	page,
+}) => {
+	const newGuild = "223456789012345678";
+	const source = await openSource(page, { autoplay: true });
+	await expect(page.locator("video")).toHaveAttribute("src", `${videoUrl}?join=1`);
+	source.sockets[source.sockets.length - 1]?.send(
+		JSON.stringify({
+			type: "TEXT",
+			guild_id: guildId,
+			channel_id: "1",
+			message_id: "queued-old-session",
+			author_id: "2",
+			author_username: "Streamer",
+			author_avatar_url: "",
+			text: "Queued by the old session",
+			timestamp: Date.now(),
+		}),
+	);
+	await page.evaluate(
+		(hash) => {
 			window.location.hash = hash;
-		}, fragment(change.values));
-		await expect.poll(() => source.joins.length).toBe(2);
-		expect(source.joins[1]).toEqual(
-			expect.objectContaining({
-				guild_id: change.values.g ?? guildId,
-				token: change.values.t ?? token,
-			}),
-		);
-		await expect.poll(() => source.closed.size).toBe(1);
-		await expect(page.locator("video")).toHaveAttribute("src", `${videoUrl}?join=2`);
-		// End the replacement media: a queue left over from the old session would surface now.
-		await page.locator("video").evaluate((element) => element.dispatchEvent(new Event("error")));
-		await expect(page.locator("video")).toHaveCount(0);
-		await expect(page.getByText("Queued by the old session", { exact: true })).toHaveCount(0);
-	});
-}
+		},
+		fragment({ g: newGuild }),
+	);
+	await expect.poll(() => source.joins.length).toBe(2);
+	expect(source.joins[1]).toEqual(expect.objectContaining({ guild_id: newGuild, token }));
+	await expect.poll(() => source.closed.size).toBe(1);
+	await expect(page.locator("video")).toHaveAttribute("src", `${videoUrl}?join=2`);
+	// End the replacement media: a queue left over from the old session would surface now.
+	await page.locator("video").evaluate((element) => element.dispatchEvent(new Event("error")));
+	await expect(page.locator("video")).toHaveCount(0);
+	await expect(page.getByText("Queued by the old session", { exact: true })).toHaveCount(0);
+});
 
 test("a source cannot join the bot before its local server is verified", async ({ page }) => {
 	await page.route(SOURCE_CHECK, (route) =>
@@ -274,23 +261,9 @@ test("a link's moderation filters and install id apply, and no connection toast 
 	await expect.poll(() => source.joins.length).toBe(1);
 	expect(source.joins[0]).toEqual(expect.objectContaining({ client_id: clientId }));
 	const socket = source.sockets[source.sockets.length - 1];
-	const media = (values: Record<string, unknown>) =>
-		socket?.send(
-			JSON.stringify({
-				type: "MEDIA",
-				guild_id: guildId,
-				channel_id: "1",
-				message_id: String(values.author_id),
-				author_username: "Author",
-				author_avatar_url: "",
-				media_type: "video",
-				timestamp: Date.now(),
-				...values,
-			}),
-		);
 	// The join's media comes from muted author 2; an anonymous one must be dropped as well.
-	media({ author_id: "secret", anonymous: true, media_url: `${videoUrl}?from=anonymous` });
-	media({ author_id: "3", media_url: `${videoUrl}?from=3` });
+	socket?.send(mediaMessage("secret", { anonymous: true }));
+	socket?.send(mediaMessage("3"));
 	await expect(page.locator("video")).toHaveAttribute("src", `${videoUrl}?from=3`);
 
 	for (const count of [1, 2]) {
@@ -462,20 +435,7 @@ test("a loaded source follows the desktop's skip, clear and mute without a new l
 	const video = page.locator("video");
 	await expect(video).toHaveAttribute("src", `${videoUrl}?join=1`);
 	const media = (author: string) =>
-		source.sockets[source.sockets.length - 1]?.send(
-			JSON.stringify({
-				type: "MEDIA",
-				guild_id: guildId,
-				channel_id: "1",
-				message_id: author,
-				author_id: author,
-				author_username: "Author",
-				author_avatar_url: "",
-				media_url: `${videoUrl}?from=${author}`,
-				media_type: "video",
-				timestamp: Date.now(),
-			}),
-		);
+		source.sockets[source.sockets.length - 1]?.send(mediaMessage(author));
 	const nextCheck = () => page.waitForRequest(SOURCE_CHECK);
 
 	// The first value is a baseline: actions from before this page loaded never replay.
@@ -679,7 +639,7 @@ test("the page works under the CSP the app really serves", async ({ page }) => {
 	).toEqual([]);
 });
 
-function mediaMessage(author: string, url = `${videoUrl}?from=${author}`, type = "video") {
+function mediaMessage(author: string, overrides: object = {}) {
 	return JSON.stringify({
 		type: "MEDIA",
 		guild_id: guildId,
@@ -688,9 +648,10 @@ function mediaMessage(author: string, url = `${videoUrl}?from=${author}`, type =
 		author_id: author,
 		author_username: "Author",
 		author_avatar_url: "",
-		media_url: url,
-		media_type: type,
+		media_url: `${videoUrl}?from=${author}`,
+		media_type: "video",
 		timestamp: Date.now(),
+		...overrides,
 	});
 }
 
@@ -712,7 +673,9 @@ test("the page is fully transparent until a meme shows, and again after", async 
 	const visible = () => visiblePixels(page);
 	expect(await visible()).toBe(0);
 
-	source.sockets[source.sockets.length - 1]?.send(mediaMessage("2", imageUrl, "image"));
+	source.sockets[source.sockets.length - 1]?.send(
+		mediaMessage("2", { media_url: imageUrl, media_type: "image" }),
+	);
 	await expect(page.locator("img").first()).toBeVisible();
 	await expect.poll(visible).toBeGreaterThan(1000);
 
@@ -793,13 +756,11 @@ test("a guild pause holds memes on stream and lifting it lets them through", asy
 			JSON.stringify({ type: "GUILD_STATE", guild_id: guildId, paused_until: pausedUntil }),
 		);
 	state(Date.now() + 60_000);
-	await page.waitForTimeout(200);
 	socket?.send(mediaMessage("3"));
 	await page.waitForTimeout(500);
 	await expect(page.locator("video")).toHaveCount(0);
 
 	state(null);
-	await page.waitForTimeout(200);
 	socket?.send(mediaMessage("4"));
 	await expect(page.locator("video")).toHaveAttribute("src", `${videoUrl}?from=4`);
 });
@@ -859,7 +820,7 @@ async function openWithAutoplayPolicy(
 		ws.onMessage((raw) => {
 			if (JSON.parse(String(raw)).type !== "JOIN") return;
 			ws.send(JSON.stringify({ type: "JOIN_ACK", guild_id: guildId, success: true }));
-			ws.send(mediaMessage("2", videoUrl));
+			ws.send(mediaMessage("2"));
 		});
 	});
 	await page.goto(`/browser-source.html#${fragment()}`);
