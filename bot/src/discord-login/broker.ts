@@ -417,9 +417,7 @@ export function createDiscordLoginBroker(options: BrokerOptions) {
 				// Upstream errors may carry a URL, authorization header or response body.
 				if (error instanceof DiscordLoginUnavailable) {
 					reportFailure("discord_login_discord_unavailable", error.refusal);
-					return route === "callback"
-						? callbackFailure("discord_unavailable", request)
-						: failure("discord_unavailable");
+					return failure("discord_unavailable");
 				}
 				reportFailure("discord_login_failed");
 				return route === "callback"

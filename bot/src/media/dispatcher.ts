@@ -1,5 +1,5 @@
 import type { MediaEvent, TextEvent } from "@memeover/shared";
-import type { Message, PartialMessage } from "discord.js";
+import type { GuildMember, Message, PartialMessage, User } from "discord.js";
 import { broadcastToGuild } from "../server";
 import { discordRefLogFields, logHash, mediaUrlLogFields } from "../utils/log-privacy";
 import { logger } from "../utils/logger";
@@ -24,22 +24,17 @@ const log = logger.child({ module: "dispatcher" });
 
 // ─── Author info ──────────────────────────────────────────────────────────────
 
-interface AuthorInfo {
-	author_id: string;
-	author_username: string;
-	author_display_name?: string;
-	author_avatar_url: string;
-}
+type AuthorInfo = Pick<
+	MediaEvent,
+	"author_id" | "author_username" | "author_display_name" | "author_avatar_url"
+>;
 
 /**
  * Resolve the author fields we broadcast. Server (member) avatar takes priority
  * over the global one; display_name is omitted when equal to the username to
  * avoid duplicate rendering in the overlay badge.
  */
-function extractAuthorInfo(message: Message | PartialMessage): AuthorInfo | null {
-	const author = message.author;
-	if (!author) return null;
-	const member = message.member;
+function extractAuthorInfo(author: User, member: GuildMember | null): AuthorInfo {
 	const author_username = author.username;
 	const memberDisplayName = member?.displayName;
 	const author_display_name =
@@ -99,8 +94,6 @@ function sendOnceLighter(
  * Process a Discord message: extract media/text, then broadcast events
  * to all overlay clients connected to the message's guild.
  *
- * @param message    The Discord message (or partial) to process
- * @param includeText  Whether to extract and attach caption text to events
  * @param resolvedEmbeds  The media selection for a Discord preview-only update
  */
 export function dispatchMedia(
@@ -138,8 +131,7 @@ export function dispatchMedia(
 	const msgLog = log.child(discordRefLogFields({ guildId, channelId, messageId: message.id }));
 	msgLog.debug({ event: "processing", includeText, source }, "Processing message");
 
-	const authorInfo = extractAuthorInfo(message);
-	if (!authorInfo) return;
+	const authorInfo = extractAuthorInfo(message.author, message.member);
 
 	const mediaItems = resolvedEmbeds ?? extractMedia(message);
 	const activeItems = mediaItems.length > 0 ? mediaItems : extractStickers(message);

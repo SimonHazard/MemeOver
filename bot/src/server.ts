@@ -249,6 +249,11 @@ function dropClient(ws: WSConnection): void {
 
 // ─── Handlers ─────────────────────────────────────────────────────────────────
 
+/** Answers one client, and drops it when the transport no longer accepts messages. */
+function reply(ws: WSConnection, message: ServerMessage): void {
+	if (!delivered(ws, JSON.stringify(message))) dropClient(ws);
+}
+
 function sendGuildState(ws: WSConnection, guildId: string): boolean {
 	const cfg = guildRegistry.getConfig(guildId);
 	return delivered(
@@ -267,38 +272,24 @@ function handleJoin(ws: WSConnection, msg: JoinMessage, namesPeople: boolean): v
 	if (!guildRegistry.isRegistered(msg.guild_id)) {
 		wsLog.warn({ event: "join_rejected", reason: "unknown_guild" }, "Join rejected: unknown guild");
 		stats.joinRejected();
-		if (
-			!delivered(
-				ws,
-				JSON.stringify({
-					type: "JOIN_ACK",
-					guild_id: msg.guild_id,
-					success: false,
-					error: JOIN_ACK_ERRORS.unknownGuild,
-				} satisfies ServerMessage),
-			)
-		) {
-			dropClient(ws);
-		}
+		reply(ws, {
+			type: "JOIN_ACK",
+			guild_id: msg.guild_id,
+			success: false,
+			error: JOIN_ACK_ERRORS.unknownGuild,
+		});
 		return;
 	}
 
 	if (!guildRegistry.verifyToken(msg.guild_id, msg.token)) {
 		wsLog.warn({ event: "join_rejected", reason: "invalid_token" }, "Join rejected: invalid token");
 		stats.joinRejected();
-		if (
-			!delivered(
-				ws,
-				JSON.stringify({
-					type: "JOIN_ACK",
-					guild_id: msg.guild_id,
-					success: false,
-					error: JOIN_ACK_ERRORS.invalidToken,
-				} satisfies ServerMessage),
-			)
-		) {
-			dropClient(ws);
-		}
+		reply(ws, {
+			type: "JOIN_ACK",
+			guild_id: msg.guild_id,
+			success: false,
+			error: JOIN_ACK_ERRORS.invalidToken,
+		});
 		return;
 	}
 
@@ -310,20 +301,15 @@ function handleJoin(ws: WSConnection, msg: JoinMessage, namesPeople: boolean): v
 		connection_id: namesPeople ? store.getClient(ws.id)?.connection_id : undefined,
 	} satisfies ServerMessage);
 
-	// Idempotent: already joined → just ACK
-	if (store.isClientInGuild(ws.id, msg.guild_id)) {
-		if (!delivered(ws, ackPayload) || !sendGuildState(ws, msg.guild_id)) {
-			wsLog.warn({ event: "send_failed" }, "Failed to send JOIN response, removing client");
-			dropClient(ws);
-			return;
-		}
-		recordClientActivitySafely(msg.guild_id, msg.client_id ?? ws.id, ws.id);
-		return;
-	}
-
 	if (!delivered(ws, ackPayload) || !sendGuildState(ws, msg.guild_id)) {
 		wsLog.warn({ event: "send_failed" }, "Failed to send JOIN response, removing client");
 		dropClient(ws);
+		return;
+	}
+
+	// Idempotent: already joined → just ACK
+	if (store.isClientInGuild(ws.id, msg.guild_id)) {
+		recordClientActivitySafely(msg.guild_id, msg.client_id ?? ws.id, ws.id);
 		return;
 	}
 
@@ -398,7 +384,7 @@ export function createServer(
 				ctx.set.status = 403;
 				return { error: "Forbidden" };
 			}
-			const auth = ctx.headers.authorization as string | undefined;
+			const auth = ctx.headers.authorization;
 			const token = auth?.startsWith("Bearer ") ? auth.slice(7) : undefined;
 			const tokenBuf = token !== undefined ? Buffer.from(token, "utf8") : undefined;
 			const valid =
@@ -461,18 +447,11 @@ export function createServer(
 						{ ...discordRefLogFields({ wsId: conn.id }), event: "rate_limited" },
 						"Client rate limited",
 					);
-					if (
-						!delivered(
-							conn,
-							JSON.stringify({
-								type: "ERROR",
-								code: "RATE_LIMITED",
-								message: "Too many messages — max 5 per second",
-							} satisfies ServerMessage),
-						)
-					) {
-						dropClient(conn);
-					}
+					reply(conn, {
+						type: "ERROR",
+						code: "RATE_LIMITED",
+						message: "Too many messages — max 5 per second",
+					});
 					return;
 				}
 
@@ -486,18 +465,11 @@ export function createServer(
 						{ ...discordRefLogFields({ wsId: conn.id }), event: "parse_error" },
 						"Invalid JSON from client",
 					);
-					if (
-						!delivered(
-							conn,
-							JSON.stringify({
-								type: "ERROR",
-								code: "PARSE_ERROR",
-								message: "Invalid JSON",
-							} satisfies ServerMessage),
-						)
-					) {
-						dropClient(conn);
-					}
+					reply(conn, {
+						type: "ERROR",
+						code: "PARSE_ERROR",
+						message: "Invalid JSON",
+					});
 					return;
 				}
 
@@ -508,18 +480,11 @@ export function createServer(
 						{ ...discordRefLogFields({ wsId: conn.id }), event: "validation_error" },
 						"Invalid message format from client",
 					);
-					if (
-						!delivered(
-							conn,
-							JSON.stringify({
-								type: "ERROR",
-								code: "VALIDATION_ERROR",
-								message: "Invalid message format",
-							} satisfies ServerMessage),
-						)
-					) {
-						dropClient(conn);
-					}
+					reply(conn, {
+						type: "ERROR",
+						code: "VALIDATION_ERROR",
+						message: "Invalid message format",
+					});
 					return;
 				}
 

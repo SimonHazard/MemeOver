@@ -1,8 +1,8 @@
-import { type MediaType, tryParseUrl } from "@memeover/shared";
+import { isCdnUrlExpired, type MediaType, tryParseUrl } from "@memeover/shared";
 import type { Attachment, Message, PartialMessage } from "discord.js";
 import { AttachmentFlags, StickerFormatType } from "discord.js";
 import { config } from "../utils/config";
-import { isAllowedAndFresh, isCdnUrlExpired } from "./allowlist";
+import { isAllowedAndFresh } from "./allowlist";
 import type { ExtractedMedia } from "./types";
 
 // ─── URL patterns ─────────────────────────────────────────────────────────────
@@ -121,10 +121,6 @@ function resizableSize(attachment: Attachment): Pick<ExtractedMedia, "width" | "
 	return flags.has(AttachmentFlags.IsAnimated) ? {} : { width, height };
 }
 
-/**
- * Extract all media items (images, GIFs, videos, audio) from a Discord message.
- * Checks attachments, embeds, and direct URLs in the message content.
- */
 export function extractMedia(message: Message | PartialMessage, now?: number): ExtractedMedia[] {
 	const results: ExtractedMedia[] = [];
 

@@ -145,7 +145,7 @@ discordClient.on(Events.ShardError, (err, shardId) => {
 // discord.js emits ShardDisconnect only for close codes it will not recover from (token,
 // intents, sharding); ordinary drops go through ShardReconnecting. /health reports it.
 discordClient.on(Events.ShardDisconnect, (close, shardId) => {
-	markShardLost(shardId, close.code);
+	markShardLost(shardId);
 	log.error(
 		{ event: "shard_disconnect", shard_id: shardId, close_code: close.code },
 		close.code === GatewayCloseCodes.DisallowedIntents

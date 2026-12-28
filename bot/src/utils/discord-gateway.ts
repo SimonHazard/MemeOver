@@ -1,9 +1,9 @@
 /** Shards Discord closed for good (token, intents, sharding): discord.js will not reconnect them. */
 
-const lostShards = new Map<number, number>();
+const lostShards = new Set<number>();
 
-export function markShardLost(shardId: number, closeCode: number): void {
-	lostShards.set(shardId, closeCode);
+export function markShardLost(shardId: number): void {
+	lostShards.add(shardId);
 }
 
 export function markShardReady(shardId: number): void {

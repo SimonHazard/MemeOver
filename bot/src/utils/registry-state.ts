@@ -48,44 +48,13 @@ function normalizeConfig(raw: unknown, now: number): GuildConfig | null {
 	};
 }
 
-export function normalizeRegistry(
-	raw: unknown,
-	now = Date.now(),
-): {
-	value: Registry;
-	changed: boolean;
-} {
-	if (!isRecord(raw)) return { value: {}, changed: true };
-
-	const value: Registry = {};
-	let changed = false;
+export function normalizeRegistry(raw: unknown, now = Date.now()): Registry {
+	const registry: Registry = {};
+	if (!isRecord(raw)) return registry;
 
 	for (const [guildId, rawConfig] of Object.entries(raw)) {
 		const config = normalizeConfig(rawConfig, now);
-		if (!config) {
-			changed = true;
-			continue;
-		}
-		value[guildId] = config;
-
-		if (
-			!isRecord(rawConfig) ||
-			("paused_until" in rawConfig &&
-				rawConfig.paused_until !== null &&
-				numberOrNull(rawConfig.paused_until) === null) ||
-			!Array.isArray(rawConfig.channel_ids) ||
-			rawConfig.channel_ids.some((id) => typeof id !== "string") ||
-			typeof rawConfig.allow_bot_app_sources !== "boolean" ||
-			numberOrNull(rawConfig.registered_at) === null ||
-			!("last_active_at" in rawConfig) ||
-			(rawConfig.last_active_at !== null && numberOrNull(rawConfig.last_active_at) === null) ||
-			!Array.isArray(rawConfig.unique_client_ids) ||
-			rawConfig.unique_client_ids.length > UNIQUE_CLIENT_ID_LIMIT ||
-			rawConfig.unique_client_ids.some((id) => typeof id !== "string" || id.length === 0)
-		) {
-			changed = true;
-		}
+		if (config) registry[guildId] = config;
 	}
-
-	return { value, changed };
+	return registry;
 }

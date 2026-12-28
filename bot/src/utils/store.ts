@@ -176,10 +176,6 @@ export const store = {
 		return joinedClientCount;
 	},
 
-	getAllGuildIds(): string[] {
-		return Array.from(guildRooms.keys());
-	},
-
 	getAllClients(): ClientState[] {
 		return Array.from(clients.values());
 	},

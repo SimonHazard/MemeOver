@@ -1,7 +1,5 @@
 import { DISCORD_CDN_HOSTS, isCdnUrlExpired, MEDIA_CDN_HOSTS, tryParseUrl } from "@memeover/shared";
 
-export { isCdnUrlExpired } from "@memeover/shared";
-
 const BARE_MEDIA_DOMAINS = ["tenor.com", "giphy.com", "klipy.com"];
 
 export const ALLOWED_MEDIA_HOSTS: ReadonlySet<string> = new Set([

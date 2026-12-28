@@ -24,12 +24,14 @@ test("removeClient cleans both rooms and inverse index", () => {
 	expect(store.getClient(id)).toBeUndefined();
 });
 test("last leave deletes room", () => {
+	const before = store.getGuildCount();
 	const id = client();
 	store.joinGuild(id, id);
 	store.leaveGuild(id, id);
-	expect(store.getAllGuildIds()).not.toContain(id);
+	expect(store.getGuildCount()).toBe(before);
 });
 test("leave and disconnect remove only the departing socket from a shared room", () => {
+	const before = store.getGuildCount();
 	const guild = crypto.randomUUID();
 	const staying = client();
 	const leaving = client();
@@ -49,7 +51,7 @@ test("leave and disconnect remove only the departing socket from a shared room",
 	expect(store.isClientInGuild(staying, guild)).toBe(true);
 
 	store.removeClient(staying);
-	expect(store.getAllGuildIds()).not.toContain(guild);
+	expect(store.getGuildCount()).toBe(before);
 });
 test("joined count changes only when a socket enters its first or leaves its last room", () => {
 	const before = store.getJoinedClientCount();

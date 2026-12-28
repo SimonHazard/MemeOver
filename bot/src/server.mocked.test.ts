@@ -87,7 +87,7 @@ test("health", async () => {
 	expect(body.status).toBe("ok");
 });
 test("health fails while Discord has closed the gateway for good", async () => {
-	markShardLost(0, 4014);
+	markShardLost(0);
 	try {
 		const response = await fetch(`${server.baseUrl}/health`);
 		expect(response.status).toBe(503);
@@ -198,12 +198,14 @@ for (const failedMessage of ["JOIN_ACK", "GUILD_STATE"] as const) {
 }
 test("JOIN is idempotent", async () => {
 	const c = await joined();
+	const joins = stats.snapshot().joins.success;
 	expect(await joinGuild(c, guildId, token)).toMatchObject({
 		success: true,
 		features: ["guild_state", "skip_current"],
 	});
 	c.send("not json");
 	expect(await c.next()).toMatchObject({ code: "PARSE_ERROR" });
+	expect(stats.snapshot().joins.success).toBe(joins);
 });
 test("pause reaches two sockets, repeated JOIN and reconnect, then resumes", async () => {
 	const first = await joined(),
@@ -565,17 +567,6 @@ test("rotation evicts immediately and only new credentials can rejoin", async ()
 		expect(evictGuild(g, "TOKEN_ROTATED", "msg", "Token rotated")).toBe(1);
 		expect(await a.next()).toEqual({ type: "ERROR", code: "TOKEN_ROTATED", message: "msg" });
 		expect((await a.closed).code).toBe(1008);
-		broadcastToGuild(g, {
-			type: "TEXT",
-			guild_id: g,
-			channel_id: "c",
-			message_id: "m",
-			author_id: "a",
-			author_username: "A",
-			author_avatar_url: "",
-			text: "after revocation",
-			timestamp: 1,
-		});
 		const b = await client();
 		expect(await joinGuild(b, g, old)).toMatchObject({ success: false, error: "Invalid token" });
 		expect(await joinGuild(b, g, next ?? "")).toMatchObject({ success: true });
