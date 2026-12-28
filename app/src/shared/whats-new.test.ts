@@ -3,24 +3,24 @@ import { decideWhatsNew, releaseKeysBetween } from "./whats-new";
 
 describe("decideWhatsNew", () => {
 	test("a minor or major bump opens the dialog from the seen version", () => {
-		expect(decideWhatsNew("1.14.0", "1.13.5", true)).toEqual({ show: true, since: "1.13.5" });
-		expect(decideWhatsNew("2.0.0", "1.14.3", true)).toEqual({ show: true, since: "1.14.3" });
+		expect(decideWhatsNew("1.14.0", "1.13.5")).toEqual({ show: true, since: "1.13.5" });
+		expect(decideWhatsNew("2.0.0", "1.14.3")).toEqual({ show: true, since: "1.14.3" });
 	});
 
 	test("patches can announce new notes, while reinstalls and downgrades stay silent", () => {
-		expect(decideWhatsNew("1.14.3", "1.14.0", true)).toEqual({ show: true, since: "1.14.0" });
-		expect(decideWhatsNew("1.14.3", "1.14.4", true)).toEqual({ show: false });
-		expect(decideWhatsNew("1.14.0", "1.14.0", true)).toEqual({ show: false });
-		expect(decideWhatsNew("1.13.0", "1.14.0", true)).toEqual({ show: false });
+		expect(decideWhatsNew("1.14.3", "1.14.0")).toEqual({ show: true, since: "1.14.0" });
+		expect(decideWhatsNew("1.14.3", "1.14.4")).toEqual({ show: false });
+		expect(decideWhatsNew("1.14.0", "1.14.0")).toEqual({ show: false });
+		expect(decideWhatsNew("1.13.0", "1.14.0")).toEqual({ show: false });
 	});
 
 	test("without a record, an existing installation gets every note", () => {
-		expect(decideWhatsNew("1.14.0", null, true)).toEqual({ show: true, since: null });
-		expect(decideWhatsNew("1.14.0", "corrupted", true)).toEqual({ show: true, since: null });
+		expect(decideWhatsNew("1.14.0", null)).toEqual({ show: true, since: null });
+		expect(decideWhatsNew("1.14.0", "corrupted")).toEqual({ show: true, since: null });
 	});
 
 	test("an unreadable current version never opens the dialog", () => {
-		expect(decideWhatsNew("dev", "1.0.0", true)).toEqual({ show: false });
+		expect(decideWhatsNew("dev", "1.0.0")).toEqual({ show: false });
 	});
 });
 

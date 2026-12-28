@@ -1,22 +1,8 @@
-import { describe, expect, mock, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import i18n from "../../i18n";
-import type { HistoryItem } from "../../shared/history";
-import type { MediaQueueItem } from "../../shared/types";
-import { HistoryReel } from "./components/history/history-reel";
-
-// Isolate navigation/native APIs; keep the real settings root and shared UI components.
-mock.module("../../routeTree.gen", () => ({ routeTree: {} }));
-let currentItem: HistoryItem;
-const RouterProvider = () => (
-	<HistoryReel items={[currentItem]} disabled={false} onReplay={() => {}} onMuteAuthor={() => {}} />
-);
-mock.module("@tanstack/react-router", () => ({
-	createMemoryHistory: () => ({}),
-	createRouter: () => ({}),
-	RouterProvider,
-}));
-const { SettingsApp } = await import("./SettingsApp");
+import i18n from "@/i18n";
+import type { MediaQueueItem } from "@/shared/types";
+import { HistoryReel } from "./history-reel";
 
 const author = {
 	guild_id: "guild-test",
@@ -36,7 +22,7 @@ const media: MediaQueueItem & { recordedAt: number } = {
 	media_url: "https://example.com/test.png",
 };
 
-describe("settings history renders with real tooltip context", () => {
+describe("history reel", () => {
 	for (const [name, item] of [
 		["fresh media", media],
 		["expired Discord media", { ...media, media_url: "https://cdn.discordapp.com/a?ex=1" }],
@@ -45,12 +31,16 @@ describe("settings history renders with real tooltip context", () => {
 		["anonymous audio", { ...media, media_type: "audio", author_id: "secret", anonymous: true }],
 	] as const) {
 		test(name, () => {
-			currentItem = item;
-			const html = renderToStaticMarkup(<SettingsApp />);
+			const html = renderToStaticMarkup(
+				<HistoryReel items={[item]} disabled={false} onReplay={() => {}} onMuteAuthor={() => {}} />,
+			);
 			if (name === "expired Discord media") {
 				expect(html).toContain(i18n.t("history.expiredHint"));
 				expect(html).toContain('data-expired="true"');
-				expect(html).toMatch(/<button(?=[^>]* disabled="")(?=[^>]* aria-label="Replay")/);
+				const replay = html
+					.match(/<button[^>]*>/g)
+					?.find((tag) => tag.includes(`aria-label="${i18n.t("history.replay")}"`));
+				expect(replay).toContain('disabled=""');
 				expect(html).toContain(i18n.t("history.muteAuthor"));
 				return;
 			}

@@ -9,7 +9,6 @@ import { PlaybackDock } from "@/windows/settings/components/playback-dock";
 import { TabNav } from "@/windows/settings/components/tab-nav";
 import { WhatsNewOnUpdate } from "@/windows/settings/components/whats-new";
 import { pageWork } from "@/windows/settings/settings-close";
-import appCss from "../App.css?url";
 
 const ROUTE_ORDER = ["/", "/overlay", "/stream", "/server", "/settings"] as const;
 /** Keeps toasts above the sticky playback dock, which publishes its own height. */
@@ -37,7 +36,6 @@ function RouteTransition() {
 	const pathname = useMatches({ select: (matches) => matches[matches.length - 1].pathname });
 	const stageRef = useRef<HTMLDivElement>(null);
 	const prevPath = useRef(pathname);
-	const activeAnim = useRef<Animation | null>(null);
 
 	useLayoutEffect(() => {
 		const previous = prevPath.current;
@@ -51,7 +49,6 @@ function RouteTransition() {
 		const stage = stageRef.current;
 		if (!stage) return;
 
-		activeAnim.current?.cancel();
 		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		if (reduce) return;
 
@@ -63,11 +60,8 @@ function RouteTransition() {
 			window.matchMedia("(36rem <= width < 48rem) and (min-height: 28rem)").matches;
 		const frames: PropertyIndexedKeyframes = { opacity: [0.88, 1] };
 		if (!fixedPreview) frames.translate = [`${dir * 6}px 0`, "0px 0"];
-		activeAnim.current = stage.animate(frames, { duration: 150, easing: ROUTE_EASE });
-		return () => {
-			activeAnim.current?.cancel();
-			activeAnim.current = null;
-		};
+		const animation = stage.animate(frames, { duration: 150, easing: ROUTE_EASE });
+		return () => animation.cancel();
 	}, [pathname]);
 
 	return (
@@ -100,10 +94,4 @@ function RootLayout() {
 	);
 }
 
-export const Route = createRootRoute({
-	head: () => ({
-		meta: [],
-		links: [{ rel: "stylesheet", href: appCss }],
-	}),
-	component: RootLayout,
-});
+export const Route = createRootRoute({ component: RootLayout });

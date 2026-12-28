@@ -1,13 +1,12 @@
 import { EASE_OUT } from "@memeover/ui/lib/motion";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
-import { numberDirection } from "./animated-number-logic";
 export function AnimatedNumber({ value }: { value: number }) {
 	const reduced = useReducedMotion();
 	const [previous, setPrevious] = useState(value),
 		[direction, setDirection] = useState(0);
 	if (previous !== value) {
-		setDirection(numberDirection(previous, value));
+		setDirection(Math.sign(value - previous));
 		setPrevious(value);
 	}
 	return (

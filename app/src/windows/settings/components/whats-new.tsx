@@ -49,7 +49,7 @@ async function saveSeenVersion(version: string) {
 	const store = await Store.load("whats-new.json");
 	const saved = (await store.get<string>(WHATS_NEW_SEEN_KEY)) ?? null;
 	// Opening the notes after a downgrade must not overwrite the latest acknowledgement.
-	if (decideWhatsNew(version, saved, true).show) {
+	if (decideWhatsNew(version, saved).show) {
 		await store.set(WHATS_NEW_SEEN_KEY, version);
 	} else if (saved !== version) {
 		return;
@@ -59,8 +59,7 @@ async function saveSeenVersion(version: string) {
 
 function useReleaseNotes(): Record<string, ReleaseNote> {
 	const { t } = useTranslation();
-	const notes = t("whatsNew.releases", { returnObjects: true });
-	return notes && typeof notes === "object" ? (notes as Record<string, ReleaseNote>) : {};
+	return t("whatsNew.releases", { returnObjects: true }) as Record<string, ReleaseNote>;
 }
 
 /** The version the dialog is about, as a sticker: it pops in like media on the overlay. */
@@ -200,10 +199,9 @@ export function WhatsNewOnUpdate() {
 				await saveSeenVersion(version);
 				return;
 			}
-			const decision = decideWhatsNew(version, seen, true);
+			const decision = decideWhatsNew(version, seen);
 			if (!decision.show || useAppStore.getState().whatsNewDismissed) return;
-			const notes = i18n.t("whatsNew.releases", { returnObjects: true });
-			const keys = notes && typeof notes === "object" ? Object.keys(notes) : [];
+			const keys = Object.keys(i18n.t("whatsNew.releases", { returnObjects: true }));
 			if (releaseKeysBetween(keys, version, decision.since).length > 0) {
 				setAnnouncement({ since: decision.since, open: true });
 			}

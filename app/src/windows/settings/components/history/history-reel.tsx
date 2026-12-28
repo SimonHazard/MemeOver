@@ -103,9 +103,6 @@ export function HistoryReel({
 
 	// Keep the same entry when a new one arrives. A removed selection advances to the latest item.
 	if (selectedKey !== activeKey) setSelectedKey(activeKey);
-	if (focusKey !== undefined && !frames.some((frame) => frame.key === focusKey)) {
-		setFocusKey(undefined);
-	}
 
 	useEffect(() => {
 		if (!Number.isFinite(nextExpiry)) return;

@@ -8,7 +8,6 @@ export function AnimatedList<T>({
 	empty,
 	loading,
 	skeleton,
-	appear = true,
 }: {
 	items: T[];
 	itemKey: (item: T) => string;
@@ -16,25 +15,15 @@ export function AnimatedList<T>({
 	empty: ReactNode;
 	loading?: boolean;
 	skeleton?: ReactNode;
-	/** False for lists people revisit often: only items added or removed later animate. */
-	appear?: boolean;
 }) {
-	const reduced = useReducedMotion(),
-		keys = items.map(itemKey),
-		signature = JSON.stringify(keys);
+	const reduced = useReducedMotion();
 	const [firstKeys, setFirstKeys] = useState<string[] | null>(
-		items.length ? keys.slice(0, 6) : null,
+		items.length ? items.slice(0, 6).map(itemKey) : null,
 	);
-	const [previous, setPrevious] = useState({ signature, keys }),
-		[emptyReady, setEmptyReady] = useState(!items.length),
-		[removedKeys, setRemovedKeys] = useState<string[]>([]);
-	if (firstKeys === null && items.length) setFirstKeys(keys.slice(0, 6));
-	if (previous.signature !== signature) {
-		setRemovedKeys(previous.keys.filter((key) => !keys.includes(key)));
-		setPrevious({ signature, keys });
-		if (!items.length && previous.keys.length) setEmptyReady(false);
-		if (items.length) setEmptyReady(false);
-	}
+	// The empty message waits until the last item has left.
+	const [emptyReady, setEmptyReady] = useState(!items.length);
+	if (firstKeys === null && items.length) setFirstKeys(items.slice(0, 6).map(itemKey));
+	if (emptyReady && items.length) setEmptyReady(false);
 	return (
 		<div className="space-y-2">
 			<AnimatePresence initial={false}>
@@ -51,8 +40,7 @@ export function AnimatedList<T>({
 				)}
 			</AnimatePresence>
 			<AnimatePresence
-				initial={appear && !reduced}
-				custom={removedKeys}
+				initial={!reduced}
 				onExitComplete={() => {
 					if (!items.length) setEmptyReady(true);
 				}}
@@ -77,20 +65,10 @@ export function AnimatedList<T>({
 									delay: !reduced && initialIndex >= 0 ? initialIndex * 0.03 : 0,
 								},
 							}}
-							exit="removed"
-							variants={{
-								removed: (removed: string[]) => ({
-									opacity: 0,
-									scale: reduced ? 1 : 0.97,
-									transition: {
-										duration: reduced ? 0.1 : 0.12,
-										ease: EASE_OUT,
-										delay:
-											!reduced && removed.length > 1
-												? Math.min(5, Math.max(0, removed.length - 1 - removed.indexOf(key))) * 0.02
-												: 0,
-									},
-								}),
+							exit={{
+								opacity: 0,
+								scale: reduced ? 1 : 0.97,
+								transition: { duration: reduced ? 0.1 : 0.12, ease: EASE_OUT },
 							}}
 						>
 							{renderItem(item)}

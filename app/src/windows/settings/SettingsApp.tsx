@@ -1,4 +1,3 @@
-import { TooltipProvider } from "@memeover/ui/components/ui/tooltip";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { isTauri } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
@@ -41,9 +40,5 @@ export function SettingsApp() {
 			void unlisten.then((stop) => stop());
 		};
 	}, []);
-	return (
-		<TooltipProvider>
-			<RouterProvider router={router} />
-		</TooltipProvider>
-	);
+	return <RouterProvider router={router} />;
 }
