@@ -9,7 +9,7 @@ Refresh the actual target and inspect the branch diff against it, plus staged, u
 
 ## Versions
 
-Every PR, including a draft or one prepared for the operator to open, needs a bump relative to its actual target — except site-only changes. Fix a missing bump when updating an existing PR. Reuse an adequate bump already in that layer. Recompute after a rebase or scope change.
+Every PR, including a draft or one prepared for the operator to open, needs a bump relative to its actual target — except site-only changes and the PR that only files the changelog after a [release](../release/SKILL.md). Fix a missing bump when updating an existing PR. Reuse an adequate bump already in that layer. Recompute after a rebase or scope change.
 
 - Apply the highest impact per product. A new compatible feature is minor. A bug fix, performance or security fix, refactor, dependency update, docs, CI, tests or tooling change is patch. A deliberate MemeOver compatibility break is major and needs migration instructions.
 - Bot changes and supporting docs bump `bot/package.json`. App changes synchronize `app/package.json`, `app/src-tauri/Cargo.toml`, the app entry in `app/src-tauri/Cargo.lock`, `app/src-tauri/tauri.conf.json` and `site/package.json`. Site-only changes (only under `site/`, without touching `site/package.json`) keep the current version so CI runs a lightweight site-only check and deployment without triggering app, Rust, Docker or Tauri release builds. Shared work bumps each affected product. Repository-wide-only changes bump both.
