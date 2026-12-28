@@ -1,4 +1,4 @@
-import type { Client, MessageCreateOptions } from "discord.js";
+import type { Client, GuildBasedChannel, MessageCreateOptions } from "discord.js";
 import { Cause, Clock, Context, Data, Effect, FiberMap, Layer, Schedule } from "effect";
 import type { Logger } from "pino";
 import { setupButton } from "../commands/onboarding";
@@ -17,12 +17,6 @@ const CLEANUP_THRESHOLD_MS = 48 * 60 * 60 * 1000;
 
 type CleanupReason = "inactive_48h";
 
-interface SendableTextChannel {
-	readonly id: string;
-	isTextBased(): boolean;
-	send(options: MessageCreateOptions): unknown;
-}
-
 export class GuildFetchError extends Data.TaggedError("GuildFetchError")<{ cause: unknown }> {}
 export class ChannelsFetchError extends Data.TaggedError("ChannelsFetchError")<{
 	cause: unknown;
@@ -35,47 +29,6 @@ export class GuildEvictor extends Context.Service<
 		evict: (guildId: string, code: "GUILD_UNREGISTERED", message: string, reason: string) => number;
 	}
 >()("memeover/GuildEvictor") {}
-
-export class BackgroundJobs extends Context.Service<
-	BackgroundJobs,
-	{ start: (key: string, job: Effect.Effect<void>) => Effect.Effect<void> }
->()("memeover/BackgroundJobs") {
-	static readonly layer = Layer.effect(
-		BackgroundJobs,
-		Effect.gen(function* () {
-			const jobs = yield* FiberMap.make<string, void, never>();
-			return {
-				start: (key, job) =>
-					FiberMap.run(jobs, key, job, { onlyIfMissing: true }).pipe(Effect.asVoid),
-			};
-		}),
-	);
-}
-
-function isSendableTextChannel(channel: unknown): channel is SendableTextChannel {
-	if (typeof channel !== "object" || channel === null) return false;
-	const candidate = channel as {
-		id?: unknown;
-		isTextBased?: unknown;
-		send?: unknown;
-	};
-
-	return (
-		typeof candidate.id === "string" &&
-		typeof candidate.isTextBased === "function" &&
-		candidate.isTextBased() === true &&
-		typeof candidate.send === "function"
-	);
-}
-
-function hasValues(value: unknown): value is { values(): IterableIterator<unknown> } {
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		"values" in value &&
-		typeof (value as { values?: unknown }).values === "function"
-	);
-}
 
 function getCleanupNotice(locale: string | null | undefined): MessageCreateOptions {
 	const botLocale = resolveBotLocale(locale);
@@ -104,11 +57,11 @@ export function cleanupReason(
 
 function trySendNotice(
 	log: Logger,
-	channel: unknown,
+	channel: GuildBasedChannel | null,
 	guildId: string,
 	notice: MessageCreateOptions,
 ) {
-	if (!isSendableTextChannel(channel)) return Effect.succeed(false);
+	if (!channel?.isTextBased()) return Effect.succeed(false);
 	return Effect.tryPromise({
 		try: async () => {
 			await channel.send(notice);
@@ -170,7 +123,7 @@ function postCleanupNotice(log: Logger, client: Client, guildId: string, cfg: Gu
 			}).pipe(Effect.catchTag("ChannelsFetchError", () => Effect.succeed(null)));
 			if (yield* trySendNotice(log, channel, guildId, notice)) return;
 		}
-		const fetchedChannels: unknown = yield* Effect.tryPromise({
+		const fetchedChannels = yield* Effect.tryPromise({
 			try: () => guild.channels.fetch(),
 			catch: (cause) => new ChannelsFetchError({ cause }),
 		}).pipe(
@@ -188,10 +141,8 @@ function postCleanupNotice(log: Logger, client: Client, guildId: string, cfg: Gu
 				}),
 			),
 		);
-		if (hasValues(fetchedChannels)) {
-			for (const channel of fetchedChannels.values()) {
-				if (yield* trySendNotice(log, channel, guildId, notice)) return;
-			}
+		for (const channel of fetchedChannels?.values() ?? []) {
+			if (yield* trySendNotice(log, channel, guildId, notice)) return;
 		}
 		log.warn(
 			{ ...discordRefLogFields({ guildId }), event: "cleanup_notice_unposted" },
@@ -203,10 +154,9 @@ function postCleanupNotice(log: Logger, client: Client, guildId: string, cfg: Gu
 export class GuildCleanup extends Context.Service<
 	GuildCleanup,
 	{
-		run: (client: Client, scanAt?: number) => Effect.Effect<void>;
+		run: (client: Client) => Effect.Effect<void>;
 		unregister: (guildId: string) => Effect.Effect<boolean>;
 		start: (client: Client) => Effect.Effect<void>;
-		loop: (client: Client) => Effect.Effect<void>;
 	}
 >()("memeover/GuildCleanup") {
 	static readonly layer = Layer.effect(
@@ -214,20 +164,17 @@ export class GuildCleanup extends Context.Service<
 		Effect.gen(function* () {
 			const log = logger.child({ module: "cleanup" });
 			const evictor = yield* GuildEvictor;
-			const jobs = yield* BackgroundJobs;
+			const jobs = yield* FiberMap.make<string, void, never>();
 			let running = false;
-			const pass = (client: Client, scanAt?: number) =>
+			const pass = (client: Client) =>
 				Effect.gen(function* () {
-					const now = scanAt ?? (yield* Clock.currentTimeMillis);
-					for (const [guildId, cfg] of guildRegistry.getRegisteredGuilds()) {
-						const reason = cleanupReason(guildId, cfg, now);
-						if (!reason) continue;
+					const now = yield* Clock.currentTimeMillis;
+					for (const [guildId] of guildRegistry.getRegisteredGuilds()) {
+						// The listing may be stale: notices for earlier guilds yield to Discord.
 						const currentConfig = guildRegistry.getConfig(guildId);
-						if (
-							!currentConfig ||
-							cleanupReason(guildId, currentConfig, yield* Clock.currentTimeMillis) !== reason
-						)
-							continue;
+						if (!currentConfig) continue;
+						const reason = cleanupReason(guildId, currentConfig, now);
+						if (!reason) continue;
 						const activeClients = store.getGuildMembers(guildId).size;
 						yield* postCleanupNotice(log, client, guildId, currentConfig);
 						// Discord requests yield: activity and token identity must be checked again.
@@ -258,14 +205,14 @@ export class GuildCleanup extends Context.Service<
 						);
 					}
 				});
-			const run = (client: Client, scanAt?: number) =>
+			const run = (client: Client) =>
 				Effect.acquireUseRelease(
 					Effect.sync(() => {
 						if (running) return false;
 						running = true;
 						return true;
 					}),
-					(acquired) => (acquired ? pass(client, scanAt) : Effect.void),
+					(acquired) => (acquired ? pass(client) : Effect.void),
 					(acquired) =>
 						Effect.sync(() => {
 							if (acquired) running = false;
@@ -290,8 +237,10 @@ export class GuildCleanup extends Context.Service<
 						);
 						return true;
 					}),
-				start: (client) => jobs.start("guild-cleanup", cleanupLoop(run(client), log)),
-				loop: (client) => cleanupLoop(run(client), log),
+				start: (client) =>
+					FiberMap.run(jobs, "guild-cleanup", cleanupLoop(run(client), log), {
+						onlyIfMissing: true,
+					}).pipe(Effect.asVoid),
 			};
 		}),
 	);
@@ -317,14 +266,6 @@ function cleanupLoop<R>(
 	);
 }
 
-export function runGuildCleanupPass(client: Client, scanAt?: number) {
-	return Effect.flatMap(GuildCleanup, (cleanup) => cleanup.run(client, scanAt));
-}
-
 export function unregisterRemovedGuild(guildId: string) {
 	return Effect.flatMap(GuildCleanup, (cleanup) => cleanup.unregister(guildId));
-}
-
-export function guildCleanupLoop(client: Client) {
-	return Effect.flatMap(GuildCleanup, (cleanup) => cleanup.loop(client));
 }

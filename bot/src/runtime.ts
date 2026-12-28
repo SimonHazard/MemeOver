@@ -1,6 +1,6 @@
 import { Layer, ManagedRuntime } from "effect";
 import { broadcastToGuild, evictGuild } from "./server";
-import { BackgroundJobs, GuildCleanup, GuildEvictor } from "./services/guild-cleanup";
+import { GuildCleanup, GuildEvictor } from "./services/guild-cleanup";
 import { GuildPauseTimers, PauseBroadcaster, PauseStore } from "./services/guild-pause-timers";
 import { Heartbeats } from "./services/heartbeats";
 import { MemberCounts } from "./services/member-counts";
@@ -29,12 +29,7 @@ export const BotLive = Layer.mergeAll(
 	PeopleUpdates.layer,
 	PresenceRotation.layer,
 	GuildCleanup.layer.pipe(
-		Layer.provide(
-			Layer.mergeAll(
-				BackgroundJobs.layer,
-				Layer.succeed(GuildEvictor, { evict: (...args) => evictGuild(...args) }),
-			),
-		),
+		Layer.provide(Layer.succeed(GuildEvictor, { evict: (...args) => evictGuild(...args) })),
 	),
 );
 

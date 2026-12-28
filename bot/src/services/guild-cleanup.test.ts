@@ -7,7 +7,7 @@ import { discordRefLogFields } from "../utils/log-privacy";
 import { logger } from "../utils/logger";
 import { guildRegistry } from "../utils/registry";
 import { store } from "../utils/store";
-import { BackgroundJobs, GuildCleanup, GuildEvictor } from "./guild-cleanup";
+import { GuildCleanup, GuildEvictor } from "./guild-cleanup";
 
 const HOUR = 60 * 60 * 1000;
 const STARTUP_DELAY = 5 * 60 * 1000;
@@ -25,16 +25,13 @@ function fixture() {
 	const runtime = ManagedRuntime.make(
 		GuildCleanup.layer.pipe(
 			Layer.provide(
-				Layer.mergeAll(
-					BackgroundJobs.layer,
-					Layer.succeed(GuildEvictor, {
-						evict: (...args) => {
-							evictions.push(args);
-							deletedAtEviction.push(guildRegistry.getConfig(args[0]) === undefined);
-							return 2;
-						},
-					}),
-				),
+				Layer.succeed(GuildEvictor, {
+					evict: (...args) => {
+						evictions.push(args);
+						deletedAtEviction.push(guildRegistry.getConfig(args[0]) === undefined);
+						return 2;
+					},
+				}),
 			),
 			Layer.provideMerge(TestClock.layer()),
 		),
@@ -167,6 +164,7 @@ test("guild fetch failure logs its underlying error and does not prevent deletio
 		);
 		expect(guildRegistry.getConfig(f.guildId)).toBeUndefined();
 		expect(f.deletedAtEviction).toEqual([true]);
+		expect(f.evictions[0]?.slice(0, 2)).toEqual([f.guildId, "GUILD_UNREGISTERED"]);
 	} finally {
 		await f.close();
 	}
@@ -255,7 +253,12 @@ test("synchronous removal persists before eviction, is idempotent, and preserves
 			f.runtime.runSync(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.unregister(f.guildId))),
 		).toBe(false);
 		expect(f.deletedAtEviction).toEqual([true]);
-		expect(f.evictions[0]?.slice(0, 2)).toEqual([f.guildId, "GUILD_UNREGISTERED"]);
+		expect(f.evictions[0]).toEqual([
+			f.guildId,
+			"GUILD_UNREGISTERED",
+			expect.stringContaining("removed from this Discord server"),
+			"Bot removed from guild",
+		]);
 		expect(f.warn).toHaveBeenCalledWith(
 			{
 				...discordRefLogFields({ guildId: f.guildId }),
