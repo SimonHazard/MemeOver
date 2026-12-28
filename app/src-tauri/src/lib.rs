@@ -147,13 +147,15 @@ pub fn run() {
         })
         .build(tauri::generate_context!())
         .expect("error while running tauri application")
-        .run(|app_handle, event| {
+        .run(|app_handle, event| match event {
+            tauri::RunEvent::ExitRequested { .. } => auto_update::exit_asked(app_handle),
             // Kill the managed self-hosted bot process so it does not
             // outlive the app and keep its port bound, then apply a staged
             // Windows update (exits the process when one is pending).
-            if let tauri::RunEvent::Exit = event {
+            tauri::RunEvent::Exit => {
                 server_creator::shutdown(&app_handle.state::<server_creator::ServerCreatorState>());
                 auto_update::apply_on_exit(app_handle);
             }
+            _ => {}
         })
 }

@@ -24,12 +24,15 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterBuilder, UpdaterExt};
 
 #[cfg(windows)]
-use crate::kept_update::{check_limit, decide, Decision, KeptUpdate, Launch, RETRY_PAUSE};
+use crate::kept_update::{
+    check_limit, decide, installs_at_exit, Decision, Exit, KeptUpdate, Launch, RETRY_PAUSE,
+};
 use crate::{server_creator, tray};
 
 pub struct AutoUpdateState {
     staged: Mutex<Option<StagedPackage>>,
     in_flight: AtomicBool,
+    exit_asked: AtomicBool,
     #[cfg(windows)]
     launched_at: Instant,
 }
@@ -39,6 +42,7 @@ impl Default for AutoUpdateState {
         Self {
             staged: Mutex::default(),
             in_flight: AtomicBool::default(),
+            exit_asked: AtomicBool::default(),
             #[cfg(windows)]
             launched_at: Instant::now(),
         }
@@ -357,19 +361,28 @@ fn session_is_ending() -> bool {
     unsafe { GetSystemMetrics(SM_SHUTTINGDOWN) != 0 }
 }
 
+/// Remembers that MemeOver was asked to quit: [`apply_on_exit`] installs nothing for an exit that
+/// comes without this.
+pub fn exit_asked(app: &AppHandle) {
+    app.state::<AutoUpdateState>()
+        .exit_asked
+        .store(true, Ordering::SeqCst);
+}
+
 /// Installs a staged Windows update while the app quits, without relaunching it.
 pub fn apply_on_exit(app: &AppHandle) {
     #[cfg(windows)]
     {
-        let staged = app
-            .state::<AutoUpdateState>()
-            .staged
-            .lock()
-            .ok()
-            .and_then(|mut slot| slot.take());
+        let state = app.state::<AutoUpdateState>();
+        let staged = state.staged.lock().ok().and_then(|mut slot| slot.take());
         if let Some(staged) = staged {
-            let installing = open_kept_update(app).is_some_and(|kept| kept.is_installing());
-            if installing || (staged.kept && session_is_ending()) {
+            let exit = Exit {
+                asked: state.exit_asked.load(Ordering::SeqCst),
+                session_ending: session_is_ending(),
+                kept: staged.kept,
+                installing: open_kept_update(app).is_some_and(|kept| kept.is_installing()),
+            };
+            if !installs_at_exit(&exit) {
                 return;
             }
             let update = staged.update.restart_after_install(false);
