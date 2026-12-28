@@ -15,7 +15,6 @@ export const fr: Translations = {
 		github: "GitHub",
 	},
 	hero: {
-		title: "MemeOver",
 		heading: "MemeOver — Overlay et LiveChat Discord gratuit",
 		description: "Envoyez des mèmes sur l’écran de vos amis, en direct depuis Discord.",
 		cta_download: "Télécharger l’app",

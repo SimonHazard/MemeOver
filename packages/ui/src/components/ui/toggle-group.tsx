@@ -1,5 +1,3 @@
-"use client";
-
 import { type ToggleVariants, toggleVariants } from "@memeover/ui/components/ui/toggle";
 import { cn } from "@memeover/ui/lib/utils";
 import {
@@ -8,35 +6,24 @@ import {
 } from "@ui-sdk/react/toggle";
 import * as React from "react";
 
-const ToggleGroupContext = React.createContext<
-	ToggleVariants & {
-		spacing?: number;
-	}
->({
-	size: "default",
-	variant: "default",
-	spacing: 0,
-});
+const SpacingContext = React.createContext(0);
 
 // The outer trigger can supply its own slot when a toggle also opens a tooltip.
 const ITEM_SELECTOR = "[aria-pressed]:not([data-disabled])";
 
 function ToggleGroup<Value extends string>({
 	className,
-	variant,
-	size,
 	spacing = 0,
 	children,
 	onFocus,
 	onKeyDown,
 	onPointerDown,
 	...props
-}: Omit<React.ComponentProps<typeof ToggleGroupPrimitive<Value>>, "className" | "children"> &
-	ToggleVariants & {
-		children?: React.ReactNode;
-		className?: string;
-		spacing?: number;
-	}) {
+}: Omit<React.ComponentProps<typeof ToggleGroupPrimitive<Value>>, "className" | "children"> & {
+	children?: React.ReactNode;
+	className?: string;
+	spacing?: number;
+}) {
 	// Single-choice groups return focus to the selected value on keyboard re-entry.
 	// Up/Down also move within horizontal groups, matching the shipped shortcut.
 	const pointerFocus = React.useRef(false);
@@ -71,12 +58,10 @@ function ToggleGroup<Value extends string>({
 
 	return (
 		<ToggleGroupPrimitive
-			data-variant={variant}
-			data-size={size}
 			data-spacing={spacing}
 			style={{ "--gap": spacing } as React.CSSProperties}
 			className={cn(
-				"group/toggle-group flex w-fit items-center gap-[--spacing(var(--gap))] rounded-md data-[spacing=default]:data-[variant=outline]:shadow-xs",
+				"group/toggle-group flex w-fit items-center gap-[--spacing(var(--gap))] rounded-md",
 				className,
 			)}
 			onFocus={handleFocus}
@@ -84,7 +69,7 @@ function ToggleGroup<Value extends string>({
 			onPointerDown={handlePointerDown}
 			{...props}
 		>
-			<ToggleGroupContext value={{ variant, size, spacing }}>{children}</ToggleGroupContext>
+			<SpacingContext value={spacing}>{children}</SpacingContext>
 		</ToggleGroupPrimitive>
 	);
 }
@@ -92,25 +77,20 @@ function ToggleGroup<Value extends string>({
 function ToggleGroupItem({
 	className,
 	children,
-	variant,
 	size,
 	...props
 }: Omit<React.ComponentProps<typeof TogglePrimitive>, "className"> &
 	ToggleVariants & { className?: string }) {
-	const context = React.useContext(ToggleGroupContext);
+	const spacing = React.useContext(SpacingContext);
 
 	return (
 		<TogglePrimitive
-			data-variant={context.variant || variant}
-			data-size={context.size || size}
-			data-spacing={context.spacing}
+			data-size={size}
+			data-spacing={spacing}
 			className={cn(
-				toggleVariants({
-					variant: context.variant || variant,
-					size: context.size || size,
-				}),
+				toggleVariants({ size }),
 				"w-auto min-w-0 shrink-0 px-3 focus:z-10 focus-visible:z-10",
-				"data-[spacing=0]:rounded-none data-[spacing=0]:data-[variant=outline]:shadow-none data-[spacing=0]:first:rounded-l-md data-[spacing=0]:last:rounded-r-md data-[spacing=0]:data-[variant=outline]:border-l-0 data-[spacing=0]:data-[variant=outline]:first:border-l",
+				"data-[spacing=0]:rounded-none data-[spacing=0]:first:rounded-l-md data-[spacing=0]:last:rounded-r-md",
 				className,
 			)}
 			{...props}

@@ -69,10 +69,6 @@
 :root {
 	--text-family: "Poppins", "Poppins Fallback", Arial, sans-serif;
 	--site-header-height: 4rem;
-	--shadow-nb-xs: 1px 1px 0px 0px var(--nb-shadow);
-	--shadow-nb-sm: 2px 2px 0px 0px var(--nb-shadow);
-	--shadow-nb-md: 3px 3px 0px 0px var(--nb-shadow);
-	--shadow-nb-lg: 4px 4px 0px 0px var(--nb-shadow);
 	color-scheme: light;
 	-webkit-tap-highlight-color: transparent;
 	-webkit-text-size-adjust: 100%;

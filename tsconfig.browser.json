@@ -19,6 +19,5 @@
 		"app/test/browser",
 		"playwright.config.ts",
 		"app/src/vite-env.d.ts"
-	],
-	"references": []
+	]
 }

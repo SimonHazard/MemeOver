@@ -13,9 +13,6 @@ export const NB_SHADOW_SM = "shadow-[2px_2px_0px_0px_var(--nb-shadow)]";
 export const NB_SHADOW_MD = "shadow-[3px_3px_0px_0px_var(--nb-shadow)]";
 export const NB_SHADOW_LG = "shadow-[4px_4px_0px_0px_var(--nb-shadow)]";
 
-export const NB_HOVER_SHADOW_SM = "hover:shadow-[2px_2px_0px_0px_var(--nb-shadow)]";
-export const NB_HOVER_SHADOW_LG = "hover:shadow-[4px_4px_0px_0px_var(--nb-shadow)]";
-
 // ─── Button classes ──────────────────────────────────────────────────────────
 
 const NB_BTN_BORDER = "border-2 border-foreground";
@@ -49,17 +46,6 @@ export const NB_BTN_DISABLED =
 
 // ─── Toggle / ToggleGroup classes ────────────────────────────────────────────
 
-/** ToggleGroupItem — inactive dim, active primary with shadow, hover reveal */
-export const NB_TOGGLE_ITEM = [
-	"active:translate-x-px active:translate-y-px active:shadow-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 gap-1.5 border-2 border-foreground/30",
-	"data-pressed:border-foreground",
-	"data-pressed:bg-primary-400 data-pressed:text-primary-foreground",
-	"not-data-pressed:opacity-50",
-	"data-pressed:shadow-[2px_2px_0px_0px_var(--nb-shadow)]",
-	"hover:bg-primary-400/15 hover:border-foreground/60",
-	"transition-[color,background-color,border-color,box-shadow,transform,translate,scale,opacity] duration-150 ease-out font-display text-xs tracking-wide",
-].join(" ");
-
 export const NB_TOGGLE = [
 	"active:translate-x-px active:translate-y-px active:shadow-none motion-reduce:active:translate-x-0 motion-reduce:active:translate-y-0 border-2 border-foreground/30",
 	"data-pressed:bg-primary-400 data-pressed:text-primary-foreground",
@@ -69,6 +55,12 @@ export const NB_TOGGLE = [
 	"transition-[color,background-color,border-color,box-shadow,transform,translate,scale,opacity] duration-150 ease-out",
 ].join(" ");
 
+/** ToggleGroupItem — inactive dim, active primary with shadow, hover reveal */
+export const NB_TOGGLE_ITEM = [
+	NB_TOGGLE,
+	"gap-1.5 not-data-pressed:opacity-50 font-display text-xs tracking-wide",
+].join(" ");
+
 // ─── Switch classes ──────────────────────────────────────────────────────────
 
 /**
@@ -76,7 +68,7 @@ export const NB_TOGGLE = [
  * the "on" state lifts with the same offset shadow as pressed NB toggles.
  */
 export const NB_SWITCH = [
-	"border-2 border-foreground data-[size=default]:h-5 data-[size=default]:w-[34px]",
+	"border-2 border-foreground h-5 w-[34px]",
 	"data-checked:shadow-[2px_2px_0px_0px_var(--nb-shadow)]",
 ].join(" ");
 
@@ -87,5 +79,5 @@ export const NB_CARD = ["border-2 border-foreground p-5 gap-0", NB_SHADOW_LG].jo
 
 // ─── Badge classes ───────────────────────────────────────────────────────────
 
-/** Neo-brutalist badge — thick border, display font, tight tracking */
+/** Neo-brutalist badge — thick border, display font, wide tracking */
 export const NB_BADGE = "border-2 border-foreground rounded-md font-display text-xs tracking-wide";

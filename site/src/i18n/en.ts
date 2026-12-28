@@ -13,7 +13,6 @@ export const en = {
 		github: "GitHub",
 	},
 	hero: {
-		title: "MemeOver",
 		heading: "MemeOver — Free Discord meme overlay and LiveChat",
 		description: "Send memes to your friends’ screens, live from Discord.",
 		cta_download: "Download the app",

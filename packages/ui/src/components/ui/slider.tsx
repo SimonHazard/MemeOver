@@ -1,5 +1,3 @@
-"use client";
-
 import { cn } from "@memeover/ui/lib/utils";
 import {
 	SliderControl,
@@ -8,7 +6,7 @@ import {
 	SliderThumb,
 	SliderTrack,
 } from "@ui-sdk/react/slider";
-import * as React from "react";
+import type * as React from "react";
 
 function Slider<Value extends number | number[]>({
 	className,
@@ -23,11 +21,8 @@ function Slider<Value extends number | number[]>({
 }: Omit<React.ComponentProps<typeof SliderPrimitive<Value>>, "className"> & {
 	className?: string;
 }) {
-	const _values = React.useMemo(() => {
-		const current = value ?? defaultValue;
-		if (Array.isArray(current)) return current;
-		return typeof current === "number" ? [current] : [min];
-	}, [value, defaultValue, min]);
+	const current = value ?? defaultValue;
+	const thumbCount = Array.isArray(current) ? current.length : 1;
 
 	return (
 		<SliderPrimitive
@@ -57,7 +52,7 @@ function Slider<Value extends number | number[]>({
 					<div className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
 						<SliderIndicator className="bg-primary data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full" />
 					</div>
-					{Array.from({ length: _values.length }, (_, index) => (
+					{Array.from({ length: thumbCount }, (_, index) => (
 						<SliderThumb
 							key={index}
 							index={index}

@@ -7,12 +7,4 @@ function NbCard({ className, ...props }: React.ComponentProps<typeof Card>) {
 	return <Card className={cn(NB_CARD, className)} {...props} />;
 }
 
-export {
-	CardAction,
-	CardContent,
-	CardDescription,
-	CardFooter,
-	CardHeader,
-	CardTitle,
-} from "@memeover/ui/components/ui/card";
 export { NbCard };

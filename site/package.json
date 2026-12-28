@@ -1,13 +1,12 @@
 {
 	"name": "@memeover/site",
 	"type": "module",
-	"version": "1.25.16",
+	"version": "1.25.17",
 	"private": true,
 	"scripts": {
 		"dev": "astro dev",
 		"build": "astro build",
 		"preview": "astro preview",
-		"astro": "astro",
 		"check": "astro sync && tsc --noEmit --runExternalCode"
 	},
 	"dependencies": {

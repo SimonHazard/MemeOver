@@ -11,7 +11,6 @@ const nbSizeMap = {
 	"icon-xs": NB_BTN_BASE,
 	"icon-sm": NB_BTN_BASE,
 	icon: NB_BTN_BASE,
-	"icon-lg": NB_BTN_LG,
 } as const;
 
 type NbButtonProps = React.ComponentProps<typeof Button>;

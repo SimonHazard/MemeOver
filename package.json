@@ -10,8 +10,6 @@
     "build:app": "bun run --cwd app build && bun run --cwd app tauri build",
     "build:site": "bun run --cwd site build",
     "lint": "biome lint",
-    "lint:fix": "biome lint --write",
-    "format": "biome format --write",
     "check": "biome check",
     "check:ci": "if [ \"x$GITHUB_ACTIONS\" = xtrue ]; then biome ci --reporter=github; else biome ci; fi",
     "check:versions": "bun scripts/check-versions.ts",

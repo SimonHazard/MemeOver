@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@memeover/ui/components/ui/button";
 import { cn } from "@memeover/ui/lib/utils";
 import {
@@ -77,23 +75,13 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
 	);
 }
 
-function DialogFooter({
-	className,
-	showCloseButton = false,
-	children,
-	...props
-}: React.ComponentProps<"div"> & {
-	showCloseButton?: boolean;
-}) {
+function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
 	return (
 		<div
 			data-slot="dialog-footer"
 			className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
 			{...props}
-		>
-			{children}
-			{showCloseButton && <DialogClose render={<Button variant="outline" />}>Close</DialogClose>}
-		</div>
+		/>
 	);
 }
 

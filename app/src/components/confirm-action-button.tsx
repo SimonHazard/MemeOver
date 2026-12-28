@@ -1,7 +1,6 @@
 import { NbButton } from "@memeover/ui/components/branded/nb-button";
 import {
 	AlertDialog,
-	AlertDialogAction,
 	AlertDialogCancel,
 	AlertDialogContent,
 	AlertDialogDescription,
@@ -10,6 +9,7 @@ import {
 	AlertDialogTitle,
 	AlertDialogTrigger,
 } from "@memeover/ui/components/ui/alert-dialog";
+import { Button } from "@memeover/ui/components/ui/button";
 import { NB_BTN_BASE, NB_BTN_DISABLED } from "@memeover/ui/lib/nb-classes";
 import { cn } from "@memeover/ui/lib/utils";
 import { Trash2 } from "lucide-react";
@@ -73,7 +73,7 @@ export function ConfirmActionButton({
 					<AlertDialogCancel ref={cancelRef} className={NB_DIALOG_BUTTON}>
 						{t("confirm.cancel")}
 					</AlertDialogCancel>
-					<AlertDialogAction
+					<Button
 						variant="destructive"
 						className={NB_DIALOG_BUTTON}
 						onClick={() => {
@@ -82,7 +82,7 @@ export function ConfirmActionButton({
 						}}
 					>
 						{confirmLabel}
-					</AlertDialogAction>
+					</Button>
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>
