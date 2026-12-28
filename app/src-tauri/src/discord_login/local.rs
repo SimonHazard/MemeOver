@@ -224,7 +224,7 @@ impl Loopback {
     pub fn receive(
         self,
         cancelled: &AtomicBool,
-        app_locale: Option<Locale>,
+        locale: Locale,
         theme: Theme,
     ) -> Result<CallbackHandoff, LoginError> {
         let deadline = Instant::now() + CONSENT_TIMEOUT;
@@ -247,7 +247,6 @@ impl Loopback {
             let code =
                 callback_code(request.method(), correct_host, request.url()).map(str::to_owned);
             if let Some(code) = code {
-                let locale = Locale::resolve(app_locale, &request);
                 let responder = CallbackResponder::start(request, locale, theme);
                 return Ok(CallbackHandoff { code, responder });
             }
@@ -313,7 +312,7 @@ mod tests {
         let server_thread = thread::spawn(move || {
             let cancelled = AtomicBool::new(false);
             let handoff = loopback
-                .receive(&cancelled, None, Theme::System)
+                .receive(&cancelled, Locale::Fr, Theme::Dark)
                 .expect("callback handoff");
             assert_eq!(handoff.code, expected_code);
             ready_tx.send(()).unwrap();
@@ -327,7 +326,7 @@ mod tests {
             .unwrap();
         write!(
             stream,
-            "GET {CALLBACK_PREFIX}{code} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nAccept-Language: fr-FR,fr;q=0.9\r\n\r\n"
+            "GET {CALLBACK_PREFIX}{code} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
         )
         .unwrap();
         stream.flush().unwrap();
@@ -363,7 +362,7 @@ mod tests {
         let server_thread = thread::spawn(move || {
             let cancelled = AtomicBool::new(false);
             let handoff = loopback
-                .receive(&cancelled, Some(Locale::En), Theme::Light)
+                .receive(&cancelled, Locale::En, Theme::Light)
                 .expect("callback handoff");
             drop(handoff.responder);
         });

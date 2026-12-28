@@ -1,78 +1,14 @@
-use tiny_http::Request;
+use serde::Deserialize;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+/// `use-discord-login.ts` always sends a resolved language and a resolved theme.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
 pub enum Locale {
     En,
     Fr,
 }
 
 impl Locale {
-    pub fn from_app(value: Option<&str>) -> Option<Self> {
-        let code = value?.trim().to_ascii_lowercase();
-        if code.starts_with("fr") {
-            Some(Self::Fr)
-        } else if code.starts_with("en") {
-            Some(Self::En)
-        } else {
-            None
-        }
-    }
-
-    pub fn from_accept_language(header: Option<&str>) -> Self {
-        let Some(header) = header else {
-            return Self::En;
-        };
-        let mut best: Option<(f32, Self)> = None;
-        for part in header.split(',') {
-            let mut segments = part.trim().split(';');
-            let Some(tag) = segments.next().map(str::trim).filter(|s| !s.is_empty()) else {
-                continue;
-            };
-            let locale = if tag.eq_ignore_ascii_case("fr")
-                || tag.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("fr-"))
-            {
-                Self::Fr
-            } else if tag.eq_ignore_ascii_case("en")
-                || tag.get(..3).is_some_and(|p| p.eq_ignore_ascii_case("en-"))
-            {
-                Self::En
-            } else {
-                continue;
-            };
-            let mut q = 1.0_f32;
-            for param in segments {
-                if let Some(raw) = param
-                    .trim()
-                    .strip_prefix("q=")
-                    .or_else(|| param.trim().strip_prefix("Q="))
-                {
-                    if let Ok(parsed) = raw.trim().parse::<f32>() {
-                        q = parsed.clamp(0.0, 1.0);
-                    }
-                }
-            }
-            if q <= 0.0 {
-                continue;
-            }
-            if best.is_none_or(|(best_q, _)| q > best_q) {
-                best = Some((q, locale));
-            }
-        }
-        best.map_or(Self::En, |(_, locale)| locale)
-    }
-
-    pub fn resolve(app_locale: Option<Self>, request: &Request) -> Self {
-        if let Some(locale) = app_locale {
-            return locale;
-        }
-        let accept_language = request
-            .headers()
-            .iter()
-            .find(|header| header.field.equiv("Accept-Language"))
-            .map(|header| header.value.as_str());
-        Self::from_accept_language(accept_language)
-    }
-
     const fn lang_attr(self) -> &'static str {
         match self {
             Self::En => "en",
@@ -81,33 +17,17 @@ impl Locale {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
 pub enum Theme {
-    System,
     Light,
     Dark,
 }
 
 impl Theme {
-    pub fn from_app(value: Option<&str>) -> Self {
-        match value.map(str::trim) {
-            Some(v) if v.eq_ignore_ascii_case("dark") => Self::Dark,
-            Some(v) if v.eq_ignore_ascii_case("light") => Self::Light,
-            _ => Self::System,
-        }
-    }
-
-    const fn color_scheme_meta(self) -> &'static str {
+    /// Value of both `data-theme` and the `color-scheme` meta tag.
+    const fn as_str(self) -> &'static str {
         match self {
-            Self::System => "light dark",
-            Self::Light => "light",
-            Self::Dark => "dark",
-        }
-    }
-
-    const fn data_theme(self) -> &'static str {
-        match self {
-            Self::System => "system",
             Self::Light => "light",
             Self::Dark => "dark",
         }
@@ -131,7 +51,7 @@ const FAVICON_DATA_URI: &str = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.o
 
 const STYLES: &str = r#"
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #faf9f5;
   --bg-dot: rgba(38, 38, 36, 0.08);
   --card: #ffffff;
@@ -148,9 +68,6 @@ const STYLES: &str = r#"
   --danger: #d93829;
   --danger-ink: #ffffff;
 }
-:root[data-theme="light"] {
-  color-scheme: light;
-}
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0c0c0b;
@@ -164,21 +81,6 @@ const STYLES: &str = r#"
   --success-ink: #0c0c0b;
   --danger: #f26b5b;
   --danger-ink: #0c0c0b;
-}
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"] {
-    --bg: #0c0c0b;
-    --bg-dot: rgba(231, 230, 224, 0.08);
-    --card: #1c1c1a;
-    --surface: #262624;
-    --ink: #e7e6e0;
-    --muted: #cfcec7;
-    --shadow: #ffffff;
-    --success: #57d68d;
-    --success-ink: #0c0c0b;
-    --danger: #f26b5b;
-    --danger-ink: #0c0c0b;
-  }
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -423,10 +325,9 @@ pub fn render_initial_chunk(locale: Locale, theme: Theme) -> String {
         Locale::En => "MemeOver — Discord sign-in",
     };
     format!(
-        r#"<!doctype html><html lang="{lang}" data-theme="{data_theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="{color_scheme}"><title>{page_title}</title><link rel="icon" type="image/svg+xml" href="{favicon}"><style>{styles}</style></head><body><main class="stage"><section class="card card-pending" role="status" aria-live="polite"><div class="brand-row"><div class="brand"><div class="logo-box">{memo}</div><span class="brand-name">MemeOver</span></div><span class="badge badge-pending"><span class="dot" aria-hidden="true"></span>{badge}</span></div><h1>{title}</h1><p>{body}</p><div class="hint">{hint}</div></section>"#,
+        r#"<!doctype html><html lang="{lang}" data-theme="{theme}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="{theme}"><title>{page_title}</title><link rel="icon" type="image/svg+xml" href="{favicon}"><style>{styles}</style></head><body><main class="stage"><section class="card card-pending" role="status" aria-live="polite"><div class="brand-row"><div class="brand"><div class="logo-box">{memo}</div><span class="brand-name">MemeOver</span></div><span class="badge badge-pending"><span class="dot" aria-hidden="true"></span>{badge}</span></div><h1>{title}</h1><p>{body}</p><div class="hint">{hint}</div></section>"#,
         lang = locale.lang_attr(),
-        data_theme = theme.data_theme(),
-        color_scheme = theme.color_scheme_meta(),
+        theme = theme.as_str(),
         page_title = page_title,
         favicon = FAVICON_DATA_URI,
         styles = STYLES,
@@ -457,29 +358,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_app_and_accept_language_locales() {
-        assert_eq!(Locale::from_app(Some("fr-FR")), Some(Locale::Fr));
-        assert_eq!(Locale::from_app(Some("en-US")), Some(Locale::En));
-        assert_eq!(Locale::from_app(Some("de")), None);
-        assert_eq!(Locale::from_app(None), None);
-
-        assert_eq!(
-            Locale::from_accept_language(Some("fr-FR,fr;q=0.9,en-US;q=0.8")),
-            Locale::Fr
-        );
-        assert_eq!(
-            Locale::from_accept_language(Some("en-US,en;q=0.9,fr;q=0.8")),
-            Locale::En
-        );
-        assert_eq!(
-            Locale::from_accept_language(Some("de-DE,fr;q=0.7,en;q=0.5")),
-            Locale::Fr
-        );
-        assert_eq!(
-            Locale::from_accept_language(Some("fr;q=0,en;q=0.8")),
-            Locale::En
-        );
-        assert_eq!(Locale::from_accept_language(None), Locale::En);
+    fn accepts_the_values_the_app_sends() {
+        let parse = |locale: &str, theme: &str| {
+            (
+                serde_json::from_value(locale.into()).unwrap(),
+                serde_json::from_value(theme.into()).unwrap(),
+            )
+        };
+        assert_eq!(parse("fr", "dark"), (Locale::Fr, Theme::Dark));
+        assert_eq!(parse("en", "light"), (Locale::En, Theme::Light));
     }
 
     #[test]
