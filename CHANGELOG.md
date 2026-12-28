@@ -8,6 +8,10 @@ Each heading is a published version of the app. Bot changes are listed under the
 
 ## [Unreleased]
 
+### Changed
+
+- Bot (1.11.4): no behavior change. The server, the server registry, the Discord sign-in and the command panels are written with less code.
+
 ## [1.25.13]
 
 ### Fixed
