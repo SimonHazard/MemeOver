@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
 	areOverlayShortcutsEqual,
-	normalizeShortcutKey,
 	recordedShortcut,
 	toTauriAccelerator,
 	toUiSdkShortcut,
@@ -18,9 +17,6 @@ describe("shortcut conversion", () => {
 				mac ? "CommandOrControl+Q" : "CommandOrControl+A",
 			);
 			expect(toUiSdkShortcut(chord)).toBe("mod+a");
-			expect(normalizeShortcutKey(chord, platform)).toBe(
-				normalizeShortcutKey(mac ? "Mod+Q" : "Mod+A", platform),
-			);
 			const comma = recordedShortcut("Control+[KeyM]", ",", platform);
 			expect(toTauriAccelerator(comma, platform)).toBe(mac ? "Control+M" : "Control+Comma");
 			expect(toUiSdkShortcut(comma)).toBe("ctrl+,");
@@ -262,8 +258,8 @@ describe("shortcut validation", () => {
 		});
 	});
 
-	test("normalizes equivalent shortcut spellings to the same comparison key", () => {
-		expect(normalizeShortcutKey("Alt+Shift+m")).toBe(normalizeShortcutKey("Shift+Option+M"));
+	test("equivalent shortcut spellings give the same accelerator", () => {
+		expect(toTauriAccelerator("Alt+Shift+m")).toBe(toTauriAccelerator("Shift+Option+M"));
 	});
 });
 

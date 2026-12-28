@@ -1,6 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	type ActiveScreenTest,
 	applyScreenTestStop,
@@ -144,11 +144,6 @@ export function ScreenTestOverlay({ muted, playbackEnabled }: ScreenTestOverlayP
 
 	useEffect(() => subscribeOverlayScreenTest({ onChange: setActive }), []);
 
-	const effectiveSettings = useMemo(
-		() => (active ? { ...baseSettings, ...active.profile } : baseSettings),
-		[baseSettings, active],
-	);
-
 	const visible = shouldShowScreenTest({
 		active,
 		overlayHealth,
@@ -165,7 +160,7 @@ export function ScreenTestOverlay({ muted, playbackEnabled }: ScreenTestOverlayP
 			<MediaPopup
 				current={active.item}
 				isVisible
-				settings={effectiveSettings}
+				settings={{ ...baseSettings, ...active.profile }}
 				onExitComplete={noop}
 				onVideoEnd={noop}
 				startTimer={noop}

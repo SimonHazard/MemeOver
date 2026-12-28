@@ -4,21 +4,14 @@ import { TWITCH_SCOPES } from "./config";
 const TwitchAuthSchema = z.object({
 	accessToken: z.string().min(1).max(4096),
 	refreshToken: z.string().min(1).max(4096),
+	/** Epoch ms after which the access token must be refreshed. */
 	expiresAt: z.number().finite().nonnegative().max(8.64e15),
 	userId: z.string().regex(/^\d{1,20}$/),
 	login: z.string().regex(/^[a-z0-9_]{1,25}$/),
 	scopes: z.array(z.string().min(1).max(128)).max(64),
 });
 
-export interface TwitchAuth {
-	accessToken: string;
-	refreshToken: string;
-	/** Epoch ms after which the access token must be refreshed. */
-	expiresAt: number;
-	userId: string;
-	login: string;
-	scopes: string[];
-}
+export type TwitchAuth = z.infer<typeof TwitchAuthSchema>;
 
 export function normalizeTwitchAuth(value: unknown): TwitchAuth | null {
 	const result = TwitchAuthSchema.safeParse(value);

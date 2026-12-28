@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import { shouldLogToHistory } from "./history-expiry";
 import {
 	applyScreenTestStop,
@@ -57,71 +57,6 @@ function makeSettingsWithSecrets(overrides: Partial<Settings> = {}): Settings {
 			},
 		],
 		...overrides,
-	};
-}
-
-function createFakeClock() {
-	let currentTime = 1_000;
-	let nextId = 1;
-	const timeouts = new Map<number, { due: number; fn: () => void }>();
-	const intervals = new Map<number, { every: number; next: number; fn: () => void }>();
-
-	return {
-		now: () => currentTime,
-		setTimeout: (fn: () => void, ms: number) => {
-			const id = nextId++;
-			timeouts.set(id, { due: currentTime + ms, fn });
-			return id as unknown as ReturnType<typeof setTimeout>;
-		},
-		clearTimeout: (id: ReturnType<typeof setTimeout>) => {
-			timeouts.delete(id as unknown as number);
-		},
-		setInterval: (fn: () => void, ms: number) => {
-			const id = nextId++;
-			intervals.set(id, { every: ms, next: currentTime + ms, fn });
-			return id as unknown as ReturnType<typeof setInterval>;
-		},
-		clearInterval: (id: ReturnType<typeof setInterval>) => {
-			intervals.delete(id as unknown as number);
-		},
-		advance: (ms: number) => {
-			const target = currentTime + ms;
-			while (true) {
-				let nextDue = Number.POSITIVE_INFINITY;
-				let kind: "timeout" | "interval" | null = null;
-				let chosenId = -1;
-
-				for (const [id, entry] of timeouts) {
-					if (entry.due <= target && entry.due < nextDue) {
-						nextDue = entry.due;
-						kind = "timeout";
-						chosenId = id;
-					}
-				}
-				for (const [id, entry] of intervals) {
-					if (entry.next <= target && entry.next < nextDue) {
-						nextDue = entry.next;
-						kind = "interval";
-						chosenId = id;
-					}
-				}
-				if (kind === null) break;
-				currentTime = nextDue;
-				if (kind === "timeout") {
-					const entry = timeouts.get(chosenId);
-					timeouts.delete(chosenId);
-					entry?.fn();
-				} else {
-					const entry = intervals.get(chosenId);
-					if (entry) {
-						entry.next = currentTime + entry.every;
-						entry.fn();
-					}
-				}
-			}
-			currentTime = target;
-		},
-		pendingTimers: () => timeouts.size + intervals.size,
 	};
 }
 
@@ -420,12 +355,14 @@ describe("shouldShowScreenTest", () => {
 });
 
 describe("createScreenTestSender", () => {
-	test("sends leading update immediately, throttles rapid edits, and guarantees final value", () => {
-		const clock = createFakeClock();
+	beforeEach(() => jest.useFakeTimers());
+	// Every unit file shares this process.
+	afterEach(() => jest.useRealTimers());
+
+	function createSender() {
 		const updates: ScreenTestUpdatePayload[] = [];
 		const stops: ScreenTestStopPayload[] = [];
 		let sessionCounter = 0;
-
 		const sender = createScreenTestSender({
 			emitUpdate: (payload) => {
 				updates.push(payload);
@@ -433,16 +370,13 @@ describe("createScreenTestSender", () => {
 			emitStop: (payload) => {
 				stops.push(payload);
 			},
-			now: clock.now,
-			setTimeout: clock.setTimeout,
-			clearTimeout: clock.clearTimeout,
-			setInterval: clock.setInterval,
-			clearInterval: clock.clearInterval,
 			createSessionId: () => `session-${++sessionCounter}`,
-			throttleMs: 50,
-			heartbeatMs: 2_000,
 		});
+		return { sender, updates, stops };
+	}
 
+	test("sends leading update immediately, throttles rapid edits, and guarantees final value", () => {
+		const { sender, updates, stops } = createSender();
 		const item = makeLocalImage();
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 40 }), item, true, 0);
 		expect(updates).toHaveLength(1);
@@ -454,27 +388,27 @@ describe("createScreenTestSender", () => {
 		expect(updates).toHaveLength(1);
 
 		// Rapid drag within 50ms window coalesces to the final value.
-		clock.advance(10);
+		jest.advanceTimersByTime(10);
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 45 }), item, true, 0);
-		clock.advance(10);
+		jest.advanceTimersByTime(10);
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 55 }), item, true, 0);
-		clock.advance(10);
+		jest.advanceTimersByTime(10);
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 70 }), item, true, 0);
 		expect(updates).toHaveLength(1);
 
-		clock.advance(20);
+		jest.advanceTimersByTime(20);
 		expect(updates).toHaveLength(2);
 		expect(updates[1]?.profile.mediaSize).toBe(70);
 		expect(updates[1]?.seq).toBe(2);
 
 		// Replay flushes immediately even inside the throttle window.
-		clock.advance(5);
+		jest.advanceTimersByTime(5);
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 70 }), item, true, 1);
 		expect(updates).toHaveLength(3);
 		expect(updates[2]?.replayKey).toBe(1);
 
 		// Heartbeat renews the lease every 2000ms.
-		clock.advance(2_000);
+		jest.advanceTimersByTime(2_000);
 		expect(updates).toHaveLength(4);
 		expect(updates[3]?.seq).toBe(4);
 		expect(updates[3]?.replayKey).toBe(1);
@@ -482,50 +416,29 @@ describe("createScreenTestSender", () => {
 		// Disabling cancels pending throttle + heartbeat timers and emits stop once.
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 75 }), item, true, 1);
 		expect(updates).toHaveLength(5);
-		clock.advance(10);
+		jest.advanceTimersByTime(10);
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 80 }), item, true, 1);
 		expect(updates).toHaveLength(5);
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 80 }), item, false, 1);
 		expect(stops).toEqual([{ sessionId: "session-1" }]);
-		expect(clock.pendingTimers()).toBe(0);
-		clock.advance(5_000);
+		expect(jest.getTimerCount()).toBe(0);
+		jest.advanceTimersByTime(5_000);
 		expect(updates).toHaveLength(5);
 	});
 
 	test("suspend stops immediately on window hide/close and resume recovers with a new session", () => {
-		const clock = createFakeClock();
-		const updates: ScreenTestUpdatePayload[] = [];
-		const stops: ScreenTestStopPayload[] = [];
-		let sessionCounter = 0;
-
-		const sender = createScreenTestSender({
-			emitUpdate: (payload) => {
-				updates.push(payload);
-			},
-			emitStop: (payload) => {
-				stops.push(payload);
-			},
-			now: clock.now,
-			setTimeout: clock.setTimeout,
-			clearTimeout: clock.clearTimeout,
-			setInterval: clock.setInterval,
-			clearInterval: clock.clearInterval,
-			createSessionId: () => `session-${++sessionCounter}`,
-			throttleMs: 50,
-			heartbeatMs: 2_000,
-		});
-
+		const { sender, updates, stops } = createSender();
 		const item = makeLocalImage();
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 50 }), item, true, 0);
 		expect(updates).toHaveLength(1);
 
 		sender.suspend();
 		expect(stops).toEqual([{ sessionId: "session-1" }]);
-		expect(clock.pendingTimers()).toBe(0);
+		expect(jest.getTimerCount()).toBe(0);
 
 		// Edits while hidden do not emit.
 		sender.sync(makeSettingsWithSecrets({ mediaSize: 60 }), item, true, 0);
-		clock.advance(5_000);
+		jest.advanceTimersByTime(5_000);
 		expect(updates).toHaveLength(1);
 
 		// Focusing reopened window resumes with a new session and the latest settings.
@@ -542,6 +455,6 @@ describe("createScreenTestSender", () => {
 
 		sender.dispose();
 		expect(stops).toEqual([{ sessionId: "session-1" }, { sessionId: "session-2" }]);
-		expect(clock.pendingTimers()).toBe(0);
+		expect(jest.getTimerCount()).toBe(0);
 	});
 });

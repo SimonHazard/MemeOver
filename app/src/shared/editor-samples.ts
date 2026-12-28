@@ -31,9 +31,7 @@ export function editorItem(
 	caption: string,
 	anonymous: boolean,
 ): DisplayQueueItem {
-	const count = editorSamples.length;
-	const safeIndex = Number.isFinite(index) ? ((Math.trunc(index) % count) + count) % count : 0;
-	const sample = editorSamples[safeIndex] ?? editorSamples[0];
+	const sample = editorSamples[index];
 	const sampleId = `editor-sample-${sample.id}`;
 
 	return {

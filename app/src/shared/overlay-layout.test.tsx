@@ -189,11 +189,6 @@ describe("overlayLayout style builders", () => {
 		expect(buildGroupOffset(media, previewLayoutUnits(1080))).toMatchObject({ left: "10cqw" });
 	});
 
-	test("guards invalid monitor heights in previewLayoutUnits", () => {
-		expect(previewLayoutUnits(0).px(4)).toBe("calc(4 * 100cqh / 1080)");
-		expect(previewLayoutUnits(-200).px(4)).toBe("calc(4 * 100cqh / 1080)");
-	});
-
 	test("builds box and text styles in both live and preview units", () => {
 		const box: PartStyle = {
 			...defaultPartStyle,

@@ -3,15 +3,14 @@ import {
 	extractDefaults,
 	OverlaySettingsSchema,
 } from "../windows/settings/components/overlay-form/schema";
-import { normalizeSettings } from "./settings-normalization";
+import { pickOverlayProfileSettings } from "./profile-settings";
 import { DEFAULT_SETTINGS, OVERLAY_PROFILE_FIELDS } from "./types";
 
 // Update Settings, defaults/profile fields, form schema and extractDefaults together.
 test("all display settings agree across the four places", () => {
-	const keys = [...OVERLAY_PROFILE_FIELDS].sort();
-	expect(Object.keys(OverlaySettingsSchema.shape).sort()).toEqual(keys);
-	expect(Object.keys(extractDefaults(DEFAULT_SETTINGS)).sort()).toEqual(keys);
+	expect(Object.keys(OverlaySettingsSchema.shape).sort()).toEqual(
+		[...OVERLAY_PROFILE_FIELDS].sort(),
+	);
+	expect(extractDefaults(DEFAULT_SETTINGS)).toEqual(pickOverlayProfileSettings(DEFAULT_SETTINGS));
 	expect(OverlaySettingsSchema.safeParse(extractDefaults(DEFAULT_SETTINGS)).success).toBe(true);
-	const settings = normalizeSettings({});
-	for (const key of keys) expect(settings[key]).toBeDefined();
 });

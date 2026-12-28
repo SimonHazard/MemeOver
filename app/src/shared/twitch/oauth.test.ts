@@ -140,7 +140,6 @@ describe("Twitch OAuth", () => {
 			userId: "123",
 			login: "streamer",
 			scopes: [...TWITCH_SCOPES],
-			expiresInS: 3000,
 		});
 		expect(calls[0].init.headers).toEqual({ Authorization: "OAuth access" });
 		for (const response of [

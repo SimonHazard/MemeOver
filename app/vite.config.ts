@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
@@ -13,7 +12,7 @@ import {
 } from "./src/windows/settings/assets/memo-variant-selection.ts";
 
 const sourceSessionHeaders = { [BROWSER_SOURCE_SESSION_HEADER]: randomUUID() };
-const defaultMemoVariantsPath = normalizePath(
+const memoVariantsPath = normalizePath(
 	fileURLToPath(new URL("./src/windows/settings/assets/memo-variants.ts", import.meta.url)),
 );
 
@@ -22,29 +21,15 @@ const defaultMemoVariantsPath = normalizePath(
  * variant. Replacing memo-variants.ts avoids emitting unused variant SVGs into dist/assets/.
  */
 function activeMemoVariantPlugin(): Plugin {
-	let targetId = defaultMemoVariantsPath;
 	return {
 		name: "memeover-active-memo-variant",
 		apply: "build",
-		configResolved(config) {
-			targetId = normalizePath(
-				resolve(config.root, "src/windows/settings/assets/memo-variants.ts"),
-			);
-		},
 		load(id) {
-			if (normalizePath(id.split("?", 1)[0]) !== targetId) return null;
+			if (normalizePath(id.split("?", 1)[0]) !== memoVariantsPath) return null;
 			const { version } = JSON.parse(
 				readFileSync(new URL("./package.json", import.meta.url), "utf8"),
 			) as { version?: string };
 			const activeVariant = memoVariantForVersion(version);
-			if (activeVariant === "classic") {
-				return [
-					`import classic from ${JSON.stringify(memoVariantAssetPath("classic"))};`,
-					"export function memoForVersion() {",
-					"\treturn classic;",
-					"}",
-				].join("\n");
-			}
 			return [
 				`import classic from ${JSON.stringify(memoVariantAssetPath("classic"))};`,
 				`import active from ${JSON.stringify(memoVariantAssetPath(activeVariant))};`,

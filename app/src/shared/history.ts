@@ -34,11 +34,7 @@ export async function loadHistory(): Promise<HistoryItem[]> {
 	return items;
 }
 
-/**
- * Prepend a displayed item to the history store.
- * Automatically trims to MAX_HISTORY items.
- * Called fire-and-forget from the overlay window.
- */
+/** Called fire-and-forget from the overlay window. */
 export async function addToHistory(item: DisplayQueueItem): Promise<void> {
 	const store = await getStore();
 	const current = (await store.get<HistoryItem[]>("history")) ?? [];
@@ -49,7 +45,6 @@ export async function addToHistory(item: DisplayQueueItem): Promise<void> {
 	await emit("history-updated");
 }
 
-/** Remove all history items from disk. */
 export async function clearHistory(): Promise<void> {
 	const store = await getStore();
 	await store.set("history", []);

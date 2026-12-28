@@ -86,7 +86,6 @@
 		"after": "Right of the media"
 	},
 	"app": {
-		"title": "MemeOver",
 		"subtitle": "Connect the overlay to your Discord server."
 	},
 	"status": {
@@ -463,7 +462,6 @@
 		"wsError": "WebSocket connection lost",
 		"wsConnected": "Connected to the bot!",
 		"settingsError": "Failed to save settings",
-		"connectionImported": "Discord configuration imported",
 		"connectionImportError": "Invalid setup code",
 		"replayQueued": "Media added to queue",
 		"replayError": "Failed to replay media",
@@ -665,7 +663,6 @@
 		}
 	},
 	"server": {
-		"title": "Self-hosted server",
 		"subtitle": "Keep the server running on this computer so your friends can receive memes.",
 		"progress": "Progress",
 		"copy": "Copy",

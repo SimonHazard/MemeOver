@@ -1,4 +1,4 @@
-import { mediaEventToQueueItem, textEventToQueueItem } from "../media-factory";
+import { toQueueItem } from "../media-factory";
 import { muteDropReason } from "../muted-authors";
 import type { DisplayQueueItem, EnabledTypes, OverlayHealth } from "../types";
 import {
@@ -78,7 +78,7 @@ function enqueueText(author: Author, text: string, ctx: TwitchRouteContext): Twi
 		{
 			kind: "enqueue",
 			item: {
-				...textEventToQueueItem({ ...itemFields(author, ctx.now), type: "TEXT", text: cleaned }),
+				...toQueueItem({ ...itemFields(author, ctx.now), type: "TEXT", text: cleaned }),
 				origin: "twitch",
 			},
 		},
@@ -93,7 +93,7 @@ function enqueueMedia(
 		{
 			kind: "enqueue",
 			item: {
-				...mediaEventToQueueItem({
+				...toQueueItem({
 					...itemFields(author, ctx.now),
 					type: "MEDIA",
 					media_url: media.url,

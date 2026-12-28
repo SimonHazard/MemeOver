@@ -16,14 +16,13 @@ export interface MutedAuthor {
 	avatarUrl: string;
 	mutedAt: number;
 }
-export type { SessionRevocationCode } from "@memeover/shared";
 
 // ─── App-level ────────────────────────────────────────────────────────────────
 import type { MediaEvent, TextEvent } from "@memeover/shared";
 import { DEFAULT_PUBLIC_WS_URL } from "@memeover/shared";
 
-/** MediaEvent enriched with a unique per-display ID for React keys / queue dedup */
-export interface MediaQueueItem extends MediaEvent {
+interface QueueItemFields {
+	/** Unique per display, for React keys and queue dedup. */
 	queueId: string;
 	/** Set on replays; replayed items are not logged again. */
 	replayOf?: string;
@@ -31,19 +30,8 @@ export interface MediaQueueItem extends MediaEvent {
 	origin?: "twitch";
 }
 
-/** TextEvent enriched with a unique per-display ID for React keys / queue dedup */
-export interface TextQueueItem extends TextEvent {
-	queueId: string;
-	/** Set on replays; replayed items are not logged again. */
-	replayOf?: string;
-	/** Set on items created locally from a Twitch event; absent for bot events. */
-	origin?: "twitch";
-}
-
-/**
- * Union discriminée sur `type` : "MEDIA" | "TEXT".
- * Tout ce qui peut apparaître dans la file d'affichage.
- */
+export type MediaQueueItem = MediaEvent & QueueItemFields;
+export type TextQueueItem = TextEvent & QueueItemFields;
 export type DisplayQueueItem = MediaQueueItem | TextQueueItem;
 
 /** Compact serializable preview of a playing or waiting item shared with the Settings window. */
@@ -93,7 +81,7 @@ export type FloatingReactionAnimation = (typeof FLOATING_REACTION_ANIMATIONS)[nu
 export type FloatingReactionPreset = FloatingReactionAnimation | "random";
 
 /**
- * One in-flight floating emoji. `leftPct` and `durationMs` are randomised at
+ * One in-flight floating emoji. Random values such as `leftPct` are drawn at
  * spawn time (not render time) so the overlay renders deterministically even
  * across React re-renders / strict mode double invocations.
  */
@@ -103,9 +91,9 @@ export interface FloatingReaction {
 	emoji: string;
 	/** CDN URL for Discord custom emojis (PNG or animated GIF). Absent for unicode — overlay renders the `emoji` glyph directly. */
 	emojiUrl?: string;
-	/** Horizontal position as a % of viewport width (0–100). */
+	/** Horizontal position as a % of viewport width. `bounce` starts outside the screen. */
 	leftPct: number;
-	/** Total animation duration in milliseconds (typically 4000–6000). */
+	/** Total animation duration in milliseconds, from `floatingReactionDuration`. */
 	durationMs: number;
 	animation: FloatingReactionAnimation;
 	/** Maximum opacity as a percentage (0–100). */
@@ -142,9 +130,6 @@ export const OVERLAY_POSITIONS = [
 	"bottom-right",
 ] as const;
 export type OverlayPosition = (typeof OVERLAY_POSITIONS)[number];
-
-/** @deprecated Legacy enum — kept only for settings migration. Use numeric pixels instead. */
-export type TextSize = "xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl";
 
 export const TEXT_POSITIONS = [
 	"above",

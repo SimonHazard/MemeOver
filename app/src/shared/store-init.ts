@@ -87,9 +87,7 @@ export async function initOverlayStore(): Promise<void> {
 
 	await listen<DisplayQueueItem>("replay-item", (event) => {
 		if (!desktopPlaybackEnabled(useAppStore.getState().settings)) return;
-		useAppStore
-			.getState()
-			.enqueue(toReplayItem(event.payload, crypto.randomUUID()), { isReplay: true });
+		useAppStore.getState().enqueue(toReplayItem(event.payload, crypto.randomUUID()));
 	});
 
 	// Track overlay visibility so the WS hook can discard messages while hidden.
@@ -145,10 +143,7 @@ export async function initOverlayStore(): Promise<void> {
 			void emit("overlay-displaying-changed", state.isDisplaying);
 		}
 		if (state.queue !== prevState.queue || state.currentPlayback !== prevState.currentPlayback) {
-			void emit("queue-snapshot-changed", {
-				current: state.currentPlayback,
-				queue: state.queue.map(toQueueItemSummary),
-			} satisfies QueueSnapshot);
+			void emit("queue-snapshot-changed", buildQueueSnapshot());
 		}
 		if (state.localPaused !== prevState.localPaused) {
 			void emit("local-pause-changed", state.localPaused);

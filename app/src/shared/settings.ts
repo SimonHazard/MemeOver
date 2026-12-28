@@ -13,8 +13,7 @@ export async function loadSettings(): Promise<Settings> {
 		typeof saved !== "object" ||
 		(saved as Record<string, unknown>).schemaVersion !== CURRENT_SCHEMA_VERSION ||
 		(saved as Record<string, unknown>).wsUrl !== settings.wsUrl ||
-		typeof (saved as Record<string, unknown>).clientId !== "string" ||
-		((saved as Record<string, unknown>).clientId as string).length < 8;
+		(saved as Record<string, unknown>).clientId !== settings.clientId;
 
 	if (shouldPersistNormalized) {
 		if (

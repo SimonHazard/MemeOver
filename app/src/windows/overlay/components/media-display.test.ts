@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { CLASSIC_LOOK, SURPRISE_LOOK } from "@/shared/built-in-profiles";
 import { DEFAULT_SETTINGS } from "@/shared/types";
-import { isVideoBackedGif } from "./media-display";
+import { isVideoBackedGif } from "../media/media-kind";
 import { stageLayout } from "./media-stage";
 
 describe("video-backed GIF detection", () => {

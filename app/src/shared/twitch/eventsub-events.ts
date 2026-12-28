@@ -51,14 +51,3 @@ export const RewardRedemptionSchema = z.object({
 	user_input: z.string(),
 	reward: z.object({ id: rewardId, title: z.string() }),
 });
-export const TWITCH_EVENT_SCHEMAS = {
-	"channel.chat.message": ChatMessageSchema,
-	"channel.chat.notification": ChatNotificationSchema,
-	"channel.chat.message_delete": ChatMessageDeleteSchema,
-	"channel.chat.clear_user_messages": ChatClearUserMessagesSchema,
-	"channel.chat.clear": ChatClearSchema,
-	"channel.channel_points_custom_reward_redemption.add": RewardRedemptionSchema,
-} as const;
-export const TWITCH_SUBSCRIPTION_TYPES = Object.keys(
-	TWITCH_EVENT_SCHEMAS,
-) as (keyof typeof TWITCH_EVENT_SCHEMAS)[];

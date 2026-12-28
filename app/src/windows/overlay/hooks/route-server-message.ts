@@ -6,7 +6,7 @@ import {
 	type SessionRevocationCode,
 } from "@memeover/shared";
 import { match } from "ts-pattern";
-import { mediaEventToQueueItem, textEventToQueueItem } from "@/shared/media-factory";
+import { toQueueItem } from "@/shared/media-factory";
 import { muteDropReason } from "@/shared/muted-authors";
 import type { DisplayQueueItem, EnabledTypes, OverlayHealth } from "@/shared/types";
 
@@ -93,14 +93,14 @@ export function routeServerMessage(raw: string, ctx: RouteContext): OverlayActio
 			const reason = gate(msg);
 			if (reason) return drop(reason);
 			return ctx.enabledTypes[msg.media_type]
-				? { kind: "enqueue", item: mediaEventToQueueItem(msg) }
+				? { kind: "enqueue", item: toQueueItem(msg) }
 				: drop("media_type_disabled");
 		})
 		.with({ type: "TEXT" }, (msg): OverlayAction => {
 			const reason = gate(msg);
 			if (reason) return drop(reason);
 			return ctx.enabledTypes.text
-				? { kind: "enqueue", item: textEventToQueueItem(msg) }
+				? { kind: "enqueue", item: toQueueItem(msg) }
 				: drop("text_disabled");
 		})
 		.with({ type: "REACTION" }, (msg): OverlayAction => {

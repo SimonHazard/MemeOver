@@ -4,9 +4,6 @@ import { getLanguage } from "./language";
 import en from "./locales/en.json";
 import fr from "./locales/fr.json";
 
-// ─── Determine initial language ───────────────────────────────────────────────
-// Priority: persisted user choice → browser language → fallback "fr"
-
 // ─── Synchronous init (no await — safe at module level) ──────────────────────
 
 i18n.use(initReactI18next).init({

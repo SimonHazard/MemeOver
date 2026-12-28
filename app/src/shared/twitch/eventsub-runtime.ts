@@ -102,7 +102,6 @@ export function startTwitchRuntime(deps: TwitchRuntimeDependencies) {
 
 	function closeSession(session: SocketSession | null) {
 		if (!session) return;
-		session.socket.onopen = null;
 		session.socket.onmessage = null;
 		session.socket.onerror = null;
 		session.socket.onclose = null;

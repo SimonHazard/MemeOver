@@ -8,11 +8,6 @@ const MIN_FONT_PX = 12;
 
 // ─── InlineText ───────────────────────────────────────────────────────────────
 
-/**
- * Renders a text string with inline Discord custom emojis as <img> elements.
- * `emojiHeight` controls the emoji size — defaults to "1.1em" (scales with
- * the surrounding font), or pass a px value for pixel-precise sizing.
- */
 export function InlineText({
 	text,
 	emojiHeight = "1.1em",

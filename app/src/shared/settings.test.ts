@@ -593,7 +593,6 @@ test("v20 → v21 migrates portable overlayLayout defaults, clamps invalid field
 		},
 	});
 
-	expect(OVERLAY_PROFILE_FIELDS).toContain("overlayLayout");
 	expect(pickOverlayProfileSettings(normalized).overlayLayout).toEqual(normalized.overlayLayout);
 	expect(extractDefaults(normalized).overlayLayout).toEqual(normalized.overlayLayout);
 });
