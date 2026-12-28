@@ -22,10 +22,11 @@ textes en français et en anglais, la navigation au clavier et la visibilité du
 dialogue, vérifiez aussi où revient le focus à la fermeture. Consultez le [contexte produit](CONTEXT.md) pour
 les différences entre bureau et source navigateur.
 
-Chaque PR monte les versions par rapport à sa branche cible. Appliquez par produit le niveau le plus élevé du
-changement. Documentation, tests, outillage et correctifs demandent un patch, une fonctionnalité compatible un
-minor et une rupture un major avec migration. L’app et le site partagent leur version. Un changement
-transversal à tout le dépôt monte aussi la version du bot. Suivez la
+Chaque PR monte les versions par rapport à sa branche cible, sauf si elle ne touche que `site/` ou ne fait que
+ranger le journal après une publication. Appliquez par produit le niveau le plus élevé du changement.
+Documentation, tests, outillage et correctifs demandent un patch, une fonctionnalité compatible un minor et
+une rupture un major avec migration. L’app et le site partagent leur version. Un changement transversal à tout
+le dépôt monte aussi la version du bot. Suivez la
 [procédure de synchronisation](.agents/skills/prepare-pr/SKILL.md#versions) et lancez `bun run check:versions`.
 
 Dans la PR, indiquez la base, le SHA testé et ce qui a été réellement exercé. Pour un parcours qui exige un
@@ -52,11 +53,11 @@ For a UI change, compare the same state before and after on the affected surface
 copy, keyboard navigation, and visible focus. When a dialog closes, check where focus returns. See the
 [product context](CONTEXT.md) for how desktop and browser source behavior differs.
 
-Every PR bumps versions relative to its target branch. Use the highest impact per product. Docs, tests,
-tooling, and fixes take a patch, a compatible feature takes a minor, and a breaking change takes a major with
-migration instructions. The app and site share a version. Repository-wide changes also bump the bot. Follow
-the [version synchronization procedure](.agents/skills/prepare-pr/SKILL.md#versions) and run
-`bun run check:versions`.
+Every PR bumps versions relative to its target branch, except one that only touches `site/` or only files the
+changelog after a release. Use the highest impact per product. Docs, tests, tooling, and fixes take a patch, a
+compatible feature takes a minor, and a breaking change takes a major with migration instructions. The app and
+site share a version. Repository-wide changes also bump the bot. Follow the
+[version synchronization procedure](.agents/skills/prepare-pr/SKILL.md#versions) and run `bun run check:versions`.
 
 In the PR, give the base, tested SHA, and what you exercised. For a scenario that needs a test bot, OBS, or
 another OS, record what remains and ask a maintainer to pick it up if you cannot run it. A

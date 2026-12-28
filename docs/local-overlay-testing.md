@@ -12,7 +12,7 @@ Le transport WebSocket et la file de médias réels sont alors remplacés tempor
   déclenchent une notification.
   Une arrivée immédiatement après un départ doit toujours afficher son toast.
 - **Image fixe / Texte fixe** : laisse un exemple local affiché sans expiration.
-  Modifier les réglages habituels puis **Enregistrer** pour voir leur application.
+  Modifier les réglages habituels puis **Sauvegarder** pour voir leur application.
 - **Masquer l’exemple** : retire le média tout en conservant les connexions simulées.
 - **Arrêter la simulation** : supprime les exemples et reprend le fonctionnement normal.
 
