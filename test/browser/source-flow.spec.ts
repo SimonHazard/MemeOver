@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { emit, patchSettings, savedSettings } from "./settings-page";
 
 // The whole feature as a streamer uses it, on the real pages: enable the source in the Stream tab,
 // copy the link, load it like streaming software would, then act from the desktop. Only the native
@@ -7,28 +8,12 @@ import { expect, type Page, test } from "@playwright/test";
 const SOURCE_CHECK = /\/browser-source\.html\?/;
 const videoUrl = "https://media.flow.test/meme.mp4";
 
-const send = (page: Page, event: string, payload?: unknown) =>
-	page.evaluate(
-		([name, data]) =>
-			(window as unknown as { testEmit: (e: unknown, p: unknown) => Promise<void> }).testEmit(
-				name,
-				data,
-			),
-		[event, payload],
-	);
-
 /** The Stream tab with the source enabled; returns the link its copy button gives. */
 async function copyLink(page: Page) {
 	await page.goto("/test/browser/settings.html");
 	await expect(page.getByRole("button", { name: "Stream", exact: true })).toBeVisible();
 	// Saved before the link is built, so the test can see the profile travel with it.
-	await page.evaluate(() => {
-		const key = "test-store:settings.json";
-		const data = JSON.parse(localStorage.getItem(key) ?? "{}");
-		data.settings.duration = 30;
-		data.settings.textSize = 48;
-		localStorage.setItem(key, JSON.stringify(data));
-	});
+	await patchSettings(page, { duration: 30, textSize: 48 });
 	await page.reload();
 	await page.evaluate(() => {
 		Object.defineProperty(navigator, "clipboard", {
@@ -137,20 +122,17 @@ test("a copied link joins and follows desktop actions", async ({ context, baseUR
 	await expect(text).toBeVisible();
 	const fontSize = await text.evaluate((el) => getComputedStyle(el).fontSize);
 	expect(Number.parseFloat(fontSize)).toBeGreaterThan(20);
-	const saved = await desktop.evaluate(
-		() => JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings,
-	);
-	await send(desktop, "settings-changed", { ...saved, textSize: 24 });
+	await emit(desktop, "settings-changed", { ...(await savedSettings(desktop)), textSize: 24 });
 	const pixels = (el: Element) => Number.parseFloat(getComputedStyle(el).fontSize);
 	await expect.poll(() => text.evaluate(pixels)).toBeCloseTo(Number.parseFloat(fontSize) / 2, 1);
 	await source.setViewportSize({ width: 960, height: 640 });
 	await expect.poll(() => text.evaluate(pixels)).toBeCloseTo(Number.parseFloat(fontSize) * 0.4, 1);
 	// Closing the desktop overlay must not remove control of the stream's own player.
-	await send(desktop, "overlay-health-changed", "closed");
+	await emit(desktop, "overlay-health-changed", "closed");
 	await expect(skip).toBeEnabled();
 
 	// Mute from the desktop: the author on screen is cut, and stays out.
-	await send(desktop, "settings-changed", {
+	await emit(desktop, "settings-changed", {
 		mutedAuthors: [{ id: "7", username: "Author", avatarUrl: "", mutedAt: 1 }],
 		hideAnonymous: false,
 	});

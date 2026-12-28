@@ -1,11 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import { emit } from "./settings-page";
 
-type Native = {
-	testEmit: (event: string, payload?: unknown) => Promise<void>;
-	testReopenSettings: () => void;
-};
 const reopen = (page: Page) =>
-	page.evaluate(() => (window as unknown as Native).testReopenSettings());
+	page.evaluate(() =>
+		(window as unknown as { testReopenSettings: () => void }).testReopenSettings(),
+	);
 
 test("each replaced file is announced until its notice is closed", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
@@ -13,12 +12,7 @@ test("each replaced file is announced until its notice is closed", async ({ page
 	const settings = notices.filter({ hasText: "Settings restored" });
 	const twitch = notices.filter({ hasText: "Twitch disconnected" });
 	await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
-	await page.evaluate(() =>
-		(window as unknown as Native).testEmit("files-recovered", {
-			settings: "backup",
-			twitch: "defaults",
-		}),
-	);
+	await emit(page, "files-recovered", { settings: "backup", twitch: "defaults" });
 	await expect(settings).toContainText("went back to its last copy");
 	await expect(twitch).toContainText("Connect your account again");
 

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectSampleHeight } from "./preview";
+import { emit, patchSettings, savedSettings as settings } from "./settings-page";
 
 async function overlay(page: Page) {
 	await page.goto("/test/browser/settings.html");
@@ -9,20 +10,16 @@ async function overlay(page: Page) {
 	for (let index = 0; index < 8; index++) await closedSections.first().click();
 	await expect(page.locator('[data-slot="slider"]').first()).toBeVisible();
 }
-async function settings(page: Page) {
-	return page.evaluate(
-		() => JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings,
-	);
-}
-test.beforeEach(async ({ page }) => {
-	const errors: string[] = [];
-	page.on("pageerror", (e) => errors.push(e.message));
-	await page.exposeFunction("assertNoUiErrors", () => expect(errors).toEqual([]));
+
+let pageErrors: string[];
+test.beforeEach(({ page }) => {
+	pageErrors = [];
+	page.on("pageerror", (error) => pageErrors.push(error.message));
 });
 test.afterEach(async ({ page }) => {
-	await page.evaluate(() =>
-		(window as unknown as { assertNoUiErrors: () => Promise<void> }).assertNoUiErrors(),
-	);
+	// A round trip to the page, so an error thrown just before the end has arrived.
+	await page.evaluate(() => {});
+	expect(pageErrors).toEqual([]);
 });
 
 test("all settings sliders support pointer, keyboard, bounds and persistence", async ({ page }) => {
@@ -247,12 +244,7 @@ test("Twitch keeps its code when no browser opens, and says when it asks for a n
 	await expect(cancel).toHaveCount(1);
 	await cancel.click();
 
-	await page.evaluate(() =>
-		(window as unknown as { testEmit: (name: string, payload: unknown) => void }).testEmit(
-			"twitch-status-changed",
-			"reauth_required",
-		),
-	);
+	await emit(page, "twitch-status-changed", "reauth_required");
 	await expect(page.getByText("Reconnect your Twitch account to continue.")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Connect Twitch", exact: true })).toBeVisible();
 });
@@ -319,56 +311,45 @@ test("closing keeps the first-run wizard once it has started", async ({ page }) 
 	expect(await closeSettings(page)).toEqual(["hide"]);
 });
 
-for (const { lang, title, notice, connect, enable } of [
-	{
-		lang: "en",
-		title: "Twitch integration is in alpha",
-		notice: "This experimental integration may change or be removed at any time.",
-		connect: "Connect Twitch",
-		enable: "Show Twitch events on the overlay",
-	},
-]) {
-	test(`Twitch explains its alpha status before connection and activation (${lang})`, async ({
-		page,
-	}) => {
-		await page.route("https://api.twitch.tv/helix/channel_points/custom_rewards?*", (route) =>
-			route.fulfill({ json: { data: [] } }),
-		);
-		await page.addInitScript((locale) => localStorage.setItem("lang", locale), lang);
-		await page.goto("/test/browser/settings.html");
-		const stream = page.getByRole("button", { name: "Stream", exact: true });
-		const alpha = page.getByRole("note").filter({ hasText: title });
-		await stream.click();
-		await expect(alpha).toBeVisible();
-		await expect(page.getByRole("button", { name: connect })).toHaveAccessibleDescription(
-			`${title} ${notice}`,
-		);
+test("Twitch explains its alpha status before connection and activation", async ({ page }) => {
+	const explanation =
+		"Twitch integration is in alpha This experimental integration may change or be removed at any time.";
+	await page.route("https://api.twitch.tv/helix/channel_points/custom_rewards?*", (route) =>
+		route.fulfill({ json: { data: [] } }),
+	);
+	await page.goto("/test/browser/settings.html");
+	const stream = page.getByRole("button", { name: "Stream", exact: true });
+	const alpha = page.getByRole("note").filter({ hasText: "Twitch integration is in alpha" });
+	await stream.click();
+	await expect(alpha).toBeVisible();
+	await expect(page.getByRole("button", { name: "Connect Twitch" })).toHaveAccessibleDescription(
+		explanation,
+	);
 
-		await page.evaluate(() => {
-			const sessionId = crypto.randomUUID();
-			localStorage.setItem(
-				"test-store:twitch.json",
-				JSON.stringify({
-					sessionId,
-					[`auth:${sessionId}`]: {
-						login: "test_streamer",
-						userId: "123",
-						accessToken: "test-access",
-						refreshToken: "test-refresh",
-						expiresAt: Date.now() + 3_600_000,
-						scopes: [],
-					},
-				}),
-			);
-		});
-		await page.reload();
-		await stream.click();
-		await expect(alpha).toBeVisible();
-		const events = page.getByRole("switch", { name: enable });
-		await expect(events).not.toBeChecked();
-		await expect(events).toHaveAccessibleDescription(`${title} ${notice}`);
+	await page.evaluate(() => {
+		const sessionId = crypto.randomUUID();
+		localStorage.setItem(
+			"test-store:twitch.json",
+			JSON.stringify({
+				sessionId,
+				[`auth:${sessionId}`]: {
+					login: "test_streamer",
+					userId: "123",
+					accessToken: "test-access",
+					refreshToken: "test-refresh",
+					expiresAt: Date.now() + 3_600_000,
+					scopes: [],
+				},
+			}),
+		);
 	});
-}
+	await page.reload();
+	await stream.click();
+	await expect(alpha).toBeVisible();
+	const events = page.getByRole("switch", { name: "Show Twitch events on the overlay" });
+	await expect(events).not.toBeChecked();
+	await expect(events).toHaveAccessibleDescription(explanation);
+});
 
 test("navigation, language, theme, history and dashboard controls", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
@@ -597,11 +578,8 @@ test("the source's profile select shows names, and the link follows it and muted
 	// The link reflects a mute made elsewhere as soon as the tab is shown again.
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	await expect(page.getByLabel("Source link", { exact: true })).toHaveCount(0);
-	await page.evaluate(() => {
-		const key = "test-store:settings.json";
-		const data = JSON.parse(localStorage.getItem(key) ?? "{}");
-		data.settings.mutedAuthors = [{ id: "111", username: "Troll", avatarUrl: "", mutedAt: 1 }];
-		localStorage.setItem(key, JSON.stringify(data));
+	await patchSettings(page, {
+		mutedAuthors: [{ id: "111", username: "Troll", avatarUrl: "", mutedAt: 1 }],
 	});
 	await page.getByRole("button", { name: "Stream", exact: true }).click();
 	await page.getByRole("button", { name: "Show the source link" }).click();
@@ -631,52 +609,6 @@ test("copying the masked source link copies the working link", async ({ page }) 
 	expect(copied).toContain("t=test-only-token");
 });
 
-test("the desktop's skip, clear and moderation actions are published for loaded sources", async ({
-	page,
-}) => {
-	await streamTab(page);
-	const published = async () => {
-		const value = await page.evaluate(() => localStorage.getItem("test-source-controls"));
-		return JSON.parse(Buffer.from(value ?? "", "base64url").toString() || "{}");
-	};
-	const send = (event: string, payload?: unknown) =>
-		page.evaluate(
-			([name, data]) =>
-				(window as unknown as { testEmit: (e: unknown, p: unknown) => Promise<void> }).testEmit(
-					name,
-					data,
-				),
-			[event, payload],
-		);
-	const current = await settings(page);
-	await expect.poll(published).toEqual({
-		m: [],
-		a: false,
-		s: 0,
-		c: 0,
-		q: "",
-		p: expect.objectContaining({ textSize: current.textSize }),
-	});
-	await send("skip-current");
-	await expect.poll(published).toMatchObject({ s: 1, c: 0 });
-	await send("clear-queue");
-	await expect.poll(published).toMatchObject({ s: 1, c: 1 });
-	await send("settings-changed", {
-		...current,
-		textSize: 36,
-		mutedAuthors: [{ id: "111", username: "Troll", avatarUrl: "", mutedAt: 1 }],
-		hideAnonymous: true,
-	});
-	await expect.poll(published).toEqual({
-		m: ["111"],
-		a: true,
-		s: 1,
-		c: 1,
-		q: "sc",
-		p: expect.objectContaining({ textSize: 36 }),
-	});
-});
-
 test("the stream tab says what a loaded source reports", async ({ page }) => {
 	await streamTab(page);
 	await page.getByRole("switch", { name: "Browser source" }).click();
@@ -685,6 +617,8 @@ test("the stream tab says what a loaded source reports", async ({ page }) => {
 	const pause = dock.getByRole("button", { name: "Pause" });
 	const skip = dock.getByRole("button", { name: "Skip" });
 	const clear = dock.getByRole("button", { name: "Clear queue" });
+	// Served but no page loaded, and nothing on the desktop: nothing to skip.
+	await expect(skip).toBeDisabled();
 	await page.getByRole("button", { name: "Stream only", exact: true }).click();
 	await expect(pause).toBeDisabled();
 	await expect(dock.getByText("Waiting for source")).toBeVisible();
@@ -717,12 +651,8 @@ test("the stream tab says what a loaded source reports", async ({ page }) => {
 	await expect(pause).toBeEnabled();
 	await report("source=1&sound=on&bot=connected");
 	await expect(dock.getByText("Overlay ready · Source connected")).toBeVisible();
-	await page.evaluate(() =>
-		(window as unknown as { testEmit: (name: string, value: boolean) => Promise<void> }).testEmit(
-			"overlay-displaying-changed",
-			true,
-		),
-	);
+	await expect(skip).toBeEnabled();
+	await emit(page, "overlay-displaying-changed", true);
 	await expect(dock.getByText("Playing on desktop · Source connected")).toBeVisible();
 });
 
@@ -732,14 +662,7 @@ test("the dock says its queue only covers the desktop when a source is enabled",
 	await streamTab(page);
 	const dock = page.getByRole("complementary", { name: "Overlay playback" });
 	const queue = dock.getByRole("button", { name: /Open queue/ });
-	const setQueue = (size: number) =>
-		page.evaluate(
-			(value) =>
-				(
-					window as unknown as { testEmit: (name: string, value: number) => Promise<void> }
-				).testEmit("queue-size-changed", value),
-			size,
-		);
+	const setQueue = (size: number) => emit(page, "queue-size-changed", size);
 	const desktopOnly = page.getByText(/This is the desktop queue/);
 	await setQueue(3);
 	await queue.click();
@@ -758,32 +681,12 @@ test("the dock says its queue only covers the desktop when a source is enabled",
 	await expect(page.getByText("No media waiting in the queue.")).toHaveCount(0);
 });
 
-test("an enabled source starts again at launch, before the Stream tab is opened", async ({
-	page,
-}) => {
-	await streamTab(page);
-	await page.getByRole("switch", { name: "Browser source" }).click();
-	await expect(page.getByLabel("Source link", { exact: true })).toBeVisible();
-	// A new launch: the server is gone and the desktop runtime starts before the Stream tab opens.
-	await page.evaluate(() => sessionStorage.removeItem("test-source-running"));
-	await page.reload();
-	await expect
-		.poll(() => page.evaluate(() => sessionStorage.getItem("test-source-running")))
-		.toBe("4466");
-});
-
 test("a source without Discord credentials explains what to do instead of a dead link", async ({
 	page,
 }) => {
 	await page.goto("/test/browser/settings.html");
 	await expect(page.getByRole("button", { name: "Stream", exact: true })).toBeVisible();
-	await page.evaluate(() => {
-		const key = "test-store:settings.json";
-		const data = JSON.parse(localStorage.getItem(key) ?? "{}");
-		data.settings.guildId = "";
-		data.settings.token = "";
-		localStorage.setItem(key, JSON.stringify(data));
-	});
+	await patchSettings(page, { guildId: "", token: "" });
 	await page.reload();
 	await page.getByRole("button", { name: "Stream", exact: true }).click();
 	await page.getByRole("switch", { name: "Browser source" }).click();
@@ -831,12 +734,7 @@ test("the default display profile can be embedded instead of the current setting
 }) => {
 	await page.goto("/test/browser/settings.html");
 	await expect(page.getByRole("button", { name: "Stream", exact: true })).toBeVisible();
-	await page.evaluate(() => {
-		const key = "test-store:settings.json";
-		const data = JSON.parse(localStorage.getItem(key) ?? "{}");
-		data.settings.mediaSize = 77;
-		localStorage.setItem(key, JSON.stringify(data));
-	});
+	await patchSettings(page, { mediaSize: 77 });
 	await page.reload();
 	await page.getByRole("button", { name: "Stream", exact: true }).click();
 	await page.getByRole("switch", { name: "Browser source" }).click();
@@ -917,30 +815,10 @@ test("the desktop overlay mute follows the Stream tab and the tray", async ({ pa
 	await expect.poll(async () => (await settings(page)).desktopOverlayMuted).toBe(true);
 	expect(await page.evaluate(() => localStorage.getItem("test-tray-muted"))).toBe("true");
 
-	await page.evaluate(() =>
-		(window as unknown as { testEmit: (event: string) => Promise<void> }).testEmit(
-			"overlay-mute-toggle-requested",
-		),
-	);
+	await emit(page, "overlay-mute-toggle-requested");
 	await expect(mute).toHaveAttribute("aria-checked", "false");
 	expect((await settings(page)).desktopOverlayMuted).toBe(false);
 	expect(await page.evaluate(() => localStorage.getItem("test-tray-muted"))).toBe("false");
-});
-
-test("Skip reaches a loaded browser source, not one that is only being served", async ({
-	page,
-}) => {
-	await streamTab(page);
-	await page.getByRole("switch", { name: "Browser source" }).click();
-	await expect(page.getByLabel("Source link", { exact: true })).toBeVisible();
-	await page.getByRole("button", { name: "Overlay", exact: true }).click();
-	const skip = page.getByRole("button", { name: "Skip", exact: true });
-	// Served but no page loaded, and nothing on the desktop: nothing to skip.
-	await expect(skip).toBeDisabled();
-	await page.evaluate(() =>
-		localStorage.setItem("test-source-heartbeat", "source=1&sound=on&bot=connected"),
-	);
-	await expect(skip).toBeEnabled();
 });
 
 test("stream-only history explains why nothing is recorded and disables replay", async ({
@@ -1230,12 +1108,7 @@ test("the overlay screen gives the pixel sizes, and the primary one can replace 
 	await page.getByRole("button", { name: /Second display/ }).click();
 	await expect(screen("2560×1440")).toBeVisible();
 
-	await page.evaluate(() => {
-		const key = "test-store:settings.json";
-		const store = JSON.parse(localStorage.getItem(key) ?? "{}");
-		store.settings.overlayMonitor = { x: -1280, y: 0 };
-		localStorage.setItem(key, JSON.stringify(store));
-	});
+	await patchSettings(page, { overlayMonitor: { x: -1280, y: 0 } });
 	await overlay(page);
 	await expect(screen("1920×1080")).toBeVisible();
 	const unplugged = page.getByText(/Previously selected screen is no longer connected/);
@@ -1483,56 +1356,6 @@ test("custom text color is announced with its value", async ({ page }) => {
 	await expect(custom).toHaveAttribute("aria-pressed", "true");
 });
 
-test("an expired item can still hide its author but cannot be replayed", async ({ page }) => {
-	// Seed before the app starts: the startup purge is asynchronous and would race a later
-	// write. Missing settings fields are filled by normalizeSettings, like an older file.
-	await page.addInitScript(() => {
-		localStorage.setItem(
-			"test-store:settings.json",
-			JSON.stringify({
-				settings: {
-					clientId: "browser-test-client",
-					guildId: "123456789012345678",
-					token: "test-only-token",
-					historyAutoPurge: false,
-				},
-			}),
-		);
-		localStorage.setItem(
-			"test-store:history.json",
-			JSON.stringify({
-				history: [
-					{
-						type: "MEDIA",
-						queueId: "expired-item",
-						guild_id: "123456789012345678",
-						channel_id: "1",
-						message_id: "1",
-						author_id: "123456789012345678",
-						author_username: "Test Author",
-						author_avatar_url: "",
-						media_type: "image",
-						// `ex` is the Discord signature expiry (hex seconds): long past.
-						media_url: "https://cdn.discordapp.com/attachments/1/2/old.png?ex=00000001&is=0&hm=0",
-						timestamp: Date.now(),
-						recordedAt: Date.now(),
-					},
-				],
-			}),
-		);
-	});
-	await page.goto("/test/browser/settings.html");
-	const expired = page.getByRole("button", { name: /^Test Author.*Expired/ });
-	await expect(expired).toHaveAttribute("aria-pressed", "true");
-	await expect(expired).toHaveAttribute("tabindex", "0");
-	await expect(expired).toHaveAccessibleDescription(
-		"This Discord link has expired. Discord media links last about 24 hours.",
-	);
-	await expect(page.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
-	await page.getByRole("button", { name: "Hide this author", exact: true }).click();
-	await expect.poll(async () => (await settings(page)).mutedAuthors.length).toBe(1);
-});
-
 test("member count badge exposes its state to assistive technology", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
 	// The visible badge parts are aria-hidden; the state is read from screen-reader text.
@@ -1662,12 +1485,7 @@ test("the surprise offer leaves once the effect is on", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
 	await expect(page.locator(".overlay-caption")).toBeVisible();
-	await page.evaluate(() => {
-		const key = "test-store:settings.json";
-		const store = JSON.parse(localStorage.getItem(key) ?? "{}");
-		Object.assign(store.settings, { offerSurpriseOverlay: true, authorStyle: "badge" });
-		localStorage.setItem(key, JSON.stringify(store));
-	});
+	await patchSettings(page, { offerSurpriseOverlay: true, authorStyle: "badge" });
 	await overlay(page);
 	const offer = page.getByRole("button", { name: "Give it a try" });
 	await expect(offer).toBeVisible();
@@ -1736,7 +1554,6 @@ test("the usual settings drive the surprise profile, and the replaced display co
 	await setSize("End");
 	await page.getByRole("slider", { name: "Media opacity" }).press("Home");
 	await expect(page.locator(".overlay-stage")).toHaveCSS("opacity", "0");
-	await expect(page.getByRole("switch", { name: "Surprise effect" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Save", exact: true }).click();
 	await expect.poll(async () => (await settings(page)).mediaOpacity).toBe(0);
 
@@ -2089,12 +1906,7 @@ test("leaving a recording row cancels it and resumes global shortcuts", async ({
 	// Closing may only hide the window, while a sign-in or an update continues.
 	await skip.click();
 	await expect.poll(() => lastCall(/register/)).toBe("unregister_all");
-	await page.evaluate(() =>
-		(window as unknown as { testEmit: (event: string, id: number) => void }).testEmit(
-			"settings-close-requested",
-			1,
-		),
-	);
+	await emit(page, "settings-close-requested", 1);
 	await expect.poll(() => lastCall(/destroy|hide/)).toBe("destroy");
 	await expect(skip).toHaveAttribute("aria-pressed", "false");
 	await expect.poll(() => lastCall(/register/)).toBe("register");

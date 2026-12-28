@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import en from "../../app/src/i18n/locales/en.json";
 import fr from "../../app/src/i18n/locales/fr.json";
 import { expectSampleHeight, FULL_SAMPLE } from "./preview";
+import { emit, savedSettings } from "./settings-page";
 
 const fixture = "/test/browser/settings.html";
 
@@ -658,20 +659,13 @@ test("the preview sample follows the draft before it is saved", async ({ page })
 	await slider(en.display.opacity).press("Home");
 	await expect(group).toHaveCSS("opacity", "0");
 	await expect(stage.getByText(en.display.preview_caption, { exact: true })).toBeVisible();
-	const saved = await page.evaluate(
-		() => JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings,
-	);
-	expect(saved).toMatchObject({ mediaOpacity: 100, mediaSize: 60, position: "center" });
+	expect(await savedSettings(page)).toMatchObject({
+		mediaOpacity: 100,
+		mediaSize: 60,
+		position: "center",
+	});
 	await button(en.display.save).click();
-	await expect
-		.poll(() =>
-			page.evaluate(
-				() =>
-					JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings
-						.mediaOpacity,
-			),
-		)
-		.toBe(0);
+	await expect.poll(async () => (await savedSettings(page)).mediaOpacity).toBe(0);
 });
 
 test("the French overlay toolbar and persistent playback dock fit a full queue at 904px and Skip disables cleanly", async ({
@@ -688,27 +682,14 @@ test("the French overlay toolbar and persistent playback dock fit a full queue a
 	const clear = dock.getByRole("button", { name: fr.actions.clearQueue, exact: true });
 	await expect(skip).toBeDisabled();
 	await expect(clear).toBeDisabled();
-	await page.evaluate(() =>
-		(window as unknown as { testEmit: (name: string, value: number) => Promise<void> }).testEmit(
-			"queue-size-changed",
-			50,
-		),
-	);
+	await emit(page, "queue-size-changed", 50);
 	await expect(skip).toBeEnabled();
 	await expect(clear).toBeEnabled();
 	await expect(dock.getByText("50", { exact: true })).toBeVisible();
 	// A paused queue has nothing on screen to skip.
-	const pauseLocally = (paused: boolean) =>
-		page.evaluate(
-			(value) =>
-				(
-					window as unknown as { testEmit: (name: string, value: boolean) => Promise<void> }
-				).testEmit("local-pause-changed", value),
-			paused,
-		);
-	await pauseLocally(true);
+	await emit(page, "local-pause-changed", true);
 	await expect(skip).toBeDisabled();
-	await pauseLocally(false);
+	await emit(page, "local-pause-changed", false);
 	await expect(skip).toBeEnabled();
 	await page.evaluate(() => document.fonts.ready);
 	const centers = await toolbar.getByRole("button").evaluateAll((buttons) =>
@@ -743,12 +724,7 @@ test("toasts and the floating preview stay clear of the French playback dock", a
 	await page.addInitScript(() => localStorage.setItem("lang", "fr"));
 	await page.goto(fixture);
 	await page.getByRole("navigation").getByRole("button", { name: fr.tabs.overlay }).click();
-	await page.evaluate(() =>
-		(window as unknown as { testEmit: (name: string, value: number) => Promise<void> }).testEmit(
-			"queue-size-changed",
-			3,
-		),
-	);
+	await emit(page, "queue-size-changed", 3);
 	const dock = page.locator(".memo-playback-dock");
 	const gapAbove = async (element: Locator) => {
 		const [box, dockBox] = await Promise.all([element.boundingBox(), dock.boundingBox()]);

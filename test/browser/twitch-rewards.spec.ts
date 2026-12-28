@@ -2,6 +2,7 @@ import { expect, test, type WebSocketRoute } from "@playwright/test";
 import { TWITCH_CLIENT_ID, TWITCH_SCOPES } from "../../app/src/shared/twitch/config";
 import { DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
+import { savedSettings } from "./settings-page";
 
 test("a streamer selects a reward and its redemption displays on the desktop", async ({
 	page,
@@ -58,17 +59,13 @@ test("a streamer selects a reward and its redemption displays on the desktop", a
 	await page.getByRole("combobox", { name: "Custom reward for the desktop overlay" }).click();
 	await expect(page.getByRole("option", { name: "No input" })).toHaveCount(0);
 	await page.getByRole("option", { name: "Show my message" }).click();
-	const saved = () =>
-		page.evaluate(
-			() => JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings,
-		);
-	await expect.poll(async () => (await saved()).twitch.rewardId).toBe("reward-a");
+	await expect.poll(async () => (await savedSettings(page)).twitch.rewardId).toBe("reward-a");
 	const toggle = page.getByRole("switch", { name: "Show Twitch events on the overlay" });
 	await expect(toggle).not.toBeChecked();
 	await toggle.click();
-	await expect.poll(async () => (await saved()).twitch.enabled).toBe(true);
+	await expect.poll(async () => (await savedSettings(page)).twitch.enabled).toBe(true);
 	const overlay = await context.newPage();
-	await installDesktopStub(overlay, await saved(), { "twitch.json": account });
+	await installDesktopStub(overlay, await savedSettings(page), { "twitch.json": account });
 	await overlay.route("https://id.twitch.tv/oauth2/validate", (route) =>
 		route.fulfill({
 			json: {
