@@ -4,18 +4,9 @@
 	"version": "1.1.0",
 	"type": "module",
 	"exports": {
-		"./components/ui/*": {
-			"types": "./src/components/ui/*.tsx",
-			"import": "./src/components/ui/*.tsx"
-		},
-		"./components/branded/*": {
-			"types": "./src/components/branded/*.tsx",
-			"import": "./src/components/branded/*.tsx"
-		},
-		"./lib/*": {
-			"types": "./src/lib/*.ts",
-			"import": "./src/lib/*.ts"
-		},
+		"./components/ui/*": "./src/components/ui/*.tsx",
+		"./components/branded/*": "./src/components/branded/*.tsx",
+		"./lib/*": "./src/lib/*.ts",
 		"./theme.css": "./src/theme.css"
 	},
 	"scripts": {
