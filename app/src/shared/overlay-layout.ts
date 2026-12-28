@@ -8,10 +8,8 @@ export const PART_FONTS = ["inherit", "Arial", "Georgia", "Impact", "monospace"]
 export type PartFont = (typeof PART_FONTS)[number];
 
 export const PART_WEIGHTS = [0, 400, 700, 900] as const;
-export type PartWeight = (typeof PART_WEIGHTS)[number];
 
 export const PART_ALIGNS = ["inherit", "left", "center", "right"] as const;
-export type PartAlign = (typeof PART_ALIGNS)[number];
 
 /**
  * Where the avatar, the name or the caption sits on the media. Empty: its usual place. `before` and
@@ -31,8 +29,7 @@ function bounded(min: number, max: number, fallback: number) {
 		.max(max)
 		.catch((ctx) => {
 			if (typeof ctx.input !== "number" || !Number.isFinite(ctx.input)) return fallback;
-			const clamped = Math.max(min, Math.min(max, ctx.input));
-			return clamped === 0 ? 0 : clamped;
+			return Math.max(min, Math.min(max, ctx.input));
 		});
 }
 
@@ -41,9 +38,7 @@ const lineHeightSchema = z.union([z.literal(0), z.number().min(1).max(2)]).catch
 	return Math.max(1, Math.min(2, ctx.input));
 });
 
-const weightSchema = z
-	.union([z.literal(0), z.literal(400), z.literal(700), z.literal(900)])
-	.catch(0);
+const weightSchema = z.literal(PART_WEIGHTS).catch(0);
 
 const optionalHexColorSchema = z.string().regex(HEX_OR_EMPTY_REGEX).catch("");
 
@@ -99,12 +94,7 @@ export type OverlayLayout = Record<OverlayPart, PartStyle>;
 export const defaultOverlayLayout: OverlayLayout = overlayLayoutSchema.parse({});
 
 export function createDefaultOverlayLayout(): OverlayLayout {
-	return {
-		media: { ...defaultPartStyle },
-		avatar: { ...defaultPartStyle },
-		name: { ...defaultPartStyle },
-		caption: { ...defaultPartStyle },
-	};
+	return overlayLayoutSchema.parse({});
 }
 
 const FORMER_SCREEN_RATIO = 16 / 9;
@@ -188,12 +178,11 @@ export const OVERLAY_LIVE_UNITS: OverlayLayoutUnits = {
 };
 
 export function previewLayoutUnits(monitorHeight: number): OverlayLayoutUnits {
-	const safeHeight = Number.isFinite(monitorHeight) && monitorHeight > 0 ? monitorHeight : 1080;
 	return {
 		vw: "cqw",
 		vh: "cqh",
 		vmin: "cqh",
-		px: (value) => `calc(${value} * 100cqh / ${safeHeight})`,
+		px: (value) => `calc(${value} * 100cqh / ${monitorHeight})`,
 	};
 }
 

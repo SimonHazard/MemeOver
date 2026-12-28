@@ -10,7 +10,6 @@ import {
 	type Entrance,
 	STYLE_COLORS,
 	STYLE_RANGES,
-	type StyleRange,
 } from "./overlay-style";
 import { normalizeTwitchOptions } from "./twitch/options";
 import {
@@ -47,20 +46,32 @@ const LEGACY_TEXT_SIZE_PX: Record<string, number> = {
 	"4xl": 36,
 };
 
+/** Whole numbers saved out of these bounds are clamped. `mediaSize` is clamped earlier, on its own. */
+const NUMBER_RANGES = {
+	...STYLE_RANGES,
+	duration: [1, 30],
+	volume: [0, 100],
+	positionOffsetX: [-20, 20],
+	positionOffsetY: [-20, 20],
+	textSize: [12, 96],
+	mediaOpacity: [0, 100],
+	bgOpacity: [0, 100],
+	bgBorderOpacity: [0, 100],
+	bgBorderWidth: [0, 20],
+	bgBorderRadius: [0, 30],
+	bgPadding: [0, 100],
+	floatingReactionDuration: [2, 10],
+	floatingReactionOpacity: [20, 100],
+	floatingReactionSize: [3, 12],
+	// Pending items per author.
+	maxQueuedPerAuthor: [0, 10],
+	// In seconds.
+	connectionNotificationDuration: [1, 30],
+} as const satisfies Partial<Record<keyof Settings, readonly [number, number, ...unknown[]]>>;
+
 function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
 	if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
 	return Math.max(min, Math.min(max, Math.round(value)));
-}
-
-function coerceFloatingReactionPreset(out: Record<string, unknown>): FloatingReactionPreset {
-	if (
-		typeof out.floatingReactionPreset === "string" &&
-		FLOATING_REACTION_PRESETS.includes(out.floatingReactionPreset as FloatingReactionPreset)
-	) {
-		return out.floatingReactionPreset as FloatingReactionPreset;
-	}
-
-	return DEFAULT_SETTINGS.floatingReactionPreset;
 }
 
 function normalizeOverlayShortcuts(value: unknown): OverlayShortcuts {
@@ -119,63 +130,22 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	if (typeof out.wsUrl === "string") {
 		out.wsUrl = normalizeOfficialBotWsUrl(out.wsUrl);
 	}
-	// v2 → v3: introduce `floatingReactionsEnabled`. On by default — the feature
-	// is visually passive until a Discord reaction lands, so enabling-by-default
-	// surfaces it without opt-in friction.
-	if (savedVersion < 3) {
-		if (typeof out.floatingReactionsEnabled !== "boolean") {
-			out.floatingReactionsEnabled = true;
-		}
+	if (!FLOATING_REACTION_PRESETS.includes(out.floatingReactionPreset as FloatingReactionPreset)) {
+		out.floatingReactionPreset = DEFAULT_SETTINGS.floatingReactionPreset;
 	}
-	// v3 → v6: introduce preset-based reactions plus duration/opacity/size.
-	// v4/v5 were never shipped, so they collapse into this single migration path.
-	out.floatingReactionPreset = coerceFloatingReactionPreset(out);
-	out.floatingReactionDuration = clampNumber(
-		out.floatingReactionDuration,
-		2,
-		10,
-		DEFAULT_SETTINGS.floatingReactionDuration,
-	);
-	out.floatingReactionOpacity = clampNumber(
-		out.floatingReactionOpacity,
-		20,
-		100,
-		DEFAULT_SETTINGS.floatingReactionOpacity,
-	);
-	out.floatingReactionSize = clampNumber(
-		out.floatingReactionSize,
-		3,
-		12,
-		DEFAULT_SETTINGS.floatingReactionSize,
-	);
 	// v6 → v7: stable local install id, used server-side to tell whether a guild
 	// has actually been adopted by more than one MemeOver app.
 	if (typeof out.clientId !== "string" || out.clientId.length < 8) {
 		out.clientId = crypto.randomUUID();
 	}
-	// v7 → v8: local per-profile source filter for bot/app events. Default stays
-	// muted to match the server-side default and previous behavior.
-	if (typeof out.showBotAppSources !== "boolean") {
-		out.showBotAppSources = false;
-	}
 	// v8 → v9: machine-local history cleanup preference.
 	if (typeof out.historyAutoPurge !== "boolean") out.historyAutoPurge = true;
-	// v9 → v10: pending items per author.
-	out.maxQueuedPerAuthor = clampNumber(
-		out.maxQueuedPerAuthor,
-		0,
-		10,
-		DEFAULT_SETTINGS.maxQueuedPerAuthor,
-	);
 	// v10 → v11: local author preferences.
 	out.mutedAuthors = normalizeMutedAuthors(out.mutedAuthors);
 	if (typeof out.hideAnonymous !== "boolean") out.hideAnonymous = false;
 	// v11 → v12: machine-local automatic updates, on by default.
 	if (typeof out.autoUpdate !== "boolean") out.autoUpdate = true;
 	// v12 → v13: overlay connection toasts, enabled by default.
-	if (typeof out.connectionNotificationsEnabled !== "boolean") {
-		out.connectionNotificationsEnabled = DEFAULT_SETTINGS.connectionNotificationsEnabled;
-	}
 	if (
 		!CONNECTION_NOTIFICATION_POSITIONS.includes(
 			out.connectionNotificationPosition as ConnectionNotificationPosition,
@@ -183,13 +153,6 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	) {
 		out.connectionNotificationPosition = DEFAULT_SETTINGS.connectionNotificationPosition;
 	}
-	// v13 → v14: configurable connection toast duration, in seconds.
-	out.connectionNotificationDuration = clampNumber(
-		out.connectionNotificationDuration,
-		1,
-		30,
-		DEFAULT_SETTINGS.connectionNotificationDuration,
-	);
 	// v14 → v15: opt-in local browser source, its meme destination and the desktop
 	// overlay mute, all machine preferences. A fractional or out-of-range port falls
 	// back to the default instead of being rounded into another program's port.
@@ -205,10 +168,6 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 	}
 	// Idempotent validation also applies to hand-edited files at the current schema version.
 	out.mediaSize = clampNumber(out.mediaSize, 10, 90, DEFAULT_SETTINGS.mediaSize);
-	out.duration = clampNumber(out.duration, 1, 30, DEFAULT_SETTINGS.duration);
-	out.volume = clampNumber(out.volume, 0, 100, DEFAULT_SETTINGS.volume);
-	out.positionOffsetX = clampNumber(out.positionOffsetX, -20, 20, DEFAULT_SETTINGS.positionOffsetX);
-	out.positionOffsetY = clampNumber(out.positionOffsetY, -20, 20, DEFAULT_SETTINGS.positionOffsetY);
 	const existing = saved && typeof saved === "object" && !Array.isArray(saved);
 	// v21 → v22: every part of the look has its own setting instead of one Surprise switch. Profiles,
 	// exports and source links have no version of their own, so the missing field identifies them.
@@ -228,15 +187,8 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 		const { captionScale } = formerStyle as Record<string, unknown>;
 		out.textSize *= (clampNumber(captionScale, 100, 400, 300) / 100) * (2 / 3);
 	}
-	out.textSize = clampNumber(out.textSize, 12, 96, DEFAULT_SETTINGS.textSize);
-	out.mediaOpacity = clampNumber(out.mediaOpacity, 0, 100, DEFAULT_SETTINGS.mediaOpacity);
-	out.bgOpacity = clampNumber(out.bgOpacity, 0, 100, DEFAULT_SETTINGS.bgOpacity);
-	out.bgBorderOpacity = clampNumber(out.bgBorderOpacity, 0, 100, DEFAULT_SETTINGS.bgBorderOpacity);
-	out.bgBorderWidth = clampNumber(out.bgBorderWidth, 0, 20, DEFAULT_SETTINGS.bgBorderWidth);
-	out.bgBorderRadius = clampNumber(out.bgBorderRadius, 0, 30, DEFAULT_SETTINGS.bgBorderRadius);
-	out.bgPadding = clampNumber(out.bgPadding, 0, 100, DEFAULT_SETTINGS.bgPadding);
-	for (const field of Object.keys(STYLE_RANGES) as StyleRange[]) {
-		const [min, max] = STYLE_RANGES[field];
+	for (const field of Object.keys(NUMBER_RANGES) as (keyof typeof NUMBER_RANGES)[]) {
+		const [min, max] = NUMBER_RANGES[field];
 		out[field] = clampNumber(out[field], min, max, DEFAULT_SETTINGS[field]);
 	}
 	if (!AUTHOR_STYLES.includes(out.authorStyle as AuthorStyle)) {
@@ -283,19 +235,6 @@ function migrateSettings(saved: unknown): Partial<Settings> {
 }
 
 export function normalizeSettings(saved: unknown): Settings {
-	const migrated = migrateSettings(saved);
-	// Shallow merge for top-level fields — new fields not in old settings.json get defaults.
-	// Deep merge for enabledTypes and shortcuts so newly added keys cannot be dropped.
-	return {
-		...DEFAULT_SETTINGS,
-		...migrated,
-		enabledTypes: {
-			...DEFAULT_SETTINGS.enabledTypes,
-			...((migrated.enabledTypes ?? {}) as Partial<typeof DEFAULT_SETTINGS.enabledTypes>),
-		},
-		shortcuts: {
-			...DEFAULT_OVERLAY_SHORTCUTS,
-			...(migrated.shortcuts ?? {}),
-		},
-	};
+	// Fields missing from an older settings.json get their defaults.
+	return { ...DEFAULT_SETTINGS, ...migrateSettings(saved) };
 }

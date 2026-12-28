@@ -190,8 +190,6 @@ test("undoing a profile puts the former backups back", async () => {
 });
 
 test("replacing the display kept from before Surprise leaves an ordinary, visible profile", async () => {
-	const classic = { ...DEFAULT_SETTINGS, ...CLASSIC_LOOK };
-	const surprise = { ...DEFAULT_SETTINGS, ...SURPRISE_LOOK };
 	const own = await createOverlayProfile("Mine", classic);
 	const former = { ...own, id: BEFORE_SURPRISE_PROFILE_ID, name: "stored name" };
 	await saveOverlayProfiles([former, own]);
