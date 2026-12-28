@@ -302,15 +302,10 @@ mockIPC(
 		if (cmd === "server_creator_status") {
 			if (localStorage.getItem("test-server-status-pending")) return new Promise(() => {});
 			return {
-				platform: "macos",
 				defaultInstallDir: "/test/server",
-				installDir: "/test/server",
-				sourceDir: "/test/server",
-				botDir: "/test/server/bot",
 				installed: serverInstalled,
 				configured: serverInstalled,
 				bunAvailable: true,
-				bunPath: "/test/bun",
 				gitAvailable: true,
 				running: serverRunning,
 				healthy: serverRunning,
@@ -321,7 +316,7 @@ mockIPC(
 		}
 		if (cmd === "server_creator_install") {
 			localStorage.setItem("test-server-install", JSON.stringify(args.request));
-			return { installDir: "/test/server", localWsUrl: "", publicWsUrl: "" };
+			return { installDir: "/test/server" };
 		}
 		if (cmd === "plugin:app|version") {
 			localStorage.setItem("test-app-version-requested", "1");

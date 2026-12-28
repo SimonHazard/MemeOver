@@ -5,7 +5,6 @@
   "windows": ["overlay"],
   "permissions": [
     "core:default",
-    "core:event:default",
     "store:default",
     "core:window:allow-show",
     "allow-update-tray-labels",

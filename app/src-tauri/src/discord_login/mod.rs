@@ -111,8 +111,8 @@ pub fn discord_login_start(
     window: WebviewWindow,
     state: State<'_, DiscordLoginState>,
     request_id: String,
-    locale: Option<String>,
-    theme: Option<String>,
+    locale: Locale,
+    theme: Theme,
 ) -> Result<(), LoginError> {
     if request_id.len() != 36
         || !request_id
@@ -139,11 +139,7 @@ pub fn discord_login_start(
         cancelled: cancelled.clone(),
         exchange: None,
     });
-    let app_locale = Locale::from_app(locale.as_deref());
-    let app_theme = Theme::from_app(theme.as_deref());
-    tauri::async_runtime::spawn(login(
-        window, broker, request_id, cancelled, app_locale, app_theme,
-    ));
+    tauri::async_runtime::spawn(login(window, broker, request_id, cancelled, locale, theme));
     Ok(())
 }
 
@@ -163,7 +159,7 @@ async fn login(
     broker: Broker,
     request_id: String,
     cancelled: Arc<AtomicBool>,
-    locale: Option<Locale>,
+    locale: Locale,
     theme: Theme,
 ) {
     let mut result =
@@ -196,7 +192,7 @@ async fn receive_exchange(
     broker: &Broker,
     request_id: &str,
     cancelled: Arc<AtomicBool>,
-    locale: Option<Locale>,
+    locale: Locale,
     theme: Theme,
 ) -> Result<Exchange, LoginError> {
     let loopback = Loopback::bind()?;

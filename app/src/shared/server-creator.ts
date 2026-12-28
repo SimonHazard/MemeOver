@@ -6,15 +6,10 @@ export const DISCORD_DEVELOPER_PORTAL_URL = "https://discord.com/developers/appl
 export { createDiscordInviteUrl, DISCORD_INVITE_PERMISSIONS } from "@memeover/shared";
 
 export interface ServerCreatorStatus {
-	platform: string;
 	defaultInstallDir: string;
-	installDir: string;
-	sourceDir: string;
-	botDir: string;
 	installed: boolean;
 	configured: boolean;
 	bunAvailable: boolean;
-	bunPath: string | null;
 	gitAvailable: boolean;
 	running: boolean;
 	healthy: boolean;
@@ -39,8 +34,6 @@ export interface ServerInstallRequest {
 
 export interface ServerInstallResult {
 	installDir: string;
-	localWsUrl: string;
-	publicWsUrl: string;
 }
 
 // Keep aligned with server_creator.rs.

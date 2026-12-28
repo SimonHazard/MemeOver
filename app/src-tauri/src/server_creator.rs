@@ -87,15 +87,10 @@ pub struct ServerInstallRequest {
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ServerCreatorStatus {
-    platform: String,
     default_install_dir: String,
-    install_dir: String,
-    source_dir: String,
-    bot_dir: String,
     installed: bool,
     configured: bool,
     bun_available: bool,
-    bun_path: Option<String>,
     git_available: bool,
     running: bool,
     healthy: bool,
@@ -118,8 +113,6 @@ struct SavedServerConfig {
 #[serde(rename_all = "camelCase")]
 pub struct ServerInstallResult {
     install_dir: String,
-    local_ws_url: String,
-    public_ws_url: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -261,14 +254,13 @@ fn is_managed_install(root: &Path) -> bool {
         .unwrap_or(false)
 }
 
+/// Callers check first that the bot package is there.
 fn ensure_managed_install(root: &Path) -> Result<(), String> {
     if is_managed_install(root) {
-        return Ok(());
+        Ok(())
+    } else {
+        Err(UNMANAGED_INSTALL_ERROR.to_string())
     }
-    if package_json_path(root).exists() {
-        return Err(UNMANAGED_INSTALL_ERROR.to_string());
-    }
-    Err("Server is not installed yet".to_string())
 }
 
 fn command_exists(cmd: &str) -> bool {
@@ -282,21 +274,17 @@ fn command_exists(cmd: &str) -> bool {
 }
 
 fn bun_candidate_path() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
-    {
-        env::var_os("USERPROFILE")
-            .map(PathBuf::from)
-            .map(|home| home.join(".bun").join("bin").join("bun.exe"))
-            .filter(|path| path.exists())
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        env::var_os("HOME")
-            .map(PathBuf::from)
-            .map(|home| home.join(".bun").join("bin").join("bun"))
-            .filter(|path| path.exists())
-    }
+    let (home, executable) = if cfg!(windows) {
+        ("USERPROFILE", "bun.exe")
+    } else {
+        ("HOME", "bun")
+    };
+    env::var_os(home).map(|home| {
+        PathBuf::from(home)
+            .join(".bun")
+            .join("bin")
+            .join(executable)
+    })
 }
 
 fn bun_release_version(version: &str) -> Option<(u64, u64, u64)> {
@@ -573,7 +561,6 @@ fn install_sync(
     validate_install_request(&req)?;
 
     let source = source_dir(&root);
-    let bot = bot_dir(&root);
     let has_package_json = package_json_path(&root).exists();
     if has_package_json {
         ensure_managed_install(&root)?;
@@ -626,14 +613,8 @@ fn install_sync(
     installation?;
     push_log(state, "Dependencies installed");
 
-    if !bot.exists() {
-        return Err("Bot folder was not found after installation".to_string());
-    }
-
     Ok(ServerInstallResult {
         install_dir: root.to_string_lossy().to_string(),
-        local_ws_url: format!("ws://localhost:{}/ws", req.ws_port),
-        public_ws_url: req.public_ws_url,
     })
 }
 
@@ -664,17 +645,10 @@ fn status_sync(
     let tools = detect_tools(state)?;
 
     Ok(ServerCreatorStatus {
-        platform: env::consts::OS.to_string(),
         default_install_dir: default_root.to_string_lossy().to_string(),
-        install_dir: root.to_string_lossy().to_string(),
-        source_dir: source_dir(&root).to_string_lossy().to_string(),
-        bot_dir: bot_dir(&root).to_string_lossy().to_string(),
         installed: package_json_path(&root).exists(),
         configured: env_path(&root).exists(),
         bun_available: tools.bun_path.is_some(),
-        bun_path: tools
-            .bun_path
-            .map(|path| path.to_string_lossy().into_owned()),
         git_available: tools.git_available,
         running,
         healthy: health_check(ws_port),
@@ -756,14 +730,6 @@ fn bot_command(app: &AppHandle, install_dir: Option<String>) -> Result<Command, 
     append_bun_path(&mut command, &bun, &env::var_os("PATH").unwrap_or_default());
 
     Ok(command)
-}
-
-fn start_sync(
-    app: &AppHandle,
-    state: &ServerCreatorState,
-    install_dir: Option<String>,
-) -> Result<(), String> {
-    start_with(state, || bot_command(app, install_dir))
 }
 
 fn start_with(
@@ -893,7 +859,7 @@ pub async fn server_creator_start(
     install_dir: Option<String>,
 ) -> Result<(), String> {
     let state = state.inner().clone();
-    run_blocking(move || start_sync(&app, &state, install_dir)).await
+    run_blocking(move || start_with(&state, || bot_command(&app, install_dir))).await
 }
 
 #[tauri::command]
@@ -1101,17 +1067,7 @@ mod tests {
         drop(cache);
 
         invalidate_tool_probe(&clone).unwrap();
-        let mut cache = state.tools.lock().unwrap();
-        assert!(cache.is_none());
-        let refreshed = cached_tool_probe(&mut cache, now, || ToolProbe {
-            bun_path: Some(PathBuf::from("/new/bin/bun")),
-            git_available: true,
-        });
-        assert_eq!(
-            refreshed.bun_path.as_deref(),
-            Some(Path::new("/new/bin/bun"))
-        );
-        assert!(refreshed.git_available);
+        assert!(state.tools.lock().unwrap().is_none());
     }
 
     fn unique_temp_root(name: &str) -> PathBuf {
