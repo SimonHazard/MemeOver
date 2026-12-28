@@ -155,14 +155,12 @@ export function buildReactionKeyframes(
 				x: ["0vw", "0vw", "0vw", "0vw"],
 				y: ["18vh", "0vh", "-104vh", "-120vh"],
 				opacity: [0, maxOpacity, maxOpacity, 0],
-				rotate: [0, 0, 0, 0],
 				scale: [1, 1, 1, 0.94],
 			},
 			transition: {
 				x: { duration, ease: "linear" as const, times: verticalTimes },
 				y: { duration, ease: "linear" as const, times: verticalTimes },
 				opacity: { duration, ease: "linear" as const, times: verticalTimes },
-				rotate: { duration, ease: "linear" as const, times: verticalTimes },
 				scale: { duration, ease: "linear" as const, times: verticalTimes },
 			},
 			child: {
@@ -306,15 +304,11 @@ export function buildReactionKeyframes(
 			x: ["0vw", "0vw", "0vw", "0vw", "0vw"],
 			y: ["20vh", "0vh", "-50vh", "-96vh", "-120vh"],
 			opacity: [0, maxOpacity, maxOpacity, maxOpacity, 0],
-			rotate: [0, 0, 0, 0, 0],
-			scale: [1, 1, 1, 1, 1],
 		},
 		transition: {
 			x: { duration, ease: "linear" as const, times: straightTimes },
 			y: { duration, ease: "linear" as const, times: straightTimes },
 			opacity: { duration, ease: "linear" as const, times: straightTimes },
-			rotate: { duration, ease: "linear" as const, times: straightTimes },
-			scale: { duration, ease: "linear" as const, times: straightTimes },
 		},
 	};
 }

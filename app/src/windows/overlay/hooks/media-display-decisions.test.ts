@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mediaEventToQueueItem, textEventToQueueItem } from "@/shared/media-factory";
+import { toQueueItem } from "@/shared/media-factory";
 import { isVideoBackedGif } from "../media/media-kind";
 import {
 	coversDisplay,
@@ -27,11 +27,11 @@ const common = {
 	author_avatar_url: "",
 	timestamp: 1,
 };
-const text = textEventToQueueItem({ ...common, type: "TEXT", text: "hi" });
+const text = toQueueItem({ ...common, type: "TEXT", text: "hi" });
 test("synced video and audio are always bounded", () => {
 	const synced = { duration: 6, syncMediaDuration: true };
 	for (const media_type of ["video", "audio"] as const) {
-		const item = mediaEventToQueueItem({
+		const item = toQueueItem({
 			...common,
 			type: "MEDIA",
 			media_url: "url",
@@ -44,7 +44,7 @@ test("synced video and audio are always bounded", () => {
 	expect(displayTimerMs(text, synced, "started")).toBe(6_000);
 });
 test("image display decisions", () => {
-	const item = mediaEventToQueueItem({
+	const item = toQueueItem({
 		...common,
 		type: "MEDIA",
 		media_url: "url",
@@ -104,7 +104,7 @@ test("a player starts early only when the display time would cut it", () => {
 });
 
 const image = (id: string) => ({
-	...mediaEventToQueueItem({ ...common, type: "MEDIA", media_url: id, media_type: "image" }),
+	...toQueueItem({ ...common, type: "MEDIA", media_url: id, media_type: "image" }),
 	queueId: id,
 });
 test("only the head of the queue preloads, and only once the current media has loaded", () => {

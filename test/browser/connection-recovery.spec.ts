@@ -219,6 +219,7 @@ test("new credentials replace the reason of a revoked session", async ({ page })
 	await expect.poll(revoked).toEqual(["GUILD_UNREGISTERED"]);
 	await emit(page, "settings-changed", { ...savedSettings, token: "another-test-token" });
 	await expect.poll(revoked).toEqual(["GUILD_UNREGISTERED", null]);
+	await expect.poll(() => bot.joined.length).toBe(2);
 });
 
 test("a lost bot connection leaves the browser source alert on screen", async ({ page }) => {

@@ -34,7 +34,7 @@ describe("source mode detection", () => {
 
 	test("a probe that never concludes draws nothing on stream", async () => {
 		const never = probing();
-		expect(await resolveSourceMode(never.probe, 3)).toBe("stream");
+		expect(await resolveSourceMode(never.probe)).toBe("stream");
 		expect(never.calls.count).toBe(3);
 	});
 });

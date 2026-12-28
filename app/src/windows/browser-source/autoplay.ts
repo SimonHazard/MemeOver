@@ -71,9 +71,8 @@ async function probeAutoplay(): Promise<AutoplayProbeResult> {
  */
 export async function resolveSourceMode(
 	probe: () => Promise<AutoplayProbeResult>,
-	attempts = PROBE_ATTEMPTS,
 ): Promise<SourceMode> {
-	for (let attempt = 0; attempt < attempts; attempt++) {
+	for (let attempt = 0; attempt < PROBE_ATTEMPTS; attempt++) {
 		const result = await probe();
 		if (result === "allowed") return "stream";
 		if (result === "blocked") return "preview";

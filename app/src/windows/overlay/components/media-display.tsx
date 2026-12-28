@@ -20,8 +20,6 @@ import { InlineText, TextDisplay } from "./text-bubble";
 // Stickers use fit-box too but capped smaller — Discord sticker assets lose fidelity past ~25vmin.
 const STICKER_MAX_VMIN = 25;
 
-export { isVideoBackedGif } from "../media/media-kind";
-
 /** Set by the browser source only, to keep the desktop's proportions at another size. */
 export const NATURAL_SIZE_ZOOM_VAR = "--source-natural-size-zoom";
 const NATURAL_SIZE_ZOOM = `var(${NATURAL_SIZE_ZOOM_VAR}, 1)`;

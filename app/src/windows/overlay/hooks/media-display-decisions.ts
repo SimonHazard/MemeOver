@@ -69,12 +69,6 @@ export function shouldStartEarly(
 ): boolean {
 	return paused && !ended && (loop || duration * 1_000 >= leftMs);
 }
-export function isSkipRequest(skipVersion: number): boolean {
-	return skipVersion !== 0;
-}
-export function shouldDequeue(current: DisplayQueueItem | null, queueLength: number): boolean {
-	return current === null && queueLength > 0;
-}
 type LoadingMedia =
 	| Pick<HTMLImageElement, "complete">
 	| Pick<HTMLMediaElement, "paused" | "networkState" | "buffered" | "duration">;

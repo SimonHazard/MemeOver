@@ -39,7 +39,7 @@ function resolveReactionAnimation(settings: Settings): FloatingReactionAnimation
 	if (settings.floatingReactionPreset !== "random") return settings.floatingReactionPreset;
 	return FLOATING_REACTION_ANIMATIONS[
 		Math.floor(Math.random() * FLOATING_REACTION_ANIMATIONS.length)
-	] as FloatingReactionAnimation;
+	];
 }
 
 interface AppStore {
@@ -62,7 +62,7 @@ interface AppStore {
 	updateSettings: (partial: Partial<Settings>) => void;
 
 	queue: DisplayQueueItem[];
-	enqueue: (item: DisplayQueueItem, opts?: { isReplay?: boolean }) => void;
+	enqueue: (item: DisplayQueueItem) => void;
 	dequeue: () => void;
 	removeQueueItem: (queueId: string) => void;
 	clearQueue: () => void;
@@ -164,9 +164,9 @@ export const useAppStore = create<AppStore>((set) => ({
 		}),
 
 	queue: [],
-	enqueue: (item, opts) =>
+	enqueue: (item) =>
 		set((state) => {
-			const isReplay = opts?.isReplay ?? item.replayOf !== undefined;
+			const isReplay = item.replayOf !== undefined;
 			const mutedReason = isReplay
 				? null
 				: muteDropReason(

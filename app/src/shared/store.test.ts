@@ -161,7 +161,7 @@ test("replaying a muted author or hidden anonymous meme is queued", () => {
 	});
 	useAppStore.getState().enqueue(item("live"));
 	expect(useAppStore.getState().queue).toEqual([]);
-	useAppStore.getState().enqueue(item("replay"), { isReplay: true });
+	useAppStore.getState().enqueue({ ...item("replay"), replayOf: "old" });
 	// "secret" is the sentinel author of anonymous /memeover secret memes.
 	useAppStore.getState().enqueue({ ...item("secret"), author_id: "secret", replayOf: "secret-0" });
 	expect(useAppStore.getState().queue.map((q) => q.queueId)).toEqual(["replay", "secret"]);
@@ -169,7 +169,7 @@ test("replaying a muted author or hidden anonymous meme is queued", () => {
 test("an unrelated settings change keeps the replay of a muted author", () => {
 	const mutedAuthors = [{ id: "a", username: "A", avatarUrl: "", mutedAt: 1 }];
 	useAppStore.getState().updateSettings({ mutedAuthors, hideAnonymous: true });
-	useAppStore.getState().enqueue(item("waiting"), { isReplay: true });
+	useAppStore.getState().enqueue({ ...item("waiting"), replayOf: "old" });
 	useAppStore.getState().setCurrentAuthorId("a");
 	const skips = () => useAppStore.getState().skipVersion;
 	const before = skips();
@@ -203,7 +203,7 @@ test("history replays queue normally during a guild pause", () => {
 	const store = useAppStore.getState();
 	store.setGuildPausedUntil(Date.now() + 60_000);
 	try {
-		store.enqueue(item("replay"), { isReplay: true });
+		store.enqueue({ ...item("replay"), replayOf: "old" });
 		expect(useAppStore.getState().queue.map((queued) => queued.queueId)).toEqual(["replay"]);
 	} finally {
 		store.setGuildPausedUntil(null);

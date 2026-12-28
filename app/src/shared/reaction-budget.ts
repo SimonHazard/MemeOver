@@ -1,7 +1,6 @@
 import type { FloatingReaction, FloatingReactionAnimation } from "./types";
 
-export const MAX_REACTION_COUNT = 30;
-export const REACTION_SCENE_BUDGET = 60;
+const REACTION_SCENE_BUDGET = 60;
 
 export const REACTION_ANIMATION_COST = {
 	straight: 2,
@@ -23,10 +22,7 @@ export function appendReactionWithinBudget(
 	);
 	let firstRetainedIndex = 0;
 
-	while (
-		candidates.length - firstRetainedIndex > MAX_REACTION_COUNT ||
-		totalCost > REACTION_SCENE_BUDGET
-	) {
+	while (totalCost > REACTION_SCENE_BUDGET) {
 		totalCost -= REACTION_ANIMATION_COST[candidates[firstRetainedIndex].animation];
 		firstRetainedIndex += 1;
 	}

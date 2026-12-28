@@ -1,7 +1,7 @@
 import { type JoinMessage, PEOPLE_FEATURE, type SessionRevocationCode } from "@memeover/shared";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { fallbackExpiryDelay, isGuildPausedAt } from "@/shared/guild-pause";
 import { mutedIdSet } from "@/shared/muted-authors";
 import { emitIfTauri } from "@/shared/platform-events";
@@ -77,23 +77,6 @@ export function useOverlayWs(playbackEnabled = true): void {
 	const connectionsRef = useRef<ConnectionTracker>(INITIAL_CONNECTION_TRACKER);
 	const wsRef = useRef<WebSocket | null>(null);
 	const revokedRef = useRef<SessionRevocationCode | null>(null);
-	const [reconnectNonce, setReconnectNonce] = useState(0);
-	// A revoked session stays idle until the user points it at different credentials or another bot.
-	const previousCredentialsRef = useRef({ guildId, token, wsUrl });
-	useEffect(() => {
-		const changed =
-			previousCredentialsRef.current.guildId !== guildId ||
-			previousCredentialsRef.current.token !== token ||
-			previousCredentialsRef.current.wsUrl !== wsUrl;
-		previousCredentialsRef.current = { guildId, token, wsUrl };
-		if (changed && revokedRef.current !== null) {
-			revokedRef.current = null;
-			// The next answer is about the new credentials.
-			useAppStore.getState().setWsRevokedReason(null);
-			void emitIfTauri("ws-session-revoked", null);
-			setReconnectNonce((n) => n + 1);
-		}
-	}, [guildId, token, wsUrl]);
 	const reconnectTimerRef = useRef<number | null>(null);
 	const reconnectAttemptRef = useRef(0);
 
@@ -245,8 +228,15 @@ export function useOverlayWs(playbackEnabled = true): void {
 		return () => void unlisten.then((stop) => stop());
 	}, []);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: nonce, guild id and token deliberately restart the connection when credentials change.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: guild id and token deliberately restart the connection when credentials change.
 	useEffect(() => {
+		// A revoked session stays idle until different credentials or another bot run this effect again.
+		if (revokedRef.current !== null) {
+			revokedRef.current = null;
+			// The next answer is about the new credentials.
+			useAppStore.getState().setWsRevokedReason(null);
+			void emitIfTauri("ws-session-revoked", null);
+		}
 		if (!shouldConnect) {
 			setWsStatus("disconnected");
 			void emitIfTauri("ws-status-changed", "disconnected");
@@ -365,16 +355,5 @@ export function useOverlayWs(playbackEnabled = true): void {
 			}
 			wsRef.current = null;
 		};
-	}, [
-		shouldConnect,
-		wsUrl,
-		guildId,
-		token,
-		reconnectNonce,
-		onOpen,
-		onMessage,
-		onClose,
-		onError,
-		setWsStatus,
-	]);
+	}, [shouldConnect, wsUrl, guildId, token, onOpen, onMessage, onClose, onError, setWsStatus]);
 }

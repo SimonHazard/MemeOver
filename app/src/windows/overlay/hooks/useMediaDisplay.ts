@@ -7,11 +7,9 @@ import {
 	type DisplayTimerReason,
 	displayTimerMs,
 	EXIT_RECOVERY_MS,
-	isSkipRequest,
 	itemToPreload,
 	safetyDelayMs,
 	shouldArmDisplayTimer,
-	shouldDequeue,
 	shouldStartEarly,
 } from "./media-display-decisions";
 
@@ -112,7 +110,6 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 			const item = currentRef.current;
 			const synced = !shouldArmDisplayTimer(item, syncMediaDurationRef.current);
 			if (timerRef.current !== null || pausedRemainingMsRef.current !== null) {
-				// Synced media that finally starts playing replaces the stalled-media fallback.
 				if (!(synced && reason === "started" && timerReasonRef.current === "fallback")) return;
 				if (timerRef.current !== null) {
 					clearTimeout(timerRef.current);
@@ -168,7 +165,7 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 	const skipVersion = useAppStore((s) => s.skipVersion);
 
 	useEffect(() => {
-		if (!isSkipRequest(skipVersion)) return; // initial mount — not a real skip
+		if (skipVersion === 0) return; // initial mount — not a real skip
 		hide();
 	}, [skipVersion, hide]);
 
@@ -202,7 +199,6 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		}
 	}, [localPaused, canDisplay, hide]);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: setIsDisplaying is a stable Zustand setter — omitted from deps intentionally
 	useEffect(() => {
 		setIsDisplaying(current !== null);
 		setCurrentPlayback(current ? toQueueItemSummary(current) : null);
@@ -210,12 +206,12 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 			current?.type === "MEDIA" && current.anonymous ? "secret" : (current?.author_id ?? null),
 		);
 		setCurrentTwitchItem(current?.origin === "twitch" ? current : null);
-	}, [current, setCurrentAuthorId, setCurrentTwitchItem, setCurrentPlayback]);
+	}, [current, setIsDisplaying, setCurrentAuthorId, setCurrentTwitchItem, setCurrentPlayback]);
 
 	// Admit the current queue head immediately. A guild pause empties the queue and drops
 	// server events upstream, so only explicit history replays can be admitted while paused.
 	useEffect(() => {
-		if (!canDisplay || localPaused || !shouldDequeue(current, queue.length)) return;
+		if (!canDisplay || localPaused || current !== null || queue.length === 0) return;
 		// A skip may have dropped the head since this render: show what `dequeue` will remove.
 		const next = useAppStore.getState().queue[0];
 		if (!next) return;
@@ -268,11 +264,6 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		setCurrent(null);
 	}, []);
 
-	// Videos/audio can end early — immediately trigger the hide
-	const onVideoEnd = useCallback(() => {
-		hide();
-	}, [hide]);
-
 	return {
 		current,
 		preload,
@@ -280,7 +271,7 @@ export function useMediaDisplay(playbackEnabled = true): UseMediaDisplayReturn {
 		onPreloadError: setFailedId,
 		isVisible,
 		onExitComplete,
-		onVideoEnd,
+		onVideoEnd: hide,
 		startTimer,
 		onMediaError,
 	};
