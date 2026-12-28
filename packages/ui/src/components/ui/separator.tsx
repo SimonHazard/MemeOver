@@ -1,5 +1,3 @@
-"use client";
-
 import { cn } from "@memeover/ui/lib/utils";
 import { Separator as SeparatorPrimitive } from "@ui-sdk/react/separator";
 import type { ComponentProps } from "react";

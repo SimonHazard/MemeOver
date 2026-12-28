@@ -2,7 +2,6 @@ import { cn } from "@memeover/ui/lib/utils";
 import {
 	SelectContent as SelectContentPrimitive,
 	SelectGroup,
-	SelectGroupLabel,
 	SelectItemIndicator,
 	SelectItem as SelectItemPrimitive,
 	SelectItemText,
@@ -10,7 +9,6 @@ import {
 	Select as SelectPrimitive,
 	SelectScrollDownArrow,
 	SelectScrollUpArrow,
-	SelectSeparator as SelectSeparatorPrimitive,
 	SelectTrigger as SelectTriggerPrimitive,
 	SelectValue,
 } from "@ui-sdk/react/select";
@@ -25,19 +23,16 @@ function Select<Value = string, Multiple extends boolean | undefined = false>(
 
 function SelectTrigger({
 	className,
-	size = "default",
 	children,
 	...props
 }: Omit<ComponentProps<typeof SelectTriggerPrimitive>, "className" | "children"> & {
 	children?: ReactNode;
 	className?: string;
-	size?: "sm" | "default";
 }) {
 	return (
 		<SelectTriggerPrimitive
-			data-size={size}
 			className={cn(
-				"group/select-trigger border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-foreground focus-visible:shadow-[2px_2px_0px_0px_var(--nb-shadow)] data-open:border-foreground aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border-2 bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,border-color,box-shadow] duration-150 ease-out outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-9 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+				"group/select-trigger border-input data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:border-foreground focus-visible:shadow-[2px_2px_0px_0px_var(--nb-shadow)] data-open:border-foreground aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 dark:hover:bg-input/50 flex w-fit items-center justify-between gap-2 rounded-md border-2 bg-transparent px-3 py-2 text-sm whitespace-nowrap shadow-xs transition-[color,border-color,box-shadow] duration-150 ease-out outline-none disabled:cursor-not-allowed disabled:opacity-50 h-9 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}
@@ -82,18 +77,6 @@ function SelectContent({
 	);
 }
 
-function SelectLabel({
-	className,
-	...props
-}: Omit<ComponentProps<typeof SelectGroupLabel>, "className"> & { className?: string }) {
-	return (
-		<SelectGroupLabel
-			className={cn("text-muted-foreground px-2 py-1.5 text-xs", className)}
-			{...props}
-		/>
-	);
-}
-
 function SelectItem<T = string>({
 	className,
 	children,
@@ -117,18 +100,6 @@ function SelectItem<T = string>({
 			</span>
 			<SelectItemText>{children}</SelectItemText>
 		</SelectItemPrimitive>
-	);
-}
-
-function SelectSeparator({
-	className,
-	...props
-}: Omit<ComponentProps<typeof SelectSeparatorPrimitive>, "className"> & { className?: string }) {
-	return (
-		<SelectSeparatorPrimitive
-			className={cn("bg-border pointer-events-none -mx-1 my-1 h-px", className)}
-			{...props}
-		/>
 	);
 }
 
@@ -166,15 +137,4 @@ function SelectScrollDownButton({
 	);
 }
 
-export {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectItem,
-	SelectLabel,
-	SelectScrollDownButton,
-	SelectScrollUpButton,
-	SelectSeparator,
-	SelectTrigger,
-	SelectValue,
-};
+export { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue };
