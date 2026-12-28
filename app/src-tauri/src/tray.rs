@@ -1,6 +1,5 @@
 //! System tray icon, context menu, and tray state commands.
 
-use std::sync::Mutex;
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -22,12 +21,12 @@ pub fn set_visible(app: &tauri::AppHandle, visible: bool) {
 /// Holds handles to translatable tray menu items so the frontend can
 /// update their labels whenever the user changes the UI language.
 pub struct TrayState {
-    show_item: Mutex<MenuItem<tauri::Wry>>,
-    hide_item: Mutex<MenuItem<tauri::Wry>>,
-    skip_item: Mutex<MenuItem<tauri::Wry>>,
-    clear_queue_item: Mutex<MenuItem<tauri::Wry>>,
-    mute_item: Mutex<CheckMenuItem<tauri::Wry>>,
-    quit_item: Mutex<MenuItem<tauri::Wry>>,
+    show_item: MenuItem<tauri::Wry>,
+    hide_item: MenuItem<tauri::Wry>,
+    skip_item: MenuItem<tauri::Wry>,
+    clear_queue_item: MenuItem<tauri::Wry>,
+    mute_item: CheckMenuItem<tauri::Wry>,
+    quit_item: MenuItem<tauri::Wry>,
 }
 
 /// Update the translatable labels of the tray context menu.
@@ -41,56 +40,21 @@ pub fn update_tray_labels(
     clear_queue_label: String,
     mute_label: String,
     quit_label: String,
-) -> Result<(), String> {
-    state
-        .show_item
-        .lock()
-        .map_err(|_| "TrayState lock poisoned".to_string())?
-        .set_text(show_label)
-        .map_err(|e| e.to_string())?;
-    state
-        .hide_item
-        .lock()
-        .map_err(|_| "TrayState lock poisoned".to_string())?
-        .set_text(hide_label)
-        .map_err(|e| e.to_string())?;
-    state
-        .skip_item
-        .lock()
-        .map_err(|_| "TrayState lock poisoned".to_string())?
-        .set_text(skip_label)
-        .map_err(|e| e.to_string())?;
-    state
-        .clear_queue_item
-        .lock()
-        .map_err(|_| "TrayState lock poisoned".to_string())?
-        .set_text(clear_queue_label)
-        .map_err(|e| e.to_string())?;
-    state
-        .mute_item
-        .lock()
-        .map_err(|_| "TrayState lock poisoned".to_string())?
-        .set_text(mute_label)
-        .map_err(|e| e.to_string())?;
-    state
-        .quit_item
-        .lock()
-        .map_err(|_| "TrayState lock poisoned".to_string())?
-        .set_text(quit_label)
-        .map_err(|e| e.to_string())?;
+) -> tauri::Result<()> {
+    state.show_item.set_text(show_label)?;
+    state.hide_item.set_text(hide_label)?;
+    state.skip_item.set_text(skip_label)?;
+    state.clear_queue_item.set_text(clear_queue_label)?;
+    state.mute_item.set_text(mute_label)?;
+    state.quit_item.set_text(quit_label)?;
     Ok(())
 }
 
 /// Reassert the tray mute checkmark from the persisted setting. Clicking a check
 /// item toggles it natively, so the desktop calls this after every change.
 #[tauri::command]
-pub fn set_tray_overlay_muted(state: tauri::State<TrayState>, muted: bool) -> Result<(), String> {
-    state
-        .mute_item
-        .lock()
-        .map_err(|_| "TrayState lock poisoned".to_string())?
-        .set_checked(muted)
-        .map_err(|e| e.to_string())
+pub fn set_tray_overlay_muted(state: tauri::State<TrayState>, muted: bool) -> tauri::Result<()> {
+    state.mute_item.set_checked(muted)
 }
 
 pub fn setup(app: &tauri::App) -> tauri::Result<()> {
@@ -129,14 +93,13 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
         ],
     )?;
 
-    // Store handles so the frontend can update labels on language change
     app.manage(TrayState {
-        show_item: Mutex::new(show_i),
-        hide_item: Mutex::new(hide_i),
-        skip_item: Mutex::new(skip_i),
-        clear_queue_item: Mutex::new(clear_queue_i),
-        mute_item: Mutex::new(mute_i),
-        quit_item: Mutex::new(quit_i),
+        show_item: show_i,
+        hide_item: hide_i,
+        skip_item: skip_i,
+        clear_queue_item: clear_queue_i,
+        mute_item: mute_i,
+        quit_item: quit_i,
     });
 
     #[cfg(target_os = "macos")]
@@ -153,7 +116,6 @@ pub fn setup(app: &tauri::App) -> tauri::Result<()> {
         .show_menu_on_left_click(false) // left click → toggle via on_tray_icon_event
         .tooltip("MemeOver")
         .on_tray_icon_event(|tray, event| {
-            // Left click → show / hide the settings window
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
                 button_state: MouseButtonState::Up,
