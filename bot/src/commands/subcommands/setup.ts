@@ -32,8 +32,6 @@ async function register(
 	);
 	schedulePresenceRefresh();
 
-	const cfg = guildRegistry.getConfig(guildId);
-
 	await interaction.reply(
 		connectionResponse({
 			tone: "success",
@@ -42,7 +40,7 @@ async function register(
 			guildId,
 			token,
 			locale,
-			config: cfg ?? { channel_ids: [], allow_bot_app_sources: false },
+			config: guildRegistry.getConfig(guildId),
 		}),
 	);
 }

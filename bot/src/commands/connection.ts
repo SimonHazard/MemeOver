@@ -29,42 +29,42 @@ export function formatBotAppSources(enabled: boolean, locale: BotLocale = "en"):
 	return enabled ? t(locale, "common.enabled") : t(locale, "common.muted");
 }
 
+interface ConnectionPanelOptions {
+	tone: "success" | "info" | "warning";
+	title: string;
+	description?: string;
+	guildId: string;
+	token: string;
+	locale?: BotLocale;
+	config?: Pick<GuildConfig, "channel_ids" | "allow_bot_app_sources">;
+	tokenLabel?: string;
+}
+
 export function buildConnectionFields({
 	guildId,
 	token,
 	locale = "en",
 	config,
 	tokenLabel,
-	includeWatching = true,
-}: {
-	guildId: string;
-	token: string;
-	locale?: BotLocale;
-	config?: Pick<GuildConfig, "channel_ids" | "allow_bot_app_sources">;
-	tokenLabel?: string;
-	includeWatching?: boolean;
-}): PanelField[] {
+}: Omit<ConnectionPanelOptions, "tone" | "title" | "description">): PanelField[] {
 	const fields: PanelField[] = [];
-	if (includeWatching && config) {
+	if (config) {
 		fields.push({
 			name: t(locale, "common.watching"),
 			value: formatWatchedChannels(config.channel_ids, locale),
-			inline: false,
 		});
 		fields.push({
 			name: t(locale, "common.botAppSources"),
 			value: formatBotAppSources(config.allow_bot_app_sources, locale),
-			inline: true,
 		});
 	}
 
 	fields.push(
-		{ name: t(locale, "common.serverId"), value: `\`${guildId}\``, inline: true },
-		{ name: tokenLabel ?? t(locale, "common.token"), value: codeBlock(token), inline: false },
+		{ name: t(locale, "common.serverId"), value: `\`${guildId}\`` },
+		{ name: tokenLabel ?? t(locale, "common.token"), value: codeBlock(token) },
 		{
 			name: t(locale, "common.appSetupCode"),
 			value: codeBlock(buildConnectionCode({ guildId, token, wsUrl: botConfig.publicWsUrl })),
-			inline: false,
 		},
 	);
 
@@ -99,42 +99,13 @@ function openMemeOverButton(locale: BotLocale): ButtonBuilder {
 		.setLabel(t(locale, "common.openMemeOver"));
 }
 
-interface ConnectionPanelOptions {
-	tone: "success" | "info" | "warning";
-	title: string;
-	description?: string;
-	guildId: string;
-	token: string;
-	locale?: BotLocale;
-	config?: Pick<GuildConfig, "channel_ids" | "allow_bot_app_sources">;
-	tokenLabel?: string;
-	includeWatching?: boolean;
-}
-
-function connectionPanelOptions({
-	tone,
-	title,
-	description,
-	guildId,
-	token,
-	locale = "en",
-	config,
-	tokenLabel,
-	includeWatching = true,
-}: ConnectionPanelOptions) {
+function connectionPanelOptions({ tone, title, description, ...fields }: ConnectionPanelOptions) {
 	return {
 		tone,
 		title,
 		description,
-		button: openMemeOverButton(locale),
-		fields: buildConnectionFields({
-			guildId,
-			token,
-			locale,
-			config,
-			tokenLabel,
-			includeWatching,
-		}),
+		button: openMemeOverButton(fields.locale ?? "en"),
+		fields: buildConnectionFields(fields),
 	};
 }
 

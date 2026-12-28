@@ -7,11 +7,7 @@ test("panels default to ephemeral Components V2 without mentions", () => {
 	const panel = panelResponse(base);
 	expect(panel.allowedMentions).toEqual({ parse: [] });
 });
-test("suppressed notifications", () =>
-	expect(Number(panelResponse({ ...base, suppressNotifications: true }).flags)).toBe(
-		MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral | MessageFlags.SuppressNotifications,
-	));
-test("public message always removes ephemeral", () =>
-	expect(Number(publicPanelMessage({ ...base, ephemeral: true }).flags)).toBe(
-		MessageFlags.IsComponentsV2,
+test("a public message is visible to all and notifies nobody", () =>
+	expect(Number(publicPanelMessage(base).flags)).toBe(
+		MessageFlags.IsComponentsV2 | MessageFlags.SuppressNotifications,
 	));

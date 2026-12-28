@@ -84,7 +84,6 @@ function getCleanupNotice(locale: string | null | undefined): MessageCreateOptio
 		title: t(botLocale, "cleanup.noticeTitle"),
 		description: t(botLocale, "cleanup.notice"),
 		actions: [setupButton(t(botLocale, "cleanup.setupButton"))],
-		suppressNotifications: true,
 	});
 }
 

@@ -1,14 +1,13 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import type { ChatInputCommandInteraction, InteractionReplyOptions } from "discord.js";
 import { t } from "../../i18n";
 import { PAUSE_INDEFINITE } from "../../utils/guild-pause";
+import { guildRegistry } from "../../utils/registry";
 import { store } from "../../utils/store";
 import type { WSConnection } from "../../utils/types";
 import { componentsToJson } from "../response-panel";
+import { handleStatus } from "./status";
 
-mock.module("../../server", () => ({ broadcastToGuild: () => {}, evictGuild: () => 0 }));
-const { guildRegistry } = await import("../../utils/registry");
-const { handleStatus } = await import("./status");
 const guild = "123456789012345671";
 const channel = "123456789012345672";
 afterEach(() => {

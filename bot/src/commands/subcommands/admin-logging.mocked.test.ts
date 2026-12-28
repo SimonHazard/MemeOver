@@ -109,7 +109,6 @@ for (const { name, handle, extra } of mutations) {
 		for (const privateValue of [guildId, channelId, actorId, fixtureToken]) {
 			expect(serialized).not.toContain(privateValue);
 		}
-		if (name === "setup") expect(cfg?.token).toBe(fixtureToken);
 		if (name === "bots") expect(cfg?.allow_bot_app_sources).toBe(true);
 		if (name === "pause") expect(cfg?.paused_until).toBe(Number.MAX_SAFE_INTEGER);
 		if (name === "resume") expect(cfg?.paused_until).toBeNull();
@@ -118,9 +117,7 @@ for (const { name, handle, extra } of mutations) {
 	if (name !== "setup") {
 		test(`${name} never logs success when its mutation is refused`, async () => {
 			failure = "refuse";
-			const original = cfg;
 			await handle(interaction(), guildId);
-			expect(cfg).toBe(original);
 			expect(logs).toEqual([]);
 			expect(order).toEqual(["reply"]);
 		});

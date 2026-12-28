@@ -92,17 +92,6 @@ async function handleRemoveComponent(
 ): Promise<void> {
 	const locale = interactionLocale(interaction);
 
-	if (id.action === "cancel") {
-		await interaction.update(
-			panelUpdate({
-				tone: "info",
-				title: t(locale, "remove.cancelledTitle"),
-				description: t(locale, "remove.cancelledDescription"),
-			}),
-		);
-		return;
-	}
-
 	if (!guildRegistry.isRegistered(id.guildId)) {
 		await interaction.update(
 			notConfiguredUpdate(locale, t(locale, "remove.notConfiguredDescription")),
@@ -143,17 +132,6 @@ async function handleRotateComponent(
 ): Promise<void> {
 	const locale = interactionLocale(interaction);
 
-	if (id.action === "cancel") {
-		await interaction.update(
-			panelUpdate({
-				tone: "info",
-				title: t(locale, "rotate.cancelledTitle"),
-				description: t(locale, "rotate.cancelledDescription"),
-			}),
-		);
-		return;
-	}
-
 	const newToken = guildRegistry.rotateToken(id.guildId);
 	if (!newToken) {
 		await interaction.update(notConfiguredUpdate(locale));
@@ -184,25 +162,33 @@ async function handleRotateComponent(
 			token: newToken,
 			locale,
 			tokenLabel: t(locale, "rotate.newToken"),
-			includeWatching: false,
 		}),
 	);
 }
 
-export async function handleComponentInteraction(interaction: ButtonInteraction): Promise<boolean> {
+export async function handleComponentInteraction(interaction: ButtonInteraction): Promise<void> {
 	if (interaction.customId === SETUP_BUTTON_ID) {
 		await handleSetupButton(interaction);
-		return true;
+		return;
 	}
 	const id = parseComponentId(interaction.customId);
-	if (!id) return false;
-	if (!(await guardComponent(interaction, id))) return true;
+	if (!id || !(await guardComponent(interaction, id))) return;
+
+	if (id.action === "cancel") {
+		const locale = interactionLocale(interaction);
+		await interaction.update(
+			panelUpdate({
+				tone: "info",
+				title: t(locale, `${id.command}.cancelledTitle`),
+				description: t(locale, `${id.command}.cancelledDescription`),
+			}),
+		);
+		return;
+	}
 
 	if (id.command === "remove") {
 		await handleRemoveComponent(interaction, id);
 	} else {
 		await handleRotateComponent(interaction, id);
 	}
-
-	return true;
 }
