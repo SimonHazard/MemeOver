@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { emit, savedSettings as savedConnection } from "./settings-page";
 
 const smallWindow = { width: 800, height: 560 };
 const readyGuild = "111111111111111111";
@@ -6,12 +7,6 @@ const fixtureGuild = "123456789012345678";
 
 function local(page: Page, key: string) {
 	return page.evaluate((storageKey) => localStorage.getItem(storageKey), key);
-}
-
-function savedConnection(page: Page) {
-	return page.evaluate(
-		() => JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings,
-	);
 }
 
 // The fixture keeps Discord sign-in off, as the official bot does until it is enabled.
@@ -26,17 +21,8 @@ async function offerDiscord(page: Page, extra: Record<string, string> = {}) {
 	);
 }
 
-async function nativeProgress(
-	page: Page,
-	payload: { requestId: string; stage: string; error?: string },
-) {
-	await page.evaluate(
-		(result) =>
-			(
-				window as unknown as { testEmit: (name: string, payload: unknown) => Promise<void> }
-			).testEmit("discord-login-progress", result),
-		payload,
-	);
+function nativeProgress(page: Page, payload: { requestId: string; stage: string; error?: string }) {
+	return emit(page, "discord-login-progress", payload);
 }
 
 function setupCode(guildId: string, token: string) {
@@ -286,6 +272,7 @@ test("the dashboard can retry outages, handles expiry, refreshes an empty list a
 	await openEditor(page);
 	await page.getByRole("tab", { name: "With Discord" }).click();
 	await expect(page.getByRole("alert").filter({ hasText: "session has expired" })).toBeVisible();
+	await expect(page.getByText(/official bot’s address changed/i)).toBeHidden();
 	await expect(page.getByRole("button", { name: "Continue with Discord" })).toBeEnabled();
 	expect(await local(page, "test-discord-signed-in")).toBeNull();
 
@@ -829,47 +816,36 @@ test("the connection method pill follows clicks and keyboard activation", async 
 	await expect(codeTab).toHaveCSS("transition-duration", "0s");
 });
 
-for (const locale of [
-	{
-		lang: "en",
-		notice:
-			"The official bot’s address changed. Your previous Discord session is no longer used. Sign in with Discord again.",
-		discordTab: "With Discord",
-		continueButton: "Continue with Discord",
-		unlinkButton: "Unlink Discord",
-	},
-] as const) {
-	test(`shows a targeted ${locale.lang.toUpperCase()} notice only for a legacy official Discord session`, async ({
-		page,
-	}) => {
-		await offerDiscord(page, {
-			lang: locale.lang,
-			"connection-method": "discord",
-			"test-discord-status": "legacy_session",
-		});
-		await page.goto("/test/browser/settings.html");
-		await openEditor(page);
-		await expect(page.getByRole("tab", { name: locale.discordTab })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
-		const notice = page.getByRole("status").filter({ hasText: locale.notice });
-		await expect(notice).toBeVisible();
-		// Never calls the guild endpoint with an unvalidated/legacy session.
-		expect(await local(page, "test-discord-guilds-calls")).toBeNull();
-
-		const requestId = await loginRequest(page, locale.continueButton);
-		await nativeProgress(page, { requestId, stage: "browser_opened" });
-		await expect(notice).toBeHidden();
-		await nativeProgress(page, { requestId, stage: "returned" });
-		await expect(page.getByText("Example User", { exact: true })).toBeVisible();
-		await expect(notice).toBeHidden();
-
-		// Once replaced by a fresh session, unlinking does not show the legacy notice again.
-		await page.getByRole("button", { name: locale.unlinkButton, exact: true }).click();
-		await expect(
-			page.getByRole("button", { name: locale.continueButton, exact: true }),
-		).toBeVisible();
-		await expect(notice).toBeHidden();
+test("shows a targeted notice only for a legacy official Discord session", async ({ page }) => {
+	await offerDiscord(page, {
+		"connection-method": "discord",
+		"test-discord-status": "legacy_session",
 	});
-}
+	await page.goto("/test/browser/settings.html");
+	await openEditor(page);
+	await expect(page.getByRole("tab", { name: "With Discord" })).toHaveAttribute(
+		"aria-selected",
+		"true",
+	);
+	const notice = page.getByRole("status").filter({
+		hasText:
+			"The official bot’s address changed. Your previous Discord session is no longer used. Sign in with Discord again.",
+	});
+	await expect(notice).toBeVisible();
+	// Never calls the guild endpoint with an unvalidated/legacy session.
+	expect(await local(page, "test-discord-guilds-calls")).toBeNull();
+
+	const requestId = await loginRequest(page, "Continue with Discord");
+	await nativeProgress(page, { requestId, stage: "browser_opened" });
+	await expect(notice).toBeHidden();
+	await nativeProgress(page, { requestId, stage: "returned" });
+	await expect(page.getByText("Example User", { exact: true })).toBeVisible();
+	await expect(notice).toBeHidden();
+
+	// Once replaced by a fresh session, unlinking does not show the legacy notice again.
+	await page.getByRole("button", { name: "Unlink Discord", exact: true }).click();
+	await expect(
+		page.getByRole("button", { name: "Continue with Discord", exact: true }),
+	).toBeVisible();
+	await expect(notice).toBeHidden();
+});

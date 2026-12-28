@@ -6,9 +6,7 @@ L’intégration Twitch du bureau est en **alpha** et peut être retirée à tou
 
 ## Périmètre et état constaté
 
-Les mesures HTTP ont été effectuées sur le serveur de `89d4618`. Le rebase sur `8084cf7` conserve exactement le même fichier `browser_source.rs`. La PR #129 ajoute toutefois le profil d’affichage courant aux contrôles publiés. Les mesures d’encodage ci-dessous tiennent compte de cette évolution. Le raccordement Twitch du plan 112 est lu dans la même livraison : `eventsub-runtime.ts` possède la session, et `useTwitchEvents.ts` route les notifications puis applique les actions au store du desktop.
-
-Le plan original citait `tauri-plugin-localhost`. Depuis le plan 070, ce plugin a disparu de `Cargo.lock` : `tiny_http 0.12.0` est une dépendance directe. Le code de `browser_source.rs` choisit déjà le statut, le corps et les en-têtes HTTP. Cette évolution rend C nettement moins coûteuse que ne le supposait le plan.
+Les mesures HTTP ont été effectuées sur le serveur de `89d4618`. `eventsub-runtime.ts` possède la session Twitch, et `useTwitchEvents.ts` route les notifications puis applique les actions au store du desktop.
 
 Contraintes conservées : une seule session et un seul renouvellement Twitch, dans l’overlay natif ; aucun jeton Twitch dans une URL, une page ou une réponse loopback ; aucun changement du bot ni de son protocole ; mêmes décisions de modération pour les deux surfaces ; fonctionnement en « Stream uniquement ».
 
@@ -18,15 +16,7 @@ Mesures exécutées avec Bun 1.4.2. La base est le résultat du vrai `encodeSour
 
 Chaque MEDIA contient les champs réels d’un `DisplayQueueItem`, un UUID de file et de message, un identifiant utilisateur de 20 chiffres, un login et un nom de 25 caractères, une URL de **120 caractères** et une légende ASCII de **140 caractères**. TEXT utilise les mêmes identifiants et 140 caractères de texte. Une réaction contient `Kappa` et une URL d’emote avec un identifiant de 32 caractères. « Mixte » répète MEDIA, TEXT, réaction. Les tailles incluent toute l’enveloppe de contrôles, sans le nom de l’en-tête HTTP ni les autres en-têtes.
 
-| Actions retenues | MEDIA seuls, octets | TEXT seuls, octets | Réactions seules, octets | Mixte, octets |
-|---:|---:|---:|---:|---:|
-| 1 | 1 118 | 908 | 358 | 1 118 |
-| 5 | 5 016 | 3 970 | 1 216 | 3 838 |
-| 10 | 9 891 | 7 798 | 2 291 | 6 983 |
-| 20 | 19 651 | 15 464 | 4 451 | 13 626 |
-| 50 | 48 931 | 38 464 | 10 931 | 33 212 |
-
-Après la PR #129, le vrai encodeur ajoute le profil courant au même en-tête. Avec les réglages par défaut, j’ai mesuré **1 095 octets**, contre **50 octets** sans profil. Le champ JSON `p` représente **784 octets** supplémentaires avant encodage. L’aller-retour d’encodage et de décodage a conservé les 30 champs d’affichage, et les options Twitch sont absentes du profil publié. Le tableau suivant recalcule les charges initiales avec ces 784 octets, puis applique la taille base64url sans padding.
+Le profil d’affichage courant voyage dans le même en-tête, sans les options Twitch. Avec les réglages par défaut, son champ JSON `p` ajoute **784 octets** avant encodage : l’en-tête mesuré sans action passe de **50 à 1 095 octets**. Le tableau est calculé : il ajoute ces 784 octets aux charges encodées des actions, puis applique la taille base64url sans padding.
 
 | Actions retenues | MEDIA seuls, octets | TEXT seuls, octets | Réactions seules, octets | Mixte, octets |
 |---:|---:|---:|---:|---:|
@@ -115,8 +105,6 @@ Tests nécessaires :
 - Bun : validation DTO, réduction d’un lot enqueue→purge, purges message/auteur/tout Twitch préservant Discord, déduplication, trou de journal et changement de compte, admission indépendante du desktop.
 - `test/browser/browser-source.spec.ts` et `source-flow.spec.ts` : deux pages, Stream uniquement, desktop masqué, suppression avant affichage et pendant lecture, suspension/reprise, fermeture de l’app, zéro API Tauri et zéro jeton dans page/URL/réponse ; vérifier les anciennes pages avec le même serveur.
 - Acceptation native Windows + OBS/CEF réel : lecture sans double son, réaction/modération, charge de chat et reprise. Mesurer latence et coût CPU avant de fixer un SLO. Ni C ni B n’a été implémenté ou benchmarké dans ce spike.
-
-La validation du spike couvre l’encodage des charges, le harnais Rust et les mesures HTTP avec curl et Chrome. Après le rebase, j’ai revérifié l’encodage du profil courant et l’identité du serveur Rust avec celui du harnais initial. Le rapport propose un contrat de relais pour la suite. Les mesures concernent les contrôles HTTP existants.
 
 ## Questions pour l’opérateur
 

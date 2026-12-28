@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { emit } from "./settings-page";
 
 /** 8×8 GIF that loops over red, green and blue, 80 ms each. */
 const GIF = Buffer.from(
@@ -29,12 +30,10 @@ function send(page: Page, type: "focus" | "blur") {
 }
 
 async function setHistory(page: Page, items: ReturnType<typeof meme>[]) {
-	await page.evaluate(async (items) => {
+	await page.evaluate((items) => {
 		localStorage.setItem("test-store:history.json", JSON.stringify({ history: items }));
-		await (window as unknown as { testEmit: (name: string) => Promise<void> }).testEmit(
-			"history-updated",
-		);
 	}, items);
+	await emit(page, "history-updated");
 }
 
 /** Colour a person sees in the middle of the picture. */

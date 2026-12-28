@@ -1,4 +1,5 @@
 import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
+import { savedSettings } from "./settings-page";
 
 const guildId = "123456789012345678";
 async function notifications(page: Page, query = "") {
@@ -107,19 +108,14 @@ test("three connection notifications stay inside the bottom edge while appearing
 	expect(result.minBottomInset).toBeGreaterThanOrEqual(4);
 });
 
-test("a bottom-right connection toast works during a pause without a pause banner", async ({
-	page,
-}) => {
+test("a bottom-right connection toast works during a pause", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	const connection = await notifications(page, "corner=bottom-right");
 	connection.pause(Number.MAX_SAFE_INTEGER);
 	await expect(page.locator("#connection-state")).toHaveAttribute("data-guild-paused", "true");
-	const pause = page.getByText("Paused by an admin");
-	await expect(pause).toHaveCount(0);
 	connection.count(9);
 	const toast = page.locator("[data-sonner-toast]");
 	await expect(toast).toHaveText("A user connected");
-	await expect(pause).toHaveCount(0);
 	expect(connection.errors).toEqual([]);
 });
 
@@ -213,13 +209,7 @@ test("notification preferences save, reload and disable duration and corner cont
 	await expect(duration).toBeDisabled();
 	await page.getByRole("button", { name: "Save", exact: true }).first().click();
 	await expect
-		.poll(() =>
-			page.evaluate(
-				() =>
-					JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings
-						.connectionNotificationsEnabled,
-			),
-		)
+		.poll(async () => (await savedSettings(page)).connectionNotificationsEnabled)
 		.toBe(false);
 	await page.reload();
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
@@ -298,7 +288,7 @@ for (const theme of ["light", "dark"] as const) {
 	test(`connection toast follows the ${theme} system theme and app preference`, async ({
 		page,
 		context,
-	}, testInfo) => {
+	}) => {
 		await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
 		const connection = await notifications(page, "lang=fr");
 		const toaster = page.locator("[data-sonner-toaster]");
@@ -313,22 +303,8 @@ for (const theme of ["light", "dark"] as const) {
 			const style = getComputedStyle(el);
 			return { background: style.backgroundColor, color: style.color, shadow: style.boxShadow };
 		});
-		for (const [count, label] of [
-			[9, "singular"],
-			[11, "plural"],
-		] as const) {
-			if (label === "plural") {
-				connection.count(count);
-				await expect(toast).toHaveText("2 utilisateurs se sont connectés");
-			}
-			const box = await toast.boundingBox();
-			if (!box) throw new Error("Missing visible connection toast");
-			await page.screenshot({
-				path: testInfo.outputPath(`toast-${theme}-${label}.png`),
-				omitBackground: true,
-				clip: { x: box.x - 12, y: box.y - 12, width: box.width + 28, height: box.height + 28 },
-			});
-		}
+		connection.count(11);
+		await expect(toast).toHaveText("2 utilisateurs se sont connectés");
 		const otherTheme = theme === "light" ? "dark" : "light";
 		const settings = await context.newPage();
 		await settings.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });

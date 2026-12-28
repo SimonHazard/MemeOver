@@ -51,32 +51,14 @@ test("button hover lifts both sizes and respects reduced motion", async ({ page 
 			.toMatch(/^(none|0px(?: 0px)?)$/);
 		const baseline = await button.boundingBox();
 		if (!baseline) throw new Error("Button has no bounding box");
+		const offset = async () => {
+			const box = await button.boundingBox();
+			return box && [Math.round(box.x - baseline.x), Math.round(box.y - baseline.y)];
+		};
 		await button.hover();
-		await expect
-			.poll(async () => {
-				const box = await button.boundingBox();
-				return box ? Math.round(box.x - baseline.x) : null;
-			})
-			.toBe(-2);
-		await expect
-			.poll(async () => {
-				const box = await button.boundingBox();
-				return box ? Math.round(box.y - baseline.y) : null;
-			})
-			.toBe(-2);
+		await expect.poll(offset).toEqual([-2, -2]);
 		await page.emulateMedia({ reducedMotion: "reduce" });
-		await expect
-			.poll(async () => {
-				const box = await button.boundingBox();
-				return box ? Math.round(box.x - baseline.x) : null;
-			})
-			.toBe(0);
-		await expect
-			.poll(async () => {
-				const box = await button.boundingBox();
-				return box ? Math.round(box.y - baseline.y) : null;
-			})
-			.toBe(0);
+		await expect.poll(offset).toEqual([0, 0]);
 	}
 });
 

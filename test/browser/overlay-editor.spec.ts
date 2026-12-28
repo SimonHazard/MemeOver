@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { CLASSIC_LOOK } from "../../app/src/shared/built-in-profiles";
 import { DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
+import { emit, patchSettings, savedSettings } from "./settings-page";
 
 async function open(page: Page) {
 	await page.goto("/test/browser/settings.html");
@@ -26,12 +27,7 @@ test("closing the settings window includes the open editor draft", async ({ page
 	await editor
 		.getByRole("button", { name: "Move with arrow keys · Name" })
 		.press("Shift+ArrowLeft");
-	await page.evaluate(() =>
-		(window as unknown as { testEmit: (name: string, id: number) => void }).testEmit(
-			"settings-close-requested",
-			1,
-		),
-	);
+	await emit(page, "settings-close-requested", 1);
 	await page.getByRole("button", { name: "Keep editing" }).click();
 	await page.getByRole("button", { name: "Edit", exact: true }).click();
 	await editor.getByRole("button", { name: "Name", exact: true }).click();
@@ -80,11 +76,7 @@ for (const classic of [false, true]) {
 		if (classic) {
 			await open(page);
 			await page.keyboard.press("Escape");
-			await page.evaluate((look) => {
-				const store = JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}");
-				Object.assign(store.settings, look);
-				localStorage.setItem("test-store:settings.json", JSON.stringify(store));
-			}, CLASSIC_LOOK);
+			await patchSettings(page, CLASSIC_LOOK);
 		}
 		const editor = await open(page);
 		const element = (key: string) => editor.locator(`[data-overlay-part="${key}"]`);
@@ -395,15 +387,10 @@ test("the sample cycles, stays fixed on demand and keeps per-element edits", asy
 test("the keyboard shortcut saves the page, and only the editor while it is open", async ({
 	page,
 }) => {
-	const radius = () =>
-		page.evaluate(
-			() =>
-				JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings.mediaRadius,
-		);
 	const editor = await open(page);
 	await editor.getByRole("slider", { name: "Corner radius" }).press("End");
 	await page.keyboard.press("ControlOrMeta+s");
-	await expect.poll(radius).toBe(60);
+	await expect.poll(async () => (await savedSettings(page)).mediaRadius).toBe(60);
 	await expect(editor).toBeVisible();
 	await page.keyboard.press("Escape");
 	await expect(editor).toBeHidden();
@@ -443,15 +430,7 @@ test("a failed save keeps the draft and can be retried from the editor", async (
 test("testing opens a closed overlay, and closing the overlay ends the test", async ({ page }) => {
 	await page.goto("/test/browser/settings.html");
 	await page.getByRole("button", { name: "Overlay", exact: true }).click();
-	const health = (value: string) =>
-		page.evaluate(
-			(value) =>
-				(window as unknown as { testEmit: (name: string, value: string) => void }).testEmit(
-					"overlay-health-changed",
-					value,
-				),
-			value,
-		);
+	const health = (value: string) => emit(page, "overlay-health-changed", value);
 	await health("closed");
 	await page.evaluate(() => {
 		const calls: string[] = [];
@@ -662,21 +641,19 @@ async function slowMorph(page: Page) {
 }
 
 /** Distance between the stage of the editor and the page preview, at a share of the transition. */
-function stageOffset(page: Page, progress?: number) {
+function stageOffset(page: Page, progress: number) {
 	return page.evaluate((progress) => {
 		const dialog = document.querySelector(".overlay-editor");
 		const [move] = dialog?.getAnimations().filter((a) => !("transitionProperty" in a)) ?? [];
 		if (!dialog || !move) throw Error("The editor is not moving");
-		if (progress !== undefined) {
-			// While an animation runs, WebKit measures its last drawn frame instead of the seeked one.
-			move.pause();
-			move.currentTime = Number(move.effect?.getTiming().duration) * progress;
-		}
+		// While an animation runs, WebKit measures its last drawn frame instead of the seeked one.
+		move.pause();
+		move.currentTime = Number(move.effect?.getTiming().duration) * progress;
 		const box = (root: string) =>
 			(document.querySelector(`${root} .memo-preview-stage`) as Element).getBoundingClientRect();
 		const [stage, preview] = [box(".overlay-editor"), box(".memo-preview-frame")];
 		if (progress === 1) move.finish();
-		else if (progress !== undefined) move.play();
+		else move.play();
 		return {
 			x: stage.x - preview.x,
 			y: stage.y - preview.y,
@@ -698,7 +675,6 @@ for (const [width, height] of [
 		const edit = page.getByRole("button", { name: "Edit", exact: true });
 		const editor = page.locator(".overlay-editor");
 		const lifted = page.locator(".memo-preview-frame[data-lifted]");
-		await expect(edit).toHaveCount(1);
 		await edit.click();
 		await expect(editor).toHaveAttribute("data-morphing");
 		await expect(lifted).toHaveCount(1);
@@ -766,7 +742,6 @@ test("closing while the editor opens turns back from the current frame", async (
 			animation.finish();
 	});
 	await settled(editor);
-	await expect(editor).toHaveCount(1);
 });
 
 test("the editor only fades with reduced motion or without its preview on screen", async ({

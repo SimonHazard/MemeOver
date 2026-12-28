@@ -1,6 +1,7 @@
 import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { CURRENT_SCHEMA_VERSION, DEFAULT_SETTINGS } from "../../app/src/shared/types";
 import { type DesktopStubWindow, installDesktopStub } from "./desktop-stub";
+import { emit, savedSettings } from "./settings-page";
 
 const server = "123456789012345678";
 // Expired items would otherwise be removed before a test can open them.
@@ -39,17 +40,8 @@ function local(page: Page, key: string) {
 	return page.evaluate((name) => localStorage.getItem(name), key);
 }
 async function mutedIds(page: Page): Promise<string[]> {
-	const store = JSON.parse((await local(page, "test-store:settings.json")) ?? "{}");
-	return (store.settings.mutedAuthors ?? []).map((author: { id: string }) => author.id);
-}
-async function emit(page: Page, event: string, payload: unknown) {
-	await page.evaluate(
-		([name, value]) =>
-			(
-				window as unknown as { testEmit: (name: unknown, value: unknown) => Promise<void> }
-			).testEmit(name, value),
-		[event, payload],
-	);
+	const { mutedAuthors = [] } = await savedSettings(page);
+	return mutedAuthors.map((author: { id: string }) => author.id);
 }
 
 /** A dashboard connected to a bot that lists people, unless `features` says otherwise. */

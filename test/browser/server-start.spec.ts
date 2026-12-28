@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import fr from "../../app/src/i18n/locales/fr.json";
 import { buildConnectionCode } from "../../shared/src/setup-code";
+import { savedSettings } from "./settings-page";
 
 test("server startup survives leaving and returning to the route", async ({ page }) => {
 	await page.addInitScript(() => {
@@ -104,13 +105,7 @@ test("a repair after a restart keeps the installed port and address, then sends 
 		}),
 	);
 	await page.getByRole("button", { name: fr.server.connect.apply, exact: true }).click();
-	await expect
-		.poll(() =>
-			page.evaluate(
-				() => JSON.parse(localStorage.getItem("test-store:settings.json") ?? "{}").settings?.wsUrl,
-			),
-		)
-		.toBe("ws://localhost:4000/ws");
+	await expect.poll(async () => (await savedSettings(page))?.wsUrl).toBe("ws://localhost:4000/ws");
 });
 
 test("the server fields are named and the folder can be emptied", async ({ page }) => {

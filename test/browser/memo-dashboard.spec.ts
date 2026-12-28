@@ -6,6 +6,7 @@ import {
 	longServerName,
 	rtlAuthorName,
 } from "../../app/test/browser/fixtures/memo-dashboard-data";
+import { emit, savedSettings } from "./settings-page";
 
 const history = [
 	{ message_id: "m1", queueId: "first", author_username: "Alex", text: "First projection" },
@@ -156,12 +157,10 @@ test("the dashboard keeps its projection and focus coherent as history changes",
 	await expect(reel.getByText("Second projection", { exact: true })).toBeVisible();
 
 	async function refresh(items: typeof history) {
-		await page.evaluate(async (items) => {
+		await page.evaluate((items) => {
 			localStorage.setItem("test-store:history.json", JSON.stringify({ history: items }));
-			await (window as unknown as { testEmit: (name: string) => Promise<void> }).testEmit(
-				"history-updated",
-			);
 		}, items);
+		await emit(page, "history-updated");
 	}
 
 	const newArrival = { ...history[0], message_id: "m3", author_username: "Taylor" };
@@ -186,12 +185,6 @@ test("the dashboard shows new media after a tab switch and slides from the right
 				localStorage.setItem("test-store:history.json", JSON.stringify({ history: items })),
 			items,
 		);
-	const emitUpdate = () =>
-		page.evaluate(() =>
-			(window as unknown as { testEmit: (name: string) => Promise<void> }).testEmit(
-				"history-updated",
-			),
-		);
 	await page.addInitScript((items) => {
 		if (!localStorage.getItem("test-store:history.json"))
 			localStorage.setItem("test-store:history.json", JSON.stringify({ history: items }));
@@ -203,7 +196,7 @@ test("the dashboard shows new media after a tab switch and slides from the right
 
 	const taylor = { ...history[0], message_id: "m3", author_username: "Taylor" };
 	await seed([taylor, ...history]);
-	await emitUpdate();
+	await emit(page, "history-updated");
 	const newest = reel.getByRole("button", { name: /^Taylor/ });
 	await newest.click();
 	await expect(newest).toHaveAttribute("aria-pressed", "true");
@@ -350,6 +343,8 @@ test("expired frames remain selectable for moderation while replay is blocked", 
 	await expect(reel.getByRole("button", { name: "Replay", exact: true })).toBeDisabled();
 	await expect(reel.getByRole("button", { name: "Hide this author" })).toBeEnabled();
 	await expect(projection.getByText("Expired", { exact: true })).toBeVisible();
+	await reel.getByRole("button", { name: "Hide this author" }).click();
+	await expect.poll(async () => (await savedSettings(page)).mutedAuthors?.length).toBe(1);
 });
 
 test("the five routes can be switched in quick succession", async ({ page }) => {

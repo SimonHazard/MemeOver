@@ -7,7 +7,7 @@
     "dev:app": "bun run --cwd app tauri dev",
     "dev:bot": "bun run --cwd bot dev",
     "dev:site": "bun run --cwd site dev",
-    "build:app": "bun run --cwd app build && bun run --cwd app tauri build",
+    "build:app": "bun run --cwd app tauri build",
     "build:site": "bun run --cwd site build",
     "lint": "biome lint",
     "check": "biome check",
