@@ -8,6 +8,8 @@ Each heading is a published version of the app. Bot changes are listed under the
 
 ## [Unreleased]
 
+## [1.25.13]
+
 ### Fixed
 
 - App/site (1.25.12): when an update fails, the message tells whether the check, the download or the installation failed. On Windows, the tray icon leaves with MemeOver when an update installs.
