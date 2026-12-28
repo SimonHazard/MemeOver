@@ -58,6 +58,29 @@ pub fn decide(valid: bool, tried: bool, launch: &Launch) -> Decision {
     }
 }
 
+pub struct Exit {
+    /// MemeOver was asked to quit. Windows does not ask at the end of a session, and neither does
+    /// the installer of another version when it closes the program it replaces.
+    pub asked: bool,
+    pub session_ending: bool,
+    /// The next launch will find the package on disk.
+    pub kept: bool,
+    pub installing: bool,
+}
+
+/// Whether the staged update installs while MemeOver closes. Not when another installer closed it:
+/// two installers would work on the same program, and the other one reports that it cannot
+/// uninstall MemeOver.
+pub fn installs_at_exit(exit: &Exit) -> bool {
+    if exit.installing {
+        return false;
+    }
+    if exit.session_ending {
+        return !exit.kept;
+    }
+    exit.asked
+}
+
 /// How long a check for updates may take when it starts at `age` and can still lead to an
 /// install at launch. `None` means one last check without a limit, as at any other time.
 pub fn check_limit(age: Duration, automatic: bool, has_package: bool) -> Option<Duration> {
@@ -229,6 +252,50 @@ mod tests {
             age += RETRY_PAUSE;
         }
         assert_eq!(checks, 3);
+    }
+
+    const QUIT: Exit = Exit {
+        asked: true,
+        session_ending: false,
+        kept: true,
+        installing: false,
+    };
+
+    #[test]
+    fn quitting_installs_the_staged_update_once() {
+        assert!(installs_at_exit(&QUIT));
+        assert!(installs_at_exit(&Exit {
+            kept: false,
+            ..QUIT
+        }));
+        assert!(!installs_at_exit(&Exit {
+            installing: true,
+            ..QUIT
+        }));
+    }
+
+    #[test]
+    fn an_installer_that_closes_the_app_is_left_alone() {
+        for kept in [true, false] {
+            assert!(!installs_at_exit(&Exit {
+                asked: false,
+                kept,
+                ..QUIT
+            }));
+        }
+    }
+
+    #[test]
+    fn the_end_of_a_session_installs_only_what_the_next_launch_cannot() {
+        for asked in [true, false] {
+            let end = Exit {
+                asked,
+                session_ending: true,
+                ..QUIT
+            };
+            assert!(!installs_at_exit(&end));
+            assert!(installs_at_exit(&Exit { kept: false, ..end }));
+        }
     }
 
     #[test]

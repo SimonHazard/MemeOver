@@ -16,6 +16,10 @@ Each heading is a published version of the app. Bot changes are listed under the
 - App/site (1.25.14): no behavior change. The overlay window has a single creation path and the code left from the mobile template is gone.
 - Bot (1.11.4): no behavior change. The server, the server registry, the Discord sign-in and the command panels are written with less code.
 
+### Fixed
+
+- App/site (1.25.19): on Windows, you can run the installer of another version while MemeOver has an update waiting. When the installer closed it, MemeOver started its own update at the same time: the installer failed with “Unable to uninstall!”, or finished and left you on the waiting version instead of the one you chose. This works once 1.25.19 is installed. From an older version, quit MemeOver from the tray and wait about ten seconds before you start the installer.
+
 ## [1.25.13]
 
 ### Fixed
