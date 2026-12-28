@@ -24,7 +24,7 @@ for (const [name] of commandPermissions) {
 		},
 	}));
 }
-mock.module("./component-actions", () => ({ handleComponentInteraction: async () => false }));
+mock.module("./component-actions", () => ({ handleComponentInteraction: async () => {} }));
 const { handleInteraction, memeover } = await import("./commands");
 
 for (const [name, privileged] of commandPermissions) {

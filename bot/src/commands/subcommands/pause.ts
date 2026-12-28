@@ -20,7 +20,7 @@ export async function handlePause(
 ): Promise<void> {
 	const locale = interactionLocale(interaction);
 	const choice = interaction.options.getString("duration", true);
-	// biome-ignore lint/suspicious/noPrototypeBuiltins: the project targets ES2020, before Object.hasOwn.
+	// biome-ignore lint/suspicious/noPrototypeBuiltins: the project targets ES2021, before Object.hasOwn.
 	if (!Object.prototype.hasOwnProperty.call(PAUSE_CHOICES, choice)) {
 		// Discord enforces registered choices; a stale command definition must still get an answer.
 		await interaction.reply(

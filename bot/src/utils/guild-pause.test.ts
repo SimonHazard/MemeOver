@@ -18,14 +18,11 @@ test("pause normalization migrates missing softly and repairs invalid", () => {
 		unique_client_ids: [],
 	};
 	const missing = normalizeRegistry({ g: cfg });
-	expect(missing.changed).toBe(false);
-	expect(missing.value.g.paused_until).toBeNull();
+	expect(missing.g.paused_until).toBeNull();
 	const valid = normalizeRegistry({ g: { ...cfg, paused_until: 123 } });
-	expect(valid.changed).toBe(false);
-	expect(valid.value.g.paused_until).toBe(123);
+	expect(valid.g.paused_until).toBe(123);
 	for (const value of ["bad", NaN, Infinity]) {
 		const invalid = normalizeRegistry({ g: { ...cfg, paused_until: value } });
-		expect(invalid.changed).toBe(true);
-		expect(invalid.value.g.paused_until).toBeNull();
+		expect(invalid.g.paused_until).toBeNull();
 	}
 });

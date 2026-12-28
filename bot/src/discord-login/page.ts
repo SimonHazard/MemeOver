@@ -1,6 +1,5 @@
 type Locale = "en" | "fr";
-export type CallbackErrorKind =
-	"invalid_return" | "disabled" | "discord_unavailable" | "service_unavailable";
+export type CallbackErrorKind = "invalid_return" | "disabled" | "service_unavailable";
 
 const HTML_CSP =
 	"default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -171,13 +170,6 @@ const COPY: Record<
 			body: "La connexion avec Discord n’est pas active sur ce serveur pour le moment.",
 			hint: "Revenez dans MemeOver pour utiliser un code de configuration.",
 		},
-		discord_unavailable: {
-			pageTitle: "MemeOver — Erreur",
-			badge: "Indisponible",
-			title: "Discord est temporairement indisponible",
-			body: "Impossible de finaliser la connexion pour l’instant. Réessayez dans un instant depuis MemeOver.",
-			hint: "Vous pouvez fermer cet onglet.",
-		},
 		service_unavailable: {
 			pageTitle: "MemeOver — Erreur",
 			badge: "Erreur",
@@ -200,13 +192,6 @@ const COPY: Record<
 			title: "Discord sign-in is unavailable",
 			body: "Signing in with Discord is not enabled on this server right now.",
 			hint: "Return to MemeOver to connect with a setup code instead.",
-		},
-		discord_unavailable: {
-			pageTitle: "MemeOver — Error",
-			badge: "Unavailable",
-			title: "Discord is temporarily unavailable",
-			body: "Sign-in couldn’t finish right now. Try again in a moment from MemeOver.",
-			hint: "You can close this tab.",
 		},
 		service_unavailable: {
 			pageTitle: "MemeOver — Error",

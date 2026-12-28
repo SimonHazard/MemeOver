@@ -37,7 +37,6 @@ export type PanelTone = keyof typeof PALETTE;
 export interface PanelField {
 	name: string;
 	value: string;
-	inline?: boolean;
 }
 
 interface PanelOptions {
@@ -49,7 +48,6 @@ interface PanelOptions {
 	button?: ButtonBuilder;
 	actions?: ButtonBuilder[];
 	ephemeral?: boolean;
-	suppressNotifications?: boolean;
 }
 
 function text(content: string): TextDisplayBuilder {
@@ -108,43 +106,32 @@ function buildPanel(options: PanelOptions): ContainerBuilder {
 	return container;
 }
 
-function flagsFor(options: Pick<PanelOptions, "ephemeral" | "suppressNotifications">): number {
-	let flags = COMPONENTS_V2;
-	if (options.ephemeral !== false) flags |= MessageFlags.Ephemeral;
-	if (options.suppressNotifications) flags |= MessageFlags.SuppressNotifications;
-	return flags;
-}
-
 export function panelResponse(options: PanelOptions): InteractionReplyOptions {
 	return {
 		allowedMentions: NO_MENTIONS,
 		components: [buildPanel(options)],
-		flags: flagsFor(options),
+		flags: options.ephemeral === false ? COMPONENTS_V2 : EPHEMERAL_COMPONENTS_V2,
 	};
 }
 
 export function publicPanelMessage(options: PanelOptions): MessageCreateOptions {
 	return {
 		allowedMentions: NO_MENTIONS,
-		components: [buildPanel({ ...options, ephemeral: false })],
-		flags: flagsFor({ ...options, ephemeral: false }),
+		components: [buildPanel(options)],
+		flags: COMPONENTS_V2 | MessageFlags.SuppressNotifications,
 	};
 }
 
 export function panelUpdate(options: PanelOptions): InteractionUpdateOptions {
 	return {
 		allowedMentions: NO_MENTIONS,
-		components: [buildPanel({ ...options, ephemeral: false })],
+		components: [buildPanel(options)],
 		flags: COMPONENTS_V2,
 	};
 }
 
-export function successResponse(
-	title: string,
-	description?: string,
-	fields?: PanelField[],
-): InteractionReplyOptions {
-	return panelResponse({ tone: "success", title, description, fields });
+export function successResponse(title: string, description?: string): InteractionReplyOptions {
+	return panelResponse({ tone: "success", title, description });
 }
 
 export function errorResponse(title: string, description?: string): InteractionReplyOptions {
@@ -166,5 +153,3 @@ export function componentsToJson(response: Pick<InteractionReplyOptions, "compon
 		) ?? []
 	);
 }
-
-export { EPHEMERAL_COMPONENTS_V2 };

@@ -2,12 +2,7 @@ import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { Client, Events, type Guild } from "discord.js";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { TestClock } from "effect/testing";
-import {
-	BackgroundJobs,
-	cleanupReason,
-	GuildCleanup,
-	GuildEvictor,
-} from "../services/guild-cleanup";
+import { cleanupReason, GuildCleanup, GuildEvictor } from "../services/guild-cleanup";
 import { type GuildConfig, guildRegistry } from "./registry";
 import { store } from "./store";
 
@@ -15,7 +10,6 @@ const evictions: unknown[][] = [];
 const HOUR = 60 * 60 * 1000;
 const guild = "123456789012345688";
 const wsId = "cleanup-layer-test-ws";
-const client = { guilds: { fetch: async () => null } } as unknown as Client;
 const cfg: GuildConfig = {
 	registered_at: 0,
 	last_active_at: 0,
@@ -31,15 +25,12 @@ beforeEach(async () => {
 	runtime = ManagedRuntime.make(
 		GuildCleanup.layer.pipe(
 			Layer.provide(
-				Layer.mergeAll(
-					BackgroundJobs.layer,
-					Layer.succeed(GuildEvictor, {
-						evict: (...args) => {
-							evictions.push(args);
-							return 0;
-						},
-					}),
-				),
+				Layer.succeed(GuildEvictor, {
+					evict: (...args) => {
+						evictions.push(args);
+						return 0;
+					},
+				}),
 			),
 			Layer.provideMerge(TestClock.layer()),
 		),
@@ -59,10 +50,8 @@ afterEach(async () => {
 	}
 });
 
-function runGuildCleanup(discord: Client, scanAt?: number): Promise<void> {
-	return runtime.runPromise(
-		Effect.flatMap(GuildCleanup, (cleanup) => cleanup.run(discord, scanAt)),
-	);
+function runGuildCleanup(discord: Client): Promise<void> {
+	return runtime.runPromise(Effect.flatMap(GuildCleanup, (cleanup) => cleanup.run(discord)));
 }
 
 function unregisterRemovedGuild(guildId: string): boolean {
@@ -120,13 +109,6 @@ test("a connected overlay prevents cleanup", () => {
 	store.addClient(wsId, {} as never);
 	store.joinGuild(wsId, guild);
 	expect(cleanupReason(guild, cfg, 72 * HOUR)).toBeNull();
-});
-
-test("a future scan timestamp cannot bypass the real-clock recheck", async () => {
-	guildRegistry.register(guild, null);
-	await runGuildCleanup(client, Date.now() + 49 * HOUR);
-	expect(guildRegistry.getConfig(guild)).toBeDefined();
-	expect(evictions).toHaveLength(0);
 });
 
 test("reconnecting during the Discord notice preserves the registration", async () => {

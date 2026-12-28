@@ -1,8 +1,8 @@
-import type { MediaEvent } from "@memeover/shared";
+import { isCdnUrlExpired, type MediaEvent } from "@memeover/shared";
 import type { ChatInputCommandInteraction } from "discord.js";
 import { interactionLocale, t } from "../../i18n";
 import { admitGuildEvent } from "../../media/admission";
-import { isAllowedAndFresh, isCdnUrlExpired } from "../../media/allowlist";
+import { isAllowedAndFresh } from "../../media/allowlist";
 import { forgetDispatch, shouldDispatch } from "../../media/dedup";
 import {
 	detectAttachmentMediaType,
@@ -19,8 +19,19 @@ import { errorResponse, infoResponse, successResponse } from "../response-panel"
 
 const log = logger.child({ module: "secret" });
 
-/** Sentinel author_id for anonymous memes — surfaced in logs, ignored by the overlay (which checks `anonymous`). */
+/** Sentinel author_id for anonymous memes. The app matches this exact value; logs never carry it. */
 const ANONYMOUS_AUTHOR_ID = "secret";
+
+/** Each reason has its title and description in the bot dictionaries. */
+type Refusal =
+	| "mediaRequired"
+	| "attachmentExpired"
+	| "urlNotAllowed"
+	| "unsupportedType"
+	| "channelNotWatched"
+	| "paused"
+	| "alreadySent";
+
 export async function handleSecret(
 	interaction: ChatInputCommandInteraction,
 	guildId: string,
@@ -31,38 +42,28 @@ export async function handleSecret(
 		return;
 	}
 
+	const refuse = (reason: Refusal) =>
+		interaction.reply(
+			errorResponse(t(locale, `secret.${reason}Title`), t(locale, `secret.${reason}Description`)),
+		);
+
 	const attachment = interaction.options.getAttachment("media");
 	const rawUrl = interaction.options.getString("url")?.trim() ?? null;
 	const text = normalizeCaption(interaction.options.getString("text"));
 	const mediaUrl = attachment?.url ?? rawUrl;
 
 	if (!mediaUrl) {
-		await interaction.reply(
-			errorResponse(
-				t(locale, "secret.mediaRequiredTitle"),
-				t(locale, "secret.mediaRequiredDescription"),
-			),
-		);
+		await refuse("mediaRequired");
 		return;
 	}
 
 	if (attachment && isCdnUrlExpired(attachment.url)) {
-		await interaction.reply(
-			errorResponse(
-				t(locale, "secret.attachmentExpiredTitle"),
-				t(locale, "secret.attachmentExpiredDescription"),
-			),
-		);
+		await refuse("attachmentExpired");
 		return;
 	}
 
 	if (!attachment && !isAllowedAndFresh(mediaUrl)) {
-		await interaction.reply(
-			errorResponse(
-				t(locale, "secret.urlNotAllowedTitle"),
-				t(locale, "secret.urlNotAllowedDescription"),
-			),
-		);
+		await refuse("urlNotAllowed");
 		return;
 	}
 
@@ -70,25 +71,11 @@ export async function handleSecret(
 		? detectAttachmentMediaType(attachment.contentType, attachment.url)
 		: detectMediaType(mediaUrl);
 	if (!media_type) {
-		await interaction.reply(
-			errorResponse(
-				t(locale, "secret.unsupportedTypeTitle"),
-				t(locale, "secret.unsupportedTypeDescription"),
-			),
-		);
+		await refuse("unsupportedType");
 		return;
 	}
 
 	const channelId = interaction.channelId;
-	if (!channelId) {
-		await interaction.reply(
-			errorResponse(
-				t(locale, "secret.channelRequiredTitle"),
-				t(locale, "secret.channelRequiredDescription"),
-			),
-		);
-		return;
-	}
 
 	const verdict = admitGuildEvent({
 		channelAllowed: guildRegistry.isChannelAllowed(guildId, channelId),
@@ -98,30 +85,18 @@ export async function handleSecret(
 		enforceSourcePolicy: false,
 	});
 	if (verdict === "channel_not_watched") {
-		await interaction.reply(
-			errorResponse(
-				t(locale, "secret.channelNotWatchedTitle"),
-				t(locale, "secret.channelNotWatchedDescription"),
-			),
-		);
+		await refuse("channelNotWatched");
 		return;
 	}
 
 	if (verdict === "paused") {
-		await interaction.reply(
-			errorResponse(t(locale, "secret.pausedTitle"), t(locale, "secret.pausedDescription")),
-		);
+		await refuse("paused");
 		return;
 	}
 	// Scope deduplication to each guild and ignore changes to signed URL query parameters.
 	const dedupKey = `secret:${guildId}:${urlPathname(mediaUrl)}`;
 	if (!shouldDispatch(dedupKey)) {
-		await interaction.reply(
-			errorResponse(
-				t(locale, "secret.alreadySentTitle"),
-				t(locale, "secret.alreadySentDescription"),
-			),
-		);
+		await refuse("alreadySent");
 		return;
 	}
 

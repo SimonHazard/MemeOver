@@ -1,5 +1,6 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { isAllowedAndFresh, isCdnUrlExpired } from "./allowlist";
+import { isCdnUrlExpired } from "@memeover/shared";
+import { isAllowedAndFresh } from "./allowlist";
 
 afterEach(() => setSystemTime());
 const now = new Date("2026-10-02T00:00:00Z");

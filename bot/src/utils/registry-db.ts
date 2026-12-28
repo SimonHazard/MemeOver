@@ -98,7 +98,7 @@ export function readRegistry(db: Database): Registry {
 			unique_client_ids: parseJson(row.unique_client_ids),
 		};
 	}
-	return normalizeRegistry(raw).value;
+	return normalizeRegistry(raw);
 }
 
 export function writeGuild(db: Database, guildId: string, cfg: GuildConfig): void {
@@ -160,7 +160,7 @@ export function importLegacyRegistry(db: Database, legacyFile: string): number |
 			const rows = db.query<{ count: number }, []>("SELECT COUNT(*) AS count FROM guilds").get();
 			let count: number | null = null;
 			if (legacyExists && (rows?.count ?? 0) === 0) {
-				const legacy = normalizeRegistry(JSON.parse(readFileSync(legacyFile, "utf-8"))).value;
+				const legacy = normalizeRegistry(JSON.parse(readFileSync(legacyFile, "utf-8")));
 				for (const [guildId, cfg] of Object.entries(legacy)) writeGuild(db, guildId, cfg);
 				count = Object.keys(legacy).length;
 			}

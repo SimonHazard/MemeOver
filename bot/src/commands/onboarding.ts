@@ -47,6 +47,5 @@ export function welcomeMessage(locale: BotLocale): MessageCreateOptions {
 		description: t(locale, "welcome.description"),
 		blocks: [t(locale, "welcome.steps"), t(locale, "welcome.channels")],
 		actions: [setupButton(t(locale, "welcome.setupButton")), downloadButton(locale)],
-		suppressNotifications: true,
 	});
 }

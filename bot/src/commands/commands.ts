@@ -52,7 +52,7 @@ const subcommands: readonly SubcommandDefinition[] = [
 		configure: (sub) =>
 			sub.addChannelOption((opt) =>
 				opt
-					.setName(en("commands.setup.channel.name"))
+					.setName("channel")
 					.setDescription(en("commands.setup.channel.description"))
 					.setDescriptionLocalizations(fr("commands.setup.channel.description"))
 					.addChannelTypes(...WATCHABLE_CHANNEL_TYPES)
@@ -81,7 +81,7 @@ const subcommands: readonly SubcommandDefinition[] = [
 		configure: (sub) =>
 			sub.addBooleanOption((opt) =>
 				opt
-					.setName(en("commands.bots.enabled.name"))
+					.setName("enabled")
 					.setDescription(en("commands.bots.enabled.description"))
 					.setDescriptionLocalizations(fr("commands.bots.enabled.description"))
 					.setRequired(true),
@@ -95,21 +95,21 @@ const subcommands: readonly SubcommandDefinition[] = [
 			sub
 				.addAttachmentOption((opt) =>
 					opt
-						.setName(en("commands.secret.media.name"))
+						.setName("media")
 						.setDescription(en("commands.secret.media.description"))
 						.setDescriptionLocalizations(fr("commands.secret.media.description"))
 						.setRequired(false),
 				)
 				.addStringOption((opt) =>
 					opt
-						.setName(en("commands.secret.url.name"))
+						.setName("url")
 						.setDescription(en("commands.secret.url.description"))
 						.setDescriptionLocalizations(fr("commands.secret.url.description"))
 						.setRequired(false),
 				)
 				.addStringOption((opt) =>
 					opt
-						.setName(en("commands.secret.text.name"))
+						.setName("text")
 						.setDescription(en("commands.secret.text.description"))
 						.setDescriptionLocalizations(fr("commands.secret.text.description"))
 						.setMaxLength(CAPTION_MAX_LENGTH)
@@ -172,7 +172,7 @@ export const memeover = new SlashCommandBuilder()
 for (const definition of subcommands) {
 	memeover.addSubcommand((sub) => {
 		sub
-			.setName(en(`commands.${definition.name}.name` as BotTranslationKey))
+			.setName(definition.name)
 			.setDescription(en(`commands.${definition.name}.description` as BotTranslationKey))
 			.setDescriptionLocalizations(
 				fr(`commands.${definition.name}.description` as BotTranslationKey),

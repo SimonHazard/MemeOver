@@ -2,12 +2,9 @@ export type BotLocale = "en" | "fr";
 
 export const translations = {
 	en: {
-		"commands.pause.name": "pause",
 		"commands.pause.description": "Pause broadcasts for this server",
 		"commands.pause.duration.description": "How long to pause broadcasts",
-		"commands.resume.name": "resume",
 		"commands.resume.description": "Resume broadcasts for this server",
-		"commands.skip.name": "skip",
 		"commands.skip.description":
 			"Ask connected overlays to skip the current media (MemeOver 1.19+)",
 		"skip.successTitle": "Skip request sent",
@@ -45,36 +42,23 @@ export const translations = {
 		"evict.guildRemovedMessage":
 			"This server was removed from MemeOver. Run /memeover setup to configure it again.",
 		"commands.memeover.description": "Manage MemeOver for this server",
-		"commands.setup.name": "setup",
 		"commands.setup.description":
 			"Register this server. Omit #channel to watch all channels; specify one to add it to the list.",
-		"commands.setup.channel.name": "channel",
 		"commands.setup.channel.description":
 			"Add a specific channel to watch (omit to watch all channels)",
-		"commands.token.name": "token",
 		"commands.token.description":
 			"Show this server's connection credentials and setup code (only visible to you)",
-		"commands.rotate.name": "rotate",
 		"commands.rotate.description": "Generate a new connection token, invalidating the current one",
-		"commands.remove.name": "remove",
 		"commands.remove.description": "Unregister this server from MemeOver",
-		"commands.bots.name": "bots",
 		"commands.bots.description": "Allow or mute messages and reactions from bots and apps",
-		"commands.bots.enabled.name": "enabled",
 		"commands.bots.enabled.description": "Enable to listen to bots/apps; disable to mute them",
-		"commands.secret.name": "secret",
 		"commands.secret.description": "Send an anonymous meme with optional caption text",
-		"commands.secret.media.name": "media",
 		"commands.secret.media.description": "Image, GIF, video or audio file to send anonymously",
-		"commands.secret.url.name": "url",
 		"commands.secret.url.description":
 			"Direct media link (Discord CDN, Tenor, Giphy, KLIPY, Imgur)",
-		"commands.secret.text.name": "text",
 		"commands.secret.text.description": "Optional caption displayed with the secret meme",
-		"commands.status.name": "status",
 		"commands.status.description":
 			"Show bot configuration, watched channels, active overlays and uptime",
-		"commands.help.name": "help",
 		"commands.help.description": "List all MemeOver commands and what they do",
 
 		"common.allChannels": "All channels",
@@ -100,7 +84,6 @@ export const translations = {
 
 		"bot.genericError": "An error occurred.",
 
-		"commands.invite.name": "invite",
 		"commands.invite.description": "Post a card to add MemeOver to another server or get the app",
 		"help.invite":
 			"Post a card in this channel with buttons to add MemeOver to another server or get the app.",
@@ -183,8 +166,6 @@ export const translations = {
 		"secret.channelNotWatchedDescription":
 			"This channel is not in the MemeOver watch list. Ask a server manager to add it via `/memeover setup #channel`.",
 		"secret.channelNotWatchedTitle": "Channel not watched",
-		"secret.channelRequiredDescription": "This command must be used inside a text channel.",
-		"secret.channelRequiredTitle": "Channel required",
 		"secret.mediaRequiredDescription":
 			"Attach a media file or provide a direct URL, then optionally add `text` as the caption.",
 		"secret.mediaRequiredTitle": "Media required",
@@ -225,12 +206,9 @@ export const translations = {
 		"token.title": "MemeOver connection credentials for this server",
 	},
 	fr: {
-		"commands.pause.name": "pause",
 		"commands.pause.description": "Mettre en pause la diffusion de ce serveur",
 		"commands.pause.duration.description": "Durée de la pause",
-		"commands.resume.name": "resume",
 		"commands.resume.description": "Reprendre la diffusion de ce serveur",
-		"commands.skip.name": "skip",
 		"commands.skip.description":
 			"Demander aux overlays connectés de passer le média en cours (MemeOver 1.19+)",
 		"skip.successTitle": "Demande envoyée",
@@ -270,36 +248,23 @@ export const translations = {
 		"evict.guildRemovedMessage":
 			"Ce serveur a été retiré de MemeOver. Exécutez /memeover setup pour le configurer à nouveau.",
 		"commands.memeover.description": "Gérer MemeOver sur ce serveur",
-		"commands.setup.name": "setup",
 		"commands.setup.description":
 			"Configurer ce serveur. Omettez #salon pour écouter tous les salons; indiquez-en un pour l'ajouter.",
-		"commands.setup.channel.name": "channel",
 		"commands.setup.channel.description": "Ajouter un salon précis à écouter",
-		"commands.token.name": "token",
 		"commands.token.description":
 			"Afficher les identifiants du serveur et le code de configuration (visible par vous seul)",
-		"commands.rotate.name": "rotate",
 		"commands.rotate.description": "Générer un nouveau jeton de connexion",
-		"commands.remove.name": "remove",
 		"commands.remove.description": "Retirer ce serveur de MemeOver",
-		"commands.bots.name": "bots",
 		"commands.bots.description": "Autoriser ou masquer les messages et réactions des bots et apps",
-		"commands.bots.enabled.name": "enabled",
 		"commands.bots.enabled.description":
 			"Activez pour écouter les bots/apps ; désactivez pour les masquer",
-		"commands.secret.name": "secret",
 		"commands.secret.description": "Envoyer un meme anonyme avec une légende optionnelle",
-		"commands.secret.media.name": "media",
 		"commands.secret.media.description": "Image, GIF, vidéo ou audio à envoyer anonymement",
-		"commands.secret.url.name": "url",
 		"commands.secret.url.description":
 			"Lien direct vers un média (Discord CDN, Tenor, Giphy, KLIPY, Imgur)",
-		"commands.secret.text.name": "text",
 		"commands.secret.text.description": "Légende optionnelle affichée avec le meme",
-		"commands.status.name": "status",
 		"commands.status.description":
 			"Afficher la configuration, les salons écoutés, les overlays actifs et l'uptime",
-		"commands.help.name": "help",
 		"commands.help.description": "Lister les commandes MemeOver",
 
 		"common.allChannels": "Tous les salons",
@@ -326,7 +291,6 @@ export const translations = {
 
 		"bot.genericError": "Une erreur est survenue.",
 
-		"commands.invite.name": "invite",
 		"commands.invite.description":
 			"Publier une carte pour ajouter MemeOver à un autre serveur ou obtenir l’app",
 		"help.invite":
@@ -410,8 +374,6 @@ export const translations = {
 		"secret.channelNotWatchedDescription":
 			"Ce salon n'est pas dans la liste MemeOver. Demandez à un gestionnaire du serveur de l'ajouter avec `/memeover setup #salon`.",
 		"secret.channelNotWatchedTitle": "Salon non écouté",
-		"secret.channelRequiredDescription": "Cette commande doit être utilisée dans un salon texte.",
-		"secret.channelRequiredTitle": "Salon requis",
 		"secret.mediaRequiredDescription":
 			"Ajoutez un fichier média ou fournissez une URL directe, puis ajoutez éventuellement `text` comme légende.",
 		"secret.mediaRequiredTitle": "Média requis",
@@ -459,15 +421,12 @@ export function resolveBotLocale(locale: string | null | undefined): BotLocale {
 	return locale?.toLowerCase().startsWith("fr") ? "fr" : "en";
 }
 
-export function interactionLocale(source: {
-	locale?: string | null;
-	guildLocale?: string | null;
-}): BotLocale {
-	return resolveBotLocale(source.locale ?? source.guildLocale);
+export function interactionLocale(source: { locale: string }): BotLocale {
+	return resolveBotLocale(source.locale);
 }
 
 export function t(locale: BotLocale, key: BotTranslationKey): string {
-	return translations[locale][key] ?? translations.en[key];
+	return translations[locale][key];
 }
 
 export function frLocalization(key: BotTranslationKey): { fr: string } {

@@ -1,14 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { MessageFlags } from "discord.js";
-
-process.env.DISCORD_TOKEN ??= "test-discord-token";
-process.env.DISCORD_CLIENT_ID ??= "123456789012345678";
-process.env.PUBLIC_WS_URL = "wss://test.example/ws";
-
-const { buildConnectionFields, formatWatchedChannels, notConfiguredResponse } = await import(
-	"./connection"
-);
-const { componentsToJson } = await import("./response-panel");
+import { buildConnectionFields, formatWatchedChannels, notConfiguredResponse } from "./connection";
+import { componentsToJson } from "./response-panel";
 
 describe("Discord connection helpers", () => {
 	test("formats watched channel lists", () => {

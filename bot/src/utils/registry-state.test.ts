@@ -16,7 +16,7 @@ describe("registry normalization", () => {
 			1_800_000_000_000,
 		);
 
-		expect(normalized.value["guild-1"]).toEqual({
+		expect(normalized["guild-1"]).toEqual({
 			paused_until: null,
 			token: "token-1",
 			channel_ids: ["channel-1"],
@@ -25,5 +25,11 @@ describe("registry normalization", () => {
 			last_active_at: null,
 			unique_client_ids: ["client-a"],
 		});
+	});
+
+	test("skips entries without a token and ignores a file that holds no servers", () => {
+		const read = normalizeRegistry({ valid: { token: "t" }, damaged: {}, empty: null });
+		expect(Object.keys(read)).toEqual(["valid"]);
+		for (const raw of [null, "text", [{ token: "t" }]]) expect(normalizeRegistry(raw)).toEqual({});
 	});
 });

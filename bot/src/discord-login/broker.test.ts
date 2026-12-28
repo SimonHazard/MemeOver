@@ -124,21 +124,14 @@ function fixture() {
 			reportFailure: (event, refusal) => events.push(JSON.stringify({ event, ...refusal })),
 			now: () => time.now,
 		});
-		let closed = false;
-		const close = () => {
-			if (closed) return;
-			closed = true;
-			broker.close();
-		};
-		cleanups.push(close);
-		return { server: createServer(undefined, broker), broker, close };
+		cleanups.push(() => broker.close());
+		return { server: createServer(undefined, broker), broker };
 	}
 	return {
 		boot,
 		events,
 		time,
 		dbPath,
-		guilds,
 		connections,
 		calls: () => calls,
 		membershipCalls: () => membershipCalls,
@@ -378,7 +371,7 @@ describe("official Discord login HTTP broker", () => {
 		const attempt = await begin(a.server);
 		const code = await returnCode(a.server, attempt.state);
 		expect((await revoke(a.server, tokens[2])).status).toBe(204);
-		a.close();
+		a.broker.close();
 
 		const b = f.boot();
 		expect((await list(b.server, tokens[1])).status).toBe(200);
